@@ -2180,6 +2180,7 @@ const providersSidebar = {
     "providers/nace_ocr",
     "providers/nadir",
     "providers/nano-gpt",
+    "providers/nearai",
     "providers/nebius",
     "providers/neosantara",
     "providers/nlp_cloud",
