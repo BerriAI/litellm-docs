@@ -487,9 +487,7 @@ response = await asyncio.gather(*tasks)
 if response is not None:
 	## CALL 3 
 	await asyncio.sleep(1)  # let the cache update happen
-	picked_deployment = router.lowestlatency_logger.get_available_deployments(
-		model_group=model, healthy_deployments=router.healthy_deployments
-	)
+	picked_deployment = await router.select(model, messages=messages)
 	final_response = await router.acompletion(model=model, messages=messages)
 	print(f"min deployment id: {picked_deployment}")
 	print(f"model id: {final_response._hidden_params['model_id']}")
@@ -687,11 +685,11 @@ class CustomRoutingStrategy(CustomRoutingStrategyBase):
             request_kwargs (Optional[Dict], optional): Additional request keyword arguments. Defaults to None.
 
         Returns:
-            Returns an element from litellm.router.model_list
+            Returns an element from router.registry().all()
 
         """
         print("In CUSTOM async get available deployment")
-        model_list = router.model_list
+        model_list = router.registry().all()
         print("router model list=", model_list)
         for model in model_list:
             if isinstance(model, dict):
@@ -718,7 +716,7 @@ class CustomRoutingStrategy(CustomRoutingStrategyBase):
             request_kwargs (Optional[Dict], optional): Additional request keyword arguments. Defaults to None.
 
         Returns:
-            Returns an element from litellm.router.model_list
+            Returns an element from router.registry().all()
 
         """
         pass
@@ -754,8 +752,10 @@ router = Router(
     timeout=1,
 )  # type: ignore
 
-router.set_custom_routing_strategy(CustomRoutingStrategy()) # Set your routing strategy here
+router.register_plugin(CustomRoutingStrategy()) # Set your routing strategy here
 ```
+
+<SinceVersion v="1.110.0" /> On earlier versions, call `router.set_custom_routing_strategy(...)` and read `router.model_list` instead of `router.registry().all()`.
 
 Step 3. Test your routing strategy. Expect your custom routing strategy to be called when running `router.acompletion` requests
 ```python
@@ -981,7 +981,7 @@ router_settings:
 
 #### Updating at runtime
 
-Routing groups can be updated via `Router.update_settings(routing_groups=[...])` or the proxy's `/config/update` endpoint. Per-group state is rebuilt on update.
+Routing groups can be updated via `router.apply(ChangeSet(settings={"routing_groups": [...]}))` (`from litellm.router_api import ChangeSet`) or the proxy's `/config/update` endpoint. Per-group state is rebuilt on update.
 
 ## Session Affinity (Sticky Sessions)
 
@@ -990,7 +990,7 @@ Pin every request of a conversation to the deployment that served its first requ
 Use it when the deployments behind a model group do not share state, for example provider-side prompt caching, or when a conversation has to stay in one region.
 
 :::warning[Where session affinity applies]
-Session affinity applies to proxy requests on the LLM API routes, such as `/v1/chat/completions`, `/v1/responses`, and `/v1/embeddings`, and to the async Router methods, such as `acompletion`, `aresponses`, and `aembedding`. Pass-through routes that name a router model, such as `/bedrock/model/<model>/converse`, apply it too, but the relay routes `/vllm`, `/azure`, `/azure_ai`, and `/nvidia_nim` don't carry the session id, so only `deployment_affinity` applies there. Vertex AI pass-through picks a deployment without either check. The sync Router methods, such as `completion`, `responses`, and `embedding`, skip it, so the same session id can land on a different deployment on every call. A top-level `routing_strategy` of `usage-based-routing` (the legacy v1 strategy) also skips it on every call, the proxy and every routing group included. So does a custom strategy set with `router.set_custom_routing_strategy`, unless its async method picks from what `router.select(model, request_kwargs, kind="healthy")` returns, as `lar1` does. These rules hold for `deployment_affinity` and for the Responses API checks `responses_api_deployment_check` and `encrypted_content_affinity` too. Inside a `priority` routing group, `session_affinity` and `deployment_affinity` never pin, while the Responses API checks still do. To keep a session on one deployment from the SDK, call the async method under one of the top-level strategies above.
+Session affinity applies to proxy requests on the LLM API routes, such as `/v1/chat/completions`, `/v1/responses`, and `/v1/embeddings`, and to the async Router methods, such as `acompletion`, `aresponses`, and `aembedding`. Pass-through routes that name a router model, such as `/bedrock/model/<model>/converse`, apply it too, but the relay routes `/vllm`, `/azure`, `/azure_ai`, and `/nvidia_nim` don't carry the session id, so only `deployment_affinity` applies there. Vertex AI pass-through picks a deployment without either check. The sync Router methods, such as `completion`, `responses`, and `embedding`, skip it, so the same session id can land on a different deployment on every call. A top-level `routing_strategy` of `usage-based-routing` (the legacy v1 strategy) also skips it on every call, the proxy and every routing group included. So does a custom strategy set with `router.register_plugin`, unless its async method picks from what `router.select(model, request_kwargs, kind="healthy")` returns, as `lar1` does. These rules hold for `deployment_affinity` and for the Responses API checks `responses_api_deployment_check` and `encrypted_content_affinity` too. Inside a `priority` routing group, `session_affinity` and `deployment_affinity` never pin, while the Responses API checks still do. To keep a session on one deployment from the SDK, call the async method under one of the top-level strategies above.
 :::
 
 <Tabs>
@@ -2067,7 +2067,7 @@ router = Router(
 
 async def main():
 	print(f"\n=== Configuration ===")
-	print(f"Slack logger exists: {router.slack_alerting_logger is not None}")
+	print(f"Slack logger exists: {router.observe().slack_alerting_logger is not None}")
 	
 	try:
 		await router.acompletion(
