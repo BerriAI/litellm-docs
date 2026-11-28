@@ -1,5 +1,5 @@
 const {answerQuestion} = require('./answer');
-const {gatewaySecrets} = require('./tracing');
+const {gatewaySecrets, gatewayTracing} = require('./tracing');
 const {createHash, timingSafeEqual} = require('node:crypto');
 const {MAX_BYTES, inputError, visitorIdentity, createVisitorLimiter} = require('./admission');
 
@@ -63,9 +63,10 @@ async function readBody(req, signal, maxBytes = Infinity) {
 function createAskHandler({index, documents, config, fetchImpl, now = Date.now, service = false,
   admitVisitor = createVisitorLimiter({now})}) {
   // The bot shares the answer engine and corpus, but never the website's model key.
-  if (service) config = {...config, ...config.botGateway, apiKey: config.botApiKey, websiteGatewaySecrets: gatewaySecrets(config), tracing: {
-    ...config.tracing, key: config.botTracingKey || config.tracing?.key, surface: 'slack',
-  }};
+  if (service) {
+    config = {...config, ...config.botGateway, apiKey: config.botApiKey, websiteGatewaySecrets: gatewaySecrets(config)};
+    if (config.tracing) config.tracing = gatewayTracing(config, {...config.tracing, surface: 'slack'});
+  }
   let windowStart = now(), globalCount = 0, active = 0;
   return async (req, res) => {
     if (req.method !== 'POST') return send(res, 405, {error: 'Use POST'}, {Allow: 'POST'});
