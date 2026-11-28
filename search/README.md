@@ -212,19 +212,15 @@ When Lens is enabled, the bot receives a signed `X-Docs-Trace-Context` header. P
 
 ## Lens tracing
 
-Set these server-only variables in Vercel and redeploy. Use ingestion keys from the same Lens instance. The Slack key overrides the website key on the authenticated bot route.
+Tracing uses the same gateway endpoint, LiteLLM virtual key, and optional Cloudflare Access credentials as model calls. The server sends OTLP/HTTP protobuf to the gateway's `/v1/traces` route, preserving any gateway path prefix. Enable Lens forwarding on that gateway and permit trace ingestion for the agent's key. No separate Lens tracing key or exporter endpoint is needed. Set `OTEL_SDK_DISABLED=true` to turn off tracing.
 
-```dotenv
-OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=https://lens.example.com/v1/traces
-LITELLM_TRACING_KEY=your-website-lens-ingestion-key
-DOCS_BOT_TRACING_KEY=your-slack-lens-ingestion-key
-```
+The authenticated Slack bot route uses its own `DOCS_BOT_AI_BASE_URL`, `DOCS_BOT_AI_API_KEY`, and `DOCS_BOT_CF_ACCESS_*` settings. Website credentials never replace bot credentials.
 
-If the Lens ingress has a Cloudflare Access Service Auth policy that allows the existing Docs service token, set `LENS_USE_DOCS_CLOUDFLARE_ACCESS=true` alongside these variables. Both the exporter and the receipt check then send the server-side `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` to the configured Lens endpoint. Use the approved Lens ingestion URL and keep the dedicated Lens ingestion key in place.
+After deploying this version in each Vercel environment, verify a website question and follow-up, then verify the Slack bot if enabled. Once those traces appear, remove `LITELLM_TRACING_KEY`, `DOCS_BOT_TRACING_KEY`, `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, and `LENS_USE_DOCS_CLOUDFLARE_ACCESS` from that environment and redeploy. Keep the inference, Cloudflare Access, and bot service credentials. Older deployments still need their previous tracing settings; removing variables from Vercel does not revoke the keys in Lens. Existing conversations start a new trace on their first turn after this change because trace references now use the gateway key for signing.
 
 Ask “How do I list models on the LiteLLM proxy?” in Ask AI. In Lens, open the `litellm-docs-search` agent and check for the trace with its research and answer spans. Follow up in the same chat and check that both turns appear in the same trace. For Slack, repeat in the docs bot and check for the `docs.search.surface=slack` attribute. Export failures leave Ask AI available.
 
-For a local receipt check, use the same variables with your local model configuration and built docs corpus.
+For a local receipt check, use your gateway configuration and built docs corpus. The command reads every exported span through the gateway and requires permission to view those traces. A successful export alone does not confirm storage. A `401` or `403` means authentication or read permission failed; a `501` export response means Lens forwarding is disabled, and `503` means Lens is unavailable.
 
 ```sh
 node --env-file=.env.local search/verify-trace.js "How do I list models on the LiteLLM proxy?"
