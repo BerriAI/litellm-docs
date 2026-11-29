@@ -10,29 +10,39 @@ slug: "/proxy/lens/mcp"
 
 Lens serves a read-only [MCP](https://modelcontextprotocol.io) endpoint at `/lens/mcp`, so a coding agent can look up its own runs: list traces, open one with its steps and cost, and read its turns. It is part of the Lens server, so there is nothing to install and it always matches your Lens version.
 
-## Add it to Claude Code
+## Connect your coding agent
 
-For standalone Lens, use the Lens address and `LENS_ADMIN_TOKEN`:
+Open **Connectors > Set up Lens MCP**. Choose the client app, name the connection, and select an expiry. Viewer roles need an administrator to create the connection
 
-```bash
-claude mcp add --transport http lens http://localhost:4318/lens/mcp \
-  --header "Authorization: Bearer <LENS_ADMIN_TOKEN>"
+Standalone Lens shows a dedicated read-only token once. Save it in your secret store. Through a connected gateway, use a LiteLLM key belonging to your signed-in user. A tracing key cannot read traces
+
+Set the environment variable shown in **Setup**, then copy the generated client configuration. For example, a standalone Codex connection uses:
+
+```sh
+export LENS_MCP_TOKEN='<your saved MCP token>'
+codex mcp add lens --url 'https://lens.example.com/lens/mcp/<connection-id>' \
+  --bearer-token-env-var LENS_MCP_TOKEN
 ```
 
-For Lens connected to LiteLLM, use your gateway address and a LiteLLM key instead. The gateway forwards the request to Lens signed in as that key's user:
+Replace the address and connection ID with those shown in Setup. The token environment variable must be available when your coding agent starts
 
-```bash
-claude mcp add --transport http lens https://<your-litellm-proxy>/lens/mcp \
-  --header "Authorization: Bearer <your LiteLLM key>"
-```
+Copy the starter prompt into your coding agent. **Connected** appears after Lens records a successful tool call in the selected time window. An empty result can still be a successful connection: send a trace or widen the agent and time filters
 
-Run `claude mcp list` and check that `lens` shows as connected. Then ask something that needs trace data, such as "Use Lens to find my most recent trace and tell me what it cost".
+![The Lens MCP introduction with its three setup steps and a link to the setup guide](/img/lens/connectors-demo.png)
 
-Any MCP client that speaks Streamable HTTP works the same way: send JSON-RPC with `POST` to `/lens/mcp` and the same `Authorization` header.
+*Demo mode explains the setup. Turn off Demo data to create a real connection*
 
-## Credentials
+## Check access and usage
 
-The endpoint takes the same credentials as the trace read API. `LENS_ADMIN_TOKEN` reads every trace, and whoever runs the Lens deployment holds it. Through the gateway, a LiteLLM key returns only the traces [its user and their teams may see](./api.md#access). A tracing key can only send traces, so it is rejected here with `401`.
+**Access** lists connection owners, scope, expiry, and revocation. **Usage** shows tool calls, errors, and last use within the selected time window. It records metadata, not tool arguments, results, prompts, or credentials
+
+A standalone token can read all traces and is restricted to MCP. Gateway connections enforce the current caller’s user and team permissions. A different user’s key cannot use your named connection
+
+Revoking a named gateway connection does not revoke the underlying LiteLLM key or its other access. Manage that key in LiteLLM if you need to remove it entirely
+
+## Existing clients
+
+The original `/lens/mcp` endpoint continues to accept the standalone admin token and gateway keys. Prefer the named connections in Setup for expiry, revocation, and separate usage history. See the [access reference](./api.md#access) for authentication details
 
 ## Tools
 

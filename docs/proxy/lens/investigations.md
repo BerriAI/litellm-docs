@@ -6,13 +6,21 @@ slug: "/proxy/lens/investigations"
 
 # Investigations
 
-## Run your first investigation
+An investigation reviews a selection of traces, groups related observations, and saves [Findings](./findings.md) with supporting evidence. Open it through **Findings > View all investigations**, or choose **History** in a selected agent’s schedule bar
+
+Lens creates a daily investigation for each agent that is not already covered. Its first run waits for 10 eligible production traces. Use **Settings** in Findings to adjust that review, or **New investigation** in the investigation list for a custom question
+
+![Investigation history with run status, reviewed activity, and timing](/img/lens/investigations-demo.png)
+
+*Demo data from the Lens UI preview*
+
+## Run a custom investigation
 
 You need a [running Lens installation](./deployment.md), administrator access to standalone Lens or its connected gateway, and at least one [recorded agent trace](./first-trace.md)
 
 ### 1. Enable investigations {#connect-the-analyzer}
 
-Configure an analysis model and its provider credential on the Lens server using [Configure analysis models](https://github.com/BerriAI/lens/blob/main/docs/analysis.md). Then open **Settings > Analysis** and select **Check configuration**. The configured model should appear with **Analysis is configured** when the investigation worker is ready
+Configure an analysis model and its provider credential on the Lens server using [Configure analysis models](https://github.com/BerriAI/lens/blob/main/docs/analysis.md). Then open **Settings > Models & analysis** and select **Check configuration**. The configured model should appear with **Analysis is configured** when the investigation worker is ready
 
 Provider credentials stay on the Lens server. You choose the analysis model and monthly spending limit for each investigation. Lens can call a provider directly or use an explicitly configured LiteLLM model endpoint. Readiness confirms configuration; the first investigation verifies actual provider access
 
@@ -54,21 +62,9 @@ Use **Run now** to start another investigation with the saved settings. Schedule
 
 ## Read the findings
 
-Open **Findings** when the investigation finishes. **Needs attention** shows problems, ordered by priority. **Patterns** shows other observations, including successful recovery and useful behavior.
+Open **Findings** when the investigation finishes. Select a finding to read its summary, suggested fix, frequency, and quoted examples. **View span** opens the cited step in its original trace. The [Findings guide](./findings.md#review-a-finding) explains how to review evidence and give feedback
 
-Open a finding to read its **Summary** and **Suggested fix**. **Frequency** shows the share of sampled traces it affects. **Examples** lists the supporting runs with their quotes. Click **View span** on a quote to see the cited step in its trace.
-
-![An example finding with its summary, suggested fix, frequency and supporting examples.](/img/lens/investigation-findings.png)
-
-Use **History** to return to a previous run and its findings, settings, progress, total duration, and cost. Duration includes any wait for a worker. **Agent traces** shows the activity selected for that run; this tab is called **LLM requests** or **Traces and requests** when those activity types are selected.
-
-Findings describe the reviewed sample. **Examples** lists cited supporting runs; it is not a list of all failures. Evidence can also include labeled counterexamples.
-
-### Give feedback
-
-If Lens flags expected behavior, explain why under **What should Lens remember?** and click **This is expected**. Lens uses that feedback in later investigations for the same lens.
-
-After you fix an issue, click **Mark resolved**. Lens can reopen it if the same issue appears in new runs.
+Use **History** to return to a previous run and inspect its findings, settings, progress, duration, and cost. Duration includes any wait for a worker. **Agent traces** shows the selected activity; this tab is called **LLM requests** or **Traces and requests** when those activity types are selected
 
 ## How investigations run
 
