@@ -3,7 +3,7 @@
 {/* keep-version-note */}
 [English](./acedatacloud.md)
 
-通过 LiteLLM MCP Gateway 使用 Suno、Seedance、HappyHorse、GPT Image 和 Nano Banana。每项服务使用独立连接与工具，由 Ace Data Cloud 维护，并需填写自己的 Ace 业务 API Token。它们不代表模型品牌的官方集成。
+通过 LiteLLM MCP Gateway 使用 ACE Music、Suno、Seedance、HappyHorse、GPT Image 和 Nano Banana。每项服务使用独立连接与工具，由 Ace Data Cloud 维护，并需填写自己的 Ace 业务 API Token。它们不代表模型品牌的官方集成。
 
 ## 安装并打开网关
 
@@ -13,7 +13,7 @@ python -m pip install 'litellm[proxy]'
 
 按照 [Proxy 快速开始](https://docs.litellm.ai/docs/proxy/quick_start) 部署 LiteLLM，用自己的 LiteLLM 管理员账号正常登录，然后打开 **MCP Servers**。通过 UI 保存连接时，部署需要数据库和 `store_model_in_db: true`，参见 [MCP 前提条件](../mcp.md#prerequisites)。
 
-五个发现入口需要包含 [媒体目录集成](https://github.com/BerriAI/litellm/pull/47149) 的版本。若当前正式安装还未包含该改动，可以使用下表的 **Custom Server** 手工配置；手工连接不表示正式目录已收录这些卡片。
+六个发现入口需要包含 [媒体目录集成](https://github.com/BerriAI/litellm/pull/47149) 的版本。若当前正式安装还未包含该改动，可以使用下表的 **Custom Server** 手工配置；手工连接不表示正式目录已收录这些卡片。
 
 ## 按服务品牌查找
 
@@ -21,6 +21,7 @@ python -m pip install 'litellm[proxy]'
 
 | 搜索词 | MCP Server URL | 能力与源码 |
 | --- | --- | --- |
+| ACE Music | `https://acemusic.mcp.acedata.cloud/mcp` | 音乐、歌词、参考音频、翻唱、混音及任务查询。[AceMusicMCP](https://github.com/AceDataCloud/AceMusicMCP) |
 | Suno | `https://suno.mcp.acedata.cloud/mcp` | 音乐、歌词、翻唱和任务查询；[SunoMCP](https://github.com/AceDataCloud/SunoMCP) |
 | Seedance | `https://seedance.mcp.acedata.cloud/mcp` | 文生/图生视频和任务查询；[SeedanceMCP](https://github.com/AceDataCloud/SeedanceMCP) |
 | HappyHorse / Happy Horse | `https://happyhorse.mcp.acedata.cloud/mcp` | 视频生成、编辑和任务查询；[HappyHorseMCP](https://github.com/AceDataCloud/HappyHorseMCP) |
@@ -61,6 +62,7 @@ mcp_servers:
 
 | 服务 | 首先查看 | 生成后查询 | 当前 API 指南 |
 | --- | --- | --- | --- |
+| ACE Music | `acemusic_list_models` | `acemusic_generate_music` 后调用 `acemusic_get_task` | [ACE Music](https://docs.acedata.cloud/en/mcp/acemusic) |
 | Suno | `suno_list_models` | `suno_generate_music` 后调用 `suno_get_task` | [Suno](https://platform.acedata.cloud/documents/suno-audios?utm_source=opensource&utm_medium=referral&utm_campaign=evergreen&utm_content=litellm_media_suno_zh_first_use) |
 | Seedance | `seedance_list_models` | `seedance_generate_video` 后调用 `seedance_get_task` | [Seedance](https://platform.acedata.cloud/documents/seedance-videos?utm_source=opensource&utm_medium=referral&utm_campaign=evergreen&utm_content=litellm_media_seedance_zh_first_use) |
 | HappyHorse | `happyhorse_list_models` | `happyhorse_generate_video` 后调用 `happyhorse_get_task` | [HappyHorse](https://platform.acedata.cloud/documents/happyhorse-videos?utm_source=opensource&utm_medium=referral&utm_campaign=evergreen&utm_content=litellm_media_happyhorse_zh_first_use) |

@@ -3,11 +3,11 @@
 {/* keep-version-note */}
 [简体中文](./acedatacloud_zh.md)
 
-Connect Suno, Seedance, HappyHorse, GPT Image, or Nano Banana to the LiteLLM MCP Gateway. Each service has its own connection and tools. These integrations are maintained by Ace Data Cloud and require your own Ace API token. They are not official integrations from the model brands.
+Connect ACE Music, Suno, Seedance, HappyHorse, GPT Image, or Nano Banana to the LiteLLM MCP Gateway. Each service has its own connection and tools. These integrations are maintained by Ace Data Cloud and require your own Ace API token. They are not official integrations from the model brands.
 
 ## Install and open the MCP Gateway
 
-Install `litellm[proxy]` and follow the [Proxy quick start](https://docs.litellm.ai/docs/proxy/quick_start) for your deployment. Use a database-backed deployment with `store_model_in_db: true` when saving connections through the UI; see [MCP prerequisites](../mcp.md#prerequisites). Sign in with your LiteLLM administrator account, then open **MCP Servers**. The five discovery entries require the catalog integration described below; an older stable installation can use the manual connection route.
+Install `litellm[proxy]` and follow the [Proxy quick start](https://docs.litellm.ai/docs/proxy/quick_start) for your deployment. Use a database-backed deployment with `store_model_in_db: true` when saving connections through the UI; see [MCP prerequisites](../mcp.md#prerequisites). Sign in with your LiteLLM administrator account, then open **MCP Servers**. The six discovery entries require the catalog integration described below; an older stable installation can use the manual connection route.
 
 ```bash
 python -m pip install 'litellm[proxy]'
@@ -19,6 +19,7 @@ Open **MCP Servers**, click **Add New MCP Server**, and search for the service n
 
 | Search | Connection | What it provides | Source |
 | --- | --- | --- | --- |
+| ACE Music | `https://acemusic.mcp.acedata.cloud/mcp` | Music and lyrics, reference audio, covers, mashups, and task retrieval | [AceMusicMCP](https://github.com/AceDataCloud/AceMusicMCP) |
 | Suno | `https://suno.mcp.acedata.cloud/mcp` | Music, lyrics, covers, and task retrieval | [SunoMCP](https://github.com/AceDataCloud/SunoMCP) |
 | Seedance | `https://seedance.mcp.acedata.cloud/mcp` | Text or image to video and task retrieval | [SeedanceMCP](https://github.com/AceDataCloud/SeedanceMCP) |
 | HappyHorse or Happy Horse | `https://happyhorse.mcp.acedata.cloud/mcp` | Video generation, editing, and task retrieval | [HappyHorseMCP](https://github.com/AceDataCloud/HappyHorseMCP) |
@@ -61,6 +62,7 @@ A loaded tool list confirms the MCP connection, not API permissions, balance, su
 
 | Service | Reference tool | Generation and result tools | Current API guide |
 | --- | --- | --- | --- |
+| ACE Music | `acemusic_list_models` | `acemusic_generate_music`, then `acemusic_get_task` | [ACE Music](https://docs.acedata.cloud/en/mcp/acemusic) |
 | Suno | `suno_list_models` | `suno_generate_music`, then `suno_get_task` | [Suno](https://platform.acedata.cloud/documents/suno-audios?utm_source=opensource&utm_medium=referral&utm_campaign=evergreen&utm_content=litellm_media_suno_first_use) |
 | Seedance | `seedance_list_models` | `seedance_generate_video`, then `seedance_get_task` | [Seedance](https://platform.acedata.cloud/documents/seedance-videos?utm_source=opensource&utm_medium=referral&utm_campaign=evergreen&utm_content=litellm_media_seedance_first_use) |
 | HappyHorse | `happyhorse_list_models` | `happyhorse_generate_video`, then `happyhorse_get_task` | [HappyHorse](https://platform.acedata.cloud/documents/happyhorse-videos?utm_source=opensource&utm_medium=referral&utm_campaign=evergreen&utm_content=litellm_media_happyhorse_first_use) |

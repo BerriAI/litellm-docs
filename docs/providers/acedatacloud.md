@@ -175,4 +175,4 @@ To track a different recharge tier, configure [custom pricing](https://docs.lite
 
 ## Music, video, and image tools
 
-Suno, Seedance, HappyHorse, GPT Image, and Nano Banana use separate [Ace Data Cloud media MCP connections](../mcp_servers/acedatacloud.md). Their discovery entries are independent of this text-model provider. Do not send a media task payload to the Chat Completions endpoint or apply text-token prices to a media service.
+ACE Music, Suno, Seedance, HappyHorse, GPT Image, and Nano Banana use separate [Ace Data Cloud media MCP connections](../mcp_servers/acedatacloud.md). Their discovery entries are independent of this text-model provider. Do not send a media task payload to the Chat Completions endpoint or apply text-token prices to a media service.
