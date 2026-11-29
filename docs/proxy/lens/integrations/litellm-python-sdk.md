@@ -6,6 +6,8 @@ slug: "/proxy/lens/integrations/litellm-python-sdk"
 
 # LiteLLM Python SDK
 
+<SinceVersion v="1.113.0" />
+
 Install LiteLLM and the OpenTelemetry packages:
 
 ```sh
