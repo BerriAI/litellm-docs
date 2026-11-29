@@ -35,7 +35,15 @@ module.exports = {
       link: {type: 'doc', id: 'proxy/lens/coding-agents'},
       items: imported['coding-agents'],
     },
-    'proxy/lens/investigations',
+    'proxy/lens/traces',
+    {
+      type: 'category',
+      label: 'Monitor agents',
+      items: ['proxy/lens/findings', 'proxy/lens/investigations', 'proxy/lens/alerts', 'proxy/lens/profiles'],
+    },
+    'proxy/lens/datasets',
+    'proxy/lens/evals',
+    'proxy/lens/slack',
     {
       type: 'category',
       label: 'Model optimizations',
