@@ -48,7 +48,7 @@ Use the deAPI model id with the `deapi/` prefix, for example `deapi/deepseek-v4.
 | Image generation | `Flux_2_Klein_4B_BF16`, `Flux1schnell`, `ZImageTurbo_INT8`, `ZAnimeDistill_8Step_INT8` |
 | Image editing | `Flux_2_Klein_4B_BF16`, `QwenImageEdit_Plus_NF4` |
 | Text to speech | `Kokoro`, `Chatterbox`, `Qwen3_TTS_12Hz_1_7B_CustomVoice`, `Qwen3_TTS_12Hz_1_7B_VoiceDesign` |
-| Transcription | `WhisperLargeV3Ct2`, `WhisperLargeV3` |
+| Transcription | `WhisperLargeV3Ct2` |
 | Embeddings | `Bge_M3_FP16` |
 | Video | `Ltx2_5_22B_Dist_INT8`, `Ltx2_3_22B_Dist_INT8`, `Ltxv_13B_0_9_8_Distilled_FP8`, `MiniMaxH3_33B_Turbo_INT8` |
 
@@ -107,7 +107,7 @@ for chunk in response:
 
 ### Reasoning
 
-Every deAPI chat model takes `reasoning_effort`. `none` turns reasoning off on most models, while `glm-5.3` accepts only `low`, `high` and `max`. A value a model does not accept comes back as a 400 that lists the supported values. Reasoning tokens count toward `max_tokens` and are billed as output, so leave room for them, and read the reasoning text from `reasoning_content` on the message or the stream delta.
+Every deAPI chat model takes `reasoning_effort` with one of `none`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`, and LiteLLM passes the value through unchanged. `none` and `minimal` turn reasoning off. Two models accept fewer values: `glm-5.3` takes only `low`, `high` and `max`, and `gpt-6-luna` takes every value except `minimal`. A value a model does not accept comes back as a 400 that lists the supported values. Reasoning tokens count toward `max_tokens` and are billed as output, so leave room for them, and read the reasoning text from `reasoning_content` on the message or the stream delta.
 
 ```python showLineNumbers title="deAPI Reasoning"
 response = completion(
@@ -119,6 +119,18 @@ response = completion(
 
 print(response.choices[0].message.reasoning_content)
 print(response.choices[0].message.content)
+```
+
+### Multi-turn reasoning
+
+`seed-2.0-lite`, `seed-2.0-pro` and `seed-2.1-turbo` also return `reasoning_details`, an encrypted copy of the reasoning that deAPI reads back on the next turn so the model keeps its earlier thinking. LiteLLM keeps it under `provider_specific_fields` on the returned message. Append that message to the conversation as it is, and LiteLLM sends `reasoning_details` back to deAPI on the assistant turn and leaves out the LiteLLM-only fields. The same works through the proxy when the client resends the assistant message it received.
+
+```python showLineNumbers title="deAPI Multi-turn Reasoning"
+messages = [{"role": "user", "content": "Pick a whole number from 1 to 9 and keep it secret. Reply with only: ok"}]
+first = completion(model="deapi/seed-2.0-lite", messages=messages, reasoning_effort="low", max_tokens=400)
+
+messages += [first.choices[0].message.model_dump(), {"role": "user", "content": "Is your number even?"}]
+second = completion(model="deapi/seed-2.0-lite", messages=messages, reasoning_effort="low", max_tokens=400)
 ```
 
 ## Usage - Embeddings
@@ -256,8 +268,10 @@ curl http://localhost:4000/v1/chat/completions \
 </TabItem>
 </Tabs>
 
-The proxy's `x-litellm-response-cost` response header and the spend logs carry the cost deAPI reported for the request.
+The proxy's `x-litellm-response-cost` response header and the spend logs carry the cost deAPI reported for the request. A streamed answer has no such header, because the proxy sends its headers before deAPI sends the final usage chunk, so read the cost of a stream from the spend logs or from `usage.cost` on that chunk.
 
 ## Supported OpenAI Parameters
 
-Chat models take `temperature`, `top_p`, `max_tokens`, `max_completion_tokens`, `stop`, `presence_penalty`, `frequency_penalty`, `stream`, `stream_options`, `tools`, `tool_choice`, `parallel_tool_calls`, `response_format` and `reasoning_effort`. Each model's `supported_parameters` in `/v1/models` lists what it accepts, and a parameter or value a model cannot honor is rejected with a 400 instead of being ignored.
+Chat models take `temperature`, `top_p`, `max_tokens`, `max_completion_tokens`, `stop`, `presence_penalty`, `frequency_penalty`, `stream`, `stream_options`, `tools`, `tool_choice`, `parallel_tool_calls`, `response_format` and `reasoning_effort`. Each model's `supported_parameters` in `/v1/models` lists what it accepts, and a parameter or value a model cannot honor is rejected with a 400 instead of being ignored. For example, `glm-5.3` and `gpt-6-luna` reject `stop`, `glm-5.3` takes `json_object` but not `json_schema` in `response_format`, `n` must be 1, and `logprobs` is not supported.
+
+deAPI bills every chat request it answers and ignores `Idempotency-Key`, so a retry after a lost response is billed again. Keep that in mind before you set `num_retries` on chat deployments.
