@@ -799,6 +799,12 @@
       "audio"
     ]
   },
+  "providers/riften_ai": {
+    "prefix": "riften_ai",
+    "capabilities": [
+      "chat"
+    ]
+  },
   "providers/runwayml/images": {
     "prefix": "runwayml",
     "capabilities": [
