@@ -6,6 +6,8 @@ slug: /proxy/lens/traces
 
 # Traces and agents
 
+{/* keep-version-note: This walkthrough covers the Lens UI preview, which ships independently of LiteLLM releases. */}
+
 A trace records one agent run, including its input, response, model calls, and tools. **Traces** is the starting page in Lens. **Agents** groups those runs by the agent name your instrumentation records
 
 ![A captured support conversation in Thread view, with Steps available for detailed inspection](/img/lens/traces-demo.png)

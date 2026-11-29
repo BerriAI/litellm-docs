@@ -6,6 +6,8 @@ slug: /proxy/lens/findings
 
 # Findings
 
+{/* keep-version-note: This walkthrough covers the Lens UI preview, which ships independently of LiteLLM releases. */}
+
 Findings collect problems that investigations discover across your agent's runs. Each finding explains what happened, suggests a fix, and links to the captured evidence. Use [Alerts](./alerts.md) for individual runs that match a specific rule or signal
 
 ![A support agent finding with a suggested handoff and a chart of affected traces](/img/lens/findings-demo.png)

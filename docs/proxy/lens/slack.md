@@ -6,6 +6,8 @@ slug: /proxy/lens/slack
 
 # Slack notifications
 
+{/* keep-version-note: This walkthrough covers the Lens UI preview, which ships independently of LiteLLM releases. */}
+
 Connect one Slack channel, then choose which Lens notifications it receives. **Findings** report issues found by investigations across runs. **Alerts** report individual runs that match a rule or model signal, such as prompt injection
 
 ![Slack connected in Settings, with separate Configure findings and Configure alerts buttons](/img/lens/slack-demo.png)

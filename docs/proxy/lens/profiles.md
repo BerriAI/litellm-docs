@@ -6,6 +6,8 @@ slug: /proxy/lens/profiles
 
 # Profiles
 
+{/* keep-version-note: This walkthrough covers the Lens UI preview, which ships independently of LiteLLM releases. */}
+
 Profiles group an agent's runs by the task it handles. Use them to see which tasks account for most runs or spend, then inspect the requests, cost, and latency for each model deployment
 
 ![Profiles for the support agent, with task categories ranked by run count](/img/lens/profiles-demo.png)

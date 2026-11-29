@@ -6,6 +6,8 @@ slug: /proxy/lens/datasets
 
 # Datasets
 
+{/* keep-version-note: This walkthrough covers the Lens UI preview, which ships independently of LiteLLM releases. */}
+
 A dataset is a collection of examples you can test your agent against. Save useful successes and failures from traces, add the response you expect, and reuse the same cases when you change prompts, tools, or models
 
 ![A support dataset with captured inputs, recorded replies, expected responses, and export controls](/img/lens/datasets-demo.png)

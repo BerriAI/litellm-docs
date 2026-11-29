@@ -6,6 +6,8 @@ slug: /proxy/lens/evals
 
 # Evals
 
+{/* keep-version-note: This walkthrough covers the Lens UI preview, which ships independently of LiteLLM releases. */}
+
 An eval runs your agent against a fixed dataset and scores the results. Use it to catch regressions before a code change ships. Lens stores the cases, scoring rules, pass criteria, and results; your project or CI runner executes the agent
 
 ![An eval run showing its verdict, case results, and the recorded conversation for a selected case](/img/lens/evals-demo.png)

@@ -6,6 +6,8 @@ slug: /proxy/lens/alerts
 
 # Alerts
 
+{/* keep-version-note: This walkthrough covers the Lens UI preview, which ships independently of LiteLLM releases. */}
+
 Alerts flag individual runs that match a rule or model signal. A rule can detect a slow run or failed model call without using a model. A model signal checks captured content for a condition you describe, such as prompt injection
 
 ![Alerts dashboard showing recent matches and controls to configure alerts or Slack delivery](/img/lens/alerts-demo.png)
