@@ -1,6 +1,15 @@
 [
   {
     "folders": [
+      "v1.111.1"
+    ],
+    "title": "LiteLLM v1.111.1 stops recording failed requests as zero-cost spend rows",
+    "points": [
+      "Failed requests stop being recorded as zero-cost rows in spend logs and daily usage."
+    ]
+  },
+  {
+    "folders": [
       "v1.108.20"
     ],
     "title": "LiteLLM v1.108.20 (LTS) fixes cancelled Responses billing and GET /audit",
@@ -209,17 +218,6 @@
       "The proxy refuses blocked and over-limit keys before it reads the request body, so clients that retry 429s with large bodies no longer exhaust memory.",
       "SSO login no longer goes through `/sso/key/generate/` or redirects to `http://` behind TLS termination.",
       "Team admins get a 403 when they set `os.environ/` values on team models, so a proxy admin sets those values."
-    ]
-  },
-  {
-    "folders": [
-      "v1.108.10"
-    ],
-    "title": "LiteLLM v1.108.10 (LTS) fixes Vertex Claude 4096-token cap and EU o3 spend",
-    "points": [
-      "Versioned Claude models on Vertex AI, such as `claude-*@<version>`, no longer stop at 4096 tokens when the request has no `max_tokens`.",
-      "Deployments with `base_model` set to `azure/eu/o3`, `o4-mini`, `o1` or `o3-mini` record real spend instead of $0.",
-      "Async Codestral chat with a `file` part no longer returns 400."
     ]
   }
 ]
