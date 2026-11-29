@@ -197,6 +197,7 @@ Run a real task, then open that trace and check its input, output, and expected 
 | The exporter returns `401` or `403` | Use a dedicated Lens tracing key. Check that it is active and belongs to this Lens deployment. |
 | The exporter cannot connect | Check the full endpoint from the machine that runs the agent. Do not use `localhost` for Lens on another machine. |
 | The call works, but Lens is empty | Check exporter errors, turn off demo data, and verify the selected agent and time range. |
+| SDK calls show in Traces but not Agents | Wrap the pipeline in [`litellm.trace_agent("name")`](integrations/litellm-python-sdk.md) to group its calls into one named agent run. |
 | Another user cannot see the trace | Check the tracing key's user and team scope. Ask an administrator to verify access. |
 | A framework trace lacks text | Enable the framework's content-capture setting if you intend to store prompt and response text. |
 

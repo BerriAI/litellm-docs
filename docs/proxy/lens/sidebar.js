@@ -27,7 +27,7 @@ module.exports = {
     {
       type: 'category',
       label: 'Integrations',
-      items: ['proxy/lens/framework-examples', ...imported.integrations, 'proxy/lens/integrations/openclaw', 'proxy/lens/integrations/hermes'],
+      items: ['proxy/lens/framework-examples', 'proxy/lens/integrations/litellm-python-sdk', ...imported.integrations, 'proxy/lens/integrations/openclaw', 'proxy/lens/integrations/hermes'],
     },
     {
       type: 'category',
