@@ -6,7 +6,7 @@ description: Call Levanto's open-weight models, its auto router and its Sage dec
 
 # Levanto
 
-[Levanto](https://levanto.ai) serves open-weight models (DeepSeek, Kimi, GLM, gpt-oss and others) behind an OpenAI-compatible API, and Sage, a decision model that answers yes/no, choice and score questions. Model `auto` lets Levanto's router pick a model for each request.
+[Levanto](https://levanto.ai) serves open-weight models (DeepSeek, Kimi, GLM, gpt-oss and others) behind an OpenAI-compatible API, and Sage, a decision model that answers yes/no, choice and score questions and extracts typed fields from text. Model `auto` lets Levanto's router pick a model for each request.
 
 <SinceVersion v="1.113.0" />
 
@@ -18,8 +18,8 @@ description: Call Levanto's open-weight models, its auto router and its Sage dec
 | API key environment variable | `LEVANTO_API_KEY` |
 | Default API base | `https://api.levanto.ai/v1` |
 | Optional API base override | `LEVANTO_BASE_URL` or the `api_base` parameter |
-| Upstream endpoints | `/chat/completions`, and `/v1/systemone` for Sage |
-| Provider documentation | [Levanto LLMs](https://docs.levanto.ai/llms/introduction), [Sage in System One format](https://docs.levanto.ai/systemone) |
+| Upstream endpoints | `/chat/completions`, and `/v1/systemone`, `/v1/decisions` and `/api/alpha/extractions` for Sage |
+| Provider documentation | [Levanto LLMs](https://docs.levanto.ai/llms/introduction), [Sage in System One format](https://docs.levanto.ai/systemone), [Sage extraction](https://docs.levanto.ai/extract) |
 
 ## Setup
 
@@ -114,9 +114,62 @@ response = litellm.systemone(
 print(response.answers["billing"].noul)
 ```
 
-`noul` is the probability of yes. `litellm.decisions` takes the same model with OpenAI-format questions, and the proxy serves both formats on `/v1/systemone` and `/v1/decisions`. Sage's own options (reasoning, grounding, tags and sort) are not sent through LiteLLM yet.
+`noul` is the probability of yes. The proxy serves this format on `/v1/systemone`.
+
+`litellm.decisions` and the proxy's `/v1/decisions` take OpenAI's Decisions format and send it to Sage's own `/v1/decisions`. That format also carries system and developer messages, `input_json` parts and one image per request, as a base64 data URL in PNG, JPEG or WebP:
+
+```python
+import base64
+import litellm
+
+with open("receipt.png", "rb") as f:
+    image = "data:image/png;base64," + base64.b64encode(f.read()).decode()
+
+response = litellm.decisions(
+    model="levanto/levanto-sage-2",
+    input=[
+        {"role": "system", "content": "Refunds need a photo of the receipt."},
+        {
+            "role": "user",
+            "content": [
+                {"type": "input_text", "text": "Please refund order 4411, receipt attached."},
+                {"type": "input_image", "image_url": image},
+            ],
+        },
+    ],
+    questions=[{"type": "predicate", "name": "has_receipt", "instructions": "Does the image show a receipt?"}],
+)
+
+print(response.answers[0].probability)
+```
+
+LiteLLM answers 400 before calling Sage for a second image, another image type, or more than 64 questions in one request.
+
+Sage's own options (reasoning, grounding, tags and sort) are not sent through LiteLLM. LiteLLM drops them without an error, also when they are inside `extra_body`, so a call that passes them gets an answer without them.
 
 The cost map uses the standard plan's 32K context for Sage. Growth plans allow 128K.
+
+## Sage extraction
+
+Sage also fills typed fields from a text through LiteLLM's [extraction route](/docs/extraction):
+
+```python
+import litellm
+
+response = litellm.extraction(
+    model="levanto/levanto-sage-2",
+    state="Invoice INV-2291 issued 2026-09-02, net 30. Total $1080.",
+    fields={
+        "invoice_number": {"type": "text"},
+        "issue_date": {"type": "date"},
+        "total": {"type": "number", "decimals": 2, "unit": "USD"},
+    },
+)
+
+print(response.answers["total"].value)
+```
+
+LiteLLM sends the request to Sage's `/api/alpha/extractions`. Sage reads text only, so LiteLLM answers 400 for a request with images. The `estimate` and `forecast` field types are not available on Sage, and Sage answers 400 for them. `options.return_state_text` works, and `options.include_quantiles` is not sent. One request reads up to 16K tokens of text and field definitions. The cost includes input and output tokens, since Sage bills extraction output.
 
 ### Sage as a guardrail
 
