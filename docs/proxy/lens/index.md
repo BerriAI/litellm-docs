@@ -17,7 +17,7 @@ Once your agents are in production, you cannot manually review every trace.
 
 LiteLLM Lens uses AI agents to analyze your agent traces and find recurring problems. You specify the expected behavior. Lens investigates failures, groups similar problems, and links each finding to the original traces.
 
-Use **Lens > Traces** to manually inspect individual runs. Use **Lens > Investigations** to investigate a set of runs, on demand or on a schedule.
+Use **Lens > Traces** to manually inspect individual runs. Use **Lens > Findings** to review recurring problems and open investigation history.
 
 Before setup, turn on **Demo data** at the top right of Lens to explore sample traces, investigations, and linked evidence. Turn it off to return to your own workspace. To see the fields of a finding before you set anything up, read the [sample finding](./api.md#read-findings) in the API reference.
 
@@ -49,16 +49,32 @@ Use [Model optimizations](./model-optimizations.md) to compare models on live tr
 
 Send traces from your agent to Lens. Open a run to inspect its inputs, responses, and tool calls, along with latency and cost.
 
-![Lens Traces page showing support agent runs with inputs, duration, cost, findings, and user feedback.](/img/lens/overview-traces.webp)
+![Lens Traces page showing support agent runs with inputs, duration, cost, findings, and user feedback.](/img/lens/traces-list-demo.png)
 
 **2. Find where your agent falls short**
 
 Run an investigation to find problems across your traces. Review findings with examples, suggested fixes, and how often each problem occurs in the traces analyzed.
 
-![Lens finding showing repeated order lookups, a suggested handoff to support, and the share of affected traces.](/img/lens/overview-finding.webp)
+![Lens finding showing repeated order lookups, a suggested handoff to support, and the share of affected traces.](/img/lens/findings-demo.png)
 
 **3. Turn those runs into test cases**
 
 Save runs into a dataset and add the responses you expect. Export the dataset to test changes to your agent's prompts, tools, or models.
 
-![Lens dataset with support requests, recorded replies, expected responses, and an Export JSONL button.](/img/lens/overview-dataset.webp)
+![Lens dataset with support requests, recorded replies, expected responses, and an Export JSONL button.](/img/lens/datasets-demo.png)
+
+## Feature guides
+
+The guides cover setup, a first useful result, and what to check when no results appear. Screenshots show demo data in the Lens UI preview
+
+| Task | Guide |
+| --- | --- |
+| Inspect an agent run | [Traces and agents](./traces.md) |
+| Review recurring problems | [Findings](./findings.md) and [Investigations](./investigations.md) |
+| Flag individual runs | [Alerts](./alerts.md) |
+| Understand task usage and spend | [Profiles](./profiles.md) |
+| Save examples for testing | [Datasets](./datasets.md) |
+| Catch regressions in agent changes | [Evals](./evals.md) |
+| Compare model quality, cost, and latency | [Model optimizations](./model-optimizations.md) |
+| Send findings or alerts to a channel | [Slack notifications](./slack.md) |
+| Let a coding agent read Lens | [MCP connectors](./mcp.md) |

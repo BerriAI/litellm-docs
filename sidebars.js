@@ -156,6 +156,7 @@ const sidebars = {
             "observability/opentelemetry_v2",
             "observability/opentelemetry_integration",
             "observability/signoz",
+            "observability/mixpanel",
           ],
         },
         {
@@ -1534,7 +1535,6 @@ const sidebars = {
             "pass_through/openai_passthrough",
             "pass_through/tinyfish",
             "pass_through/transcribe",
-            "pass_through/typesafe",
             "proxy/passthrough_managed_ids",
             {
               type: "category",
@@ -1795,6 +1795,7 @@ const enterpriseSidebar = {
     { type: "doc", id: "enterprise", label: "Overview" },
     { type: "doc", id: "learn/enterprise_quickstart", label: "Production rollout" },
     { type: "doc", id: "enterprise/activate", label: "Activate your license" },
+    { type: "doc", id: "enterprise/private_registry", label: "Private container registry" },
     { type: "doc", id: "enterprise/moving_from_oss", label: "Moving from OSS" },
     { type: "html", value: "Features", className: "sidebar-group-label", defaultStyle: true },
     { type: "link", label: "All Enterprise features", href: "/docs/enterprise#full-feature-list" },

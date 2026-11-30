@@ -27,7 +27,7 @@ module.exports = {
     {
       type: 'category',
       label: 'Integrations',
-      items: ['proxy/lens/framework-examples', ...imported.integrations, 'proxy/lens/integrations/openclaw', 'proxy/lens/integrations/hermes'],
+      items: ['proxy/lens/framework-examples', 'proxy/lens/integrations/litellm-python-sdk', ...imported.integrations, 'proxy/lens/integrations/openclaw', 'proxy/lens/integrations/hermes'],
     },
     {
       type: 'category',
@@ -35,7 +35,15 @@ module.exports = {
       link: {type: 'doc', id: 'proxy/lens/coding-agents'},
       items: imported['coding-agents'],
     },
-    'proxy/lens/investigations',
+    'proxy/lens/traces',
+    {
+      type: 'category',
+      label: 'Monitor agents',
+      items: ['proxy/lens/findings', 'proxy/lens/investigations', 'proxy/lens/alerts', 'proxy/lens/profiles'],
+    },
+    'proxy/lens/datasets',
+    'proxy/lens/evals',
+    'proxy/lens/slack',
     {
       type: 'category',
       label: 'Model optimizations',
