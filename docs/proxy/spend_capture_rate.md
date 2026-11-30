@@ -48,6 +48,38 @@ An organization on a separate OpenAI environment, such as a FedRAMP or governmen
 export OPENAI_ADMIN_API_BASE="https://<your-openai-environment>/v1"
 ```
 
+## Amazon Bedrock
+
+With `bedrock` in `providers`, the bill is AWS Cost Explorer's `GetCostAndUsage` (daily `UnblendedCost` in USD) and
+captured spend is everything LiteLLM tracked under `custom_llm_provider` `bedrock` and `bedrock_mantle`. The proxy
+signs the request with the same AWS credential chain it uses for Bedrock calls, so the only new requirement is the
+`ce:GetCostAndUsage` permission on that identity. Cost Explorer must be enabled on the account, and AWS charges per
+Cost Explorer API request.
+
+```yaml
+general_settings:
+  spend_capture_rate_check:
+    providers: ["bedrock"]
+    settle_days: 3
+    bedrock_cost_explorer_services: ["Amazon Bedrock"]
+    bedrock_linked_account_ids: []
+```
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `bedrock_cost_explorer_services` | `["Amazon Bedrock"]` | Cost Explorer `SERVICE` names summed as the Bedrock bill. AWS bills models sold through AWS Marketplace under their own service name, so list each one LiteLLM calls or the rate reads high |
+| `bedrock_linked_account_ids` | `[]` | AWS account ids to scope the bill to. Empty means every account the billing identity can see. Captured spend is never scoped, so list every account LiteLLM's Bedrock traffic uses |
+
+| Environment variable | Meaning |
+| --- | --- |
+| `AWS_COST_EXPLORER_ROLE_ARN` | Role to assume for the billing read, for when the bill lives in a management account |
+| `AWS_COST_EXPLORER_ENDPOINT` | Cost Explorer endpoint. Unset, it is `https://ce.us-east-1.amazonaws.com` |
+
+Bedrock charges reach Cost Explorer two to three days late, so set `settle_days` to `3` or higher; a shorter value
+compares full LiteLLM spend against a partial bill and reads high. `settle_days` applies to every provider in
+`providers`. The bill covers all Bedrock usage on the scoped accounts, so traffic that reaches Bedrock outside LiteLLM
+lowers the rate.
+
 ## Scheduled check
 
 Enable the daily check under `general_settings`:
@@ -55,7 +87,7 @@ Enable the daily check under `general_settings`:
 ```yaml
 general_settings:
   spend_capture_rate_check:
-    providers: ["openai"]        # default ["openai"], the only value today
+    providers: ["openai"]        # default ["openai"]; "bedrock" is also supported
     threshold: 0.9               # default 0.9, alert when the rate over the window is under it
     upper_threshold: 1.1         # optional, also alert when the rate is over it; unset never alerts on a rate above 1.0
     lookback_days: 7             # default 7, days in the window, 1 to 180
@@ -65,7 +97,7 @@ general_settings:
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `providers` | `["openai"]` | Providers to check. `openai` is the only value today |
+| `providers` | `["openai"]` | Providers to check: `openai`, `bedrock` |
 | `threshold` | `0.9` | Alert when the rate over the window is under this. Over 0 and at most 1 |
 | `upper_threshold` | unset | Also alert when the rate over the window is over this. Over 1. Unset never alerts on a rate above 1.0 |
 | `lookback_days` | `7` | UTC days to compare, ending at the last settled day. 1 to 180 |
@@ -145,7 +177,7 @@ curl "http://localhost:4000/spend/capture_rate?provider=openai&start_date=2026-0
 | --- | --- | --- | --- |
 | `start_date` | yes | | First UTC day, `YYYY-MM-DD`, inclusive |
 | `end_date` | yes | | Last UTC day, `YYYY-MM-DD`, inclusive |
-| `provider` | no | `openai` | Provider to compare. `openai` is the only value today |
+| `provider` | no | `openai` | Provider to compare: `openai` or `bedrock` |
 | `threshold` | no | `0.9` | Ratio under which `below_threshold` is true. Over 0 and at most 1 |
 | `upper_threshold` | no | | Ratio over which `above_threshold` is true. Over 1. Omit it to never flag a high rate |
 | `project_ids` | no | | OpenAI project ids to scope the bill to. Repeat it for several. Captured spend is never scoped |
@@ -186,9 +218,9 @@ case `below_threshold` is `false`. Values are returned as computed, without roun
 ## Admin UI
 
 Proxy admins see the same comparison in the dashboard under Settings, Cost Reconciliation. The page defaults to the
-seven UTC days that end yesterday, lets you change the date range and both bounds, and shows the rate, the tracked and
+seven UTC days that end yesterday, lets you pick the provider, the date range and both bounds, and shows the rate, the tracked and
 billed dollars, the gap, and a row per day marked under or over the bounds. It calls `GET /spend/capture_rate`, so it
-needs `OPENAI_ADMIN_KEY` on the proxy and shows the proxy's error when the bill cannot be read
+needs the chosen provider's billing credential on the proxy and shows the proxy's error when the bill cannot be read
 
 ## Reading the number
 
