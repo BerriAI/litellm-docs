@@ -2,7 +2,7 @@ const imported = require('./imported/sidebar.json');
 
 module.exports = {
   type: 'category',
-  label: 'LiteLLM Lens',
+  label: 'LiteLLM Lens (Beta)',
   link: {type: 'doc', id: 'proxy/lens/index'},
   items: [
     {

@@ -12,6 +12,10 @@ import Image from '@theme/IdealImage';
 import styles from '@site/src/components/Moyai/styles.module.css';
 import Heading from '@theme/Heading';
 
+:::info Beta
+Moyai is in Beta. Try it on a small task and tell us what would make it useful for your team. Read our [Beta policy](../development_stages.md#beta) before relying on Moyai in production.
+:::
+
 <MoyaiHero />
 
 Moyai is an open source coding agent you run in your cloud. Delegate a bug fix or repository change from Slack or the browser, then review the pull request. Connect your LiteLLM gateway to choose models and track what each task costs.
