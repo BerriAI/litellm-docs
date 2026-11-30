@@ -242,10 +242,14 @@ case `below_threshold` is `false`. Values are returned as computed, without roun
 
 ## Admin UI
 
-Proxy admins see the same comparison in the dashboard under Settings, Cost Reconciliation. The page defaults to the
-seven UTC days that end yesterday, lets you pick the provider, the date range and both bounds, and shows the rate, the tracked and
-billed dollars, the gap, and a row per day marked under or over the bounds. It calls `GET /spend/capture_rate`, so it
-needs the chosen provider's billing credential on the proxy and shows the proxy's error when the bill cannot be read
+Proxy admins see the same comparison in the dashboard under Usage, in the Provider Cost Reconciliation view. It reads
+every provider at once and defaults to the 30 UTC days that end today. Days newer than the settle days field (2 by
+default) are shown faded and left out of the totals, since the bill for them is not final. Three cards give the billed
+dollars, the dollars LiteLLM tracked and the difference, each split per provider; a provider whose bill cannot be read
+is marked not connected and its row in the table shows the proxy's error. A chart plots tracked spend per day against
+the bill with the daily difference underneath, and each provider row expands to a row per day marked under or over the
+bounds. The view calls `GET /spend/capture_rate` once per provider, so each provider needs its billing credential on
+the proxy
 
 ## Reading the number
 
