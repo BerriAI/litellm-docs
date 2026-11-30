@@ -74,7 +74,7 @@ By default, LiteLLM reads each batch input file before submission and charges it
 ### 2. Create Virtual Key
 
 ```bash keep-model-ids
-curl -L -X POST 'https://${PROXY_BASE_URL}/key/generate' \
+curl -L -X POST "https://${PROXY_BASE_URL}/key/generate" \
 -H "Authorization: Bearer ${PROXY_API_KEY}" \
 -H 'Content-Type: application/json' \
 -d '{"models": ["gpt-5.4-mini-batch"]}'
