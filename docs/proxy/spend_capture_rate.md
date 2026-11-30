@@ -80,6 +80,31 @@ compares full LiteLLM spend against a partial bill and reads high. `settle_days`
 `providers`. The bill covers all Bedrock usage on the scoped accounts, so traffic that reaches Bedrock outside LiteLLM
 lowers the rate.
 
+## Azure
+
+With `azure` in `providers`, the bill is Azure Cost Management's
+[Query - Usage](https://learn.microsoft.com/en-us/rest/api/cost-management/query/usage) API (daily actual cost in USD)
+and captured spend is everything LiteLLM tracked under `custom_llm_provider` `azure`, `azure_text` and `azure_ai`.
+The proxy authenticates with the same Azure identity settings it uses for Entra ID auth to Azure OpenAI
+(`AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_CLIENT_SECRET`, a managed identity, or `AZURE_CREDENTIAL`). That
+identity needs the Cost Management Reader role on every scope listed.
+
+```yaml
+general_settings:
+  spend_capture_rate_check:
+    providers: ["azure"]
+    azure_cost_management_scopes: ["/subscriptions/<subscription-id>/resourceGroups/<resource-group>"]
+    azure_cost_service_names: []
+```
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `azure_cost_management_scopes` | `[]` | Required. Cost Management scopes summed as the Azure bill, such as `/subscriptions/<id>` or `/subscriptions/<id>/resourceGroups/<name>` |
+| `azure_cost_service_names` | `[]` | Cost Management `ServiceName` values to keep. Empty counts every charge in the scopes, which fits a subscription or resource group that holds only model deployments. For a shared scope, copy the service names of your model charges from Cost analysis in the Azure portal |
+
+Set `AZURE_COST_MANAGEMENT_ENDPOINT` for a sovereign cloud, for example `https://management.usgovcloudapi.net` for
+Azure Government. Unset, it is `https://management.azure.com`. The token is requested for the same host.
+
 ## Scheduled check
 
 Enable the daily check under `general_settings`:
@@ -87,7 +112,7 @@ Enable the daily check under `general_settings`:
 ```yaml
 general_settings:
   spend_capture_rate_check:
-    providers: ["openai"]        # default ["openai"]; "bedrock" is also supported
+    providers: ["openai"]        # default ["openai"]; "bedrock" and "azure" are also supported
     threshold: 0.9               # default 0.9, alert when the rate over the window is under it
     upper_threshold: 1.1         # optional, also alert when the rate is over it; unset never alerts on a rate above 1.0
     lookback_days: 7             # default 7, days in the window, 1 to 180
@@ -97,7 +122,7 @@ general_settings:
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `providers` | `["openai"]` | Providers to check: `openai`, `bedrock` |
+| `providers` | `["openai"]` | Providers to check: `openai`, `bedrock`, `azure` |
 | `threshold` | `0.9` | Alert when the rate over the window is under this. Over 0 and at most 1 |
 | `upper_threshold` | unset | Also alert when the rate over the window is over this. Over 1. Unset never alerts on a rate above 1.0 |
 | `lookback_days` | `7` | UTC days to compare, ending at the last settled day. 1 to 180 |
@@ -177,7 +202,7 @@ curl "http://localhost:4000/spend/capture_rate?provider=openai&start_date=2026-0
 | --- | --- | --- | --- |
 | `start_date` | yes | | First UTC day, `YYYY-MM-DD`, inclusive |
 | `end_date` | yes | | Last UTC day, `YYYY-MM-DD`, inclusive |
-| `provider` | no | `openai` | Provider to compare: `openai` or `bedrock` |
+| `provider` | no | `openai` | Provider to compare: `openai`, `bedrock` or `azure` |
 | `threshold` | no | `0.9` | Ratio under which `below_threshold` is true. Over 0 and at most 1 |
 | `upper_threshold` | no | | Ratio over which `above_threshold` is true. Over 1. Omit it to never flag a high rate |
 | `project_ids` | no | | OpenAI project ids to scope the bill to. Repeat it for several. Captured spend is never scoped |
