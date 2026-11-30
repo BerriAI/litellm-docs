@@ -21,9 +21,7 @@ This flow runs on the proxy and needs a database (`DATABASE_URL`), because the i
 
 ## When LiteLLM runs the batch itself
 
-LiteLLM decides per request. A deployment qualifies when its `litellm_params.model` starts with `fireworks_ai/` (or it sets `custom_llm_provider: fireworks_ai`) and `GET {api_base}/files` on its server answers 404, which is what `https://api.fireworks.ai/inference/v1` (the default `api_base`, overridden by `api_base` or `FIREWORKS_API_BASE`) answers today
-
-If that check gets any other answer, or none within 5 seconds, the upload answers 400 with `LiteLLM doesn't support fireworks_ai for 'create_file'`
+LiteLLM runs the batch itself for every deployment whose `litellm_params.model` starts with `fireworks_ai/`, or that sets `custom_llm_provider: fireworks_ai`. Fireworks' inference server has no files API, so there is nothing to forward the file to
 
 Each line is a normal Fireworks request, so it is billed at the deployment's regular price. There is no batch discount, because the Fireworks batch service that gave one is turned off
 
@@ -62,7 +60,7 @@ Every line has to name the same `url`, and it has to match the `endpoint` you gi
 ### 4. Upload File & Create Batch
 
 :::tip[Model Routing]
-The upload has to name the deployment, either with the `x-litellm-model` header, the `?model=` query parameter, or the `target_model_names` form field. Use `purpose=batch`: an upload with another purpose answers 400, because there is no Fireworks file store to keep it in. The returned file id is a long base64 id, not an OpenAI-style `file-...` id; batch operations on it route to the same deployment automatically
+The upload has to name the deployment, either with the `x-litellm-model` header, the `?model=` query parameter, or the `target_model_names` form field. Use `purpose=batch`: an upload with another purpose answers 400, because there is no Fireworks file store to keep it in. The returned file id is a long base64 id, not an OpenAI-style `file-...` id; batch operations on it route to the same deployment automatically. An upload that names only `custom_llm_provider=fireworks_ai` answers 400, because Fireworks has no file store of its own to send it to
 :::
 
 <Tabs>
@@ -152,19 +150,36 @@ client.files.delete(input_file.id)
 </TabItem>
 </Tabs>
 
-Use `/v1/files` and `/v1/batches` with any virtual key that may call the model. The provider-prefixed `/fireworks_ai/v1/files` route runs the same upload but is limited to proxy admins
+Use `/v1/files` and `/v1/batches` with any virtual key that may call the model. The provider-prefixed `/fireworks_ai/v1/files` and `/fireworks_ai/v1/batches` routes work the same way for the same keys, and the upload still has to name the model
 
 ## Where requests run (placement)
 
-Fireworks serverless models run wherever Fireworks schedules them, and a serverless request takes no region setting. To keep batch traffic in one region, create a Fireworks [on-demand deployment](https://docs.fireworks.ai/guides/ondemand-deployments) placed in that region and point the model at it. Fireworks sets the region when the deployment is created, through its `placement` field, and a region such as a US one needs GPU quota there on your Fireworks account (see [Fireworks regions](https://docs.fireworks.ai/deployments/regions)). The batch lines then run on that deployment like any other request to it:
+The region is set in the deployment's config. Every line of a batch runs on the deployment its model names, so the lines run wherever that deployment runs
+
+For US-only serverless inference, point the model at Fireworks' US router on the US host. Its lines bill at the US router's own price:
 
 ```yaml
 model_list:
   - model_name: fw-deepseek-v4p1-flash-us
     litellm_params:
-      model: fireworks_ai/accounts/fireworks/models/deepseek-v4p1-flash#accounts/<your-account>/deployments/<deployment-id>
+      model: fireworks_ai/accounts/fireworks/routers/deepseek-v4p1-flash-us
+      api_base: https://us.api.fireworks.ai/inference/v1
       api_key: os.environ/FIREWORKS_AI_API_KEY
 ```
+
+For another region, or a model Fireworks does not serve US-only, create a Fireworks [on-demand deployment](https://docs.fireworks.ai/guides/ondemand-deployments) placed in that region and point the model at it. Fireworks sets the region when the deployment is created, through its `placement` field, and the region needs GPU quota on your Fireworks account (see [Fireworks regions](https://docs.fireworks.ai/deployments/regions)). LiteLLM has no price for your deployment id, so set its prices in config, or its lines are billed $0:
+
+```yaml
+model_list:
+  - model_name: fw-deepseek-v4p1-flash-eu
+    litellm_params:
+      model: fireworks_ai/accounts/fireworks/models/deepseek-v4p1-flash#accounts/<your-account>/deployments/<deployment-id>
+      api_key: os.environ/FIREWORKS_AI_API_KEY
+      input_cost_per_token: <your price per input token>
+      output_cost_per_token: <your price per output token>
+```
+
+A batch create that sends `placement` or `inference_geo` answers 400, because LiteLLM cannot move the lines away from the deployment's region. Send `"drop_params": true` in the create body, or set `litellm_settings.drop_params: true`, to ignore the field instead
 
 ## Data retention
 
