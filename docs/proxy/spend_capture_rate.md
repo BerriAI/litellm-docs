@@ -305,7 +305,7 @@ entry is higher than what OpenAI now charges
 OpenAI's costs API can lag a few hours behind usage, so the most recent day can read low until it settles. That is one
 more reason the scheduled window stops at yesterday. Set `settle_days` higher when a bill takes longer to settle
 
-Other providers (Anthropic, Azure, Bedrock, Vertex AI) are not wired yet. For those, follow
+Other providers, such as Anthropic, are not wired yet. For those, follow
 [Debugging a cost discrepancy](../troubleshoot/cost_discrepancy)
 
 ## See also
