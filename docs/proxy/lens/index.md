@@ -7,6 +7,10 @@ image: /img/lens/lens_hero_labeled.gif
 
 # LiteLLM Lens
 
+:::info Beta
+LiteLLM Lens is in Beta. Try it with your team and tell us what would make it easier to investigate agent behavior. Read our [Beta policy](../../development_stages.md#beta) before relying on Lens in production.
+:::
+
 <p>
   <a className="button button--primary button--sm" href="https://forms.gle/3GC1Ner4vjthGWi18">Early access</a>
 </p>
