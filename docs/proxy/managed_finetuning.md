@@ -39,7 +39,7 @@ model_list:
 
 ```bash showLineNumbers title="create_virtual_key.sh"
 curl -L -X POST 'https://{PROXY_BASE_URL}/key/generate' \
--H 'Authorization: Bearer ${PROXY_API_KEY}' \
+-H "Authorization: Bearer ${PROXY_API_KEY}" \
 -H 'Content-Type: application/json' \
 -d '{"models": ["gpt-4.1-openai"]}'
 ```

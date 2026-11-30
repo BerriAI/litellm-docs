@@ -77,7 +77,7 @@ model_list:
 
 ```bash showLineNumbers title="create_virtual_key.sh"
 curl -L -X POST 'https://{PROXY_BASE_URL}/key/generate' \
--H 'Authorization: Bearer ${PROXY_API_KEY}' \
+-H "Authorization: Bearer ${PROXY_API_KEY}" \
 -H 'Content-Type: application/json' \
 -d '{"models": ["bedrock-batch-claude"]}'
 ```
@@ -311,7 +311,7 @@ Create each team with only its batch model, then create the team's keys with tha
 
 ```bash showLineNumbers title="create_team.sh"
 curl -L -X POST 'https://{PROXY_BASE_URL}/team/new' \
--H 'Authorization: Bearer ${PROXY_API_KEY}' \
+-H "Authorization: Bearer ${PROXY_API_KEY}" \
 -H 'Content-Type: application/json' \
 -d '{"team_alias": "team-a", "models": ["bedrock-batch-team-a"]}'
 ```
