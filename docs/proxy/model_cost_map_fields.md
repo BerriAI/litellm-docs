@@ -5,6 +5,8 @@ description: "Every capability, limit, and reasoning field LiteLLM reads from a 
 
 # Model Cost Map Field Reference
 
+{/* keep-version-note */}
+
 This page lists the fields that LiteLLM reads from an entry in the [Model Cost Map](./model_cost_map) and from a deployment's `model_info`. It explains what each field means and the values it can take. The price fields (`*_cost_per_*` and `*_token_cost*`) follow a particular naming convention and are dealt with in [Model Cost Map](./model_cost_map#every-price-is-usd-per-billable-unit) and [Add Model Pricing](../provider_registration/add_model_pricing). This page covers all the other fields.
 
 ## Where a field can be set
