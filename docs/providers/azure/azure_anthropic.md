@@ -9,7 +9,7 @@ import TabItem from '@theme/TabItem';
 
 # Azure Anthropic (Claude via Azure Foundry)
 
-LiteLLM supports Claude models deployed via Microsoft Azure Foundry, including Claude Sonnet 4.5, Claude Haiku 4.5, and Claude Opus 4.1.
+LiteLLM supports Claude models deployed via Microsoft Azure Foundry, including Claude Sonnet 5, Claude Haiku 4.5, and Claude Opus 4.1.
 
 ## Available Models
 
@@ -22,7 +22,7 @@ Azure Foundry supports the following Claude models:
 | Property | Details |
 |-------|-------|
 | Description | Claude models deployed via Microsoft Azure Foundry. Uses the same API as Anthropic's Messages API but with Azure authentication. |
-| Provider Route on LiteLLM | `azure_ai/` (add this prefix to Claude model names - e.g. `azure_ai/claude-sonnet-4-5`) |
+| Provider Route on LiteLLM | `azure_ai/` (add this prefix to Claude model names - e.g. `azure_ai/{{anthropic}}`) |
 | Provider Doc | [Azure Foundry Claude Models ↗](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-claude) |
 | API Endpoint | `https://<resource-name>.services.ai.azure.com/anthropic/v1/messages` |
 | Supported Endpoints | `/chat/completions`, `/anthropic/v1/messages`|
@@ -31,7 +31,7 @@ Azure Foundry supports the following Claude models:
 
 - **Extended thinking**: Enhanced reasoning capabilities for complex tasks
 - **Image and text input**: Strong vision capabilities for analyzing charts, graphs, technical diagrams, and reports
-- **Code generation**: Advanced thinking with code generation, analysis, and debugging (Claude Sonnet 4.5 and Claude Opus 4.1)
+- **Code generation**: Advanced thinking with code generation, analysis, and debugging (Claude Sonnet 5 and Claude Opus 4.1)
 - **Same API as Anthropic**: All request/response transformations are identical to the main Anthropic provider
 
 ## Authentication
