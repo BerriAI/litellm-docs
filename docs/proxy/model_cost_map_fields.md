@@ -9,7 +9,7 @@ This page lists the fields that LiteLLM reads from an entry in the [Model Cost M
 
 ## Where a field can be set
 
-The same field names work in three places. The map that ships [`model_prices_and_context_window.json`](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json) is a model for everyone. A [custom cost map](./custom_model_cost_map) or `litellm.register_model()` will either replace or add entries for your install. `model_info` on a deployment in `config.yaml` is the one that describes that deployment and will override the map entry for it.
+The same field names work in three places. The shipped map, [`model_prices_and_context_window.json`](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json), describes a model for everyone. A [custom cost map](./custom_model_cost_map) or `litellm.register_model()` will either replace or add entries for your install. `model_info` on a deployment in `config.yaml` is the one that describes that deployment and will override the map entry for it.
 
 ```yaml
 model_list:
@@ -67,12 +67,12 @@ Every `supports_*` is a boolean and the majority of them are tri-state (`true`, 
 | `reasoning_effort_rounding` | `up`, `down` | The [`reasoning_effort_rounding`](./config_settings) general setting | Deployment `model_info` only. Direction used when a requested level is not in `reasoning_effort_levels`. |
 | `reasoning_modes` | list, such as `["standard", "pro"]` | Any value is passed through | Values the model will accept for `reasoning.mode` on `/v1/responses`. |
 | `reasoning_contexts` | list, e.g. `["auto", "current_turn", "all_turns"]` | Any value passed through | Values that the model will accept for `reasoning.context` on `/v1/responses`. |
-| `supports_adaptive_thinking` | `true`, `false` | Not adaptive | Claude model which 'uses up' its `output_config.effort` in lieu of a thinking token budget. |
+| `supports_adaptive_thinking` | `true`, `false` | Not adaptive | Claude model which takes effort through `output_config.effort` in lieu of a thinking token budget. |
 | `supports_legacy_thinking` | `true`, `false` | Rejection of the legacy form | Adaptive Claude model which will still take `thinking.type: "enabled"` with `budget_tokens`. |
 | `thinking_always_on` | `true`, `false` | Thinking can be switched off | Claude model which will always think and will never accept `thinking.type: "disabled"`. |
 | `thinking_on_by_default` | `true`, `false` | Off unless requested | Claude model that thinks when the request does not say. |
 | `supports_output_config` | `true`, `false` | Decided by the per-level flags | Claude model that accepts `output_config.effort`. |
-| `supports_anthropic_thinking_payload` | `true`, `false` | `false` | Provider takes Anthropic's `thinking` object literally. Running on Databricks hosted Claude. |
+| `supports_anthropic_thinking_payload` | `true`, `false` | `false` | Provider takes Anthropic's `thinking` object literally. Set on Databricks hosted Claude. |
 | `bedrock_output_config_effort_ceiling` | `low`, `medium`, `high`, `xhigh`, `max` | No ceiling | The maximum effort that Bedrock will accept for the model. |
 
 ### The supported reasoning efforts list
@@ -80,7 +80,7 @@ Every `supports_*` is a boolean and the majority of them are tri-state (`true`, 
 `GET /model_group/info` returns `supported_reasoning_efforts` for each model group so a client can show only the levels that a model takes.
 
 ```bash
-curl http://localhost:4000/model_group/info -H "Authorization: Bearer sk-1234"
+curl http://localhost:4000/model_group/info -H "Authorization: Bearer $LITELLM_API_KEY"
 ```
 
 ```json
