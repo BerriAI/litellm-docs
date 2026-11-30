@@ -105,6 +105,36 @@ general_settings:
 Set `AZURE_COST_MANAGEMENT_ENDPOINT` for a sovereign cloud, for example `https://management.usgovcloudapi.net` for
 Azure Government. Unset, it is `https://management.azure.com`. The token is requested for the same host.
 
+## Google Vertex AI
+
+Google Cloud has no cost query API, so with `vertex_ai` in `providers` the bill is read from the Cloud Billing
+[standard usage cost export](https://cloud.google.com/billing/docs/how-to/export-data-bigquery-tables/standard-usage)
+in BigQuery (the daily sum of `cost` in USD, which is the charge before credits), and captured spend is everything
+LiteLLM tracked under `custom_llm_provider` `vertex_ai` and `vertex_ai_beta`. Turn the export on for the billing
+account first; Google does not backfill days from before it was enabled. The proxy authenticates with its Google
+application default credentials, the same ones Vertex AI calls use when a model sets no credentials of its own. The
+query runs in the export table's project, so that identity needs `bigquery.jobs.create` on the project and
+`bigquery.tables.getData` on the table.
+
+```yaml
+general_settings:
+  spend_capture_rate_check:
+    providers: ["vertex_ai"]
+    gcp_billing_export_table: "<project>.<dataset>.gcp_billing_export_v1_<billing-account-id>"
+    gcp_billing_service_names: ["Vertex AI"]
+    gcp_billing_project_ids: []
+```
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `gcp_billing_export_table` | unset | Required. The export table as `<project>.<dataset>.<table>` |
+| `gcp_billing_service_names` | `["Vertex AI"]` | `service.description` values summed as the Vertex AI bill. Add the service name of every partner model LiteLLM calls that is billed under its own name; copy the names from the Reports page of Cloud Billing |
+| `gcp_billing_project_ids` | `[]` | Project ids to scope the bill to. Empty means every project in the export. Captured spend is never scoped, so list every project LiteLLM's Vertex AI traffic uses |
+
+Set `GCP_BILLING_BIGQUERY_ENDPOINT` to override the BigQuery endpoint. Unset, it is `https://bigquery.googleapis.com`.
+Each read is one BigQuery query over the export table, billed to the table's project. Export rows can arrive a day or
+more late, so set `settle_days` to `2` or higher.
+
 ## Scheduled check
 
 Enable the daily check under `general_settings`:
@@ -112,7 +142,7 @@ Enable the daily check under `general_settings`:
 ```yaml
 general_settings:
   spend_capture_rate_check:
-    providers: ["openai"]        # default ["openai"]; "bedrock" and "azure" are also supported
+    providers: ["openai"]        # default ["openai"]; "bedrock", "azure" and "vertex_ai" are also supported
     threshold: 0.9               # default 0.9, alert when the rate over the window is under it
     upper_threshold: 1.1         # optional, also alert when the rate is over it; unset never alerts on a rate above 1.0
     lookback_days: 7             # default 7, days in the window, 1 to 180
@@ -122,7 +152,7 @@ general_settings:
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `providers` | `["openai"]` | Providers to check: `openai`, `bedrock`, `azure` |
+| `providers` | `["openai"]` | Providers to check: `openai`, `bedrock`, `azure`, `vertex_ai` |
 | `threshold` | `0.9` | Alert when the rate over the window is under this. Over 0 and at most 1 |
 | `upper_threshold` | unset | Also alert when the rate over the window is over this. Over 1. Unset never alerts on a rate above 1.0 |
 | `lookback_days` | `7` | UTC days to compare, ending at the last settled day. 1 to 180 |
@@ -202,7 +232,7 @@ curl "http://localhost:4000/spend/capture_rate?provider=openai&start_date=2026-0
 | --- | --- | --- | --- |
 | `start_date` | yes | | First UTC day, `YYYY-MM-DD`, inclusive |
 | `end_date` | yes | | Last UTC day, `YYYY-MM-DD`, inclusive |
-| `provider` | no | `openai` | Provider to compare: `openai`, `bedrock` or `azure` |
+| `provider` | no | `openai` | Provider to compare: `openai`, `bedrock`, `azure` or `vertex_ai` |
 | `threshold` | no | `0.9` | Ratio under which `below_threshold` is true. Over 0 and at most 1 |
 | `upper_threshold` | no | | Ratio over which `above_threshold` is true. Over 1. Omit it to never flag a high rate |
 | `project_ids` | no | | OpenAI project ids to scope the bill to. Repeat it for several. Captured spend is never scoped |
