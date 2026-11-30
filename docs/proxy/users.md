@@ -6,16 +6,27 @@ import TabItem from '@theme/TabItem';
 
 For customer and end-user spend tracking from v1.111, start with [Customer Management](./customers.md). The end-user budget examples below cover the supported [legacy APIs](./legacy_end_users.md).
 
+:::note[Internal users and customers have separate budgets]
+An internal user is someone who authenticates to LiteLLM, such as an employee signing in with SSO. In the legacy examples below, `user` in the request body names a customer of your application. The application's credential still authenticates the request.
+
+| Setting under `litellm_settings` | Use it for |
+| --- | --- |
+| `max_internal_user_budget` | A default personal budget for new accounts with the `internal_user` role. Use `internal_user_budget_duration` to set the reset period. |
+| `max_end_user_budget_id` | A fallback budget for legacy customer IDs. It does not cap the employee who authenticates to the proxy. |
+
+See [Identities and budgets](./identities_and_budgets.md) for which caps apply to each request.
+:::
+
 :::info[**Budget Setup Options**]
 **Personal budgets**: Create virtual keys without team_id for individual spending limits
 
-**Team budgets**: Add team_id to virtual keys to draw on a team's shared budget
+**Team budgets**: Add team_id to virtual keys to draw on a [team's shared budget](#team)
 
-**Team member budgets**: Set individual spending limits within the team's shared budget
+**[Team member budgets](#team-members)**: Set individual spending limits within the team's shared budget
 
 **Agent budgets**: Set rate limits (tpm/rpm) and session-level caps (iterations, dollar budget) on agents [**Jump**](#agents)
 
-***If a key belongs to a team, only the team (and team-member) budgets are enforced; the key owner's personal budget does not apply. `v1.94.0` briefly enforced the personal budget as well, behind a `skip_user_budget_on_team_key` opt-out; both the enforcement and the flag were removed in `v1.95.0`.***
+For a team-scoped key, the team and team-member caps can apply alongside the key's own cap and other applicable caps. The owner's personal cap is skipped by default. Set `general_settings.apply_user_budget_to_team_keys: true` to enforce it as well.
 :::
 
 Requirements: 
@@ -72,8 +83,7 @@ curl --location 'http://0.0.0.0:4000/chat/completions' \
 
 ### Team
 
-You can:
-- Add budgets to Teams
+Set a shared budget for all requests scoped to a team. To cap one person's spend within that shared budget, set a [team member budget](#team-members).
 
 :::info
 
@@ -137,7 +147,7 @@ curl 'http://0.0.0.0:4000/team/new' \
 
 ### Team Members
 
-Use this when you want to budget a users spend within a Team 
+Set a default allowance for each member with `team_member_budget` on the team. Set `max_budget_in_team` on an individual membership to replace that member's default. Neither setting changes the team's shared cap.
 
 
 #### Step 1. Create User
@@ -284,13 +294,13 @@ There are two ways out. If the new budget has a `budget_duration`, the member's 
 
 ### Internal User
 
-Apply a budget across all calls an internal user (key owner) can make on the proxy. 
+Set a personal budget for requests a user makes outside team scope.
 
 :::info
 
-For keys with a `team_id` set, this personal budget is not enforced; the team (and team-member) budgets apply instead. `v1.94.0` enforced it alongside the team budget behind a `skip_user_budget_on_team_key` opt-out, and `v1.95.0` removed both.
+For team-scoped requests, LiteLLM skips the personal cap unless `general_settings.apply_user_budget_to_team_keys` is `true`.
 
-To apply a budget to a user within a team, use team member budgets.
+Use a [team member budget](#team-members) to cap the user's spend within one team.
 
 :::
 
@@ -770,7 +780,7 @@ curl -X PATCH 'http://localhost:4000/v1/agents/<agent_id>' \
 
 ### Customers
 
-Use this to budget `user` passed to `/chat/completions`, **without needing to create a key for every user**
+Set a legacy customer budget by passing the customer's ID in the `user` field of `/chat/completions`. Authenticate with your existing application key. You do not need a separate key for each customer.
 
 **Step 1. Create the budget**
 
@@ -791,7 +801,7 @@ general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
 
 litellm_settings:
-  max_end_user_budget_id: "default-customer-budget" # applied to any 'user' without their own budget
+  max_end_user_budget_id: "default-customer-budget" # fallback for legacy customer IDs
 ```
 
 This budget applies to every customer that has no budget of their own, including customers that don't exist in the database yet. LiteLLM caches the budget object for 60 seconds, so edits to it take up to a minute to apply. The float setting `max_end_user_budget` is no longer enforced; if you have it in your config, replace it with `max_end_user_budget_id` as shown above.
@@ -1344,11 +1354,9 @@ curl --location 'http://localhost:4000/chat/completions' \
 
 ## Set default budget for ALL internal users 
 
-Use this to set a default budget for users who you give keys to.
+Use this to set a personal budget when creating new accounts with [`user_role="internal_user"`](./self_serve.md#available-roles). To change an existing user's budget, use `/user/update` or the Internal Users page.
 
-This will apply when a user has [`user_role="internal_user"`](./self_serve.md#available-roles) (set this via `/user/new` or `/user/update`). 
-
-This will NOT apply if a key has a team_id (team budgets will apply then). [Tell us how we can improve this!](https://github.com/BerriAI/litellm/issues)
+The personal cap applies outside team scope by default. See [Identities and budgets](./identities_and_budgets.md#set-monthly-allowances-for-sso-users-without-scim) for SSO sessions and team-scoped requests.
 
 1. Define max budget in your config.yaml
 
