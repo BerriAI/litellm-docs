@@ -718,6 +718,13 @@
       "chat"
     ]
   },
+  "providers/openrelay": {
+    "prefix": "openrelay",
+    "capabilities": [
+      "chat",
+      "embeddings"
+    ]
+  },
   "providers/ovhcloud": {
     "prefix": "ovhcloud",
     "capabilities": [
