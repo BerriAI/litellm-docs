@@ -1342,6 +1342,27 @@ curl --location 'http://localhost:4000/chat/completions' \
 </TabItem>
 </Tabs>
 
+### Rate limits for video generation
+
+Veo is priced per second of generated video, not per token, so RPM is the limit that applies to it. Creating a video, each status check, downloading the content and listing videos on the `/v1/videos` routes each count as one request against the key's and the team's `rpm_limit`. A client that polls for status every few seconds uses many more requests than the number of videos it creates, so set `rpm_limit` for the polling rate as well as for new videos.
+
+A `tpm_limit` does not block video calls, because they report 0 tokens. Spend goes on the generation request at the model's per-second price. For example, a 4 second `vertex_ai/veo-3.1-lite-generate-001` video adds $0.20 to the key, and status checks add $0.
+
+When a video call goes over an RPM limit, the proxy returns a `429` with a `retry-after` header and a message that names the limit it hit:
+
+```json
+{
+  "error": {
+    "message": "Rate limit exceeded for api_key: <hashed key>. Limit type: requests. Current limit: 3, Remaining: 0. Limit resets at: 2026-11-30 17:03:52 UTC",
+    "type": "throttling_error",
+    "param": null,
+    "code": "429"
+  }
+}
+```
+
+When the team's limit is the one hit, the message starts with `Rate limit exceeded for team: <team_id>`.
+
 ## Set default budget for ALL internal users 
 
 Use this to set a default budget for users who you give keys to.
