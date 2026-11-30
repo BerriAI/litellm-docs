@@ -284,11 +284,11 @@ There are two ways out. If the new budget has a `budget_duration`, the member's 
 
 ### Internal User
 
-Apply a budget across all calls an internal user (key owner) can make on the proxy. 
+Set a personal budget for an internal user (key owner).
 
 :::info
 
-For keys with a `team_id` set, this personal budget is not enforced; the team (and team-member) budgets apply instead. `v1.94.0` enforced it alongside the team budget behind a `skip_user_budget_on_team_key` opt-out, and `v1.95.0` removed both.
+For keys with a `team_id`, LiteLLM enforces the applicable team and team member budgets. To also enforce the key owner's personal budget, set `general_settings.apply_user_budget_to_team_keys` to `true`. `v1.94.0` enforced the personal budget alongside the team budget with a `skip_user_budget_on_team_key` opt-out, and `v1.95.0` removed that behavior and the opt-out.
 
 To apply a budget to a user within a team, use team member budgets.
 

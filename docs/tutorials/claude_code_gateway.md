@@ -41,6 +41,8 @@ These settings must be in the managed file. Claude Code ignores them in `~/.clau
 
 Run `claude`, or enter `/login` in an existing session. Trust your gateway, complete SSO in the browser, and confirm the code shown in the terminal. Claude Code then shows **Cloud gateway**. Send a prompt and check LiteLLM **Logs**.
 
+Starting in LiteLLM v1.109.0, choose a team during gateway sign-in if you belong to more than one. If you belong to one team, LiteLLM uses it automatically. Earlier versions used the first team the gateway found.
+
 <span id="how-it-works" />
 <span id="2-verify-from-the-command-line" />
 <span id="session-lifetime-and-sign-out" />
@@ -76,6 +78,14 @@ lite claude
 ```
 
 Complete your organization's SSO in the browser. `lite claude` launches Claude Code with your LiteLLM credential. Send a prompt and check LiteLLM **Logs**.
+
+Choose your team when you run `lite login`. `lite claude` uses the team from that login.
+
+## Budgets for SSO sessions
+
+For both Claude apps gateway sign-in and Lite CLI SSO, LiteLLM enforces the selected team's budget and any applicable [team member budget](../proxy/users.md#team-members). The [personal budget](../proxy/users.md#internal-user) is skipped by default. For a session without a team, the personal budget applies if configured.
+
+To set a different limit for an individual within a team, set that user's team member budget.
 
 ## Claude subscription through gateway {#claude-subscription}
 
