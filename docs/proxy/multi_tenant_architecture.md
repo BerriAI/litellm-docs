@@ -45,7 +45,7 @@ Isolation only works if administration can be delegated along the same hierarchy
 
 ## Spend and Budgets
 
-Spend flows up the hierarchy, so every request's cost is attributed to its key, its user, its team, and its organization at once. Budgets can be set at each level and are enforced inward: a team budget cannot exceed its organization's, a user budget cannot exceed the team's, and a request is blocked once any level along its path is over budget. This is what makes per-tenant chargeback and showback possible from a shared instance. See [Team Budgets](./team_budgets.md) for configuring budgets across the hierarchy and [Cost Tracking](./cost_tracking.md) for how spend is attributed and reported.
+LiteLLM attributes spend to the relevant key, user, team and organization. Any applicable hard cap can block a request, but a team-scoped request skips the personal cap by default. See [Identities and budgets](./identities_and_budgets.md) for the caps that apply to personal keys, team keys and SSO sessions, and [Cost Tracking](./cost_tracking.md) for spend attribution and reporting.
 
 ## Common Tenancy Patterns
 
