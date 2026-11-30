@@ -12,6 +12,8 @@ Choose [Claude apps gateway setup](#gateway-setup), [Lite CLI SSO](#lite-cli-sso
 
 Use the [Claude apps gateway](https://code.claude.com/docs/en/claude-apps-gateway) sign-in flow with LiteLLM implementing its gateway protocol. Requests go directly from Claude Code to LiteLLM, which handles provider credentials and usage tracking by user and team.
 
+See [Identities and budgets](../proxy/identities_and_budgets.md#set-monthly-allowances-for-sso-users-without-scim) to choose personal or team-member budgets for these sessions without issuing virtual keys or setting up SCIM.
+
 <span id="1-turn-the-gateway-on" />
 
 **Prerequisites:** Claude Code **v2.1.195 or later** and a LiteLLM gateway with [Claude apps gateway SSO configured](./claude_code_gateway_reference.md#1-turn-the-gateway-on). Ask your administrator for the gateway URL.

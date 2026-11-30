@@ -16,16 +16,16 @@ Why use a service account key?
 |---------|------------|-------------------|
 | `user_id` | Optional | Always `null` |
 | `team_id` | Optional | Required |
-| Applied limits | User + Team limits | Team limits only |
-| Key deleted when user is deleted? | Yes | No — persists |
+| Applied limits | Depend on whether the key is personal or team scoped | Key and team limits, without personal or team-member limits |
+| Key deleted when user is deleted? | Yes | No |
 | `service_account_id` in metadata | Not set | Immutable once set |
 | `team_member_key_duration` | Inherits | Does not inherit |
 
 ## Budgets & Limits
 
-Service account keys apply budgets and rate limits at the **team level**, not per user or per key member.
+Service account keys use the team's limits and can have limits of their own. See [Identities and budgets](./identities_and_budgets.md) for how those caps combine and why a service-account key does not inherit the proxy admin role.
 
-- Set `max_budget`, `tpm_limit`, `rpm_limit` on the key itself, or inherit them from the team.
+- Set `max_budget`, `tpm_limit`, or `rpm_limit` on the key to add a key-specific limit.
 - `team_member_key_duration` (an enterprise feature that controls how long team-member keys last) does **not** apply to service account keys.
 
 ## Usage
