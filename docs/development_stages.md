@@ -6,6 +6,8 @@ description: Learn what Experimental, Beta, and Generally Available mean for Lit
 
 # Support for features in different stages of development
 
+{/* keep-version-note */}
+
 Development stages tell you how ready a LiteLLM product or feature is for production and what to expect from support and future releases. A stage label does not change the terms of your [support agreement](./enterprise/support.md).
 
 ## Experimental
