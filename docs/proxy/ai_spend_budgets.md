@@ -22,7 +22,7 @@ AI Spend needs the proxy URL and master key, and an admin key for each vendor yo
 
 ```bash
 export AI_SPEND_LITELLM_BASE_URL=http://localhost:4000
-export AI_SPEND_LITELLM_ADMIN_KEY=sk-1234                # proxy master key
+export AI_SPEND_LITELLM_ADMIN_KEY=sk-<master-key>               # proxy master key
 export AI_SPEND_OPENAI_ADMIN_KEY=sk-admin-...            # OpenAI organization admin key
 export AI_SPEND_ANTHROPIC_ADMIN_KEY=sk-ant-admin01-...   # Anthropic admin key
 export AI_SPEND_GITHUB_TOKEN=ghp_...                     # manage_billing:copilot scope
