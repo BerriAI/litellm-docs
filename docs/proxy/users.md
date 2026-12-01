@@ -4,16 +4,29 @@ import TabItem from '@theme/TabItem';
 
 # Budgets, Rate Limits
 
+For customer and end-user spend tracking from v1.111, start with [Customer Management](./customers.md). The end-user budget examples below cover the supported [legacy APIs](./legacy_end_users.md).
+
+:::note[Internal users and customers have separate budgets]
+An internal user is someone who authenticates to LiteLLM, such as an employee signing in with SSO. In the legacy examples below, `user` in the request body names a customer of your application. The application's credential still authenticates the request.
+
+| Setting under `litellm_settings` | Use it for |
+| --- | --- |
+| `max_internal_user_budget` | A default personal budget for new accounts with the `internal_user` role. Use `internal_user_budget_duration` to set the reset period. |
+| `max_end_user_budget_id` | A fallback budget for legacy customer IDs. It does not cap the employee who authenticates to the proxy. |
+
+See [Identities and budgets](./identities_and_budgets.md) for which caps apply to each request.
+:::
+
 :::info[**Budget Setup Options**]
 **Personal budgets**: Create virtual keys without team_id for individual spending limits
 
-**Team budgets**: Add team_id to virtual keys to draw on a team's shared budget
+**Team budgets**: Add team_id to virtual keys to draw on a [team's shared budget](#team)
 
-**Team member budgets**: Set individual spending limits within the team's shared budget
+**[Team member budgets](#team-members)**: Set individual spending limits within the team's shared budget
 
 **Agent budgets**: Set rate limits (tpm/rpm) and session-level caps (iterations, dollar budget) on agents [**Jump**](#agents)
 
-***If a key belongs to a team, only the team (and team-member) budgets are enforced; the key owner's personal budget does not apply. `v1.94.0` briefly enforced the personal budget as well, behind a `skip_user_budget_on_team_key` opt-out; both the enforcement and the flag were removed in `v1.95.0`.***
+For a team-scoped key, the team and team-member caps can apply alongside the key's own cap and other applicable caps. The owner's personal cap is skipped by default. Set `general_settings.apply_user_budget_to_team_keys: true` to enforce it as well.
 :::
 
 Requirements: 
@@ -70,8 +83,7 @@ curl --location 'http://0.0.0.0:4000/chat/completions' \
 
 ### Team
 
-You can:
-- Add budgets to Teams
+Set a shared budget for all requests scoped to a team. To cap one person's spend within that shared budget, set a [team member budget](#team-members).
 
 :::info
 
@@ -90,7 +102,7 @@ curl --location 'http://localhost:4000/team/new' \
 }' 
 ```
 
-[**See Swagger**](https://docs.litellm.ai/api-reference/#/team%20management/new_team_team_new_post)
+[**See the API reference**](https://docs.litellm.ai/api-reference/#tag/team~20management/new_team_team_new_post)
 
 **Sample Response**
 
@@ -135,7 +147,7 @@ curl 'http://0.0.0.0:4000/team/new' \
 
 ### Team Members
 
-Use this when you want to budget a users spend within a Team 
+Set a default allowance for each member with `team_member_budget` on the team. Set `max_budget_in_team` on an individual membership to replace that member's default. Neither setting changes the team's shared cap.
 
 
 #### Step 1. Create User
@@ -230,7 +242,7 @@ curl -X POST 'http://0.0.0.0:4000/team/member_update' \
 -d '{"team_id": "e8d1460f-846c-45d7-9b43-55f3cc52ac32", "user_id": "ishaan", "temp_budget_increase": 25, "temp_budget_expiry": "2026-11-01T00:00:00Z"}'
 ```
 
-To put a customized member back on the team default, click **Use team default** next to their budget on the team's **Members** tab, or call `POST /team/{team_id}/member/{user_id}/reset_budget`. Their spend is kept and later `/team/update` changes to `team_member_budget` reach them again. This is available starting in `v1.104.0`
+To put a customized member back on the team default, click **Use team default** next to their budget on the team's **Members** tab, or call `POST /team/{team_id}/member/{user_id}/reset_budget`. Their spend is kept and later `/team/update` changes to `team_member_budget` reach them again. <SinceVersion v="1.104.0" />
 
 #### Reset a team member's spend
 
@@ -282,13 +294,13 @@ There are two ways out. If the new budget has a `budget_duration`, the member's 
 
 ### Internal User
 
-Apply a budget across all calls an internal user (key owner) can make on the proxy. 
+Set a personal budget for requests a user makes outside team scope.
 
 :::info
 
-For keys with a `team_id` set, this personal budget is not enforced; the team (and team-member) budgets apply instead. `v1.94.0` enforced it alongside the team budget behind a `skip_user_budget_on_team_key` opt-out, and `v1.95.0` removed both.
+For team-scoped requests, LiteLLM skips the personal cap unless `general_settings.apply_user_budget_to_team_keys` is `true`.
 
-To apply a budget to a user within a team, use team member budgets.
+Use a [team member budget](#team-members) to cap the user's spend within one team.
 
 :::
 
@@ -308,7 +320,7 @@ curl --location 'http://localhost:4000/user/new' \
 --data-raw '{"models": ["azure-models"], "max_budget": 0, "user_id": "krrish3@berri.ai"}' 
 ```
 
-[**See Swagger**](https://docs.litellm.ai/api-reference/#/Internal%20User%20management/new_user_user_new_post)
+[**See the API reference**](https://docs.litellm.ai/api-reference/#tag/Internal~20User~20management/new_user_user_new_post)
 
 **Sample Response**
 
@@ -522,7 +534,7 @@ Set the budget using the name configured in `model_list`. If you route the same 
 
 #### View current usage
 
-`/key/info` returns `model_max_budget_usage` together with `model_max_budget`. For each budgeted model, it reports the amount spent during the current budget period. LiteLLM uses the same usage value to enforce the budget, so the reported usage is consistent with enforcement.
+`/key/info` returns `model_max_budget_usage` together with `model_max_budget`. For each budgeted model, it reports the amount spent during the current budget period. LiteLLM uses the same usage value to enforce the budget, so the reported usage is consistent with enforcement. `/user/info` and `/team/info` return the same block for per-model budgets set on a user or a team.
 
 ```bash
 curl -X GET 'http://0.0.0.0:4000/key/info?key=sk-...' \
@@ -534,11 +546,26 @@ curl -X GET 'http://0.0.0.0:4000/key/info?key=sk-...' \
   "info": {
     "model_max_budget": {"{{openai_large}}": {"budget_limit": 0.0001, "time_period": "30d"}},
     "model_max_budget_usage": {
-      "{{openai_large}}": {"current_spend": 0.0002, "budget_limit": 0.0001, "time_period": "30d"}
+      "{{openai_large}}": {
+        "current_spend": 0.0002,
+        "budget_limit": 0.0001,
+        "time_period": "30d",
+        "budget_reset_at": "2026-11-14T09:30:12.418093+00:00"
+      }
     }
   }
 }
 ```
+
+<SinceVersion v="1.107.0" /> Each entry also has `budget_reset_at`, first in `v1.107.0-rc.1`. It is the time the model's current budget window ends and its `current_spend` goes back to 0. A model that is over this limit accepts requests again at this time, unless another budget still blocks it, such as a per-model budget on the key, user, team, team member, or end user, or an overall budget like the key's `max_budget`. The value is an ISO 8601 timestamp in UTC. It is not the `budget_reset_at` at the top level of the same response, which belongs to the overall budget set with `budget_duration`.
+
+A window opens when the first successful request on the model finishes, even one that costs $0, such as a cache hit or a request to a model priced at $0, and lasts for `time_period` from that moment, not from a calendar boundary. Later requests in the same window do not move `budget_reset_at`. For example, a `1d` window ends 24 hours after it opens. A `1mo` window ends at the same time on the same day of the next month in UTC, or on the last day of that month when it is shorter.
+
+`budget_reset_at` is `null` when no window is open, which is the case before the first request on the model and after a window ends, until the next request opens a new one.
+
+Before v1.109.0, without Redis, each proxy instance and each worker keeps its own windows. The same entry can then read `null` on one and a timestamp on another, or two different timestamps, depending on which one answers. <SinceVersion v="1.109.0" /> They share each key, user, and team window through the database. One that did not serve the request that opened the window reads `null` until the window has spend in the database, which usually takes up to about 20 seconds after a request that costs more than $0 with the default `proxy_batch_write_at` of 10 seconds. It takes longer with a larger `proxy_batch_write_at`, or when a [read replica](./db_read_replica) lags behind the primary database.
+
+On `/team/info`, when a key has its own `budget_limit` for the model a request uses, that request is neither limited by nor charged to the team's entry under that model's name, with both names matched to the request's model name as described in [How LiteLLM matches model names](#how-litellm-matches-model-names). That entry's window then opens only with a request from a key that has no such budget.
 
 If a model's `time_period` is missing or invalid, the model is omitted from `model_max_budget_usage` instead of being reported with zero usage.
 
@@ -624,7 +651,7 @@ curl 'http://0.0.0.0:4000/user/new' \
 }'
 ```
 
-Use `1mo` for a calendar-month budget that resets on the first day of each month. After the user exceeds the limit, LiteLLM rejects requests made with any of the user's keys:
+Use `1mo` for a monthly budget. <SinceVersion v="1.107.0" /> The window opens with the user's first request on the model and resets one calendar month later in UTC, first in `v1.107.0-rc.1`, as described in [View current usage](#view-current-usage). After the user exceeds the limit, LiteLLM rejects requests made with any of the user's keys:
 
 ```json
 {
@@ -637,7 +664,7 @@ Use `1mo` for a calendar-month budget that resets on the first day of each month
 }
 ```
 
-`/user/info` returns each model's spend for the current budget period in `model_max_budget_usage`, using the same format as `/key/info`.
+`/user/info` returns each model's spend for the current budget period in `model_max_budget_usage`, using the same format as `/key/info`, including when each window resets in `budget_reset_at`.
 
 **Via Dashboard**
 
@@ -753,7 +780,7 @@ curl -X PATCH 'http://localhost:4000/v1/agents/<agent_id>' \
 
 ### Customers
 
-Use this to budget `user` passed to `/chat/completions`, **without needing to create a key for every user**
+Set a legacy customer budget by passing the customer's ID in the `user` field of `/chat/completions`. Authenticate with your existing application key. You do not need a separate key for each customer.
 
 **Step 1. Create the budget**
 
@@ -774,7 +801,7 @@ general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
 
 litellm_settings:
-  max_end_user_budget_id: "default-customer-budget" # applied to any 'user' without their own budget
+  max_end_user_budget_id: "default-customer-budget" # fallback for legacy customer IDs
 ```
 
 This budget applies to every customer that has no budget of their own, including customers that don't exist in the database yet. LiteLLM caches the budget object for 60 seconds, so edits to it take up to a minute to apply. The float setting `max_end_user_budget` is no longer enforced; if you have it in your config, replace it with `max_end_user_budget_id` as shown above.
@@ -1051,7 +1078,7 @@ curl --location 'http://0.0.0.0:4000/team/new' \
 --data '{"team_id": "my-prod-team", "max_parallel_requests": 10, "tpm_limit": 20, "rpm_limit": 4}' 
 ```
 
-[**See Swagger**](https://docs.litellm.ai/api-reference/#/team%20management/new_team_team_new_post)
+[**See the API reference**](https://docs.litellm.ai/api-reference/#tag/team~20management/new_team_team_new_post)
 
 **Expected Response**
 
@@ -1117,7 +1144,7 @@ curl --location 'http://0.0.0.0:4000/team/update' \
 
 #### Per-model rate limits and fallbacks
 
-By default, when a request goes over a key or team `model_rpm_limit` / `model_tpm_limit` and `router_settings.fallbacks` has an entry for that model, LiteLLM retries the request on the fallback model. The per-model limit does not apply to the fallback model, so the client gets a 200 from the fallback.
+By default, when a request goes over a key, team, organization, project or customer `model_rpm_limit` / `model_tpm_limit` and `router_settings.fallbacks` has an entry for that model, LiteLLM retries the request on the fallback model. The fallback model is admitted against the caller's own per-model limits for it, and the client gets a 200 from the fallback with `x-litellm-attempted-fallbacks: 1` and `x-litellm-fallback-reason: rate_limit:<scope>`, for example `rate_limit:model_per_end_user` when a customer's per-model limit caused the hop. Limits that are not model-specific, such as a customer's or key's overall `tpm_limit`, still return 429 on every model.
 
 To make per-model key, team, organization and project limits a hard cap that returns 429, set:
 
@@ -1130,7 +1157,7 @@ Other local rate limits (for example a key's overall `rpm_limit`) keep their exi
 
 **Verify:** Make a `/chat/completions` request and check response headers `x-litellm-key-remaining-requests-{model}` and `x-litellm-key-remaining-tokens-{model}` for the model-specific limits.
 
-[**See Swagger**](https://docs.litellm.ai/api-reference/#/team%20management/new_team_team_new_post)
+[**See the API reference**](https://docs.litellm.ai/api-reference/#tag/team~20management/new_team_team_new_post)
 
 </TabItem>
 <TabItem value="per-user" label="Per Internal User">
@@ -1145,7 +1172,7 @@ curl --location 'http://0.0.0.0:4000/user/new' \
 --data '{"user_id": "krrish@berri.ai", "max_parallel_requests": 10, "tpm_limit": 20, "rpm_limit": 4}' 
 ```
 
-[**See Swagger**](https://docs.litellm.ai/api-reference/#/Internal%20User%20management/new_user_user_new_post)
+[**See the API reference**](https://docs.litellm.ai/api-reference/#tag/Internal~20User~20management/new_user_user_new_post)
 
 **Expected Response**
 
@@ -1327,11 +1354,9 @@ curl --location 'http://localhost:4000/chat/completions' \
 
 ## Set default budget for ALL internal users 
 
-Use this to set a default budget for users who you give keys to.
+Use this to set a personal budget when creating new accounts with [`user_role="internal_user"`](./self_serve.md#available-roles). To change an existing user's budget, use `/user/update` or the Internal Users page.
 
-This will apply when a user has [`user_role="internal_user"`](./self_serve.md#available-roles) (set this via `/user/new` or `/user/update`). 
-
-This will NOT apply if a key has a team_id (team budgets will apply then). [Tell us how we can improve this!](https://github.com/BerriAI/litellm/issues)
+The personal cap applies outside team scope by default. See [Identities and budgets](./identities_and_budgets.md#set-monthly-allowances-for-sso-users-without-scim) for SSO sessions and team-scoped requests.
 
 1. Define max budget in your config.yaml
 

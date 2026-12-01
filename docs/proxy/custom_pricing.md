@@ -32,7 +32,7 @@ legacy aliases. `cost_per_second` takes precedence, followed by `input_cost_per_
 `output_cost_per_second`; the resolved rate is charged once, not added. Transcription, speech and video continue to use
 `input_cost_per_second` and `output_cost_per_second`
 
-`cost_per_second` needs v1.105.0 or later. On earlier versions, use `input_cost_per_second`
+`cost_per_second` works <SinceVersion v="1.105.0" />. On earlier versions, use `input_cost_per_second`
 
 #### Usage with LiteLLM Proxy Server
 
@@ -196,24 +196,17 @@ model_list:
 
 ### OpenAI Models with Dated Versions
 
-`base_model` is also useful when OpenAI returns a dated model name in the response that differs from your configured model name.
-
-**Example**: You configure custom pricing for `gpt-4o-mini-audio-preview`, but OpenAI returns `gpt-4o-mini-audio-preview-2024-12-17` in the response. Since LiteLLM uses the response model name for pricing lookup, your custom pricing won't be applied.
-
-**Solution** ✅: Set `base_model` to the key you want LiteLLM to use for pricing lookup.
+OpenAI returns a dated model name in the response, such as `gpt-5.5-2026-04-23` for `gpt-5.5`. Custom prices on the deployment still apply to those responses, since LiteLLM prices a deployment with custom pricing from its own `model_info`, not from the response's model name. You don't need `base_model` for this.
 
 ```yaml
 model_list:
-  - model_name: my-audio-model
+  - model_name: my-gpt-5.5
     litellm_params:
-      model: openai/gpt-4o-mini-audio-preview
+      model: openai/gpt-5.5
       api_key: os.environ/OPENAI_API_KEY
     model_info:
-      base_model: gpt-4o-mini-audio-preview  # Used for pricing lookup
       input_cost_per_token: 0.0000006
       output_cost_per_token: 0.0000024
-      input_cost_per_audio_token: 0.00001
-      output_cost_per_audio_token: 0.00002
 ```
 
 

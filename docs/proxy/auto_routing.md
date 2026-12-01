@@ -13,7 +13,9 @@ One router for complexity, semantic, and adaptive routing. Classify each request
 
 :::info[Availability]
 
-Auto routing is in **beta**, so config keys and defaults can still change between releases. Ships in **v1.94.x**. The earliest dev release cuts **Tuesday, 2026-07-14**. Suggestions and feedback: [discussion #32168](https://github.com/BerriAI/litellm/discussions/32168).
+<SinceVersion v="1.94.0" />
+
+Auto routing is in **beta**, so config keys and defaults can still change between releases. Suggestions and feedback: [discussion #32168](https://github.com/BerriAI/litellm/discussions/32168).
 
 :::
 
@@ -220,7 +222,7 @@ classifier_llm_config:
 
 This reference retains the field names supported by released builds. A build containing [backend #43626](https://github.com/BerriAI/litellm/pull/43626) also accepts `classifier_type: oss_classifier` with `opensource_classifier_config.provider: jev`; the settings below apply inside `opensource_classifier_config`. The existing names remain accepted. See the [OSS classifier guide](/docs/auto_router/decision_classifiers) for migration and the Jev, Nimble, Laya and Databricks provider configurations. With `provider: databricks`, `model` is `ai_decide` or a bare serving endpoint name, and `api_key` and `api_base` read `DATABRICKS_API_KEY` (or `DATABRICKS_TOKEN`) and `DATABRICKS_API_BASE` when omitted.
 
-Set `classifier_type: jev` with `jev_classifier_config` to use [TypeSafe System One](/docs/pass_through/typesafe). It sends one `questions.tier` Choice question to `POST /v1/systemone`, with the classification input in `state` and tier descriptions in `criteria`. The returned choice selects the existing tier pool. See [setup and dashboard instructions](/docs/auto_router/setup#jev-classifier-typesafe-ai)
+Set `classifier_type: jev` with `jev_classifier_config` to use TypeSafe System One. It sends one `questions.tier` Choice question to TypeSafe's `POST /v1/systemone`, with the classification input in `state` and tier descriptions in `criteria`. The returned choice selects the existing tier pool. To call Jev through the proxy, use the [unified decision endpoints](/docs/decisions#migrate-from-typesafe-pass-through). The classifier does not depend on the removed `/typesafe` pass-through route. See [setup and dashboard instructions](/docs/auto_router/setup#jev-classifier-typesafe-ai)
 
 ```yaml
 classifier_type: jev
@@ -363,7 +365,7 @@ The deprecated [semantic auto router](./auto_routing_semantic.md) has a much thi
 
 :::info
 
-Context-window support ships in **v1.96.x** ([PR #35185](https://github.com/BerriAI/litellm/pull/35185)); assistant turns in the window arrived in the same release ([PR #35471](https://github.com/BerriAI/litellm/pull/35471)). On earlier versions the classifier saw only the current message, and these keys are silently ignored.
+Context-window support works <SinceVersion v="1.96.0" /> ([PR #35185](https://github.com/BerriAI/litellm/pull/35185)); assistant turns in the window arrived in the same release ([PR #35471](https://github.com/BerriAI/litellm/pull/35471)). On earlier versions the classifier saw only the current message, and these keys are silently ignored.
 
 :::
 
@@ -580,7 +582,7 @@ savings = cost(baseline model, this request)
 - **"Most expensive" is settled by cost, not by rate**, since a model dearer per output token can be cheaper per cached token. Candidates are priced once against a fixed reference request (20k prompt tokens: 19k cache reads and a 1k cache write, plus 1k completion) through the same engine the savings use. Unpriceable candidates drop out, and if none price the driver reports zero. The ranking is pinned per router instance, so it stays off the per-request path
 - **Only one side is hypothetical.** What the request actually cost is read back from what the cost calculator recorded, on the service tier and data residency it was billed on, rather than re-derived; the baseline never ran, so it is priced through the same engine on that same basis. That figure is input plus output cost, leaving built-in tool cost, discounts and margins outside the comparison
 - **The result is signed.** Switching models leaves the new one cold, and when the resulting cache-creation charge outweighs the cheaper rates the number goes negative and the dashboard says so
-- **The classifier's own charge counts against the saving** (v1.100 and later). An LLM classifier records what its call cost on the routing decision as `classifier_cost`, and the reported figure is net of it, so the number is what routing earned after paying for the decision. A decision the heuristic made on its own records no charge, and nothing is deducted there
+- **The classifier's own charge counts against the saving** <SinceVersion v="1.100.0" />. An LLM classifier records what its call cost on the routing decision as `classifier_cost`, and the reported figure is net of it, so the number is what routing earned after paying for the decision. A decision the heuristic made on its own records no charge, and nothing is deducted there
 - **Zero savings retains both costs.** For supported native Anthropic requests, complete observed usage establishes equal model costs while the recorded session has used the exact baseline deployment at the same prices, including overlapping requests. Both costs remain nonzero when the request was billable. A recorded classifier charge still counts against savings. After routing diverges, returning to the same model requires cache-history evidence; model identity alone does not establish zero savings. Missing pricing or evidence produces an unavailable estimate
 
 ### Cache-prefix history and expiry {#the-baseline-is-priced-with-a-warm-cache}
@@ -759,9 +761,11 @@ Anthropic-family rungs use `thinking` the same way, since it is an ordinary `lit
       thinking: {type: enabled, budget_tokens: 8192}
 ```
 
-Effort levels are per-model capabilities, so check the model supports the rung you are asking for: `gpt-5-mini` rejects `xhigh` while `gpt-5.4-mini` accepts it, and `drop_params: true` on the router alias turns that rejection into a silently dropped parameter, which reads as a ladder that changed nothing. Two more things to keep in mind. Cost tracking prices each rung under its underlying model, so a ladder built this way shows up in spend as one model at several effort levels rather than as separate models. And `session_affinity` pins the rung's `model_name`; the TTL is refreshed on cache hits, and an escalation request can move the pin up a tier rather than leaving it on a hard fixed-duration lock
+Effort levels are per-model capabilities, so check the model supports the rung you are asking for. On `/v1/chat/completions`, LiteLLM answers an `xhigh` rung on a GPT model with a 400 that says `xhigh is not supported for <model>` unless the model's row in the [model cost map](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json) sets `supports_xhigh_reasoning_effort: true`, so a deployment name with no row gets the 400 too. `/v1/responses` answers that 400 only when the row sets the flag to `false`. A deployment that lists `xhigh` in its [`reasoning_effort_levels`](../reasoning_content#reasoning-effort-levels) is sent `xhigh` whatever the row says, and one whose list leaves `xhigh` out is sent one of the levels it declares instead. `drop_params: true` on the router alias drops a refused `xhigh`, so the call runs at the model's default effort, which can be lower than the `low` rung. Rounding to another level and dropping both answer 200 without running at `xhigh`. Two more things to keep in mind. Cost tracking prices each rung under its underlying model, so a ladder built this way shows up in spend as one model at several effort levels rather than as separate models. And `session_affinity` pins the rung's `model_name`; the TTL is refreshed on cache hits, and an escalation request can move the pin up a tier rather than leaving it on a hard fixed-duration lock
 
 ## Python SDK
+
+For installation, credentials, and a complete runnable example, follow the [Autorouter SDK guide](/docs/autorouter_sdk).
 
 ```python
 from litellm import Router
