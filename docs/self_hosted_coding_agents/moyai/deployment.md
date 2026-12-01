@@ -4,6 +4,8 @@ sidebar_label: Team deployment
 description: Choose Docker Compose, Helm, or the AWS Terraform deployment for a persistent Moyai installation and plan which state to back up.
 ---
 
+{/* keep-version-note */}
+
 | If you have… | Use… | Where commands run |
 | --- | --- | --- |
 | A server with Docker Compose | [Docker release bundle](#docker-compose) | Modal by default, or AWS Lambda MicroVMs |
