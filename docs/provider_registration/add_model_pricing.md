@@ -75,6 +75,33 @@ Batch API lines bill from the `*_batches` keys when the entry carries them. An e
 
 The `above_272k` keys apply to a batch line whose prompt exceeds 272K tokens, the long-context threshold OpenAI prices from. Any tier key the entry leaves out falls back to that entry's flat `*_batches` rate for the same tokens
 
+### Scheduled pricing
+
+When a provider announces a price change ahead of time, such as a promotion that ends on a set date, add it to the entry as `scheduled_pricing`. The top-level prices stay the price in effect today, and each scheduled entry names the moment it takes effect and only the price keys that change then.
+
+```json
+{
+    "sample_spec": {
+        "input_cost_per_token": 1e-06,
+        "output_cost_per_token": 5e-06,
+        "scheduled_pricing": [
+            {
+                "effective_at": "2026-12-01",
+                "source": "https://example.com/pricing",
+                "input_cost_per_token": 2e-06,
+                "output_cost_per_token": 1e-05
+            }
+        ]
+    }
+}
+```
+
+`effective_at` is either a calendar date (`YYYY-MM-DD`), read as 00:00 UTC on that day, or a full timestamp with a UTC offset such as `2026-12-01T00:00:00-08:00`. Use the full timestamp whenever the provider states an hour. `source` is an optional link to the announcement.
+
+A request is billed with every entry whose `effective_at` is at or before the request's billing time, applied oldest first, so a later entry wins for a key that two entries change. A price key set to `null` is removed from that moment on. `get_model_info`, `/model/info` and the Admin UI show the price in effect now. The switch needs no cost map reload, so a proxy that runs on the bundled cost map switches by itself once it runs a release that carries the entry.
+
+A promotion needs two entries, one for the start with the promotional prices and one for the end that restores the regular prices. Prices set through `register_model`, a deployment's `model_info` or per-request custom pricing still win over the schedule.
+
 ### Examples
 
 #### Anthropic Claude
