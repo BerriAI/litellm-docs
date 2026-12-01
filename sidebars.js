@@ -1914,6 +1914,7 @@ const providersSidebar = {
       "providers/vllm_batches",
     ] },
     "providers/lm_studio",
+    "providers/llamay",
     "providers/llamafile",
     "providers/docker_model_runner",
     "providers/lemonade",
