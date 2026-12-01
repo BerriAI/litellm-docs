@@ -1,5 +1,5 @@
 ---
-title: Budget by AI tools
+title: Per AI tool limits
 description: Set team and member spend limits for coding tools, check spend against each limit, and open Usage for more detail.
 ---
 
@@ -13,13 +13,13 @@ LiteLLM recognizes tools such as Claude Code, Cursor, GitHub Copilot, Codex, Ope
 
 ## Set a limit in the dashboard
 
-Open **Teams** and select a team. To set a shared limit, open **Overview** and find **Per-tool limits** in **Budget Status**.
+Open **Teams** and select a team. To set a shared limit, open **Overview** and find **Per AI tool limits** in **Budget Status**.
 
-![Team Overview showing Per-tool limits inside Budget Status, with the shared Claude Code limit and default per member](/img/ai-tool-budgets-team.png)
+![Team Overview showing Per AI tool limits inside Budget Status, with the shared Claude Code limit and default per member](/img/ai-tool-budgets-team.png)
 
-To set an individual limit, open **Members** and click the member's cell in the **AI tools** column. You can also use the row's edit action. Both open **Edit Member**, where **Per-tool limits** sits below the overall member budget and reset period.
+To set an individual limit, open **Members** and click the member's cell in the **AI tools** column. You can also use the row's edit action. Both open **Edit Member**, where **Per AI tool limits** sits below the overall member budget and reset period.
 
-![Edit Member showing Per-tool limits below the overall budget and reset period, with Cursor at its limit](/img/ai-tool-budgets-dialog.png)
+![Edit Member showing Per AI tool limits below the overall budget and reset period, with Cursor at its limit](/img/ai-tool-budgets-dialog.png)
 
 Choose **Set limit** next to a tool, enter an amount in USD, then select **Save** next to that limit. If the tool has no spend or limit, expand **Tools with no spend or limit** to find it.
 
@@ -35,9 +35,9 @@ On **Members**, scan the **AI tools** column for tool logos and spend. An amber 
 
 ![Members table with tool logos, spend, and a red dot next to Cursor in the AI tools column](/img/ai-tool-budgets-members.png)
 
-Use **Per-tool limits** in **Edit Member** for a member's spend, or in **Budget Status** for spend across the team. For example, **$0.18 of $0.16** means the tool has passed its limit. Look for **Near limit** at 80% and **At limit** at 100% or more. Read amounts to two decimal places; `<$0.01` means a nonzero amount below a cent. LiteLLM does not backfill earlier member spend into team tool totals.
+Use **Per AI tool limits** in **Edit Member** for a member's spend, or in **Budget Status** for spend across the team. For example, **$0.18 of $0.16** means the tool has passed its limit. Look for **Near limit** at 80% and **At limit** at 100% or more. Read amounts to two decimal places; `<$0.01` means a nonzero amount below a cent. LiteLLM does not backfill earlier member spend into team tool totals.
 
-Choose **View team usage** for a breakdown by date. If Claude Code or Claude Desktop has recorded spend, click its name in **Edit Member** to see Usage for that tool and member. Usage covers the dates you select; **Per-tool limits** shows the spend counted toward each tool's limit.
+Choose **View usage** on a tool's row to open Usage for that tool, or **View usage for all AI tools** to see them together. Usage starts with the same team and member scope as the link. Select **Clear filters** to return to unfiltered Usage. Usage covers the dates you select; **Per AI tool limits** shows the spend counted toward each limit.
 
 When [budget alerts](./alerting) are enabled, LiteLLM alerts at 80% and at the limit. Each threshold alerts once per tool, scope, and period. A charge that goes directly past the limit sends the limit alert.
 
