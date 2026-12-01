@@ -51,7 +51,7 @@ Both the shared cap and the effective member cap must allow a request. Other gat
 
 ### Start with the team's shared limit
 
-Open **Teams**, select a team, and find **Per AI tool limits** inside **Overview → Budget Status**. Choose **Set limit** for a tool, or **Edit limit** for an existing entry. Enter the shared amount and optional default per-member amount, then save the row.
+Open **Teams**, select a team, and find **Per AI tool limits** inside **Overview → Budget Status**. If the section is empty, choose **Set limits**, then **Add limit**. Choose **Set limit** for a tool, or **Edit limit** for an existing entry. Enter the shared amount and optional default per-member amount, then save the row.
 
 <ProductScreenshot src="/img/ai-tool-budgets/team-xnapper.png" alt="Per AI tool limits showing shared team spend and default member allowances for coding clients">
 Demo data in the LiteLLM dashboard. The shared limit pools team spend; the default amount applies to each member without an override.
@@ -85,7 +85,7 @@ Choose **View usage** on a row to open Usage with that tool's team and member sc
 
 ## What happens at the limit?
 
-LiteLLM checks recorded spend before admitting a request. Once spend reaches the tool's limit, it rejects new requests for that tool and scope with a budget-exceeded error. In the hero's example, a member has used $50 of their $50 Cursor allowance. Their next Cursor request fails the budget check; Claude Code and Codex can continue if their other applicable limits allow them.
+LiteLLM checks recorded spend before admitting a request. Once spend reaches the tool's limit, it rejects new requests for that tool and scope with a budget-exceeded error. In the hero's example, a member has used $50 of their $50 Cursor allowance. Their next Cursor request fails the budget check; Claude Code can continue if their other applicable limits allow them.
 
 An in-flight request can take spend past the cap. Concurrent work and spend-update timing also affect what you see. The dashboard can lag the latest enforcement counters while updates flush.
 
