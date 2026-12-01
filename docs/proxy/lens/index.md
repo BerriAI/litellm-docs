@@ -21,7 +21,7 @@ Once your agents are in production, you cannot manually review every trace.
 
 LiteLLM Lens uses AI agents to analyze your agent traces and find recurring problems. You specify the expected behavior. Lens investigates failures, groups similar problems, and links each finding to the original traces.
 
-Use **Lens > Traces** to manually inspect individual runs. Use **Lens > Findings** to review recurring problems and open investigation history.
+Use **Lens > Reports** to ask an ad-hoc question across your agent traces and get ranked recommendations with citations. Use **Lens > Traces** to inspect individual runs, and **Lens > Findings** to track recurring problems automatically.
 
 Before setup, turn on **Demo data** at the top right of Lens to explore sample traces, investigations, and linked evidence. Turn it off to return to your own workspace. To see the fields of a finding before you set anything up, read the [sample finding](./api.md#read-findings) in the API reference.
 
@@ -43,7 +43,7 @@ For a team, deploy Lens on [a server](./deployment/server.md) or [Kubernetes](./
 
 **See your coding agent sessions:** start Lens, generate a tracing key, then install the Lens plugin for [Claude Code](./coding-agents.md#claude-code) or [Codex](./coding-agents.md#codex). Open **Traces** to see the recorded activity.
 
-Once traces are available, [run an investigation](./investigations.md) or use the [API reference](./api.md).
+Once traces are available, [generate a report](./reports.mdx), [run an investigation](./investigations.md), or use the [API reference](./api.md).
 
 Use [Model optimizations](./model-optimizations.md) to compare models on live traffic or a saved dataset. Choose Live, Shadow, or Offline and inspect quality, cost, latency, and individual answers.
 
@@ -73,6 +73,7 @@ The guides cover setup, a first useful result, and what to check when no results
 
 | Task | Guide |
 | --- | --- |
+| Ask a question across traces | [Reports](./reports.mdx) |
 | Inspect an agent run | [Traces and agents](./traces.md) |
 | Review recurring problems | [Findings](./findings.md) and [Investigations](./investigations.md) |
 | Flag individual runs | [Alerts](./alerts.md) |
