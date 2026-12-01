@@ -6,7 +6,7 @@ slug: "/proxy/lens/deployment/managed-clickhouse"
 
 # Managed ClickHouse
 
-Lens can store its data in [ClickHouse Cloud](https://clickhouse.com/cloud), so you run only the Lens container and ClickHouse Cloud operates the database, its replicas and its backups. Lens creates its own database, tables and application state on first start. You do not configure Keeper or any server setting
+Lens can store its data in [ClickHouse Cloud](https://clickhouse.com/cloud), so you run only the Lens container and ClickHouse Cloud operates the database, its replicas and its backups. Lens creates its own database, tables and application state on first start. You do not configure Keeper or any server setting {/* keep-version-note: A setup guide for existing Lens storage settings; it documents no feature tied to a gateway release. */}
 
 This setup was qualified with Lens 0.8.0 on a ClickHouse Cloud service running ClickHouse 26.6 with three replicas: startup and schema setup, trace ingestion and reads, tracing key changes, and a restart with data intact
 
