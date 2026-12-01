@@ -700,6 +700,7 @@ const sidebars = {
           items: [
             "proxy/users",
             "proxy/team_budgets",
+            "proxy/ai_tool_budgets",
             { type: "doc", id: "proxy/project_management", className: "sidebar-enterprise" },
 
             { type: "doc", id: "proxy/ui_team_soft_budget_alerts", className: "sidebar-enterprise" },

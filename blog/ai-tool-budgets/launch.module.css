@@ -39,7 +39,7 @@
 .copy h1 { margin: 0 !important; color: #14203a !important; font: 450 5.05cqw / 1.04 Geist, Arial, sans-serif !important; letter-spacing: -.06em; }
 .copy h1 span { color: #174bff; }
 .subtitle { margin: 2.2cqw 0 0 !important; color: #56647c; font: 400 1.37cqw / 1.55 Geist, Arial, sans-serif; letter-spacing: -.025em; }
-.interface { position: absolute; top: 20%; right: 5.5%; width: 49%; margin: 0 !important; }
+.interface { position: absolute; top: 18%; right: 8%; width: 35%; margin: 0 !important; }
 .interface picture { display: block; overflow: hidden; border: 1px solid #d8e0ee; border-radius: 12px; background: #fff; box-shadow: 0 18px 50px -26px rgba(30, 48, 89, .3); }
 .interface img { display: block; width: 100%; height: auto; margin: 0; }
 .interface figcaption { margin-top: 1cqw; color: #637089; font: 400 .62cqw / 1.5 'Geist Mono', monospace; letter-spacing: .06em; text-align: right; }

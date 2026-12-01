@@ -4,6 +4,7 @@ import TabItem from '@theme/TabItem';
 
 # Setting Team Budgets
 
+To cap spend for a specific coding tool across a team or for one member, set [Per AI tool limits](./ai_tool_budgets.md).
 
 ## Pre-Requisites
 

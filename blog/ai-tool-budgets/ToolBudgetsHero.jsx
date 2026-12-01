@@ -9,18 +9,18 @@ export default function ToolBudgetsHero() {
         <span>AI GATEWAY / COST CONTROLS</span>
       </header>
       <div className={styles.copy}>
-        <p className={styles.eyebrow}>PER AI TOOL LIMITS</p>
-        <h1 id="ai-tool-budgets-title">Give each<br/>coding tool<br/><span>its own budget.</span></h1>
-        <p className={styles.subtitle}>Set team caps, member defaults,<br className={styles.desktopBreak}/> and overrides from LiteLLM.</p>
+        <p className={styles.eyebrow}>SHARED AI BUDGETS</p>
+        <h1 id="ai-tool-budgets-title">One budget<br/>across your<br/><span>AI tools.</span></h1>
+        <p className={styles.subtitle}>Manage Claude Code, Cursor and Codex<br className={styles.desktopBreak}/> spend through LiteLLM.</p>
       </div>
       <figure className={styles.interface}>
         <picture>
           <source media="(max-width: 900px)" srcSet="/img/ai-tool-budgets/hero-product-mobile.png"/>
-          <img src="/img/ai-tool-budgets/hero-product.png" width="1120" height="915" alt="LiteLLM member tool limits. Cursor has reached its $50 limit with a member override. Claude Code has spent $42 of its $50 team default and is near its limit."/>
+          <img src="/img/ai-tool-budgets/hero-product.png" width="1280" height="1491" alt="LiteLLM team budget: $266 spent of $500. Claude Code uses $120, Cursor $75, Codex $48 and GitHub Copilot $23. Individual tool caps are unset."/>
         </picture>
         <figcaption>PRODUCT PREVIEW · DEMO DATA</figcaption>
       </figure>
-      <div className={styles.heroFoot}>One member. Separate limits for each tool.</div>
+      <div className={styles.heroFoot}>One team budget across four coding tools.</div>
     </div>
   </section>;
 }
