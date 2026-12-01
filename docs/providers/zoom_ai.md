@@ -1,0 +1,109 @@
+---
+title: "Zoom AI Services Speech to Text with LiteLLM"
+sidebar_label: "Zoom AI Services"
+description: "Transcribe audio with Zoom Scribe using litellm.transcription() or the OpenAI-compatible /audio/transcriptions endpoint on the LiteLLM AI Gateway."
+---
+
+# Zoom AI Services
+
+<SinceVersion v="1.114.0" />
+
+LiteLLM supports Zoom Scribe Fast, the synchronous file transcription API in Zoom AI Services.
+
+| Property | Details |
+|-------|-------|
+| Description | Zoom Scribe transcribes recorded audio, with speaker labels, word timings and optional text polishing. |
+| Provider Route on LiteLLM | `zoom_ai/` |
+| Supported Models | `zoom_ai/zoom-scribe-en`, `zoom_ai/zoom-scribe-en-pro`, `zoom_ai/zoom-scribe-multilingual`, `zoom_ai/whisper`, `zoom_ai/auto`, and the single-language models `zoom_ai/zoom-scribe-ar`, `-de`, `-es`, `-fr`, `-it`, `-ja`, `-pt` and `-zh` |
+| Provider Doc | [Zoom Scribe API ↗](https://www.zoom.com/en/products/ai-services/scribe-api/) |
+| Supported OpenAI Endpoints | `/audio/transcriptions` |
+
+Set `ZOOM_AI_API_KEY` to your Zoom AI Services key or pass `api_key`. To use a different host, set `ZOOM_AI_API_BASE` or pass `api_base`. LiteLLM appends `/scribe/transcribe` to it, and the default host is `https://api.zoom.us/v2/aiservices`.
+
+`zoom_ai/auto` lets Scribe pick the model from the language and detection settings. LiteLLM prices each call at the model Scribe reports it ran, per billed second of audio.
+
+## Quick Start
+
+```python
+import os
+from pathlib import Path
+
+import litellm
+
+os.environ["ZOOM_AI_API_KEY"] = ""
+
+audio = Path("meeting.wav")
+result = litellm.transcription(model="zoom_ai/zoom-scribe-en", file=audio)
+print(result.text)
+
+detailed = litellm.transcription(
+    model="zoom_ai/zoom-scribe-multilingual",
+    file=audio,
+    response_format="diarized_json",
+    text_polishing=True,
+)
+for segment in detailed.segments:
+    print(segment.get("speaker"), segment["text"])
+print(detailed.polished_text)
+```
+
+## LiteLLM Proxy Usage
+
+Save this as `config.yaml`, set `ZOOM_AI_API_KEY` and `LITELLM_MASTER_KEY`, and start the proxy with `litellm --config config.yaml`.
+
+```yaml
+model_list:
+  - model_name: zoom-scribe
+    litellm_params:
+      model: zoom_ai/zoom-scribe-en
+      api_key: os.environ/ZOOM_AI_API_KEY
+    model_info:
+      mode: audio_transcription
+  - model_name: zoom-scribe-auto
+    litellm_params:
+      model: zoom_ai/auto
+      api_key: os.environ/ZOOM_AI_API_KEY
+    model_info:
+      mode: audio_transcription
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+```
+
+Send a recording with curl.
+
+```bash
+curl http://localhost:4000/v1/audio/transcriptions \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -F model=zoom-scribe \
+  -F file=@meeting.wav \
+  -F response_format=verbose_json
+```
+
+Or use the OpenAI SDK, passing Scribe's own options in `extra_body`.
+
+```python
+import os
+from pathlib import Path
+
+from openai import OpenAI
+
+client = OpenAI(base_url="http://localhost:4000/v1", api_key=os.environ["LITELLM_MASTER_KEY"])
+result = client.audio.transcriptions.create(
+    model="zoom-scribe-auto",
+    file=Path("meeting.wav"),
+    response_format="verbose_json",
+    extra_body={"vocabulary": ["LiteLLM"], "text_polishing": True},
+)
+print(result.text)
+```
+
+## Parameters and response
+
+`language` takes a two-letter code such as `en` or a locale such as `en-US`, and LiteLLM sends a two-letter code as its locale. Without `language`, a single-language model such as `zoom-scribe-fr` uses its own language, and `zoom-scribe-multilingual` detects the language continuously.
+
+`response_format` accepts `json`, `verbose_json`, `diarized_json`, `srt` and `vtt`. `diarized_json` turns on speaker labels, and `srt` and `vtt` build subtitles from word timings, starting a new cue when the speaker changes. Any other format returns a 400, or is dropped when `drop_params` is set. Pass `timestamp_granularities=["word"]` for word timings in JSON.
+
+LiteLLM passes these Scribe options through to Zoom. `diarization`, `word_time_offsets`, `channel_separation` and `profanity_filter` take booleans. `segmentation_mode` and `vocabulary_id` take strings. `vocabulary` takes a list of phrases to boost. `language_detection` takes a mode such as `continuous`, or Scribe's full JSON object. `text_polishing=True` adds a cleaned-up `polished_text` next to the raw `text`.
+
+The response has `text`, `duration`, the detected `language`, and, when Scribe returns them, `segments` with their speaker, channel and language, and `words` with their timings and speaker. `usage` reports the billed seconds.
