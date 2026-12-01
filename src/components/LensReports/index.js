@@ -98,9 +98,10 @@ export function TemplateGrid() {
   );
 }
 
-export function PromptExample({question, criteria}) {
+export function PromptExample({title, question, criteria}) {
   return (
     <div className={styles.exampleBox}>
+      {title && <span className={styles.exampleBadge}>{title}</span>}
       <div className={styles.exampleField}>
         <span className={styles.exampleLabel}>Question</span>
         <p className={styles.exampleText}>{question}</p>
