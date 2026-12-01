@@ -21,6 +21,8 @@ To set an individual limit, open **Members** and click the member's cell in the 
 
 ![Edit Member showing Per AI tool limits below the overall budget and reset period, with Cursor at its limit](/img/ai-tool-budgets-dialog.png)
 
+If the member has no limits, select **Set limits** in the **AI tools** column to open **Edit Member**. When a team or member has no limits, **Add limit** opens the list of tools you can configure.
+
 Choose **Set limit** next to a tool, enter an amount in USD, then select **Save** next to that limit. If the tool has no spend or limit, expand **Tools with no spend or limit** to find it.
 
 To change or remove a limit, choose **Edit limit**. Clear the shared amount and save to remove the team limit. A limit of `0` blocks requests for that tool.
