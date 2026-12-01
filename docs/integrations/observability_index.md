@@ -17,6 +17,12 @@ export const Logo = ({ src }) => (
 <NavigationCards
 columns={3}
 items={[
+  {
+    icon: <Logo src="/img/hex/hex-logo-blue.svg" />,
+    title: "Hex",
+    description: "Analyze daily team costs in Hex, then set budgets and routing in LiteLLM.",
+    to: "/blog/hex-litellm-roi",
+  },
   { icon: <Logo src="/img/integrations/langfuse.png" />, title: "Langfuse", description: "LLM observability and analytics.", to: "/docs/observability/langfuse_integration" },
   { icon: <Logo src="/img/integrations/datadog.png" />, title: "Datadog", description: "Metrics, traces, and dashboards.", to: "/docs/observability/datadog" },
   { icon: <Logo src="/img/integrations/grafana.png" />, title: "Grafana Cloud", description: "LLM traces, GenAI metrics, and dashboards.", to: "/docs/observability/grafana_cloud" },
@@ -30,6 +36,7 @@ items={[
   { icon: <Logo src="/img/integrations/posthog.png" />, title: "PostHog", description: "Product analytics.", to: "/docs/observability/posthog_integration" },
   { icon: <Logo src="/img/integrations/splunk.png" />, title: "Splunk Observability Cloud", description: "OTLP traces to Splunk.", to: "/docs/observability/splunk_observability_cloud" },
   { icon: <Logo src="/img/integrations/signoz.png" />, title: "SigNoz", description: "OTLP traces with per-team ingestion keys.", to: "/docs/observability/signoz" },
+  { icon: <Logo src="/img/integrations/mixpanel.svg" />, title: "Mixpanel", description: "OTLP traces with user attribution.", to: "/docs/observability/mixpanel" },
 ]}
 />
 

@@ -25,9 +25,6 @@ general_settings:
   # Optional: set how frequently cleanup should run - default is daily
   maximum_spend_logs_retention_interval: "1d"  # Run cleanup daily
 
-  # Optional: also run cleanup a few minutes after every startup - default is false
-  maximum_spend_logs_cleanup_run_on_startup: true
-
   # Optional: set exact time for cleanup (Cron syntax)
   maximum_spend_logs_cleanup_cron: "0 4 * * *" # Run at 04:00 AM daily
 
@@ -52,11 +49,11 @@ litellm_settings:
 
 The cleanup job exists only if you ask for it. It is registered at proxy startup when any of `maximum_spend_logs_retention_period`, `maximum_autorouter_session_retention_period`, `maximum_health_check_retention_period` or `maximum_daily_tag_spend_retention_period` is set, and not otherwise; `maximum_spend_logs_size` registers the separate size check job described below. Setting one of them later through `/config/update` registers the job on the next config sync without a restart. With none set, nothing is ever deleted, no matter what the batch, budget, or interval settings say
 
-When a retention period is set and `maximum_spend_logs_cleanup_cron` is not, the schedule is an interval rather than a time of day. The interval comes from `maximum_spend_logs_retention_interval` and defaults to `1d`, plus a random offset of up to 60 seconds so a fleet of pods does not all fire at the same instant. The first run therefore lands roughly one interval after startup, not at midnight and not at boot. The schedule lives in the process, so a proxy that restarts more often than the interval never reaches its first run. Set `maximum_spend_logs_cleanup_run_on_startup: true` to also run the cleanup shortly after every startup, or set `maximum_spend_logs_cleanup_cron` if you want the job pinned to a quiet hour instead.
+When a retention period is set and `maximum_spend_logs_cleanup_cron` is not, the schedule is an interval rather than a time of day, taken from `maximum_spend_logs_retention_interval` (default `1d`). The schedule lives in the database, not in any one process. Every proxy worker polls the `LiteLLM_ScheduledJobRun` table every `SCHEDULED_JOB_POLL_INTERVAL_SECONDS` (default 30) and, under a Postgres advisory lock for the job's lock group, plans the next occurrence and claims it. There is one `PENDING` row per job at a time, the claiming worker flips it to `RUNNING` with its identity in `claimed_by` (`<host>:<pid>:<id>`), and the row ends as `SUCCEEDED` or `FAILED` with a `finished_at`. The next occurrence is planned one interval after that `finished_at`, so a restart does not reset the wait and a fleet of pods never runs the same occurrence twice. The first run after you enable retention lands on the next poll, about 30 seconds later, not a full interval later. Set `maximum_spend_logs_cleanup_cron` if you want the job pinned to a quiet hour instead; cron schedules are evaluated in UTC. The retention job and the size check job share one lock group, so one never starts while the other is running. Redis plays no part in this
 
 ### The size rule
 
-A retention period alone cannot protect a disk: a traffic spike can fill it long before any row is 30 days old, and the retention job never looks at how much space the rows take. `maximum_spend_logs_size` adds a second, independent rule. On every check the job reads what `LiteLLM_SpendLogs` and `LiteLLM_SpendLogToolIndex` take on disk (heap, indexes and TOAST, partitions included) from the Postgres catalog, the same number `SELECT pg_size_pretty(pg_total_relation_size('"LiteLLM_SpendLogs"'))` prints, and if the live data is over the limit it deletes the oldest spend logs first, with their tool-index rows, until the tables are under `maximum_spend_logs_cleanup_target_size`. With the target unset, a run stops as soon as the tables are back under the limit, so the next check may trigger again as soon as traffic pushes them over; set the target below the limit if you want quiet between runs. The two tables are the whole measurement. The rest of the database is not counted, so compare the number against your spend-log storage, not your total database size.
+A retention period alone cannot protect a disk: a traffic spike can fill it long before any row is 30 days old, and the retention job never looks at how much space the rows take. `maximum_spend_logs_size` adds a second, independent rule. On every check the job reads what `LiteLLM_SpendLogs` and `LiteLLM_SpendLogToolIndex` take on disk (heap, indexes and TOAST, partitions included) from the Postgres catalog, the same number `SELECT pg_size_pretty(pg_total_relation_size('"LiteLLM_SpendLogs"'))` prints, and if the live data is over the limit it deletes the oldest spend logs first, with their tool-index rows, until the tables are under `maximum_spend_logs_cleanup_target_size`. With the target unset, a run stops as soon as the tables are back under the limit, so the next check may trigger again as soon as traffic pushes them over; set the target below the limit if you want quiet between runs. The two tables are the whole measurement. `LiteLLM_SpendLogGuardrailIndex` is not counted and the size rule does not delete from it, so only the retention period bounds that table. The rest of the database is not counted, so compare the number against your spend-log storage, not your total database size.
 
 The size check has its own schedule. With `maximum_spend_logs_size` set and no cron, a `spend_log_size_check_job` runs every `maximum_spend_logs_size_check_interval` (default `1d`, plus the same random offset). A `1d` check only catches a spike a day late, so a deployment that fears spikes sets something like `"10m"`: a check is one catalog read and costs nothing when the tables are under the limit. With `maximum_spend_logs_cleanup_cron` set there is one schedule for both rules and the cron run does the size pass after the age pass.
 
@@ -72,11 +69,16 @@ A run prunes these tables, each on the cutoff implied by its retention setting:
 | --- | --- | --- |
 | `LiteLLM_SpendLogs` | `startTime` | `maximum_spend_logs_retention_period` |
 | `LiteLLM_SpendLogToolIndex` | `start_time` | `maximum_spend_logs_retention_period` |
+| `LiteLLM_SpendLogGuardrailIndex` | `start_time` | `maximum_spend_logs_retention_period` |
 | `LiteLLM_AutoRouterSession` | `last_turn_at` | `maximum_autorouter_session_retention_period` |
+| `LiteLLM_AutoRouterUserSession` | `last_turn_at` | `maximum_autorouter_session_retention_period` |
+| `LiteLLM_AutoRouterDailySpend` | `date` | `maximum_autorouter_session_retention_period` |
 | `LiteLLM_HealthCheckTable` | `checked_at` | `maximum_health_check_retention_period` |
 | `LiteLLM_DailyTagSpend` | `date` | `maximum_daily_tag_spend_retention_period` |
 
-`LiteLLM_SpendLogToolIndex` rows are derived from spend logs, so they expire on the same cutoff as the log rows they point at. Auto-router session rollups carry their own retention setting and their own cutoff. Setting only `maximum_autorouter_session_retention_period` is enough to register the job, in which case spend logs are left untouched and only session rollups are pruned
+`LiteLLM_SpendLogToolIndex` and `LiteLLM_SpendLogGuardrailIndex` rows are derived from spend logs, so they expire on the same cutoff as the log rows they point at. Auto-router session rollups carry their own retention setting and their own cutoff. Setting only `maximum_autorouter_session_retention_period` is enough to register the job, in which case spend logs are left untouched and only session rollups are pruned
+
+`LiteLLM_SpendLogGuardrailIndex` holds one row per request for each guardrail that ran on it and backs the Logs tab of the Guardrails Monitor. Its rows are pruned from v1.112.0 onward. Pruned requests leave the Logs tab, and the overview counts are unaffected
 
 `LiteLLM_DailyTagSpend` holds one row per tag, model and calendar day and backs the Tag Usage page. Its `date` column is a `YYYY-MM-DD` string, so the cutoff is a day: rows whose day is strictly older than the day the retention period reaches back to are deleted, and the horizon day itself is kept. With `maximum_daily_tag_spend_retention_period` unset the table is never touched, which is the pre-existing behavior. Tag budgets are enforced from lifetime counters and are unaffected by this pruning, but the Tag Usage chart can no longer show days that were deleted
 
@@ -94,10 +96,6 @@ How long logs should be kept before deletion. Supported formats:
 #### `maximum_spend_logs_retention_interval` (optional)
 
 How often the cleanup job should run. Uses the same format as above. If not set, cleanup will run every 24 hours if and only if `maximum_spend_logs_retention_period` is set.
-
-#### `maximum_spend_logs_cleanup_run_on_startup` (optional)
-
-Defaults to `false`. When `true`, the interval-scheduled cleanup also runs once shortly after every proxy startup, and later runs follow `maximum_spend_logs_retention_interval` from there. The first run lands `SPEND_LOG_CLEANUP_STARTUP_DELAY_SECONDS` (default 60) plus a random offset of up to `SPEND_LOG_CLEANUP_STARTUP_JITTER_SECONDS` (default 300) seconds after startup, so replicas that boot together do not all clean up at the same instant. That delay is capped at the interval, so a short interval never waits longer than it would without the setting. The same first run is scheduled when retention settings change at runtime. Turn it on for deployments that restart more often than the interval, where the cleanup would otherwise never run. It has no effect when `maximum_spend_logs_cleanup_cron` is set.
 
 #### `maximum_spend_logs_cleanup_cron` (optional)
 
@@ -138,7 +136,7 @@ How many `DELETE` statements the job issues per table per run, exactly that many
 
 #### `maximum_spend_logs_cleanup_run_budget` (optional)
 
-Wall-clock budget for the whole run, in the same duration format as the retention period. Default is `5m`. The budget covers every table the run touches rather than each table separately, so spend logs draw on it first and whatever is left over goes to the tool index and the session rollups. When the budget is spent the run stops where it is and the remaining backlog waits for the next tick. Environment default: `SPEND_LOG_CLEANUP_RUN_BUDGET_SECONDS`, expressed in seconds
+Wall-clock budget for the whole run, in the same duration format as the retention period. Default is `5m`. The budget covers every table the run touches rather than each table separately, so spend logs draw on it first and whatever is left over goes to the tool index, the guardrail index and the session rollups. When the budget is spent the run stops where it is and the remaining backlog waits for the next tick. Environment default: `SPEND_LOG_CLEANUP_RUN_BUDGET_SECONDS`, expressed in seconds
 
 #### `maximum_spend_logs_cleanup_batch_timeout` (optional)
 
@@ -152,18 +150,22 @@ A cancelled statement counts as a batch failure, and `SPEND_LOG_CLEANUP_MAX_CONS
 
 ## How it works
 
-### Step 1. Lock Acquisition (Optional with Redis)
+### Step 1. Claim and lease
 
-If Redis is enabled, LiteLLM uses it to make sure only one instance runs the cleanup at a time.
+Each run is one `LiteLLM_ScheduledJobRun` row. The worker that claims it holds a lease of `maximum_spend_logs_cleanup_run_budget` plus `SCHEDULED_JOB_LEASE_GRACE_SECONDS` (300s + 300s by default), recorded in `lease_expires_at`. While that row is `RUNNING`, no worker on any pod starts the retention job or the size check job. When the run completes the worker marks the row `SUCCEEDED`, or `FAILED` if it raised
 
-- If the lock is acquired:
-  - This instance proceeds with cleanup
-  - Others skip it
-- If no lock is present:
-  - Cleanup still runs (useful for single-node setups)
+If the pod dies mid-run, the row stays `RUNNING` until the lease expires. The next worker to poll then marks it `FAILED`, logs `Scheduled job spend_log_cleanup run <id> lost its lease; marked FAILED`, and plans the next occurrence from that moment. On a graceful shutdown (SIGTERM) the in-flight run is cancelled within `SCHEDULED_JOB_SHUTDOWN_FINISH_TIMEOUT_SECONDS` plus `SCHEDULED_JOB_SHUTDOWN_CANCEL_TIMEOUT_SECONDS` (5s + 5s by default), its row is marked `FAILED` right away, and the next run resumes from the same cutoff on whichever pod claims it. Nothing here needs Redis, and the same guarantees hold with one pod or twenty
 
-![Working of spend log deletions](../../img/spend_log_deletion_working.png)  
-*Working of spend log deletions*
+To see what ran, where, and how long it took:
+
+```sql
+SELECT job_name, status, claimed_by, scheduled_for, claimed_at, finished_at
+FROM "LiteLLM_ScheduledJobRun"
+ORDER BY scheduled_for DESC
+LIMIT 20;
+```
+
+The table keeps the last `SCHEDULED_JOB_RUN_HISTORY_LIMIT` (default 1000) finished rows per job
 
 ### Step 2. Batch Deletion
 
@@ -243,13 +245,15 @@ The fix is native Postgres range partitioning on `startTime`. With a partitioned
 
 This is opt-in. The default schema is not partitioned, so existing deployments are unaffected until you convert the table.
 
+Only `LiteLLM_SpendLogs` can be partitioned. The tool index and guardrail index tables are always pruned with batched deletes.
+
 Partition maintenance interacts with the run budget in one way worth knowing. The job only starts partition maintenance while the run still has budget left, and a run that is already over skips it until the next tick. Once a drop is running the budget cannot cut it short, because dropping a partition is DDL that holds an `ACCESS EXCLUSIVE` lock and has to run to completion. Everything else the job does is interruptible between statements, so this is the single piece of work a budget cannot bound mid-flight
 
 ### Converting the table
 
 Partitioning a populated table cannot be done in place, so the conversion renames the existing table aside and creates a fresh partitioned table. The partition key must be part of the primary key, so the primary key becomes the composite `("request_id", "startTime")`; LiteLLM's spend-log write path uses `INSERT ... ON CONFLICT DO NOTHING`, which is compatible with this.
 
-Run the runbook in [`db_scripts/partition_spend_logs.sql`](https://github.com/BerriAI/litellm/blob/main/db_scripts/partition_spend_logs.sql) against your database (test on a staging copy and take a backup first). It creates the partitioned parent, the composite primary key, the `startTime` index, and a `DEFAULT` partition as a safety net for any out-of-range rows.
+Run the runbook in [`db_scripts/partition_spend_logs.sql`](https://github.com/BerriAI/litellm/blob/main/litellm/scripts/db/partition_spend_logs.sql) against your database (test on a staging copy and take a backup first). It creates the partitioned parent, the composite primary key, the `startTime` index, and a `DEFAULT` partition as a safety net for any out-of-range rows.
 
 After converting, set a retention period as shown above and the cleanup job manages partitions for you.
 

@@ -75,11 +75,11 @@ function Author({author, imageURL}) {
   );
 }
 
-export function PostByline({horizontal = false}) {
+export function PostByline({horizontal = false, className}) {
   const {metadata, assets} = useBlogPost();
   const authorImages = assets.authorsImageUrls || [];
   return (
-    <div className={clsx(styles.page, styles.immersiveByline, horizontal && styles.horizontalByline)}>
+    <div className={clsx(styles.page, styles.immersiveByline, horizontal && styles.horizontalByline, className)}>
       <div className={styles.inner}>
         <span className={styles.published}>
           Published: <time dateTime={metadata.date}>{formatDate(metadata.date)}</time>
@@ -157,7 +157,8 @@ function BlogPostPageContent({children, Hero}) {
                       ))}
                     </div>
                   )}
-                  <h1 className={styles.title}>{title}</h1>
+                  <h1 className={clsx(styles.title, frontMatter.subtitle && styles.titleWithSubtitle)}>{title}</h1>
+                  {frontMatter.subtitle && <p className={styles.subtitle}>{frontMatter.subtitle}</p>}
                   <Cover image={coverImage} Hero={Hero} />
                 </div>
               </header>
