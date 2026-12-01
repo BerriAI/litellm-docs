@@ -169,6 +169,27 @@ Two more ways to send upstream credentials that do not involve `auth_type`:
 
 The global `x-mcp-auth` header (one credential broadcast to every MCP server on the request) is deprecated. Replace it with the per-server form `x-mcp-{server_alias}-{header_name}`, which scopes each credential to one server. `x-mcp-auth` still works today (its header name can be renamed via `mcp_client_side_auth_header_name` in `general_settings` or the `LITELLM_MCP_CLIENT_SIDE_AUTH_HEADER_NAME` env var), but new setups should not use it
 
+## Cache tool responses
+
+Enable response caching for read-only tools whose results can be reused. Configure it per MCP server in the proxy YAML:
+
+```yaml
+mcp_servers:
+  search:
+    url: https://mcp.example.com/mcp
+    transport: http
+    mcp_info:
+      tool_response_cache:
+        ttl: 300
+        tools: [search]
+```
+
+`ttl` is a positive number of seconds. The optional `tools` list uses upstream tool names. Omit it to cache all eligible tools on this server. Leave out `tool_response_cache` to disable caching.
+
+LiteLLM checks the caller's MCP permissions before looking up a result. It caches only successful responses and matches calls by server, tool, arguments, and upstream credential scope. Callers with shared upstream credentials can reuse results; per-user credentials keep results separate. Configure Redis to share results across proxy workers. Without Redis, cached results stay in the worker that made the call.
+
+Only enable caching when it's safe to skip the upstream call. Avoid caching tools that write data or must return fresh results on every call. Pair response caching with [Headroom](./proxy/headroom) to reduce the tokens consumed by tool output as well as the number of upstream calls.
+
 ## Common client configs
 
 For Cursor, use a network URL and match the credential header to the configured `github_mcp` alias. Replace the key and token placeholders. For Claude Code, use the [CLI setup guide](./tutorials/claude_mcp)
