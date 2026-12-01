@@ -75,7 +75,7 @@ general_settings:
 | `AWS_COST_EXPLORER_ROLE_ARN` | Role to assume for the billing read, for when the bill lives in a management account |
 | `AWS_COST_EXPLORER_ENDPOINT` | Cost Explorer endpoint. Unset, it is `https://ce.us-east-1.amazonaws.com` |
 
-Bedrock charges reach Cost Explorer two to three days late, so set `settle_days` to `3` or higher; a shorter value
+Bedrock charges reach Cost Explorer two to three days late, so keep `settle_days` at its default of `3` or higher; a shorter value
 compares full LiteLLM spend against a partial bill and reads high. `settle_days` applies to every provider in
 `providers`. The bill covers all Bedrock usage on the scoped accounts, so traffic that reaches Bedrock outside LiteLLM
 lowers the rate.
@@ -116,7 +116,7 @@ general_settings:
     threshold: 0.9               # default 0.9, alert when the rate over the window is under it
     upper_threshold: 1.1         # optional, also alert when the rate is over it; unset never alerts on a rate above 1.0
     lookback_days: 7             # default 7, days in the window, 1 to 180
-    settle_days: 1               # default 1, most recent UTC days left out of the window, today included, 1 to 30
+    settle_days: 3               # default 3, most recent UTC days left out of the window, today included, 1 to 30
     openai_project_ids: []       # optional, scope the OpenAI bill to these project ids; default is the whole organization
 ```
 
@@ -126,7 +126,7 @@ general_settings:
 | `threshold` | `0.9` | Alert when the rate over the window is under this. Over 0 and at most 1 |
 | `upper_threshold` | unset | Also alert when the rate over the window is over this. Over 1. Unset never alerts on a rate above 1.0 |
 | `lookback_days` | `7` | UTC days to compare, ending at the last settled day. 1 to 180 |
-| `settle_days` | `1` | Most recent UTC days left out of the window, today included. `1` ends the window at yesterday, `3` ends it three days ago. Raise it when the provider's bill lags. 1 to 30 |
+| `settle_days` | `3` | Most recent UTC days left out of the window, today included. `1` ends the window at yesterday, `3` ends it three days ago. Raise it when the provider's bill lags. 1 to 30 |
 | `openai_project_ids` | `[]` | OpenAI project ids to scope the bill to. Empty means the whole organization. Captured spend is never scoped, so list every project LiteLLM's OpenAI keys belong to |
 
 An unknown key or an out-of-range value fails proxy boot with a validation error, so a typo never runs as a silent
@@ -243,7 +243,7 @@ case `below_threshold` is `false`. Values are returned as computed, without roun
 ## Admin UI
 
 Proxy admins see the same comparison in the dashboard under Usage, in the Provider Cost Reconciliation tab next to Errors. It reads
-every provider at once and defaults to the 30 UTC days that end today. Days newer than the settle days field (2 by
+every provider at once and defaults to the 30 UTC days that end today. Days newer than the settle days field (3 by
 default) are shown faded and left out of the totals, since the bill for them is not final. Three cards give the billed
 dollars, the dollars LiteLLM tracked and the difference, each split per provider; a provider whose bill cannot be read
 is marked not connected and its row in the table shows the proxy's error. A chart plots tracked spend per day against
@@ -273,7 +273,7 @@ either side moves the rate until the map catches up. A rate above 1.0 with no di
 entry is higher than what OpenAI now charges
 
 OpenAI's costs API can lag a few hours behind usage, so the most recent day can read low until it settles. That is one
-more reason the scheduled window stops at yesterday. Set `settle_days` higher when a bill takes longer to settle
+more reason the scheduled window stops three days ago by default. Set `settle_days` higher when a bill takes longer to settle
 
 Other providers (Anthropic, Azure, Bedrock, Vertex AI) are not wired yet. For those, follow
 [Debugging a cost discrepancy](../troubleshoot/cost_discrepancy)
