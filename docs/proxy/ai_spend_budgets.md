@@ -1,5 +1,7 @@
 # Budgets across AI tools outside the gateway
 
+{/* keep-version-note: AI Spend runs as a separate service, not a LiteLLM release */}
+
 LiteLLM enforces team budgets on every request that goes through the proxy. Much of a company's AI spend never reaches the proxy, though, such as developers calling the OpenAI or Anthropic API with their own keys, GitHub Copilot seats and Cursor. AI Spend is a small service that runs next to the proxy and gives each LiteLLM team one budget across the gateway and those tools.
 
 AI Spend reads organizations, teams and members from the proxy on every sync. It pulls usage from each vendor's admin API and prices token usage with the same [model cost map](./model_cost_map.md) the proxy uses. Spend from every tool in a budget comes out of one pool, and when the pool runs out each tool is stopped in the way its vendor allows.
