@@ -109,7 +109,7 @@ for chunk in response:
 
 ### Reasoning
 
-Every deAPI chat model takes `reasoning_effort` with one of `none`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`, and LiteLLM passes the value through unchanged. `none` and `minimal` turn reasoning off. Two models accept fewer values: `glm-5.3` takes only `low`, `high` and `max`, and `gpt-6-luna` takes every value except `minimal`. A value a model does not accept comes back as a 400 that lists the supported values. Reasoning tokens count toward `max_tokens` and are billed as output, so leave room for them, and read the reasoning text from `reasoning_content` on the message or the stream delta.
+Every deAPI chat model takes `reasoning_effort` with one of `none`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`, and LiteLLM passes the value through unchanged. `none` turns reasoning off on most models. Two models accept fewer values: `glm-5.3` takes only `low`, `high` and `max`, and `gpt-6-luna` takes every value except `minimal`. A value a model does not accept comes back as a 400 that lists the supported values. Reasoning tokens count toward `max_tokens` and are billed as output, so leave room for them, and read the reasoning text from `reasoning_content` on the message or the stream delta.
 
 ```python showLineNumbers title="deAPI Reasoning"
 response = completion(
@@ -274,6 +274,6 @@ The proxy's `x-litellm-response-cost` response header and the spend logs carry t
 
 ## Supported OpenAI Parameters
 
-Chat models take `temperature`, `top_p`, `max_tokens`, `max_completion_tokens`, `stop`, `presence_penalty`, `frequency_penalty`, `stream`, `stream_options`, `tools`, `tool_choice`, `parallel_tool_calls`, `response_format` and `reasoning_effort`. Each model's `supported_parameters` in `/v1/models` lists what it accepts, and a parameter or value a model cannot honor is rejected with a 400 instead of being ignored. For example, `glm-5.3` and `gpt-6-luna` reject `stop`, `glm-5.3` takes `json_object` but not `json_schema` in `response_format`, `n` must be 1, and `logprobs` is not supported.
+Chat models take `temperature`, `top_p`, `max_tokens`, `max_completion_tokens`, `stop`, `presence_penalty`, `frequency_penalty`, `stream`, `stream_options`, `tools`, `tool_choice`, `parallel_tool_calls`, `response_format` and `reasoning_effort`. Each model's `supported_parameters` in `/v1/models` lists the parameters it accepts, and a parameter or value a model cannot honor is rejected with a 400 instead of being ignored. For example, `glm-5.3` and `gpt-6-luna` reject `stop` and some other models take it only with `reasoning_effort` set to `none`, `tool_choice` set to `required` or to a named function works only on some models, `glm-5.3` takes `json_object` but not `json_schema` in `response_format`, `n` must be 1, and `logprobs` is not supported.
 
 deAPI bills every chat request it answers and ignores `Idempotency-Key`, so a retry after a lost response is billed again. Keep that in mind before you set `num_retries` on chat deployments.
