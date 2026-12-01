@@ -1,11 +1,13 @@
 ---
 title: LTS pilot
-description: LiteLLM is piloting a long-term support (LTS) line for one month, starting with 1.108.
+description: LiteLLM is piloting a long-term support (LTS) line through December 31, 2026, starting with 1.108.
 ---
 
 # LTS pilot
 
 Starting the week of November 2, 2026, LiteLLM is piloting a long-term support (LTS) line for one month. The first LTS line is 1.108. {/* keep-version-note */}
+
+**Update (November 30, 2026):** The LTS pilot is extended to the end of the year, through December 31, 2026.
 
 The LTS line is for deployments that want to stay on one version and keep getting fixes, without upgrading every week. It gets patch releases with LLM translation fixes, cost tracking fixes, and new endpoints.
 

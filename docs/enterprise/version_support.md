@@ -9,6 +9,8 @@ description: LiteLLM supports the four most recent stable minor lines with patch
 
 Starting the week of November 2, 2026, this policy is paused while LiteLLM pilots a long-term support (LTS) line for one month. During the pilot, LiteLLM supports the LTS line, the current stable line, and the current release candidate (rc). Refer to the [LTS pilot](./lts_pilot.md) for details.
 
+**Update (November 30, 2026):** The LTS pilot is extended to the end of the year, so this policy stays paused through December 31, 2026.
+
 :::
 
 LiteLLM supports the four most recent stable minor lines. Each of these lines gets patch releases. Older lines are at end of life and do not get updates.
