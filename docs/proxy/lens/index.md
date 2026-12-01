@@ -9,7 +9,7 @@ import {ReportScreenshot as LensScreenshot} from '@site/src/components/LensRepor
 
 # LiteLLM Lens
 
-LiteLLM Lens records your agent’s conversations, model calls, and tool calls. Open a trace to inspect one run, or [generate a report](./reports.mdx) to answer a question across runs.
+LiteLLM Lens records your agent’s conversations, model calls, and tool calls. Generate a report to [find out why a developer request was slow](./reports.mdx#trace-a-slow-developer-request) or look for patterns across runs.
 
 :::info Beta
 Lens is in [Beta](../../development_stages.md#beta). [Join the early access list](https://forms.gle/3GC1Ner4vjthGWi18).
@@ -53,6 +53,6 @@ Save runs to a [dataset](./datasets.md) and add the responses you expect. Export
 
 ## Feature guides
 
-- [Generate Reports](./reports.mdx) to answer questions like “Which tool calls slow down my agent?”
+- [Generate Reports](./reports.mdx) to answer questions like “Where did this request spend its time?”
 - [Set up alerts](./alerts.md) for slow runs or failed model calls.
 - [Run evals](./evals.md) to test changes to your agent against saved examples.

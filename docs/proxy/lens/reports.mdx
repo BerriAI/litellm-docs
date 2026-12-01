@@ -17,7 +17,7 @@ import {
 
 Reports are available in [Lens 0.8.0](https://github.com/BerriAI/lens/releases/tag/v0.8.0).
 
-Ask a question about agent traces already in Lens and get a structured report with ranked recommendations, linked trace evidence, and verification steps.
+Ask Lens to [trace a slow developer request](#trace-a-slow-developer-request) or find patterns across runs. The report links its findings to the traces behind them.
 
 <ReportFlow />
 
@@ -37,12 +37,18 @@ Open **Reports** and select **Generate report** (if you have no reports yet, Len
 
 <TemplateGrid />
 
-To investigate something else, select **Write your own question**. Keep the prompt tied to evidence present in the traces, such as tool outputs or conversation outcomes, rather than relying on a polite final reply.
+### Trace a slow developer request
+
+In **Reports → Generate report**, select **Write your own question**. Use the developer’s trace ID if you have it, or describe the agent, time, and request.
 
 <PromptExample
-  question="Where do our coding agents spend time on avoidable setup?"
-  criteria="Examine repeated dependency installation, test-service startup, and failed test commands. Compare sessions that reuse an existing environment with those that rebuild it. Preserve test isolation. Recommend the first change to make and a task we can rerun to check it."
+  question={"Why was the request with trace ID <trace ID> slow?"}
+  criteria="Identify the step the response waited for and give its duration. Was it a tool call, gateway overhead, or the provider round trip? Cite the trace. If the timings cannot separate these, say what is missing."
 />
+
+Choose the agent and a **Time range** around the request. If your app records a unique request ID as trace metadata, use **More options → Add metadata filter** to narrow the selection. Check how many traces match and how many are selected for analysis, then select **Generate report**.
+
+Open the report’s citation to confirm it analyzed the developer’s trace. If the request was outside the sample, narrow the scope and run again. If Lens finds a slow model call but the trace only records its total duration, [check the gateway timings](./traces.md#check-request-timings) to separate gateway overhead from the provider round trip.
 
 ## 2. Set scope and analysis budget
 
