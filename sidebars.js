@@ -1692,6 +1692,7 @@ const sidebars = {
           ],
         },
         "troubleshoot/pip_venv_upgrade",
+        "troubleshoot/python_310_deprecation",
         "troubleshoot/rollback",
         "troubleshoot",
       ],
