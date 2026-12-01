@@ -14,13 +14,15 @@ LiteLLM supports Zoom Scribe Fast, the synchronous file transcription API in Zoo
 |-------|-------|
 | Description | Zoom Scribe transcribes recorded audio, with speaker labels, word timings and optional text polishing. |
 | Provider Route on LiteLLM | `zoom_ai/` |
-| Supported Models | `zoom_ai/zoom-scribe-en`, `zoom_ai/zoom-scribe-en-pro`, `zoom_ai/zoom-scribe-multilingual`, `zoom_ai/whisper`, `zoom_ai/auto`, and the single-language models `zoom_ai/zoom-scribe-ar`, `-de`, `-es`, `-fr`, `-it`, `-ja`, `-pt` and `-zh` |
+| Supported Models | `zoom_ai/zoom-scribe-en`, `zoom_ai/zoom-scribe-en-pro`, `zoom_ai/zoom-scribe-multilingual`, `zoom_ai/whisper`, `zoom_ai/auto`, and the single-language models `zoom_ai/zoom-scribe-ar`, `-de`, `-es`, `-fr`, `-it`, `-ja`, `-ko`, `-pt` and `-zh` |
 | Provider Doc | [Zoom Scribe API ↗](https://www.zoom.com/en/products/ai-services/scribe-api/) |
 | Supported OpenAI Endpoints | `/audio/transcriptions` |
 
 Set `ZOOM_AI_API_KEY` to your Zoom AI Services key or pass `api_key`. To use a different host, set `ZOOM_AI_API_BASE` or pass `api_base`. LiteLLM appends `/scribe/transcribe` to it, and the default host is `https://api.zoom.us/v2/aiservices`.
 
-`zoom_ai/auto` lets Scribe pick the model from the language and detection settings. LiteLLM prices each call at the model Scribe reports it ran, per billed second of audio.
+`zoom_ai/auto` lets Scribe pick the model from the language and detection settings. LiteLLM prices each call at the model Scribe reports it ran, per billed second of audio, and at the Multilingual rate when that model has no price of its own.
+
+Diarization, language detection and text polishing are billed on top of the model's rate, per billed second, whenever the request turns them on. Language detection is on when you pass `language_detection`, or when `zoom-scribe-multilingual` or `auto` runs without `language`.
 
 ## Quick Start
 
@@ -102,8 +104,8 @@ print(result.text)
 
 `language` takes a two-letter code such as `en` or a locale such as `en-US`, and LiteLLM sends a two-letter code as its locale. Without `language`, a single-language model such as `zoom-scribe-fr` uses its own language, and `zoom-scribe-multilingual` detects the language continuously.
 
-`response_format` accepts `json`, `verbose_json`, `diarized_json`, `srt` and `vtt`. `diarized_json` turns on speaker labels, and `srt` and `vtt` build subtitles from word timings, starting a new cue when the speaker changes. Any other format returns a 400, or is dropped when `drop_params` is set. Pass `timestamp_granularities=["word"]` for word timings in JSON.
+`response_format` accepts `json`, `text`, `verbose_json`, `diarized_json`, `srt` and `vtt`. `diarized_json` turns on speaker labels, and `srt` and `vtt` build subtitles from word timings, starting a new cue when the speaker changes. Any other format returns a 400, or is dropped when `drop_params` is set. Pass `timestamp_granularities=["word"]` for word timings in JSON.
 
 LiteLLM passes these Scribe options through to Zoom. `diarization`, `word_time_offsets`, `channel_separation` and `profanity_filter` take booleans. `segmentation_mode` and `vocabulary_id` take strings. `vocabulary` takes a list of phrases to boost. `language_detection` takes a mode such as `continuous`, or Scribe's full JSON object. `text_polishing=True` adds a cleaned-up `polished_text` next to the raw `text`.
 
-The response has `text`, `duration`, the detected `language`, and, when Scribe returns them, `segments` with their speaker, channel and language, and `words` with their timings and speaker. `usage` reports the billed seconds.
+`json` returns `text` and `usage`, and `text` returns the transcript alone. `verbose_json` adds `duration`, the detected `language`, `segments` with numeric ids, and `words` with their timings when Scribe returns them. `diarized_json` returns `segments` in OpenAI's diarized shape, with string ids, `type` and `speaker`. `usage` reports the billed seconds.
