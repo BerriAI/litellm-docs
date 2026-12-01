@@ -19,7 +19,7 @@ Enterprise and open source use one image and one version number. The license key
 
 ## How the window moves
 
-LiteLLM releases a new stable minor line approximately each week. When a new line comes out, the oldest line goes out of the window and does not get more releases. There is no separate long-term support track. Enterprise customers who need longer coverage can reach out through their [support channel](./support.md).
+LiteLLM releases a new stable minor line approximately each week. When a new line comes out, the oldest line goes out of the window and does not get more releases. To give longer coverage, LiteLLM is piloting a [long-term support (LTS) line](./lts_pilot.md) so deployments can pin one version and keep getting the security and bug fixes they need to use the core product. LiteLLM is still gathering feedback on the pilot. Enterprise customers who need longer coverage can reach out through their [support channel](./support.md).
 
 This policy started on Monday, June 29, 2026. For example, in mid-June 2026 the supported lines were 1.86, 1.87, 1.88, and 1.89.
 
