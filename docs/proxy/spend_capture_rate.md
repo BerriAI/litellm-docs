@@ -109,7 +109,7 @@ Azure Government. Unset, it is `https://management.azure.com`. The token is requ
 
 Google Cloud has no cost query API, so with `vertex_ai` in `providers` the bill is read from the Cloud Billing
 [standard usage cost export](https://cloud.google.com/billing/docs/how-to/export-data-bigquery-tables/standard-usage)
-in BigQuery (the daily sum of `cost` in USD, which is the charge before credits), and captured spend is everything
+in BigQuery (the daily sum of `cost` net of `credits` in USD, which is the amount billed), and captured spend is everything
 LiteLLM tracked under `custom_llm_provider` `vertex_ai` and `vertex_ai_beta`. Turn the export on for the billing
 account first; Google does not backfill days from before it was enabled. The proxy authenticates with its Google
 application default credentials, the same ones Vertex AI calls use when a model sets no credentials of its own. The
