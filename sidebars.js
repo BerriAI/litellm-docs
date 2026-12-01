@@ -1711,6 +1711,8 @@ const sidebars = {
         "development_stages",
         { type: "ref", id: "shared_responsibility" },
         "proxy/release_cycle",
+        { type: "ref", id: "enterprise/version_support" },
+        { type: "ref", id: "enterprise/lts_pilot" },
         "load_test_advanced",
         "load_test_sdk",
         "load_test_rpm",

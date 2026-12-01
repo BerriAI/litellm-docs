@@ -1,13 +1,13 @@
 ---
 title: Version support
-description: LiteLLM supports the four most recent stable minor lines with patch releases. Enterprise and open source use one image and one version number.
+description: During the LTS pilot, LiteLLM supports the LTS line, the current stable line, and the current release candidate. Enterprise and open source use one image and one version number.
 ---
 
 # Version support
 
-:::info[Paused during the LTS pilot]
+:::info[Supported versions during the LTS pilot]
 
-Starting the week of November 2, 2026, this policy is paused while LiteLLM pilots a long-term support (LTS) line for one month. During the pilot, LiteLLM supports the LTS line, the current stable line, and the current release candidate (rc). Refer to the [LTS pilot](./lts_pilot.md) for details.
+LiteLLM currently supports the LTS line, the current stable line, and the current release candidate (rc). Starting the week of November 2, 2026, the four-line policy below is paused while LiteLLM pilots a long-term support (LTS) line for one month. Refer to the [LTS pilot](./lts_pilot.md) for details.
 
 **Update (November 30, 2026):** The LTS pilot is extended to the end of the year, so this policy stays paused through December 31, 2026.
 

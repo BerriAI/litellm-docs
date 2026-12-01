@@ -15,7 +15,7 @@ Refer to the [Release cycle](../proxy/release_cycle.md) for the weekly release s
 
 ## Supported versions
 
-While the pilot runs, LiteLLM supports the LTS line, the current stable line, and the current release candidate (rc). Other lines do not get updates, and the [version support](./version_support.md) policy of patching the four most recent stable minor lines is paused. The [release notes](/release_notes) list the current stable and rc versions.
+While the pilot runs, LiteLLM supports the LTS line, the current stable line, and the current release candidate (rc). The [release notes](/release_notes) list the current stable and rc versions. Other lines do not get updates, and the [version support](./version_support.md) policy of patching the four most recent stable minor lines is paused.
 
 ## Stay on the latest LTS patch
 
