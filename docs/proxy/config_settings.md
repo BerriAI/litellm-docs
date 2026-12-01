@@ -1002,8 +1002,8 @@ Size for the total number of waiting requests across deployments and workers. Te
 | ZAI_API_BASE | Base URL for Z.ai
 | ZEROGPU_API_BASE | Base URL for ZeroGPU. Default is https://api.zerogpu.ai/v1
 | ZEROGPU_API_KEY | API key for ZeroGPU
-| ZOOM_AI_API_BASE | Base URL for Zoom AI Services. Default is https://api.zoom.us/v2/aiservices
-| ZOOM_AI_API_KEY | API key for Zoom AI Services
+| ZOOM_AI_API_BASE | <SinceVersion v="1.114.0" /> Base URL for Zoom AI Services. Default is https://api.zoom.us/v2/aiservices
+| ZOOM_AI_API_KEY | <SinceVersion v="1.114.0" /> API key for Zoom AI Services
 | DD_AGENT_HOST | Hostname or IP of DataDog agent (e.g., "localhost"). When set, logs are sent to agent instead of direct API
 | DD_AGENT_PORT | Port of DataDog agent for log intake. Default is 10518
 | DD_API_KEY | API key for Datadog integration
