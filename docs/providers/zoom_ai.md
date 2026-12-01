@@ -20,9 +20,9 @@ LiteLLM supports Zoom Scribe Fast, the synchronous file transcription API in Zoo
 
 Set `ZOOM_AI_API_KEY` to your Zoom AI Services key or pass `api_key`. To use a different host, set `ZOOM_AI_API_BASE` or pass `api_base`. LiteLLM appends `/scribe/transcribe` to it, and the default host is `https://api.zoom.us/v2/aiservices`.
 
-`zoom_ai/auto` lets Scribe pick the model from the language and detection settings. LiteLLM prices each call at the model Scribe reports it ran, per billed second of audio, and at the Multilingual rate when that model has no price of its own.
+`zoom_ai/auto` lets Scribe pick the model. Without `language`, LiteLLM asks Scribe to detect the language once and run that language's model, and a clip only a few seconds long can be detected as the wrong language, so pass `language` or use `zoom-scribe-multilingual` for short clips. LiteLLM prices each call at the model Scribe reports it ran, per billed second of audio, and at the Multilingual rate when that model has no price of its own.
 
-Diarization, language detection and text polishing are billed on top of the model's rate, per billed second, whenever the request turns them on. Language detection is on when you pass `language_detection`, or when `zoom-scribe-multilingual` or `auto` runs without `language`.
+Diarization and language detection are billed on top of the model's rate, per billed second, whenever the request turns them on, and text polishing whenever Scribe returns `polished_text`. Language detection is on when you pass `language_detection`, or when `zoom-scribe-multilingual` or `auto` runs without `language` or text polishing.
 
 ## Quick Start
 
@@ -102,7 +102,7 @@ print(result.text)
 
 ## Parameters and response
 
-`language` takes a two-letter code such as `en` or a locale such as `en-US`, and LiteLLM sends a two-letter code as its locale. Without `language`, a single-language model such as `zoom-scribe-fr` uses its own language, and `zoom-scribe-multilingual` detects the language continuously.
+`language` takes a two-letter code such as `en` or a locale such as `en-US`, and LiteLLM sends a two-letter code as its locale. Without `language`, a single-language model such as `zoom-scribe-fr` uses its own language, `zoom-scribe-multilingual` detects the language continuously, and `zoom_ai/whisper` does not detect it and transcribes as English, so pass `language` with Whisper.
 
 `response_format` accepts `json`, `text`, `verbose_json`, `diarized_json`, `srt` and `vtt`. `diarized_json` turns on speaker labels, and `srt` and `vtt` build subtitles from word timings, starting a new cue when the speaker changes. Any other format returns a 400, or is dropped when `drop_params` is set. Pass `timestamp_granularities=["word"]` for word timings in JSON.
 
