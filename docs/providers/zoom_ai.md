@@ -26,6 +26,8 @@ Diarization and language detection are billed on top of the model's rate, per bi
 
 Text polishing works only in English, and Scribe cannot combine it with language detection. So with `text_polishing=True` and no `language`, LiteLLM leaves detection off and Scribe transcribes the audio as English, and polishing with a non-English `language` or model returns a 400 from Zoom.
 
+Scribe takes the whole recording in one request and refuses an upload that is too large with a 413. A 30-minute recording goes through as a 7 MB MP3, while the same audio as an 80 MB WAV gets the 413, so send long recordings compressed, as MP3, M4A or WebM.
+
 ## Quick Start
 
 ```python
