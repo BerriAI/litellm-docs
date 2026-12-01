@@ -1,5 +1,6 @@
 ---
 title: Python 3.10 Deprecation
+description: LiteLLM will stop supporting Python 3.10 on 1st February 2027. All releases published after that date will require Python 3.11 or newer.
 ---
 
 # Python 3.10 Deprecation {/* keep-python-version */} {/* keep-version-note */}
