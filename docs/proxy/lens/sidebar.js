@@ -16,6 +16,7 @@ module.exports = {
         'proxy/lens/deployment/kubernetes',
         'proxy/lens/deployment/server',
         'proxy/lens/deployment/storage',
+        'proxy/lens/deployment/managed-clickhouse',
         'proxy/lens/deployment/configuration',
         'proxy/lens/deployment/releases',
         'proxy/lens/deployment/upgrades',
