@@ -20,9 +20,9 @@ LiteLLM supports Zoom Scribe Fast, the synchronous file transcription API in Zoo
 
 Set `ZOOM_AI_API_KEY` to your Zoom AI Services key or pass `api_key`. To use a different host, set `ZOOM_AI_API_BASE` or pass `api_base`. LiteLLM appends `/scribe/transcribe` to it, and the default host is `https://api.zoom.us/v2/aiservices`.
 
-`zoom_ai/auto` lets Scribe pick the model. Without `language`, LiteLLM asks Scribe to detect the language once and run that language's model, and a clip only a few seconds long can be detected as the wrong language, so pass `language` or use `zoom-scribe-multilingual` for short clips. LiteLLM prices each call at the model Scribe reports it ran, per billed second of audio, and at the Multilingual rate when that model has no price of its own.
+`zoom_ai/auto` lets Scribe pick the model. Without `language`, LiteLLM asks Scribe to detect the language once and run that language's model, and a clip only a few seconds long can be detected as the wrong language, so pass `language` or use `zoom-scribe-multilingual` for short clips. LiteLLM prices each call at the model Scribe reports it ran, per billed second of audio, and at the Fast rate when that model has no price of its own, since Scribe's automatic selection picks a standard model.
 
-Diarization and language detection are billed on top of the model's rate, per billed second, whenever the request turns them on, and text polishing whenever Scribe returns `polished_text`. Language detection is on when you pass `language_detection`, or when `zoom-scribe-multilingual` or `auto` runs with neither `language` nor text polishing.
+Diarization and language detection are billed on top of the model's rate, per billed second, whenever the request turns them on, and text polishing whenever Scribe returns `polished_text`. Language detection is on when you pass `language_detection` with the mode `once` or `continuous`, or when `zoom-scribe-multilingual` or `auto` runs with neither `language` nor text polishing.
 
 Text polishing works only in English, and Scribe cannot combine it with language detection. So with `text_polishing=True` and no `language`, LiteLLM leaves detection off and Scribe transcribes the audio as English, and polishing with a non-English `language` or model returns a 400 from Zoom.
 
