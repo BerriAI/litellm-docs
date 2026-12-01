@@ -21,7 +21,7 @@ The `bineric` provider needs a LiteLLM build that contains [LiteLLM #51621](http
 
 ## EU hosting
 
-Most Bineric models run in EU data centres. A few run in the US, such as GPT-OSS and Llama 3.3 70B, and a few are marked `Global`, such as Gemini 2.5 Flash and Gemini 3.1 Pro. `GET https://api.bineric.com/v1/models` lists every model with a `hosting` field of `EU`, `US` or `Global`, along with its context length and price per million tokens. It needs no key, so check it when your data has to stay in the EU.
+Most Bineric models run in EU data centres. A few run outside the EU: Llama 3.3 70B runs in the US, and Gemini 3.1 Pro and GPT-5.2 use global deployments. `GET https://api.bineric.com/v1/models` lists every model with its context length, its price per million tokens, an `euHosted` flag, and a `hosting` object that says where the model runs and who operates it. It needs no key, so check it when your data has to stay in the EU.
 
 ## Available models (selection)
 
@@ -29,7 +29,7 @@ Every model in Bineric's catalogue works with the `bineric/` prefix. Bineric's o
 
 | Model | Description | Hosting | Context window |
 |-------|-------------|---------|----------------|
-| `bineric/zuse-27b` | Zuse, Bineric's European decision model, larger and more accurate | EU | 8,192 tokens |
+| `bineric/zuse-27b` | Zuse, Bineric's European decision model, larger and more accurate | EU | 64K tokens |
 | `bineric/zuse-9b` | Zuse, Bineric's European decision model, faster and cheaper | EU | 64K tokens |
 | `bineric/lynx-30b` | Lynx, Bineric's European general model | EU | 262K tokens |
 | `bineric/borealis-2` | Norwegian model from the National Library of Norway, strong in Bokmål and Nynorsk | EU | 16K tokens |
@@ -154,7 +154,7 @@ curl http://localhost:4000/v1/chat/completions \
 
 ## Zuse decision models
 
-Zuse is Bineric's own European decision model. It reads a text and answers typed questions about it with probabilities instead of generated text, such as a yes/no probability or a pick from a fixed list. It is trained on European languages and hosted in the EU. Zuse takes the Jev request format, so LiteLLM serves it on [`/v1/systemone`](../decisions.md) like the other decision providers. `zuse-27b` reads documents up to 8,192 tokens and `zuse-9b` up to 65,536. Both are priced per input token, with no output tokens.
+Zuse is Bineric's own European decision model. It reads a text and answers typed questions about it with probabilities instead of generated text, such as a yes/no probability or a pick from a fixed list. It is trained on European languages and hosted in the EU. Zuse takes the Jev request format, so LiteLLM serves it on [`/v1/systemone`](../decisions.md) like the other decision providers. Both `zuse-27b` and `zuse-9b` read documents up to 65,536 tokens. Both are priced per input token, with no output tokens.
 
 <Tabs>
 <TabItem value="sdk" label="SDK">
