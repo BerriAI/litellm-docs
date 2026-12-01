@@ -190,6 +190,27 @@ LiteLLM checks the caller's MCP permissions before looking up a result. It cache
 
 Only enable caching when it's safe to skip the upstream call. Avoid caching tools that write data or must return fresh results on every call. Pair response caching with [Headroom](./proxy/headroom) to reduce the tokens consumed by tool output as well as the number of upstream calls.
 
+## Configure tool fallbacks
+
+Use `litellm_settings.mcp_tool_fallbacks` to expose one virtual MCP tool backed by an ordered list of tools on managed servers. This example tries Exa before Tavily. The server names refer to entries in `mcp_servers`.
+
+```yaml
+litellm_settings:
+  mcp_tool_fallbacks:
+    web_search:
+      - server: exa
+        tool: search
+      - server: tavily
+        tool: tavily_search
+        arg_map:
+          query: query
+          max_results: max_results
+```
+
+The first tool supplies the input schema for `web_search` in MCP `tools/list`. The gateway lists the group when the caller can see that first tool. It checks the caller's server and tool permissions on each attempt and skips candidates the caller cannot access. Request-level server scopes still apply. The gateway tries the next candidate on a timeout, connection failure, upstream 5xx, or MCP tool error.
+
+Without `arg_map`, the candidate receives all arguments unchanged. With `arg_map`, only the listed input arguments are forwarded, using the destination names as keys. Use fallbacks with read-only or idempotent tools: a timeout does not guarantee the first tool stopped running. If a candidate has response caching enabled, its cached response is isolated by the virtual tool name and original arguments as well as the candidate's credential scope.
+
 ## Common client configs
 
 For Cursor, use a network URL and match the credential header to the configured `github_mcp` alias. Replace the key and token placeholders. For Claude Code, use the [CLI setup guide](./tutorials/claude_mcp)
