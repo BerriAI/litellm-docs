@@ -1,21 +1,31 @@
 ---
 title: Budget by AI tools
-description: Set per-member spend limits for coding tools, check spend against each limit, and open Usage for more detail.
+description: Set team and member spend limits for coding tools, check spend against each limit, and open Usage for more detail.
 ---
 
-Set a separate USD limit for each coding tool a member uses through a team. If a member reaches their Claude Code limit, LiteLLM blocks new Claude Code requests for that member on that team. The member can still use Cursor if it has budget available and the request passes the other proxy limits.
+Set a separate USD limit for each coding tool a team uses. A team limit pools spend from all requests billed to the team, including those made with a team key that has no member. A member limit caps one person's spend for the same tool. When you set both, LiteLLM checks both before it admits the request.
+
+If a member reaches their Claude Code limit, LiteLLM blocks new Claude Code requests for that member on that team. If the team reaches its shared Claude Code limit, LiteLLM blocks new Claude Code requests for everyone on the team. Cursor can still work if the request passes its own limits and the other proxy limits.
 
 LiteLLM recognizes tools such as Claude Code, Cursor, GitHub Copilot, Codex, OpenCode, Antigravity, and Gemini CLI from the request's `User-Agent` header. You can also set limits for other client products once LiteLLM has recorded their spend.
 
 ## Set a limit in the dashboard
 
-Open **Teams**, select a team, then go to **Members**. On the member's row, select **Budget by AI tools**. Choose **Set limit** next to a tool, enter an amount in USD, then select **Save**. If the tool has no spend or limit, expand **Tools with no spend or limit** to find it.
+Open **Teams** and select a team. For a shared limit, open **Overview** and select **Budget by AI tools** in the budget card. For an individual limit, open **Members** and select **Budget by AI tools** on the member's row.
 
-To change or remove a limit, choose **Edit limit**. Clear the amount and save to remove the limit without clearing spend. A limit of `0` blocks requests for that tool.
+Choose **Set limit** next to a tool, enter an amount in USD, then select **Save**. If the tool has no spend or limit, expand **Tools with no spend or limit** to find it.
+
+To change or remove a limit, choose **Edit limit**. Clear the shared amount and save to remove the team limit. A limit of `0` blocks requests for that tool.
+
+In the team editor, **Default per member (USD)** sets an individual limit for each member without an override. The member dialog labels inherited limits **Team default** and explicit limits **Member override**. Clear a member override to restore the team default. The shared team limit still applies.
+
+Choose a daily, weekly, or monthly **Reset period** to count spend in the current period. The dialog shows the next reset date. Leave the period set to **Never** to use cumulative spend. A team reset period applies to the shared limit; members can set their own periods.
+
+![Team budget dialog showing the shared Claude Code limit, reset date, and default per-member limit](/img/ai-tool-budgets-team.png)
 
 ## Monitor spend
 
-Check the member row for total tool spend and the number of tools at or near their limits. These are tool-specific totals, separate from the overall team member budget.
+Check the budget card on **Overview** for shared tool spend and the number of tools at or near their team limits. Check the member row for the same summary at member scope. Both show tool-specific totals, separate from the overall team and member budgets. Team tool totals begin accumulating once the feature is available; earlier member spend does not backfill those totals.
 
 ![Member row showing $0.51 in tool spend and one tool at its limit](/img/ai-tool-budgets-members.png)
 
@@ -23,14 +33,18 @@ Open **Budget by AI tools** to see recorded spend against each saved limit. For 
 
 ![Budget dialog showing Claude Code at its limit, other tools' spend, and links to Usage](/img/ai-tool-budgets-dialog.png)
 
-Choose **View team usage** for a time-based breakdown. If Claude Code or Claude Desktop has recorded spend, click its name to open its Usage panel scoped to that team member. Usage reports activity over the selected dates; the budget dialog shows cumulative spend.
+Choose **View team usage** for a time-based breakdown. If Claude Code or Claude Desktop has recorded spend, click its name to open its Usage panel scoped to that team member. Usage reports activity over the selected dates; the dialog reports the spend used for the selected budget period.
+
+When [budget alerts](./alerting) are enabled, LiteLLM alerts at 80% and at the limit. Each threshold alerts once per tool, scope, and period. A charge that goes directly past the limit sends the limit alert.
 
 ## Set or read a limit through the API
 
-Use a proxy admin key or credentials with team or organization admin access. Set `LITELLM_URL` to your proxy URL and `LITELLM_API_KEY` to your key. Replace `TEAM_ID` and `USER_ID` with the team's and member's IDs.
+Use a proxy admin key or credentials with team or organization admin access. Both scopes support GET and PUT. Use `/team/TEAM_ID/ai_tool_budgets` for a team, or `/team/TEAM_ID/member/USER_ID/ai_tool_budgets` for a member. Replace `TEAM_ID` and `USER_ID` with the team's and member's IDs.
+
+Set `LITELLM_URL` to your proxy URL and `LITELLM_API_KEY` to your key. This example lists the team's tool budgets and sets its shared Claude Code limit to $25.
 
 ```bash
-endpoint="${LITELLM_URL}/team/TEAM_ID/member/USER_ID/ai_tool_budgets"
+endpoint="${LITELLM_URL}/team/TEAM_ID/ai_tool_budgets"
 
 curl -sS "$endpoint" \
   -H "Authorization: Bearer $LITELLM_API_KEY"
@@ -38,13 +52,13 @@ curl -sS "$endpoint" \
 curl -sS -X PUT "$endpoint" \
   -H "Authorization: Bearer $LITELLM_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"tool_id":"claude-code","max_budget":25}'
+  -d '{"tool_id":"claude-code","max_budget":25,"default_member_max_budget":10,"budget_duration":"7d"}'
 ```
 
-Both calls return the member's recorded tool rows, with `tool_id`, `spend`, and `max_budget` for each row. For an observed custom client, copy the `tool_id` from the GET response, for example `user-agent:customclient`. Send `"max_budget": null` to remove a limit.
+Both calls return the recorded rows for that scope, including `tool_id`, `spend`, `max_budget`, `budget_duration`, and `budget_reset_at`. Member rows identify a `team_default` or `override` in `limit_source`. For an observed custom client, copy its `tool_id`, for example `user-agent:customclient`. Send `"max_budget": null` to remove a shared limit or a member override. Send `"default_member_max_budget": null` to remove the team default. Send `"budget_duration": null` to use cumulative spend again.
 
 ## Know what the limit covers
 
 Clients supply their own `User-Agent`, so they can spoof it. Treat tool budgets as cost controls for clients you manage, not as proof of a client's identity.
 
-Tool spend does not reset, even if the team budget resets. LiteLLM checks recorded spend before admitting a request and records the cost afterward. A request admitted below the limit can take spend over it, and the dashboard can briefly lag enforcement while spend updates flush.
+Tool resets are independent of the team's overall budget. Periodic tracking begins when you set the period; LiteLLM does not backfill earlier charges into that period. LiteLLM checks recorded spend before admitting a request and records the cost afterward. A request admitted below the limit can take spend over it, and the dashboard can briefly lag enforcement while spend updates flush.
