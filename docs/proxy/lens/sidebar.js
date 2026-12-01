@@ -36,6 +36,7 @@ module.exports = {
       items: imported['coding-agents'],
     },
     'proxy/lens/traces',
+    {type: 'doc', id: 'proxy/lens/reports', label: 'Reports'},
     {
       type: 'category',
       label: 'Monitor agents',
