@@ -4,6 +4,8 @@ sidebar_label: GitHub Copilot Spend
 description: Report GitHub Copilot seat costs and metered charges alongside LiteLLM Gateway spend, and set a per-user AI credit cap in GitHub.
 ---
 
+{/* keep-version-note */}
+
 GitHub Copilot Business and Enterprise traffic can stay off the LiteLLM Gateway. Use GitHub's billing data to report Copilot costs alongside gateway spend. LiteLLM does not ship a connector for off-gateway Copilot billing or enforce these caps.
 
 ## Import Copilot spend
