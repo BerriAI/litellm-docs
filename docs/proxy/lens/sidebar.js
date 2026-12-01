@@ -48,7 +48,7 @@ module.exports = {
       ],
     },
     {type: 'html', value: 'Use Lens', className: 'sidebar-group-label', defaultStyle: true},
-    {type: 'doc', id: 'proxy/lens/reports', label: 'Reports'},
+    {type: 'doc', id: 'proxy/lens/reports', label: 'Generate Reports'},
     'proxy/lens/traces',
     {
       type: 'category',
@@ -84,7 +84,7 @@ module.exports = {
         {type: 'doc', id: 'proxy/lens/rbac', label: 'Access control and workspace filters'},
         'proxy/lens/api',
         {type: 'doc', id: 'proxy/lens/mcp', label: 'MCP server'},
-        'proxy/lens/scalability',
+        {type: 'doc', id: 'proxy/lens/scalability', label: 'Historical scalability measurements'},
       ],
     },
   ],

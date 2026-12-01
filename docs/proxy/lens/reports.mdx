@@ -6,7 +6,6 @@ description: Ask any question about your agent traces, set an analysis budget, a
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
-import SinceVersion from '@site/src/components/SinceVersion';
 import {
   PromptExample,
   ReportFlow,
@@ -16,7 +15,7 @@ import {
 
 # Reports
 
-<SinceVersion v="0.8.0" />
+Reports are available in [Lens 0.8.0](https://github.com/BerriAI/lens/releases/tag/v0.8.0).
 
 Ask a question about agent traces already in Lens and get a structured report with ranked recommendations, linked trace evidence, and verification steps.
 
@@ -29,7 +28,7 @@ Ask a question about agent traces already in Lens and get a structured report wi
 />
 
 :::info Prerequisites
-You need traces in Lens, a connected analysis model, and administrator access to generate reports. Users with read access can open completed reports. If Lens prompts you to connect an analysis model, select **Set up analysis** first.
+You need traces in Lens and a connected analysis model. Standalone administrators and gateway proxy administrators can generate reports. Gateway admin viewers can open completed reports. If Lens prompts you to connect an analysis model, select **Set up analysis** first.
 :::
 
 ## 1. Choose a template or write a question

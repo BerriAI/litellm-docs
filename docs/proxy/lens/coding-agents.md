@@ -1,24 +1,24 @@
 ---
 title: Trace coding agent sessions
-description: Install the LiteLLM Lens plugin for Claude Code or Codex to send sessions to Lens, then open the recorded activity in Traces.
+description: Record Claude Code, Codex, and OpenCode sessions and open their conversations and tool calls in Lens.
 ---
 
 import AgentPrompt from '@site/src/components/Conversion/AgentPrompt';
 
 # Trace coding agent sessions
 
-Record your [Claude Code](#claude-code) and [Codex](#codex) sessions in Lens with the [LiteLLM Lens plugins](https://github.com/BerriAI/litellm-lens-plugins). Each plugin reads the transcript the agent already writes on your machine and sends it to Lens after each turn, so a session is one trace with its prompts, replies, tool calls and model calls. Your model login and model endpoint stay unchanged.
+Record [Claude Code](#claude-code), [Codex](#codex), or [OpenCode](#opencode) sessions in Lens. Open a session in **Traces** to see its prompts, replies, model calls, and tool calls.
 
 You need a running Lens installation. If you are starting from scratch, follow the [Lens deployment guide](./deployment/local.md).
 
-A plugin takes an address and a key. Which ones depends on how the agent reaches Lens, and **Home** in Lens offers both under **Connect a new agent**:
+Open **Agents > Connect agent**. Choose the address and key for your setup.
 
 | How the agent connects | Address the plugin uses | Key the plugin uses |
 | --- | --- | --- |
 | **Through the LiteLLM gateway**: the agent's model calls already go through a gateway [connected to Lens](./deployment/litellm.md) | Your gateway address, such as `http://localhost:4000` | The LiteLLM key the agent already uses for model calls |
 | **Standalone Lens**: the agent does not use LiteLLM | Your Lens address, such as `http://localhost:4318` | A dedicated Lens tracing key |
 
-The quickest setup is the prompt on Lens Home: choose the path, choose your coding agent, and select the copy button. Paste the copied instructions into that coding agent and it installs the plugin and runs one real task. On the standalone path, **Copy instructions with new key** creates the tracing key for you. To install a plugin by hand, follow the section for your agent.
+Choose your coding agent and copy its setup instructions. Paste them into the agent to configure tracing and run a task. On the standalone path, **Copy instructions with new key** creates the tracing key for you. To install a plugin by hand, follow the section for your agent.
 
 Through a gateway, the gateway stamps each trace with the key's user and team and forwards it to Lens. A tracing key uploads telemetry. It does not call models or read traces. Keep it private. Replace the example addresses with your own and keep any `/lens-ingest` prefix.
 
@@ -68,7 +68,7 @@ Verified with Claude Code **2.1.330** on Linux.
 
 Use Claude Code's own [OpenTelemetry export](https://code.claude.com/docs/en/monitoring-usage) only where the plugin cannot run, such as on Windows or without Python. The plugin sends nothing while `CLAUDE_CODE_ENABLE_TELEMETRY` and `CLAUDE_CODE_ENHANCED_TELEMETRY_BETA` are both set, so a session is never recorded twice; remove those two settings to use the plugin.
 
-Through a gateway, the export needs LiteLLM v1.112.0 or later. An earlier gateway answers `POST /v1/logs` with `410`. {/* keep-version-note: The first gateway release that forwards agent telemetry is the subject of this note. */}
+For gateway export, use a build that forwards OTLP logs, such as [LiteLLM v1.112.0-rc.2](https://github.com/BerriAI/litellm/releases/tag/v1.112.0-rc.2). You can also send the logs directly to Lens with a Lens tracing key. {/* keep-version-note: This is a published gateway build with OTLP log forwarding. */}
 
 ```bash
 export LENS_OTLP_ADDRESS="http://localhost:4000"   # your gateway address, or your Lens address
@@ -134,6 +134,10 @@ CLI capture was checked with Codex **0.171.0** and plugin **0.5.2**. If you inst
 The plugin reads visible transcript items for newly recorded turns, including commentary, repeated messages, tool outcomes, model changes, and subagents. Completed transcript turns can be recovered when a completion hook is missing. See the [coverage and privacy details](https://github.com/BerriAI/litellm-lens-plugins/tree/main/codex#what-youll-see) for its limits. To pause recording, ask Codex: `Use lens-setup to pause recording.`
 
 When Codex's model calls already go through a LiteLLM gateway connected to Lens, enter the gateway address and the LiteLLM key Codex uses in place of the Lens endpoint and tracing key. The gateway stamps the trace with the key's user and team and forwards it to Lens. Codex's own OpenTelemetry export remains available as a fallback where the plugin cannot run; see the [Lens Codex guide](https://github.com/BerriAI/lens/blob/main/docs/codex-cli.md).
+
+## OpenCode
+
+In **Agents > Connect agent**, choose **OpenCode** and copy its setup instructions. OpenCode 2.3.2 and later use the Lens plugin. OpenCode 1.x uses built-in telemetry. The [OpenCode setup guide](https://github.com/BerriAI/lens/blob/v0.8.0/docs/opencode.md) has the commands for each version. Run a task, then open its session in **Traces**.
 
 ## Coverage and troubleshooting
 

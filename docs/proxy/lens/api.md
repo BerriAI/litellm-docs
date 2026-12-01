@@ -214,7 +214,7 @@ It covers the trace retention window by default and accepts the same `start_ms` 
 
 An agent uploads its telemetry in one of two ways. An agent whose model calls go through your LiteLLM gateway sends OTLP to the gateway's `/v1/traces` and `/v1/logs` with the LiteLLM key it already uses in `Authorization: Bearer <key>`. The gateway checks the key, records which key, user, team, and organization sent it, and forwards the upload to Lens. An agent that does not use LiteLLM uploads directly to Lens with a dedicated tracing key in `Authorization: Bearer <tracing-key>`.
 
-Generate a tracing key with `POST /lens/admin/tracing/keys` on LiteLLM as a proxy administrator, or open **Home** in Lens, select **Standalone Lens**, then **Set up manually**, and select **Create tracing key**. `GET /lens/service` on LiteLLM returns the public ingestion base URL and connection status.
+Generate a tracing key with `POST /lens/admin/tracing/keys` on LiteLLM as a proxy administrator, or open **Agents > Connect agent** in Lens, select **Standalone Lens**, then **Set up manually**, and select **Create tracing key**. `GET /lens/service` on LiteLLM returns the public ingestion base URL and connection status.
 
 For a direct upload, use the Lens base URL, keeping `/lens-ingest` when present, followed by the path below.
 
