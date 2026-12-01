@@ -133,7 +133,7 @@ general_settings:
 
 Set `GCP_BILLING_BIGQUERY_ENDPOINT` to override the BigQuery endpoint. Unset, it is `https://bigquery.googleapis.com`.
 Each read is one BigQuery query over the export table, billed to the table's project. Export rows can arrive a day or
-more late, so set `settle_days` to `2` or higher.
+more late, which the default `settle_days` of `3` covers.
 
 ## Scheduled check
 
