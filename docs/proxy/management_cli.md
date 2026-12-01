@@ -304,6 +304,12 @@ lite logout             # clear the keychain entry and the token file, and revok
 
   `--check` reports how many legacy values remain; a residual of `0` means everything is on the new format.
 
+## Updating the CLI
+
+`lite update` upgrades the CLI to the latest stable release on PyPI. A `lite` installed by the install script keeps itself current as well: on an interactive launch it checks PyPI at most once a day in a detached background process, upgrades through `uv tool upgrade litellm`, and the new version takes effect on the next launch. The command you ran is never delayed, and a failed upgrade leaves the installed version in place.
+
+Automatic updates apply only to an unpinned uv tool install. A version pinned with `litellm[cli]==X.Y.Z`, a `LITELLM_CLI_REF` git install, and pip, pipx or editable installs are left alone; they print a notice when a newer release exists and nothing else. Nothing is checked in scripts, pipes or CI (when stdin or stderr is not a terminal, or `CI` is set). Run `lite config set auto_update false` to keep the notice and turn the automatic upgrade off.
+
 ## Environment Variables
 
 - `LITELLM_PROXY_URL`: Base URL of the proxy server
