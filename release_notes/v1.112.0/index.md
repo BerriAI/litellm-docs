@@ -2,7 +2,7 @@
 title: "LiteLLM v1.112.0 adds a control plane and Perplexity Orchestrator"
 description: "Adds a control plane for dataplane fleets, the Perplexity Orchestrator provider, priority queues for 429 retries and app groups with shared budgets."
 slug: "v1-112-0"
-date: 2026-12-01T22:24:54
+date: 2026-12-01T22:23:47
 authors:
   - name: Krrish Dholakia
     title: CEO, LiteLLM
