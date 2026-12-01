@@ -3,6 +3,8 @@ title: Budget by AI tools
 description: Set team and member spend limits for coding tools, check spend against each limit, and open Usage for more detail.
 ---
 
+<SinceVersion v="1.113.0" />
+
 Set a separate USD limit for each coding tool a team uses. A team limit pools spend from all requests billed to the team, including those made with a team key that has no member. A member limit caps one person's spend for the same tool. When you set both, LiteLLM checks both before it admits the request.
 
 If a member reaches their Claude Code limit, LiteLLM blocks new Claude Code requests for that member on that team. If the team reaches its shared Claude Code limit, LiteLLM blocks new Claude Code requests for everyone on the team. Cursor can still work if the request passes its own limits and the other proxy limits.
