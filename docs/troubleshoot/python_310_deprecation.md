@@ -1,3 +1,7 @@
+---
+title: Python 3.10 Deprecation
+---
+
 # Python 3.10 Deprecation {/* keep-python-version */}
 
 {/* keep-version-note */}
