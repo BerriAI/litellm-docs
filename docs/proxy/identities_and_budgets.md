@@ -3,9 +3,16 @@ title: Identities and budgets
 description: Identify who a LiteLLM request runs as, which budgets can block it, and how to set monthly limits for SSO users without SCIM.
 ---
 
+import IdentityMap from '@site/src/components/IdentityBudgets/IdentityMap';
+import BudgetCheckpoints from '@site/src/components/IdentityBudgets/BudgetCheckpoints';
+
 # Identities and budgets
 
-Start with the identity that authenticates the request and the team, if any, that the credential is scoped to. A request can also name a customer for spend attribution. That customer does not become the authenticated user.
+Each request to LiteLLM has an internal identity. A request can also have a customer.
+
+**Internal identity.** The internal identity is the owner of the key or the session. The owner is an internal user, a team, or both. LiteLLM uses this identity to find the budgets for the request.
+
+**Customer.** A customer is a person or an account that uses your application. A customer does not have a LiteLLM account. LiteLLM uses the customer ID to record spend and to apply customer budgets. The ID does not change the internal identity.
 
 ## Which identity should I use?
 
@@ -20,6 +27,10 @@ Start with the identity that authenticates the request and the team, if any, tha
 | Service account | A team-owned virtual key with no internal user owner. Use it for a production workload that should not depend on an employee's account. |
 | Proxy admin | A platform-wide role on an internal user account. Use it to administer the proxy across teams and organizations. |
 
+Select an identity to see what it is and when to use it.
+
+<IdentityMap />
+
 A [service-account key](./service_accounts.md) has no user owner from whom to inherit the [proxy admin role](./access_control.md#proxy-admin---full-access). It can perform team operations the team grants it without gaining proxy-wide admin permissions.
 
 ## Which budget wins?
@@ -28,7 +39,7 @@ A [service-account key](./service_accounts.md) has no user owner from whom to in
 
 An explicit member budget replaces the team's **default per-member allowance** for that person. The aggregate team cap still applies. By default, a team-scoped request skips the internal user's personal cap. Set `general_settings.apply_user_budget_to_team_keys: true` to enforce the personal cap alongside the team and member caps for requests with an internal user. This setting does not add a user owner to a service account.
 
-The table shows the main scopes for budgeted inference. A cap only applies where its scope resolves and a cap is configured. A proxy-wide cap can also apply to every row, and policies such as model-specific budgets can add more checks.
+The table and the diagram below show the main scopes for budgeted inference. A cap only applies where its scope resolves and a cap is configured. A proxy-wide cap can also apply to every row, and policies such as model-specific budgets can add more checks.
 
 | Request | Caps that can apply |
 | --- | --- |
@@ -37,6 +48,12 @@ The table shows the main scopes for budgeted inference. A cap only applies where
 | Service-account key | The key cap, the shared team cap, and the applicable organization cap. No personal or team-member cap applies because the key has no user owner. |
 | Native Claude Code SSO | With no team, the internal user's personal cap. With a team, the shared team cap, the member's cap and the applicable organization cap, plus the personal cap if the opt-in is on. No separate virtual-key cap is created by sign-in. |
 | Application key with a legacy customer ID in `user` | The caps that already apply to the application key, plus the customer's cap. The customer cap comes from the customer's own budget, otherwise the key's `end_user_budget_id`, otherwise the proxy's `max_end_user_budget_id`. |
+
+Select a type of request to see the caps that LiteLLM checks. Select **Fill one cap** to see a request that LiteLLM stops.
+
+<BudgetCheckpoints />
+
+If your application also sends a customer ID, LiteLLM checks the customer budget in addition to these caps. See the last row of the table.
 
 ## Set monthly allowances for SSO users without SCIM
 
