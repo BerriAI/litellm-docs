@@ -24,7 +24,7 @@ pip install "saef[litellm]"
 
 This installs the latest release, which falls under the licensing terms above.
 
-Add `SaefLogger` to `litellm.callbacks` once per process, since LiteLLM ignores a second `SaefLogger` after the first call. The logger works with every provider LiteLLM supports, because it only needs the usage block of the response and the model name. A model name SAEF does not recognize, such as an Azure deployment named differently from its model, gets SAEF's most conservative model class. Models SAEF marks out of scope, such as embedding, image and audio models, get no estimate and count in `skipped_calls`.
+Add one `SaefLogger` to `litellm.callbacks` per process, since LiteLLM keeps only the first `SaefLogger` it sees and ignores any later one. The logger works with every provider LiteLLM supports, because it only needs the usage block of the response and the model name. A model name SAEF does not recognize, such as an Azure deployment named differently from its model, gets SAEF's most conservative model class. Calls whose response carries no token counts, such as `whisper-1` transcription and `tts-1` speech, are not counted.
 
 ```python
 import time
