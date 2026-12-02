@@ -18,13 +18,15 @@ Start with a saved [dataset](./datasets.md) and a deployed agent. This flow requ
 
 Open **Evals** and click **Register agent endpoint**. Paste the full URL your agent receives requests at, including the path, such as `https://agent.example.com/invoke`. Give it a name you'll recognize in the eval picker, such as **Baseline support**
 
+If you have an OpenAPI 3 or Swagger 2 file, choose **Import OpenAPI or Swagger file** to fill in the form. Select the JSON or YAML file, then choose the POST operation if the file has several. Lens reads the file in your browser and suggests the URL, name, and request and reply fields. Enter the full deployment URL if the file uses a relative address. Review any ambiguous fields under **Advanced configuration**
+
 Lens sends a JSON POST with the question in `input` and a `request_id`. It reads the answer from `output` in the HTTP 200 JSON response. If your agent uses these fields, leave **Advanced configuration** closed
 
 For a custom JSON format, open **Advanced configuration**. For example, if the agent accepts `{"ticket":{"question":"Where is my refund?"}}` and returns `{"reply":{"text":"Your refund was issued"}}`, set **Input field in request** to `/ticket/question` and **Output field in response** to `/reply/text`. Clear **Include request_id in the JSON body** if the agent accepts only the ticket
 
 <div style={{maxWidth: 512, margin: '1rem auto'}}>
 
-![Register agent endpoint with nested request and response fields and a sample refund question](./assets/eval-register-endpoint.png)
+![Register agent endpoint after importing a support API file, with nested request and reply fields and a sample refund question](./assets/eval-register-endpoint.png)
 
 </div>
 
@@ -42,6 +44,8 @@ LENS_AGENT_ENDPOINTS='[{"url":"https://agent.example.com/invoke","bearer_token_e
 Supply `SUPPORT_AGENT_TOKEN` through the deployment's secret configuration. For a private endpoint that needs no token, omit `bearer_token_env`
 
 The registration flow expects a completed answer in the POST response. For an API that returns a job ID, choose **New eval > Advanced setup > HTTP API**, configure its polling path and completion states, then use **Run from CLI**
+
+File import reads JSON POST operations with an HTTP 200 JSON response. Bundle referenced schemas into the same file. For a request that needs fixed fields in addition to the question and request ID, use **Advanced setup** to enter a request JSON template
 
 </details>
 
