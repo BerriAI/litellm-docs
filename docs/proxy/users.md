@@ -193,7 +193,7 @@ Response from `/key/generate`
 
 We use the `key` from this response in Step 4
 ```shell
-{"key":"sk-RV-l2BJEZ_LYNChSx2EueQ", "models":[],"spend":0.0,"max_budget":null,"user_id":"ishaan","team_id":"e8d1460f-846c-45d7-9b43-55f3cc52ac32","max_parallel_requests":null,"metadata":{},"tpm_limit":null,"rpm_limit":null,"budget_duration":null,"allowed_cache_controls":[],"soft_budget":null,"key_alias":null,"duration":null,"aliases":{},"config":{},"permissions":{},"model_max_budget":{},"key_name":null,"expires":null,"token_id":null}% 
+{"key":"SK-your-key", "models":[],"spend":0.0,"max_budget":null,"user_id":"ishaan","team_id":"e8d1460f-846c-45d7-9b43-55f3cc52ac32","max_parallel_requests":null,"metadata":{},"tpm_limit":null,"rpm_limit":null,"budget_duration":null,"allowed_cache_controls":[],"soft_budget":null,"key_alias":null,"duration":null,"aliases":{},"config":{},"permissions":{},"model_max_budget":{},"key_name":null,"expires":null,"token_id":null}%
 ```
 
 #### Step 4. Make /chat/completions requests for Team member
@@ -203,7 +203,7 @@ Use the key from step 3 for this request. After 2-3 requests expect to see The f
 
 ```shell
 curl --location 'http://localhost:4000/chat/completions' \
-    --header 'Authorization: Bearer sk-RV-l2BJEZ_LYNChSx2EueQ' \
+    --header 'Authorization: Bearer SK-your-key' \
     --header 'Content-Type: application/json' \
     --data '{
     "model": "llama3",
@@ -328,7 +328,7 @@ curl --location 'http://localhost:4000/user/new' \
 
 ```shell
 {
-    "key": "sk-YF2OxDbrgd1y2KgwxmEA2w",
+    "key": "SK-your-key",
     "expires": "2023-12-22T09:53:13.861000Z",
     "user_id": "alice@example.com",
     "max_budget": 0.0
@@ -812,7 +812,7 @@ This budget applies to every customer that has no budget of their own, including
 ```shell
 curl --location 'http://0.0.0.0:4000/chat/completions' \
         --header 'Content-Type: application/json' \
-        --header 'Authorization: Bearer sk-zi5onDRdHGD24v0Zdn7VBA' \
+        --header 'Authorization: Bearer SK-your-key' \
         --data ' {
         "model": "azure-gpt-3.5",
         "user": "ishaan3",
@@ -829,7 +829,7 @@ curl --location 'http://0.0.0.0:4000/chat/completions' \
 ```shell
 curl --location 'http://0.0.0.0:4000/chat/completions' \
         --header 'Content-Type: application/json' \
-        --header 'Authorization: Bearer sk-zi5onDRdHGD24v0Zdn7VBA' \
+        --header 'Authorization: Bearer SK-your-key' \
         --data ' {
         "model": "azure-gpt-3.5",
         "user": "ishaan3",
@@ -1086,7 +1086,7 @@ curl --location 'http://0.0.0.0:4000/team/new' \
 
 ```json
 {
-    "key": "sk-sA7VDkyhlQ7m8Gt77Mbt3Q",
+    "key": "SK-your-key",
     "expires": "2024-01-19T01:21:12.816168",
     "team_id": "my-prod-team"
 }
@@ -1180,7 +1180,7 @@ curl --location 'http://0.0.0.0:4000/user/new' \
 
 ```json
 {
-    "key": "sk-sA7VDkyhlQ7m8Gt77Mbt3Q",
+    "key": "SK-your-key",
     "expires": "2024-01-19T01:21:12.816168",
     "user_id": "alice@example.com"
 }
@@ -1202,7 +1202,7 @@ curl --location 'http://0.0.0.0:4000/key/generate' \
 
 ```json
 {
-    "key": "sk-ulGNRXWtv7M0lFnnsQk0wQ",
+    "key": "SK-your-key",
     "expires": "2024-01-18T20:48:44.297973",
     "user_id": "78c2c8fc-c233-43b9-b0c3-eb931da27b84"  // auto-generated
 }
@@ -1228,7 +1228,7 @@ curl --location 'http://0.0.0.0:4000/key/generate' \
 
 ```json
 {
-    "key": "sk-ulGNRXWtv7M0lFnnsQk0wQ",
+    "key": "SK-your-key",
     "expires": "2024-01-18T20:48:44.297973"
 }
 ```
@@ -1240,7 +1240,7 @@ curl --location 'http://0.0.0.0:4000/key/generate' \
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-ulGNRXWtv7M0lFnnsQk0wQ" \
+  -H "Authorization: Bearer SK-your-key" \
   -d '{
     "model": "{{openai_large}}",
     "messages": [
@@ -1259,8 +1259,8 @@ x-litellm-key-remaining-tokens-gpt-5.6-terra: 179
 
 These headers indicate:
 
-- 1 request remaining for the gpt-5.6-terra model for key=`sk-ulGNRXWtv7M0lFnnsQk0wQ`
-- 179 tokens remaining for the gpt-5.6-terra model for key=`sk-ulGNRXWtv7M0lFnnsQk0wQ`
+- 1 request remaining for the gpt-5.6-terra model for key=`SK-your-key`
+- 179 tokens remaining for the gpt-5.6-terra model for key=`SK-your-key`
 
 </TabItem>
 <TabItem value="per-agent" label="Per Agent">
@@ -1409,7 +1409,7 @@ Expected Response:
 ```bash
 {
   ...
-  "key": "sk-X53RdxnDhzamRwjKXR4IHg"
+  "key": "SK-your-key"
 }
 ```
 
@@ -1418,7 +1418,7 @@ Expected Response:
 ```bash
 curl -L -X POST 'http://0.0.0.0:4000/chat/completions' \
 -H 'Content-Type: application/json' \
--H 'Authorization: Bearer sk-X53RdxnDhzamRwjKXR4IHg' \
+-H 'Authorization: Bearer SK-your-key' \
 -d '{
     "model": "{{openai_small}}",
     "messages": [{"role": "user", "content": "Hey, how's it going?"}]

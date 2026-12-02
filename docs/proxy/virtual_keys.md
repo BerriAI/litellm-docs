@@ -114,9 +114,9 @@ This is automatically updated (in USD) when calls are made to /completions, /cha
 
 ```python
 {
-    "key": "sk-tXL0wt5-lOOVK9sfY2UacA",
+    "key": "SK-your-key",
     "info": {
-        "token": "sk-tXL0wt5-lOOVK9sfY2UacA",
+        "token": "SK-your-key",
         "spend": 0.0001065, # SPEND
         "expires": "2023-11-24T23:19:11.131000Z",
         "models": [
@@ -830,7 +830,7 @@ Use the `/key/update` endpoint to increase the budget of an existing key. `temp_
 curl -L -X POST 'http://localhost:4000/key/update' \
 -H "Authorization: Bearer $LITELLM_API_KEY" \
 -H 'Content-Type: application/json' \
--d '{"key": "sk-b3Z3Lqdb_detHXSUp4ol4Q", "temp_budget_increase": 100, "temp_budget_expiry": "2026-10-15"}'
+-d '{"key": "SK-your-key", "temp_budget_increase": 100, "temp_budget_expiry": "2026-10-15"}'
 ```
 
 [API Reference](https://docs.litellm.ai/api-reference/#tag/key~20management/update_key_fn_key_update_post)
