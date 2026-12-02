@@ -41,7 +41,7 @@ general_settings:
   enable_claude_code_gateway: true
 ```
 
-The browser leg is the proxy's SSO login, so configure your SSO provider the way [SSO for Admin UI](../proxy/admin_ui_sso) describes and register `<proxy base url>/sso/callback` as the redirect URI. For Google that is two variables; Microsoft, Okta, and generic OIDC have their own set on that page
+The browser leg is the proxy's Admin UI sign-in. To use your SSO provider, configure it the way [SSO for Admin UI](../proxy/admin_ui_sso) describes and register `<proxy base url>/sso/callback` as the redirect URI. For Google that is two variables; Microsoft, Okta, and generic OIDC have their own set on that page
 
 ```bash
 export GOOGLE_CLIENT_ID="<client id>"
@@ -49,6 +49,8 @@ export GOOGLE_CLIENT_SECRET="<client secret>"
 export PROXY_BASE_URL="https://litellm.internal.example.com"
 litellm --config config.yaml
 ```
+
+A proxy with no SSO provider works too <SinceVersion v="1.114.0" />. The browser goes through the Admin UI's username and password login form and comes back to the code page, and a proxy with a [custom UI SSO handler](../proxy/custom_sso) signs the browser in through that handler instead. A user who still has to change an admin-set password changes it first and comes back to the same sign-in, and a user created with no role signs in as `internal_user_viewer`
 
 `PROXY_BASE_URL` is the origin developers reach. The gateway builds the discovery document, the token endpoint, and the browser verification URL from it, so behind a load balancer or TLS terminator it must name the public-facing origin, not the pod. Claude Code only signs in to a gateway whose hostname resolves to private addresses (RFC 1918, link-local, CGNAT `100.64.0.0/10`, IPv6 ULA `fc00::/7`, or loopback), because a trusted gateway can push settings that run commands on developer machines. Put the proxy on an internal hostname behind TLS; the CLI pins the TLS certificate per hostname on first connect. Plain `http://` on loopback, as in the screenshots below, is accepted for local testing
 
@@ -161,11 +163,11 @@ On the first connection Claude Code asks the developer to trust the gateway, sin
 
 <Image img={require('../../img/claude_code_gateway/trust_gateway.png')} style={{ width: '800px', height: 'auto' }} />
 
-Claude Code then shows the verification code and opens the browser on the proxy's SSO login. If the browser does not open, the developer visits the URL shown
+Claude Code then shows the verification code and opens the browser on the proxy's sign-in. If the browser does not open, the developer visits the URL shown
 
 <Image img={require('../../img/claude_code_gateway/device_code.png')} style={{ width: '800px', height: 'auto' }} />
 
-The browser goes through your identity provider (a browser already signed in to the provider lands on the next page without a prompt) and then asks for the code from the terminal
+The browser goes through your identity provider, or the Admin UI login form on a proxy without one (a browser already signed in lands on the next page without a prompt), and then asks for the code from the terminal
 
 <Image img={require('../../img/claude_code_gateway/browser_verification_code.png')} style={{ width: '800px', height: 'auto' }} />
 
