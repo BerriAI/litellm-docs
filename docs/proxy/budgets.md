@@ -7,30 +7,47 @@ description: Set spend caps on keys, users, teams, organizations, projects, cust
 
 {/* keep-version-note */}
 
-A budget caps how much LiteLLM lets a scope spend. Set `max_budget` in USD and, optionally, a `budget_duration` such as `1d`, `30d` or `1mo` so spend resets on a schedule. Spend is the cost LiteLLM calculates for each request, and a request that runs into an exhausted budget is rejected before LiteLLM calls the provider.
+A budget caps LiteLLM spend at one of these scopes:
+
+- [Whole proxy](./users.md#global-proxy): all spend through the proxy.
+- [Organization](./users.md#organization): everything its teams and keys spend. A team's keys count toward the team's organization even when the key sets none.
+- [Team](./users.md#team): everything spent on requests scoped to the team, across its keys, projects and members.
+- [Team member](./users.md#team-members): what one person spends inside one team.
+- [Project](./project_management.md): what the keys in one project spend. A project belongs to a team, so this spend also counts toward the team.
+- [Virtual key](./users.md#virtual-key): what one LiteLLM API key spends.
+- [Internal user](./users.md#internal-user): what one person spends on requests outside a team, and on team requests too when `apply_user_budget_to_team_keys` is on.
+- [Customer](#customer-budgets): what one customer of your application spends, identified by the `user` field or a customer header, across every key that sends their ID.
+- [Tag](./tag_budgets.md): what every request carrying the tag spends, across all keys and teams.
+- [Model access group](./model_access_group_budgets.md): what requests to the models in the group spend, across all callers.
+- [AI tool](./ai_tool_budgets.md): what one coding tool, such as Claude Code or Cursor, spends inside a team or for one of its members.
+- [Agent session](../a2a_iteration_budgets.md): what one session of an agent spends, capped by the agent's `max_budget_per_session`.
+
+[Per-model budgets](#per-model-budgets) can narrow a key, user or team budget to a single model. Budgets are in USD, and an optional `budget_duration` such as `1d`, `30d` or `1mo` resets spend on a schedule.
+
+LiteLLM checks every budget a request falls under before it calls the provider, and rejects the request once any of them has run out, until that budget resets or you raise it. Budgets are optional, and a scope without one has no spend limit. [Budget precedence](./access_management/inheritance.md#budgets) lists which budgets apply to each kind of request, and [Identities](./multi_tenant_architecture.md#identities) explains how these scopes relate.
 
 Everything on this page limits callers. [Budget routing](./provider_budget_routing.md) is a separate feature: it routes traffic away from providers, deployments or tags that have used up their own budget. [Rate limits](./rate_limits.md) cap tokens and requests per minute and are set separately from budgets.
 
+To create, view or delete the keys themselves, see [Virtual keys](./virtual_keys.md). The API examples on this page use a proxy at `http://0.0.0.0:4000` and an admin key in `LITELLM_MASTER_KEY`.
+
 ## How budgets work {#how-budgets-work}
 
-### The scopes that can carry a budget
+### Where each budget is set
 
-The identity a request runs as decides which of these scopes apply to it. See [Identities](./multi_tenant_architecture.md#identities) for how organizations, teams, users, keys and customers relate.
-
-| Scope | Where the budget is set | Guide |
-| --- | --- | --- |
-| Whole proxy | `max_budget` and `budget_duration` under `litellm_settings` | [Global proxy](./users.md#global-proxy) |
-| Organization | `/organization/new` or `/organization/update` | [Organization](./users.md#organization) |
-| Team | `/team/new` or `/team/update` | [Team](./users.md#team) |
-| Team member | `team_member_budget` on the team, or `max_budget_in_team` for one member | [Team members](./users.md#team-members) |
-| Project | `/project/new` or `/project/update` | [Project management](./project_management.md) |
-| Virtual key | `/key/generate` or `/key/update` | [Virtual key](./users.md#virtual-key) |
-| Internal user | `/user/new` or `/user/update` | [Internal user](./users.md#internal-user) |
-| Customer | Customer Management, or `/customer/new` for legacy end users | [Customer budgets](#customer-budgets) |
-| Tag | `/tag/new` or `/tag/update` | [Tag budgets](./tag_budgets.md) |
-| Model access group | `PUT /access_group/{access_group}/budget` | [Model access group budgets](./model_access_group_budgets.md) |
-| AI tool | `PUT /team/{team_id}/ai_tool_budgets` | [AI tool budgets](./ai_tool_budgets.md) |
-| Agent session | `max_budget_per_session` in the agent's `litellm_params` | [Agent iteration budgets](../a2a_iteration_budgets.md) |
+| Scope | Where the budget is set |
+| --- | --- |
+| Whole proxy | `max_budget` and `budget_duration` under `litellm_settings` |
+| Organization | `/organization/new` or `/organization/update` |
+| Team | `/team/new` or `/team/update` |
+| Team member | `team_member_budget` on the team, or `max_budget_in_team` for one member |
+| Project | `/project/new` or `/project/update` |
+| Virtual key | `/key/generate` or `/key/update` |
+| Internal user | `/user/new` or `/user/update` |
+| Customer | Customer Management, or `/customer/new` for legacy end users |
+| Tag | `/tag/new` or `/tag/update` |
+| Model access group | `PUT /access_group/{access_group}/budget` |
+| AI tool | `PUT /team/{team_id}/ai_tool_budgets` |
+| Agent session | `max_budget_per_session` in the agent's `litellm_params` |
 
 ### Shared budgets and inline fields
 
