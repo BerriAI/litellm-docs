@@ -201,7 +201,7 @@ Web search integration works with **all providers** that use:
 
 | Parameter | Type | Required | Description | Example |
 |-----------|------|----------|-------------|---------|
-| `enabled_providers` | List[String] | Yes | List of providers to enable web search for | `[openai, minimax, anthropic]` |
+| `enabled_providers` | List[String] | No | Providers to intercept web search for. Leave it out or set it to `[]` to intercept Bedrock only. Set it to `["*"]` to intercept every provider. | `[openai, minimax, anthropic]` |
 | `search_tool_name` | String | No | Specific search tool from `search_tools` config. If not set, uses first available. | `perplexity-search` |
 
 ### Provider Values
@@ -223,6 +223,28 @@ Use these values in `enabled_providers`:
 | Heroku | `heroku` | RAGFlow | `ragflow` |
 | Compactif | `compactif` | Cometapi | `cometapi` |
 | A2A | `a2a` | Bytez | `bytez` |
+
+### Intercept Every Provider
+
+<SinceVersion v="1.114.0" />
+
+Set `enabled_providers` to `["*"]` to intercept web search on every provider, including ones not in the table above.
+
+```yaml
+litellm_settings:
+  callbacks: ["websearch_interception"]
+  websearch_interception_params:
+    enabled_providers: ["*"]
+    search_tool_name: tavily-search
+
+search_tools:
+  - search_tool_name: tavily-search
+    litellm_params:
+      search_provider: tavily
+      api_key: os.environ/TAVILY_API_KEY
+```
+
+`"*"` also replaces a provider's own native web search, so a provider that has one uses your configured search tool instead.
 
 ## Search Providers
 
