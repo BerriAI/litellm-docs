@@ -319,6 +319,8 @@ claude --model nodecode-cyber-v1
 
 LiteLLM forwards Claude Code's adaptive thinking and its effort level, `xhigh` and `max` included, to Nodecode as sent.
 
+Claude Code warns at startup that it does not recognize `nodecode-cyber-v1` and assumes a 200k-token context window. The warning is expected, and requests still go to Cyber v1.
+
 ### Responses Keep No State
 
 Nodecode keeps no responses, so LiteLLM sends `store: false` on every Responses call to Nodecode, even when the client sends `store: true`. A later `previous_response_id` has nothing to point at, and Nodecode answers it with a 400 that says to send the whole conversation as `input`. To continue a conversation, send every earlier turn in `input` each time:
