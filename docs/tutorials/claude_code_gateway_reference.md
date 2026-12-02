@@ -10,7 +10,7 @@ import Image from '@theme/IdealImage';
 
 Start with [Claude Code SSO setup](./claude_code_gateway.md) to choose and configure a sign-in flow.
 
-Let developers sign in to Claude Code with your SSO provider instead of an API key. LiteLLM serves the same gateway protocol Anthropic's self-hosted [Claude apps gateway](https://code.claude.com/docs/en/claude-apps-gateway) speaks: Claude Code's `/login` opens on a **Cloud gateway** screen, the developer signs in through your identity provider in the browser, and every request after that carries a LiteLLM token tied to that developer's user and team, so spend, budgets, and logs are attributed per person with nothing to issue or rotate
+Let developers sign in to Claude Code with your SSO provider, or their LiteLLM login <SinceVersion v="1.114.0" />, instead of an API key. LiteLLM serves the same gateway protocol Anthropic's self-hosted [Claude apps gateway](https://code.claude.com/docs/en/claude-apps-gateway) speaks: Claude Code's `/login` opens on a **Cloud gateway** screen, the developer signs in through your identity provider (or the Admin UI login form <SinceVersion v="1.114.0" />) in the browser, and every request after that carries a LiteLLM token tied to that developer's user and team, so spend, budgets, and logs are attributed per person with nothing to issue or rotate
 
 <EnterpriseFeature feature="SSO">From v1.76.0, SSO is free for up to 5 users. Beyond that, an enterprise license is required.</EnterpriseFeature>
 
@@ -18,7 +18,7 @@ The flow works with any SSO provider LiteLLM supports (Google, Microsoft Entra I
 
 ## How it works
 
-Claude Code reads the gateway URL from a managed settings file, fetches the gateway's OAuth discovery document, and asks the developer once to trust the gateway. It then starts an [OAuth device authorization](https://www.rfc-editor.org/rfc/rfc8628) flow: the terminal shows a short code and opens the browser on LiteLLM's SSO login, the developer signs in with your identity provider, picks a team if they are on more than one <SinceVersion v="1.109.0" />, and confirms the code, and Claude Code, which has been polling the token endpoint, receives a LiteLLM CLI token and a refresh token. The CLI token is a JWT scoped to the developer's user and team, valid for 24 hours by default, and Claude Code renews it with the refresh token before it expires, so a developer who keeps using Claude Code is not sent back to the browser (see [Session lifetime and sign-out](#session-lifetime-and-sign-out)). Claude Code stores both, fetches managed settings with the CLI token, and sends every inference request to `/claude_code_gateway/v1/messages` with it as the bearer token. Under the hood the gateway reuses the proxy's existing [CLI SSO device flow](../proxy/cli_sso), so anything that works for `lite login` (SSO providers, team membership, model access, budgets) works here
+Claude Code reads the gateway URL from a managed settings file, fetches the gateway's OAuth discovery document, and asks the developer once to trust the gateway. It then starts an [OAuth device authorization](https://www.rfc-editor.org/rfc/rfc8628) flow: the terminal shows a short code and opens the browser on LiteLLM's sign-in, the developer signs in with your identity provider or the Admin UI login form <SinceVersion v="1.114.0" />, picks a team if they are on more than one <SinceVersion v="1.109.0" />, and confirms the code, and Claude Code, which has been polling the token endpoint, receives a LiteLLM CLI token and a refresh token. The CLI token is a JWT scoped to the developer's user and team, valid for 24 hours by default, and Claude Code renews it with the refresh token before it expires, so a developer who keeps using Claude Code is not sent back to the browser (see [Session lifetime and sign-out](#session-lifetime-and-sign-out)). Claude Code stores both, fetches managed settings with the CLI token, and sends every inference request to `/claude_code_gateway/v1/messages` with it as the bearer token. Under the hood the gateway reuses the proxy's existing [CLI SSO device flow](../proxy/cli_sso), so anything that works for `lite login` (SSO providers, team membership, model access, budgets) works here
 
 ## 1. Turn the gateway on
 
@@ -50,7 +50,9 @@ export PROXY_BASE_URL="https://litellm.internal.example.com"
 litellm --config config.yaml
 ```
 
-A proxy with no SSO provider works too <SinceVersion v="1.114.0" />. The browser goes through the Admin UI's username and password login form and comes back to the code page, and a proxy with a [custom UI SSO handler](../proxy/custom_sso) signs the browser in through that handler instead. A user who still has to change an admin-set password changes it first and comes back to the same sign-in, and a user created with no role signs in as `internal_user_viewer`
+A proxy with no SSO provider works too <SinceVersion v="1.114.0" />. The browser goes through the Admin UI's username and password login form and comes back to the code page, and a proxy with a [custom UI SSO handler](../proxy/custom_sso) signs the browser in through that handler instead. A user who still has to change an admin-set password changes it first and comes back to the same sign-in, and a user created with no role signs in as `internal_user_viewer`. The login form needs the Admin UI, so a proxy with `DISABLE_ADMIN_UI` set and no SSO provider shows an "Admin UI is disabled" page instead
+
+The code page names the account the browser is signed in as <SinceVersion v="1.114.0" />. A developer whose browser is already signed in to the dashboard as someone else signs out there first, then runs `/login` again
 
 `PROXY_BASE_URL` is the origin developers reach. The gateway builds the discovery document, the token endpoint, and the browser verification URL from it, so behind a load balancer or TLS terminator it must name the public-facing origin, not the pod. Claude Code only signs in to a gateway whose hostname resolves to private addresses (RFC 1918, link-local, CGNAT `100.64.0.0/10`, IPv6 ULA `fc00::/7`, or loopback), because a trusted gateway can push settings that run commands on developer machines. Put the proxy on an internal hostname behind TLS; the CLI pins the TLS certificate per hostname on first connect. Plain `http://` on loopback, as in the screenshots below, is accepted for local testing
 
@@ -167,7 +169,7 @@ Claude Code then shows the verification code and opens the browser on the proxy'
 
 <Image img={require('../../img/claude_code_gateway/device_code.png')} style={{ width: '800px', height: 'auto' }} />
 
-The browser goes through your identity provider, or the Admin UI login form on a proxy without one (a browser already signed in lands on the next page without a prompt), and then asks for the code from the terminal
+The browser goes through your identity provider, or the Admin UI login form on a proxy without one <SinceVersion v="1.114.0" /> (a browser already signed in lands on the next page without a prompt), and then asks for the code from the terminal
 
 <Image img={require('../../img/claude_code_gateway/browser_verification_code.png')} style={{ width: '800px', height: 'auto' }} />
 

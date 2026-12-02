@@ -41,7 +41,7 @@ These settings must be in the managed file. Claude Code ignores them in `~/.clau
 
 ### 2. Sign in {#3-sign-in}
 
-Run `claude`, or enter `/login` in an existing session. Trust your gateway, complete SSO in the browser, and confirm the code shown in the terminal. Claude Code then shows **Cloud gateway**. Send a prompt and check LiteLLM **Logs**.
+Run `claude`, or enter `/login` in an existing session. Trust your gateway, sign in to LiteLLM in the browser, and confirm the code shown in the terminal. Claude Code then shows **Cloud gateway**. Send a prompt and check LiteLLM **Logs**.
 
 <span id="how-it-works" />
 <span id="2-verify-from-the-command-line" />
@@ -56,7 +56,7 @@ For network requirements and deployment options, see [Claude's official gateway 
 
 ## Lite CLI SSO
 
-Sign in to LiteLLM with your organization's SSO. Inference uses the gateway's provider credentials and is billed to your organization. A Claude subscription is not required.
+Sign in to LiteLLM with your organization's SSO, or with your LiteLLM username and password when the gateway has no SSO provider <SinceVersion v="1.114.0" />. Inference uses the gateway's provider credentials and is billed to your organization. A Claude subscription is not required.
 
 **Prerequisites:** A [Lite CLI build with saved sign-in settings](https://github.com/BerriAI/litellm/pull/47385) and a gateway with [CLI SSO enabled](../proxy/cli_sso.md#prerequisites---start-litellm-proxy-with-beta-flag).
 
@@ -77,7 +77,7 @@ lite login      # only when you're not signed in; uses PKCE automatically
 lite claude
 ```
 
-Complete your organization's SSO in the browser. `lite claude` launches Claude Code with your LiteLLM credential. Send a prompt and check LiteLLM **Logs**.
+Sign in to LiteLLM in the browser. `lite claude` launches Claude Code with your LiteLLM credential. Send a prompt and check LiteLLM **Logs**.
 
 ## Claude subscription through gateway {#claude-subscription}
 
