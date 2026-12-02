@@ -17,10 +17,11 @@ The guardrail runs in-process during the `pre_call` step and calls the Needlepat
 
 Selection happens per message and is query-conditioned:
 
-1. **Pick targets.** By default only `tool` and `function` outputs of at least 500 characters are considered. System messages and prior user turns pass through verbatim unless you opt in with `select_system` or `select_history`. The message carrying the query is never rewritten.
+1. **Pick targets.** By default only `tool` and `function` outputs of at least 500 characters are considered. Prior user turns pass through verbatim unless you opt in with `select_history`. The message carrying the query is never rewritten.
 2. **Derive a query per target.** A tool output is selected against the intent of the tool call that produced it. LiteLLM finds the assistant call by `tool_call_id` and renders it as, for example, `edgar_search: {"cik": "0000320193"}`. Every other target uses the last user message. A target with no derivable query is left alone.
 3. **Select.** Each target is sent to `{api_base}/v1/context/select` as a single record, authenticated with `Authorization: Bearer <api_key>`. Requests for different messages run concurrently, at most four at a time. At most 16 messages are selected per request, the largest first; any further eligible messages are forwarded unchanged.
-4. **Rewrite.** The `rendered_context` returned for a target replaces that message's text in place. Every other message stays byte-identical, and multimodal parts such as images are preserved.
+4. **Screen system messages.** System and developer messages are never selected or trimmed. They are sent whole, in one more call, as `instruction` records, and a message changes only where the service quarantined a planted instruction inside it. Any failure of that call forwards them unchanged.
+5. **Rewrite.** The `rendered_context` returned for a target replaces that message's text in place. Every other message stays byte-identical, and multimodal parts such as images are preserved.
 
 On the default operating point, the service also screens what it returns for instruction-like text. See [Security screening](#security-screening).
 
@@ -101,7 +102,6 @@ guardrails:
       optional_params:
         select_tool_outputs: true      # default; tool/function results
         select_history: false          # default; opt in for prior user turns
-        select_system: false           # default; opt in for system prompts
         min_chars_to_select: 500       # default; shorter messages skipped
         max_context_tokens: 4000       # default; budget per message
         operating_point: np-2026-10-r8 # default; pinned, see below
@@ -291,7 +291,6 @@ Nested `optional_params` (each is also accepted directly under `litellm_params`;
 | --- | --- | --- | --- |
 | `select_tool_outputs` | bool | `true` | Select over `tool` and `function` results. |
 | `select_history` | bool | `false` | Select over user messages before the last one. |
-| `select_system` | bool | `false` | Select over system messages. |
 | `min_chars_to_select` | int | `500` | Messages shorter than this are skipped. |
 | `max_context_tokens` | int | `4000` | Token budget requested for the selected block of a single message. |
 | `operating_point` | str | `np-2026-10-r8` | Immutable engine label sent with every request. |
