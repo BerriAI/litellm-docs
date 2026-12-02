@@ -703,6 +703,7 @@ const sidebars = {
               type: "category",
               label: "Budget scopes",
               items: [
+                { type: "link", label: "Organizations", href: "/docs/proxy/users#organization", className: "sidebar-enterprise" },
                 { type: "doc", id: "proxy/users", label: "Users, teams, and keys" },
                 { type: "doc", id: "proxy/project_management", label: "Projects", className: "sidebar-enterprise" },
                 { type: "link", label: "Customers", href: "/docs/proxy/customers", className: "sidebar-xlink" },

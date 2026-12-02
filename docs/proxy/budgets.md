@@ -20,7 +20,7 @@ The identity a request runs as decides which of these scopes apply to it. See [I
 | Scope | Where the budget is set | Guide |
 | --- | --- | --- |
 | Whole proxy | `max_budget` and `budget_duration` under `litellm_settings` | [Global proxy](./users.md#global-proxy) |
-| Organization | `/organization/new` or `/organization/update` | [Organization, team, and project budgets](#container-budgets) |
+| Organization | `/organization/new` or `/organization/update` | [Organization](./users.md#organization) |
 | Team | `/team/new` or `/team/update` | [Team](./users.md#team) |
 | Team member | `team_member_budget` on the team, or `max_budget_in_team` for one member | [Team members](./users.md#team-members) |
 | Project | `/project/new` or `/project/update` | [Project management](./project_management.md) |
@@ -147,7 +147,7 @@ To record the person behind a change that an automation key makes, send a `litel
 
 ## Organization, team, and project budgets {#container-budgets}
 
-Organizations contain teams, teams contain projects, and keys can belong to any of them. Spend from every key under a container counts toward its budget. A team's `max_budget` cannot exceed its organization's when you set it, but LiteLLM does not add up team budgets; the organization's cap is checked separately on each request.
+Organizations contain teams, teams contain projects, and keys can belong to any of them. Spend from every key under a container counts toward its budget. A team's `max_budget` cannot exceed its organization's when you set it, but LiteLLM does not add up team budgets; the organization's cap is checked separately on each request. See [Organization](./users.md#organization) for the full walkthrough, including the Admin UI steps.
 
 <EnterpriseFeature feature="An organization or project budget" />
 

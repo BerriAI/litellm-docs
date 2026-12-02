@@ -2,9 +2,9 @@ import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# Budgets for users, teams, and keys
+# Budgets for organizations, teams, users, and keys
 
-This page sets dollar budgets on the whole proxy, a team, a team member, an internal user, and a virtual key, plus per-model budgets and agent session budgets. [Budgets](./budgets.md) explains how every budget scope fits together, and [budget precedence](./access_management/inheritance.md#budgets) lists which caps apply to each kind of request. Rate limits (`tpm_limit`, `rpm_limit`, `max_parallel_requests`) are on [Rate limits](./rate_limits.md).
+This page sets dollar budgets on the whole proxy, an organization, a team, a team member, an internal user, and a virtual key, plus per-model budgets and agent session budgets. [Budgets](./budgets.md) explains how every budget scope fits together, and [budget precedence](./access_management/inheritance.md#budgets) lists which caps apply to each kind of request. Rate limits (`tpm_limit`, `rpm_limit`, `max_parallel_requests`) are on [Rate limits](./rate_limits.md).
 
 Customer budgets, for the people or accounts your application serves, are on [Customers](./customers.md). The legacy APIs that read a customer ID from the request's `user` field are on [Legacy end users](./legacy_end_users.md). A customer is not an internal user and its budget does not cap the employee who authenticates to the proxy.
 
@@ -76,6 +76,81 @@ curl --location 'http://0.0.0.0:4000/chat/completions' \
     ]
 }'
 ```
+
+### Organization {#organization}
+
+<EnterpriseFeature feature="An organization budget" />
+
+Set a shared budget for every team in an organization. A request draws on it when its key carries the organization's `organization_id` or when the key's team belongs to the organization, since a team's keys inherit the team's organization even when the key sets none. The organization cap is checked on top of each team's and key's own budget, so a team with budget left is still blocked once its organization runs out.
+
+#### Add budgets to organizations
+
+Only a proxy admin can create an organization. Set `max_budget` (USD) and `budget_duration` when you create it, or pass `budget_id` to attach a budget you created with `/budget/new`. Without `budget_duration` the budget never resets. Only a proxy admin can change the budget later, with `/organization/update` or in the Admin UI. An organization admin who tries gets a `401` error.
+
+<Tabs>
+<TabItem value="api" label="API">
+
+```shell
+curl -X POST 'http://0.0.0.0:4000/organization/new' \
+     -H "Authorization: Bearer $LITELLM_API_KEY" \
+     -H 'Content-Type: application/json' \
+     -d '{
+            "organization_alias": "research",
+            "max_budget": 1000,
+            "budget_duration": "1mo"
+        }'
+```
+
+Add a team to the organization by passing the `organization_id` from the response when you create the team:
+
+```shell
+curl -X POST 'http://0.0.0.0:4000/team/new' \
+     -H "Authorization: Bearer $LITELLM_API_KEY" \
+     -H 'Content-Type: application/json' \
+     -d '{
+            "team_alias": "research-agents",
+            "organization_id": "<organization_id>",
+            "max_budget": 250
+        }'
+```
+
+Change the organization's budget with `/organization/update`:
+
+```shell
+curl -X PATCH 'http://0.0.0.0:4000/organization/update' \
+     -H "Authorization: Bearer $LITELLM_API_KEY" \
+     -H 'Content-Type: application/json' \
+     -d '{
+            "organization_id": "<organization_id>",
+            "max_budget": 1500
+        }'
+```
+
+[**See the API reference**](https://docs.litellm.ai/api-reference/#tag/organization~20management/new_organization_organization_new_post)
+
+</TabItem>
+<TabItem value="ui" label="Admin UI">
+
+Open **Organizations** in the left navigation and select **+ Create New Organization**. In **Create Organization**, enter the **Organization Name**, set **Max Budget (USD)**, and pick a **Reset Budget** period of daily, weekly or monthly, or **No reset**.
+
+To change the budget, open the organization, go to its **Settings** tab, select **Edit Settings**, update **Max Budget (USD)** or **Reset Budget**, and select **Save Changes**. The **Overview** tab shows the organization's **Budget Status**.
+
+</TabItem>
+</Tabs>
+
+Once the organization's spend reaches `max_budget`, requests from every team and key in it fail with a `budget_exceeded` error that names `Organization=<organization_id>`. The status is `422` unless you set `budget_exceeded_status_code`. If [alerting](./alerting.md) is configured, LiteLLM also sends an organization budget alert.
+
+#### Team budgets inside an organization
+
+A team's `max_budget` cannot be set higher than its organization's. `/team/new` and `/team/update` reject a higher value with a `400` error, `Team max_budget (...) exceeds organization's max_budget (...)`. LiteLLM does not compare the sum of the teams' budgets with the organization's, so several teams can each be allowed the organization's full amount, and the organization cap is what limits their combined spend.
+
+#### Check organization spend
+
+`GET /organization/info?organization_id=<organization_id>` returns the organization's `spend` and its `litellm_budget_table`, which holds `max_budget`, `budget_duration` and `budget_reset_at`. Proxy admins and admins of the organization can call it.
+
+#### What organization budgets do not cover
+
+An organization cap limits total spend only. LiteLLM does not enforce `model_max_budget` on an organization or send soft budget alerts for it, so set [per-model budgets](./budgets.md#per-model-budgets) on teams or keys instead. A per-person allowance set with `max_budget_in_organization` on `/organization/member_update` is tracked but never blocks requests, so use [team member budgets](#team-members) to cap one person.
 
 ### Team
 
