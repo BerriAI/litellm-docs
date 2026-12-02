@@ -2,7 +2,7 @@ import Image from '@theme/IdealImage';
 
 # Claude Code - WebSearch Across All Providers
 
-Enable Claude Code's web search tool to work with any provider (Bedrock, Azure, Vertex, etc.). LiteLLM automatically intercepts web search requests and executes them server-side.
+Enable Claude Code's web search tool to work with any provider (Bedrock, Azure, Vertex etc). LiteLLM will automatically intercept the web search requests and run them on the server side.
 
 <Image img={require('../../img/claude_code_websearch.png')} />
 
@@ -92,7 +92,7 @@ export ANTHROPIC_API_KEY=sk-<your-api-key>
 claude
 ```
 
-Now use web search in Claude Code - it works with any provider!
+Now use web search in Claude Code - works with any provider!
 
 ## How It Works
 
@@ -162,7 +162,7 @@ Any search provider LiteLLM supports can run Claude Code's web searches. Set its
 | [**DeepSeek**](../search/deepseek.md) | `deepseek` | `DEEPSEEK_API_KEY` |
 | [**xAI X Search**](https://docs.x.ai/developers/tools/x-search) (from v1.109.0) | `xai` | `XAI_API_KEY` |
 
-See [all supported search providers](../search/index.md) for detailed setup instructions and provider-specific parameters.
+See [all supported search providers](../search/index.md) for full setup instructions and provider specific parameters.
 
 ## Configuration Options
 
@@ -170,8 +170,8 @@ See [all supported search providers](../search/index.md) for detailed setup inst
 
 | Parameter | Type | Required | Description | Example |
 |-----------|------|----------|-------------|---------|
-| `enabled_providers` | List[String] | No | Providers to intercept web search for. Omit it to intercept Bedrock only. From v1.114.0, `[]` also means Bedrock only and `["*"]` intercepts all providers. | `[bedrock, azure, vertex_ai]` |
-| `search_tool_name` | String | No | Specific search tool from `search_tools` config. If not set, uses first available search tool. | `perplexity-search` |
+| `enabled_providers` | List[String] | No | Providers to intercept web search for. Omit to intercept Bedrock only. From v1.114.0 `[]` also means Bedrock only and `["*"]` intercepts all providers. | `[bedrock, azure, vertex_ai]` |
+| `search_tool_name` | String | No | Specific search tool from `search_tools` config. If not set then first available search tool is used. | `perplexity-search` |
 
 ### Supported Provider Values
 
