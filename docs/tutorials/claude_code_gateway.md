@@ -16,7 +16,7 @@ See [Identities and budgets](../proxy/identities_and_budgets.md#set-monthly-allo
 
 <span id="1-turn-the-gateway-on" />
 
-**Prerequisites:** Claude Code **v2.1.195 or later** and a LiteLLM gateway with [the Claude apps gateway turned on](./claude_code_gateway_reference.md#1-turn-the-gateway-on). Developers sign in through the gateway's SSO provider, or through its Admin UI username and password login when it has none <SinceVersion v="1.114.0" />. Ask your administrator for the gateway URL.
+**Prerequisites:** Claude Code **v2.1.195 or later** and a LiteLLM gateway with [the Claude apps gateway turned on](./claude_code_gateway_reference.md#1-turn-the-gateway-on). Developers sign in through the gateway's custom UI SSO handler or SSO provider, or through its Admin UI username and password login when it has neither <SinceVersion v="1.114.0" />. Ask your administrator for the gateway URL.
 
 ### 1. Configure Claude Code {#3-point-claude-code-at-the-proxy}
 
