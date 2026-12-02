@@ -24,21 +24,13 @@ Cost requires matching gateway billing records. Missing cost is shown as unavail
 
 ## See where tokens go
 
-**Token flow** shows an agent's usage as a left to right diagram: the total, the work type each request belongs to, the model deployment that served it, and whether the request completed or errored. Each column lists its largest entry first, and hovering a node or a band highlights every path that runs through it. **Measure** switches the diagram between tokens, which is input plus output, and cost, which is the spend the gateway recorded; requests without a billing record add nothing to cost. **Harness** narrows the diagram to one harness, such as a single coding agent, when your traces record it. Select a work type or one of its bands to open the matching runs with the captured input preview and tool names Lens classified them from, and open a run to follow its trace. The table under the diagram lists each work type's share, input tokens, output tokens, requests, and errored share
+**Token flow** shows an agent's usage as a left to right diagram: the total, the work type each request belongs to, the model deployment that served it, and whether the request completed or errored. If the agent has no categories yet, the tab offers **Enable with defaults**, which creates eight work types and starts classifying new runs with one chat model on your gateway
 
 ![Token flow for the support agent, with the total flowing into eight work types, then three models, then completed or errored outcomes](/img/lens/token-flow-demo.png)
 
 *Demo data from the Lens UI preview*
 
-Open **Profiles**, select an agent, and choose the **Token flow** tab. If the agent has no categories yet, the tab offers **Enable with defaults**. One click creates eight work types and starts classifying new runs: coding and feature work, troubleshooting, bug fixes, incident remediation, Slack responses, data analysis, presentations and documentation, and admin work. Choose **Customize** first to rename, remove, or add work types and to pick the classification model
-
-![The Token flow tab before setup, with Enable with defaults and Customize](/img/lens/token-flow-setup.png)
-
-Enabling needs a proxy administrator and one chat model on the connected LiteLLM gateway for classification. It does not need a discovery or embedding model, and it does not run discovery. Lens classifies each new run from the first 1,500 characters of its first request, which sends that text to the classification model and incurs provider charges. Runs from before you enabled stay **Unclassified**, and runs waiting for classification are counted as pending
-
-After enabling, **Customize work types** edits the names and descriptions. If the agent already has recorded or discovered categories, Token flow uses them and needs no setup
-
-Token flow counts each gateway request once, even when it was exported more than once, and leaves out requests that belong to another agent or are shared with one. A request is **Errored** when any of its calls ended with an error status; the outcome does not say whether the work was merged, closed, or accepted. Long ranges can be partial, and the tab says so when they are. The **Export** tab previews the same usage as one event per request in OTLP log, webhook JSON, and S3 JSON Lines form. It is a preview on demo data; Lens does not deliver these events to a destination yet. See the [Token flow reference](https://github.com/BerriAI/lens/blob/main/docs/task-profiles.md#token-flow) for the API routes and counting rules
+Follow the [Token flow walkthrough](./token-flow.md) to turn it on, customize the work types, switch between tokens and cost, filter by harness, open the runs behind a work type, and preview the export
 
 ## Discover categories from traces
 

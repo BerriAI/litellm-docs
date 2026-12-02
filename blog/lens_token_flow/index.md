@@ -47,4 +47,4 @@ Token flow uses the same counting rules as the rest of Profiles. Each gateway re
 
 This first version works per agent. Next are one set of work types shared across every agent, cache tokens as their own bands, and delivery outcomes such as merged pull requests. The new **Export** tab previews this usage as one enriched event per request in OTLP, webhook, and S3 form; delivering those events to a destination is not built yet.
 
-Follow the [Token flow setup guide](/docs/proxy/lens/profiles#see-where-tokens-go) and the [Token flow reference](https://github.com/BerriAI/lens/blob/main/docs/task-profiles.md#token-flow) to get started.
+Follow the [Token flow walkthrough](/docs/proxy/lens/profiles/token-flow) and the [Token flow reference](https://github.com/BerriAI/lens/blob/main/docs/task-profiles.md#token-flow) to get started.

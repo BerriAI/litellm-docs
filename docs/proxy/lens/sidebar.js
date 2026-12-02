@@ -57,7 +57,12 @@ module.exports = {
         'proxy/lens/findings',
         'proxy/lens/investigations',
         'proxy/lens/alerts',
-        'proxy/lens/profiles',
+        {
+          type: 'category',
+          label: 'Profiles',
+          link: {type: 'doc', id: 'proxy/lens/profiles'},
+          items: ['proxy/lens/token-flow'],
+        },
         'proxy/lens/slack',
       ],
     },
