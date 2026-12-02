@@ -87,7 +87,7 @@ Send `mock_response` to test guardrails without making an LLM call. More info on
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer SK-your-key" \
+  -H "Authorization: Bearer sk-your-key" \
   -d '{
     "model": "gpt-3.5-turbo",
     "messages": [

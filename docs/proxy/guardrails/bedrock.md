@@ -64,7 +64,7 @@ Expect this to fail since since `bob@example.com` in the request is PII
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer SK-your-key" \
+  -H "Authorization: Bearer sk-your-key" \
   -d '{
     "model": "{{openai_small}}",
     "messages": [
@@ -132,7 +132,7 @@ Expected response on failure
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer SK-your-key" \
+  -H "Authorization: Bearer sk-your-key" \
   -d '{
     "model": "{{openai_small}}",
     "messages": [
@@ -462,7 +462,7 @@ When `disable_exception_on_block: false` (default):
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer SK-your-key" \
+  -H "Authorization: Bearer sk-your-key" \
   -d '{
     "model": "{{openai_small}}",
     "messages": [
@@ -500,7 +500,7 @@ When `disable_exception_on_block: true`:
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer SK-your-key" \
+  -H "Authorization: Bearer sk-your-key" \
   -d '{
     "model": "{{openai_small}}",
     "messages": [

@@ -80,7 +80,7 @@ curl 'http://0.0.0.0:4000/key/generate' \
 **Response:**
 ```json
 {
-  "key": "SK-your-key",
+  "key": "sk-your-key",
   "key_name": "sk-...YiXA",
   "project_id": "e402a141-725a-4437-bff5-d47459189716",
   ...
@@ -92,7 +92,7 @@ curl 'http://0.0.0.0:4000/key/generate' \
 ```bash showLineNumbers
 curl http://localhost:4000/v1/chat/completions \
 --header 'Content-Type: application/json' \
---header 'Authorization: Bearer SK-your-key' \
+--header 'Authorization: Bearer sk-your-key' \
 --data '{
     "model": "{{openai_large}}",
     "messages": [{"role": "user", "content": "What is litellm?"}]

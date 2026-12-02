@@ -465,7 +465,7 @@ Expected Response
 {
   "models": [],
   "user_id": "bob@example.com",
-  "key": "SK-your-key",
+  "key": "sk-your-key",
   "key_name": "sk-...o6kQ"
 }
 ```
@@ -476,7 +476,7 @@ The organization admin will use the virtual key created in [step 2](#2-adding-an
 
 ```shell
 curl --location 'http://0.0.0.0:4000/team/new' \
-    --header 'Authorization: Bearer SK-your-key' \
+    --header 'Authorization: Bearer sk-your-key' \
     --header 'Content-Type: application/json' \
     --data '{
         "team_alias": "engineering_team",
@@ -508,7 +508,7 @@ The organization admin can now add a team admin who will manage the `engineering
 
 ```shell
 curl -X POST 'http://0.0.0.0:4000/team/member_add' \
-    -H 'Authorization: Bearer SK-your-key' \
+    -H 'Authorization: Bearer sk-your-key' \
     -H 'Content-Type: application/json' \
     -d '{"team_id": "01044ee8-441b-45f4-be7d-c70e002722d8", "member": {"role": "admin", "user_id": "john@company.com"}}'
 ```
@@ -519,7 +519,7 @@ Create a Virtual Key for the team admin:
 
 ```shell
 curl --location 'http://0.0.0.0:4000/key/generate' \
-    --header 'Authorization: Bearer SK-your-key' \
+    --header 'Authorization: Bearer sk-your-key' \
     --header 'Content-Type: application/json' \
     --data '{"user_id": "john@company.com"}'
 ```

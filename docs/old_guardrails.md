@@ -218,7 +218,7 @@ curl -X POST 'http://0.0.0.0:4000/key/generate' \
 ```
 
 ```shell
-# {"permissions":{"pii_masking":true},"key":"SK-your-key"}
+# {"permissions":{"pii_masking":true},"key":"sk-your-key"}
 ```
 
 </TabItem>
@@ -229,13 +229,13 @@ curl --location 'http://0.0.0.0:4000/key/update' \
     --header "Authorization: Bearer $LITELLM_API_KEY" \
     --header 'Content-Type: application/json' \
     --data '{
-        "key": "SK-your-key",
+        "key": "sk-your-key",
         "permissions": {"pii_masking": true}
 }'
 ```
 
 ```shell
-# {"permissions":{"pii_masking":true},"key":"SK-your-key"}
+# {"permissions":{"pii_masking":true},"key":"sk-your-key"}
 ```
 
 </TabItem>
@@ -245,7 +245,7 @@ curl --location 'http://0.0.0.0:4000/key/update' \
 
 ```shell
 curl --location 'http://0.0.0.0:4000/chat/completions' \
-    --header 'Authorization: Bearer SK-your-key' \
+    --header 'Authorization: Bearer sk-your-key' \
     --header 'Content-Type: application/json' \
     --data '{
     "model": "llama3",
@@ -309,7 +309,7 @@ curl --location 'http://0.0.0.0:4000/chat/completions' \
 Expect to NOT see `+1 202-555-0123` in your server logs on your callback.
 
 :::info
-The `pii_masking` guardrail ran on this request because api key=SK-your-key has `"permissions": {"pii_masking": true}`
+The `pii_masking` guardrail ran on this request because api key=sk-your-key has `"permissions": {"pii_masking": true}`
 :::
 
 
