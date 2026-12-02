@@ -13,13 +13,13 @@ hide_table_of_contents: true
 
 Spend dashboards answer which key, team, or model used the tokens. Leadership usually asks a different question: how much went to feature work, how much to troubleshooting, how much to incidents, and how much of that ended in an error. Answering it has meant exporting full session logs, truncating hundreds of megabytes of prompts, and writing a classifier.
 
-**Token flow** is a new tab in Lens Profiles that answers it from the traces Lens already has. It follows an agent's tokens left to right: the work type of each request, the model that served it, and whether the request completed or errored.
+**Token flow** is a new tab in Lens Profiles that answers it from the traces Lens already has. It follows an agent's tokens left to right: whether each request completed or errored, the model that served it, and the work type it belongs to.
 
 Token flow ships in the next Lens release after v0.8.0. Lens releases independently of LiteLLM, so it needs no LiteLLM upgrade beyond a gateway that already runs Lens.
 
 {/* truncate */}
 
-![Token flow in Lens Profiles: eight work types flow into three models and into completed or errored outcomes](/img/lens/token-flow-demo.png)
+![Token flow in Lens Profiles: completed and errored tokens flow through three models into eight work types](/img/lens/token-flow-demo.png)
 
 *Demo data from the Lens UI preview*
 
@@ -39,7 +39,7 @@ Lens classifies a run from the first 1,500 characters of its first request. That
 
 ## Read the diagram
 
-The width of each band is input plus output tokens. In the screenshot, coding and feature work takes 34% of 3.2M tokens, most of it served by one model, and incident remediation is 6% of tokens with the highest errored share at 14%. The table under the diagram gives each work type's share, input tokens, output tokens, requests, and errored share, so the numbers can go straight into a review.
+The width of each band is input plus output tokens, and hovering a node or a band highlights every path that runs through it. In the screenshot, coding and feature work takes 34% of 3.2M tokens, most of it served by one model, and incident remediation is 6% of tokens with the highest errored share at 14%. The table under the diagram gives each work type's share, input tokens, output tokens, requests, and errored share, so the numbers can go straight into a review.
 
 Token flow uses the same counting rules as the rest of Profiles. Each gateway request counts once even when it was exported more than once, requests that belong to another agent are left out, and a request retried across deployments appears under multiple deployments. A request is errored when any of its calls ended with an error status. That is a trace outcome; it does not yet say whether a pull request merged or an incident closed.
 

@@ -24,9 +24,9 @@ Cost requires matching gateway billing records. Missing cost is shown as unavail
 
 ## See where tokens go
 
-**Token flow** shows an agent's token usage as a left to right diagram: the work type each request belongs to, the model deployment that served it, and whether the request completed or errored. Volume is input plus output tokens, and the table under the diagram lists each work type's share, input tokens, output tokens, requests, and errored share
+**Token flow** shows an agent's token usage as a left to right diagram: whether each request completed or errored, the model deployment that served it, and the work type it belongs to. Hover a node or a band to highlight every path that runs through it. Volume is input plus output tokens, and the table under the diagram lists each work type's share, input tokens, output tokens, requests, and errored share
 
-![Token flow for the support agent, with eight work types flowing into three models and into completed or errored outcomes](/img/lens/token-flow-demo.png)
+![Token flow for the support agent, with completed and errored tokens flowing through three models into eight work types](/img/lens/token-flow-demo.png)
 
 *Demo data from the Lens UI preview*
 
