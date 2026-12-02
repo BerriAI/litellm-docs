@@ -24,8 +24,6 @@ See [Identities and budgets](./identities_and_budgets.md) for which caps apply t
 
 **[Team member budgets](#team-members)**: Set individual spending limits within the team's shared budget
 
-To cap a team member's spend for a specific coding tool, set [Per AI tool limits](./ai_tool_budgets.md).
-
 **Agent budgets**: Set rate limits (tpm/rpm) and session-level caps (iterations, dollar budget) on agents [**Jump**](#agents)
 
 For a team-scoped key, the team and team-member caps can apply alongside the key's own cap and other applicable caps. The owner's personal cap is skipped by default. Set `general_settings.apply_user_budget_to_team_keys: true` to enforce it as well.
