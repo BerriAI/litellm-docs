@@ -201,7 +201,7 @@ Web search integration works with **all providers** that use:
 
 | Parameter | Type | Required | Description | Example |
 |-----------|------|----------|-------------|---------|
-| `enabled_providers` | List[String] | No | Providers to intercept web search for. Omit to intercept Bedrock only. From v1.114.0 `[]` also means Bedrock only and `["*"]` intercepts all providers. | `[openai, minimax, anthropic]` |
+| `enabled_providers` | List[String] | No | Providers to intercept web search for. Omit to intercept Bedrock only. From v1.114.0 `[]` also means Bedrock only and `["*"]` intercepts all providers. Before v1.114.0 both of them intercept nothing. | `[openai, minimax, anthropic]` |
 | `search_tool_name` | String | No | Specific search tool from `search_tools` config. If not set then first available is used. | `perplexity-search` |
 
 ### Provider Values
@@ -244,7 +244,9 @@ search_tools:
       api_key: os.environ/TAVILY_API_KEY
 ```
 
-`"*"` also overrides the provider's own web search when the request is using an Anthropic `web_search_*`, OpenAI `web_search` or `litellm_web_search` tool in which case your configured search tool is used. Other methods of turning on search (e.g. `web_search_options`, a Gemini `googleSearch` tool or a model that always searches) will continue to use the provider's own search.
+`"*"` also overrides the provider's own web search when the request is using an Anthropic `web_search_*`, OpenAI `web_search`, OpenAI `web_search_preview` or `litellm_web_search` tool in which case your configured search tool is used. Other methods of turning on search (e.g. `web_search_options`, a Gemini `googleSearch` tool or a model that always searches) will continue to use the provider's own search.
+
+When web search is the only tool in a `/v1/messages` request to a provider such as OpenAI or Gemini, LiteLLM replies with the search results and does not call the model, which is what Claude Code's search requests expect. On Anthropic and Bedrock the model still answers after the search.
 
 ## Search Providers
 
