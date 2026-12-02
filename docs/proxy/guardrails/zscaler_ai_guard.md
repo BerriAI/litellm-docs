@@ -13,7 +13,7 @@ First, set up your guardrail policy in the Zscaler AI Guard dashboard to obtain 
 
 ## 2. Define Zscaler AI Guard in `config.yaml`
 
-You can define Zscaler AI Guard settings directly in your LiteLLM `config.yaml` file.
+You can define Zscaler AI Guard settings directly in your LiteLLM `config.yaml` file. For LLM calls, use `pre_call` to scan requests and `post_call` to scan responses.
 
 ### Example Configuration
 
@@ -22,7 +22,7 @@ guardrails:
   - guardrail_name: "zscaler-ai-guard-pre-guard"
     litellm_params:
       guardrail: zscaler_ai_guard
-      mode: "pre_call"                                  # Supported modes: pre_call, post_call
+      mode: "pre_call"
       api_key: os.environ/ZSCALER_AI_GUARD_API_KEY      # Your Zscaler AI Guard API key
       policy_id: os.environ/ZSCALER_AI_GUARD_POLICY_ID  # Your Zscaler AI Guard policy ID
       api_base: os.environ/ZSCALER_AI_GUARD_URL         # Optional: Zscaler AI Guard base URL. Defaults to https://api.us1.zseclipse.net/v1/detection/execute-policy
@@ -42,6 +42,12 @@ guardrails:
       send_user_api_key_user_id: os.environ/SEND_USER_API_KEY_USER_ID # Optional
       send_user_api_key_team_id: os.environ/SEND_USER_API_KEY_TEAM_ID # Optional
 ```
+
+### MCP tool calls
+
+Set `mode` to `pre_mcp_call`, `during_mcp_call`, or `post_mcp_call` to scan MCP calls through the LiteLLM gateway. The `pre_mcp_call` and `during_mcp_call` modes send the tool name and arguments to Zscaler as inbound content. The `post_mcp_call` mode sends the tool result's text as outbound content.
+
+A block in `pre_mcp_call` prevents the tool from running. Use this mode for tools with side effects. The `during_mcp_call` mode scans in parallel with execution, so a block can withhold the result but cannot undo a side effect. A block in `post_mcp_call` withholds the result after execution. See [MCP Guardrails](../../mcp_guardrail.md) for configuration and error handling.
 
 ## 3. Test request 
 
