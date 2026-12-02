@@ -1,6 +1,6 @@
 ---
 title: Profiles
-description: See the tasks an agent handles, compare their usage and spend, and discover categories from recorded runs.
+description: See the tasks an agent handles, compare their usage and spend, follow tokens by work type, model and outcome, and discover categories from recorded runs.
 slug: /proxy/lens/profiles
 ---
 
@@ -22,6 +22,24 @@ If your traces already record `task_category` or `scenario`, Lens uses those val
 
 Cost requires matching gateway billing records. Missing cost is shown as unavailable or partial, rather than zero
 
+## See where tokens go
+
+**Token flow** shows an agent's token usage as a left to right diagram: the work type each request belongs to, the model deployment that served it, and whether the request completed or errored. Volume is input plus output tokens, and the table under the diagram lists each work type's share, input tokens, output tokens, requests, and errored share
+
+![Token flow for the support agent, with eight work types flowing into three models and into completed or errored outcomes](/img/lens/token-flow-demo.png)
+
+*Demo data from the Lens UI preview*
+
+Open **Profiles**, select an agent, and choose the **Token flow** tab. If the agent has no categories yet, the tab offers **Enable with defaults**. One click creates eight work types and starts classifying new runs: coding and feature work, troubleshooting, bug fixes, incident remediation, Slack responses, data analysis, presentations and documentation, and admin work. Choose **Customize** first to rename, remove, or add work types and to pick the classification model
+
+![The Token flow tab before setup, with Enable with defaults and Customize](/img/lens/token-flow-setup.png)
+
+Enabling needs a proxy administrator and one chat model on the connected LiteLLM gateway for classification. It does not need a discovery or embedding model, and it does not run discovery. Lens classifies each new run from the first 1,500 characters of its first request, which sends that text to the classification model and incurs provider charges. Runs from before you enabled stay **Unclassified**, and runs waiting for classification are counted as pending
+
+After enabling, **Customize work types** edits the names and descriptions. If the agent already has recorded or discovered categories, Token flow uses them and needs no setup
+
+Token flow counts each gateway request once, even when it was exported more than once, and leaves out requests that belong to another agent or are shared with one. A request is **Errored** when any of its calls ended with an error status; the outcome does not say whether the work was merged, closed, or accepted. Long ranges can be partial, and the tab says so when they are. See the [Token flow reference](https://github.com/BerriAI/lens/blob/main/docs/task-profiles.md#token-flow) for the API routes and counting rules
+
 ## Discover categories from traces
 
 Task discovery is optional. A proxy administrator needs a connected LiteLLM gateway with three available models: a chat model for discovery, an embedding model, and a Decisions model for classification. See [Profile model setup](https://github.com/BerriAI/lens/blob/main/docs/task-profiles.md#enhanced-discovery) for the server connection requirements
@@ -32,7 +50,7 @@ Review the resulting categories, then choose **Start classifying new runs**. You
 
 ## Understand the views
 
-**Breakdown** includes every counted run. **Similarity map** plots only the discovery samples with saved embedding positions. Recorded categories and later classifications can have runs without map positions
+**Breakdown** includes every counted run. **Token flow** covers the same runs, measured in tokens. **Similarity map** plots only the discovery samples with saved embedding positions. Recorded categories and later classifications can have runs without map positions
 
 The deployment heatmap compares requests, average cost, and p95 latency. It does not judge answer quality. Use [Model optimizations](./model-optimizations.md) for that comparison
 
