@@ -14,7 +14,8 @@ LiteLLM strongly recommends mirroring images into your own internal registry. Th
 
 ## Credentials
 
-You need four values to use the registry: a client ID, a client secret, a token URL and a registry URL. Contact [support@berri.ai](mailto:support@berri.ai) for assistance with credentials.
+Please contact [support@berri.ai](mailto:support@berri.ai) for assistance with credentials.
+Access to the private registry requires an active confidentiality agreement with LiteLLM.
 
 ## Direct / Shell
 
