@@ -5,15 +5,13 @@ Set a temporary budget increase for a LiteLLM Virtual Key or a team member. Use 
 
 | Hierarchy | Supported | 
 |-----------|-----------|
-| LiteLLM Virtual Key | ✅ |
-| Team Member | ✅ |
-| User | ❌ |
-| Team | ❌ |
-| Organization | ❌ |
+| LiteLLM Virtual Key | Yes |
+| Team Member | Yes |
+| User | No |
+| Team | No |
+| Organization | No |
 
 For a team member, send `temp_budget_increase` and `temp_budget_expiry` on `/team/member_update` or fill in the two fields when editing the member in the Admin UI <SinceVersion v="1.103.0" />. See [Update a team member's budget](./users#update-a-team-members-budget). The steps below cover virtual keys.
-
-<EnterpriseFeature feature="Temporary Budget Increase" />
 
 1. Create a LiteLLM Virtual Key with budget
 
@@ -43,7 +41,7 @@ curl -L -X POST 'http://localhost:4000/key/update' \
 -d '{
     "key": "sk-your-new-key",
     "temp_budget_increase": 100, 
-    "temp_budget_expiry": "2025-01-15"
+    "temp_budget_expiry": "2030-01-15"
 }'
 ```
 

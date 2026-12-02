@@ -151,19 +151,8 @@ Set their role to `Admin Viewer` - this means they can only view usage, caching 
 
 
 ## Available Roles
-Here's the available UI roles for a LiteLLM Internal User: 
 
-**Admin Roles:**
-  - `proxy_admin`: admin over the platform
-  - `proxy_admin_viewer`: can login, view all keys, view all spend. **Cannot** create/delete keys, add new users.
-
-**Internal User Roles:**
-  - `internal_user`: can login, view/create/delete their own keys, view their spend. **Cannot** add new users.
-  - `internal_user_viewer`: can login, view their own keys, view their own spend. **Cannot** create/delete keys, add new users.
-
-**Team Roles:**
-  - `admin`: can add new members to the team, can control Team Permissions, can add team-only models (useful for onboarding a team's finetuned models).
-  - `user`: can login, view their own keys, view their own spend. **Cannot** create/delete keys (controllable via Team Permissions), add new users.
+Each internal user has one proxy-wide role, such as `proxy_admin` or `internal_user`, and a team role of `admin` or `user` in each team they belong to. See [Role-based access controls](./access_control.md#global-proxy-roles) for what each role can do, and [Identities](./multi_tenant_architecture.md#identities) for how users, teams and keys relate.
 
 
 ## Auto-add SSO users to teams
@@ -247,14 +236,14 @@ This budget applies to personal requests, including personal keys shown under `D
 
 <Image img={require('../../img/max_budget_for_internal_users.png')}  style={{ width: '500px', height: 'auto' }} />
 
-See [Identities and budgets](./identities_and_budgets.md) for how personal caps apply to team keys and native Claude Code sessions.
+[Access inheritance](./access_management/inheritance.md#budgets) explains how personal caps apply to team keys and native Claude Code sessions.
 
 A user's personal `max_budget` is also the ceiling for the personal keys they create from the UI. A user with a $500 budget can create a personal key with a $100 `max_budget`, while a $600 request is rejected with `max_budget (600.0) cannot exceed the caller's own max_budget (500.0)`. A user with no personal budget falls back to the UI session budget ([`max_ui_session_budget`](./config_settings.md), default $1; `null` removes the ceiling) as the cap for an explicit key `max_budget`. Leaving `max_budget` off the key sets no key-level cap; spend on that key is still limited by the user's own budget. Changing a user's `max_budget` through `/user/update`, `/user/bulk_update`, or the Internal Users page takes effect on the instance that handled the update immediately. With Redis configured the change is broadcast to the other proxy instances as well; without Redis, other instances can keep enforcing the previous ceiling until their cached user record expires (about 60 seconds)
 
 
 ### Set max budget for teams
 
-[**Go Here**](./team_budgets.md)
+See [Team budgets](./users.md#team) for the API and UI steps.
 
 ### Default Team
 

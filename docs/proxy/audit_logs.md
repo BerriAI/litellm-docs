@@ -163,7 +163,7 @@ curl -X POST 'http://0.0.0.0:4000/key/update' \
 Set the 'user_id' in request headers, when calling a management endpoint. [View Full List](https://docs.litellm.ai/api-reference/#tag/team~20management).
 
 - Update Team budget with the opted-in admin key. 
-- Attribute change to 'alice@example.com'. 
+- Attribute change to 'alice@example.com'.
 
 **Key change:** Passing `-H 'LiteLLM-Changed-By: alice@example.com'`
 
