@@ -230,7 +230,6 @@ const sidebars = {
             "observability/openmeter",
             "observability/pointfive",
             "observability/ramp_integration",
-            "observability/saef_integration",
             "observability/ternary",
             "observability/vantage",
         {
@@ -1647,6 +1646,7 @@ const sidebars = {
             "projects/Agent Lightning",
             "projects/Harbor",
             "projects/CompatCanary",
+            "projects/SAEF",
             "projects/GraphRAG",
             "projects/Docq.AI",
             "projects/PDL",
