@@ -26,7 +26,7 @@ Lens initializes its schema and application state before accepting requests. Its
 
 Supported external storage is one stable endpoint reaching one ClickHouse server, shared by the Lens replicas. That server must support KeeperMap with Keeper and `keeper_map_path_prefix` configured. Use the [bundled Keeper configuration](https://github.com/BerriAI/lens/blob/main/deploy/clickhouse/keeper.xml) as the single-server reference
 
-Lens payload tables are local to that server. Shared Keeper does not replicate them between ClickHouse nodes. Multi-server load balancing, distributed tables and automatic failover to a different ClickHouse server are unsupported. Confirm your provider's actual engine, coordination and permission support before choosing a managed database
+Lens payload tables are local to that server. Shared Keeper does not replicate them between ClickHouse nodes. Multi-server load balancing, distributed tables and automatic failover to a different ClickHouse server are unsupported. ClickHouse Cloud is the exception: it presents one endpoint and keeps its replicas consistent itself, and Lens is qualified on it. Follow [Managed ClickHouse](./managed-clickhouse.md). For any other managed database, confirm the provider's actual engine, coordination and permission support first
 
 For independent Helm, create a Kubernetes Secret containing the authenticated URL, then reference it at the top level:
 

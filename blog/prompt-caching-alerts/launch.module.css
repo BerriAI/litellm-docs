@@ -1,0 +1,89 @@
+:global(html:has(#prompt-caching-title)) {
+  --ifm-background-color: #020304;
+  --ifm-background-surface-color: #080d15;
+  --ifm-navbar-background-color: #020304;
+  --ifm-font-color-base: #c6c9cf;
+  --ifm-heading-color: #ededed;
+  --ifm-color-primary: #739bff;
+  --ifm-link-color: #739bff;
+  --ifm-link-hover-color: #adc2ff;
+  --ifm-color-emphasis-300: #21314b;
+  --aurora-surface: #020304;
+  --aurora-nav-bg: rgba(2, 3, 4, .95);
+  --aurora-muted: #9ba7ba;
+  --aurora-soft: #9ba7ba;
+  --aurora-line: #21314b;
+  --aurora-line-strong: #344765;
+  --aurora-tint: #080d15;
+  --aurora-accent-ink: #739bff;
+  --aurora-active-bg: #101b31;
+  --aurora-code-bg: #080d15;
+  --aurora-inline-code-bg: #101b31;
+}
+
+:global(html:has(#prompt-caching-title) .navbar__logo img) { filter: brightness(0) invert(1); }
+:global(html:has(#prompt-caching-title) article .markdown) { color: #c6c9cf; --lb-text: #c6c9cf; --ifm-font-color-base: #c6c9cf; }
+:global(html:has(#prompt-caching-title) article .markdown :is(h2, h3)) { color: #ededed; }
+:global(html:has(#prompt-caching-title) article .markdown a) { color: #739bff; text-decoration-color: #344765; }
+:global(html:has(#prompt-caching-title) article .markdown a:hover) { color: #adc2ff; }
+:global(html:has(#prompt-caching-title) .lite-footer) { background: #020304; border-top: 1px solid #21314b; }
+
+.hero {
+  --hero-background: #020304;
+  --hero-ink: #f4f5f7;
+  --hero-muted: #aeb7c6;
+  --hero-dim: #61738e;
+  --hero-rule: #21314b;
+  --hero-alert: #ff91a5;
+  --hero-bar: #174bff;
+  --hero-highlight: #69d5f4;
+  --hero-track: #0d1730;
+  --hero-earlier: #516683;
+  width: 100%;
+  margin: 0;
+  overflow: hidden;
+  color: var(--hero-ink);
+  background: var(--hero-background);
+}
+
+.hero[data-palette='cobalt'] {
+  --hero-background: #263cdb;
+  --hero-muted: #d4e0ff;
+  --hero-dim: #9fb4f6;
+  --hero-rule: rgba(255, 255, 255, .22);
+  --hero-alert: #ffd0da;
+  --hero-bar: #dbe7ff;
+  --hero-highlight: #a6edff;
+  --hero-track: rgba(255, 255, 255, .10);
+  --hero-earlier: rgba(219, 231, 255, .35);
+}
+
+.heroInner { position: relative; width: min(100%, 1920px); margin: auto; aspect-ratio: 16 / 9; }
+.heading { position: absolute; top: 5%; left: 11%; right: 11%; text-align: left; z-index: 1; }
+.masthead { display: flex; align-items: center; justify-content: space-between; padding-bottom: 16px; border-bottom: 1px solid var(--hero-rule); margin-bottom: 24px; }
+.heading img { display: block; object-fit: contain; width: 130px; height: 35px; margin: 0; }
+.eyebrow { margin: 0 !important; color: var(--hero-muted); font: 11px / 1.4 'Geist Mono', monospace; letter-spacing: .1em; }
+.heading h1 { margin: 0 !important; color: var(--hero-ink) !important; font: 350 clamp(44px, 6.2vw, 118px) / 1.05 Geist, Arial, sans-serif !important; letter-spacing: -.058em; }
+.subtitle { margin: 16px 0 0 !important; color: var(--hero-muted); font: 350 clamp(17px, 1.8vw, 30px) / 1.4 Geist, Arial, sans-serif; letter-spacing: -.025em; }
+.scene { display: block; width: 100%; height: 100%; }
+.scene > svg { display: block; width: 100%; height: 100%; }
+.compactScene { display: none; }
+.byline { width: min(880px, calc(100% - 48px)); margin: 32px auto; --lb-ink: #ededed; --lb-text: #c6c9cf; --lb-muted: #9ba7ba; --lb-line: #21314b; }
+.productShot { width: min(1120px, calc(100% - 48px)) !important; margin: 46px auto !important; }
+.productShot a { display: block; }
+.productShot img { display: block; width: 100%; height: auto; border: 1px solid #333; border-radius: 12px; }
+.productShot figcaption { max-width: 760px; margin: 15px auto 0; color: #888; font-size: 13px; line-height: 1.6; text-align: center; }
+.productShot figcaption a { display: inline; }
+
+@media (max-width: 900px) {
+  .heroInner { min-height: 640px; aspect-ratio: 720 / 1180; }
+  .heading { top: 8%; left: 7%; right: 7%; }
+  .masthead { padding-bottom: 16px; margin-bottom: 22px; }
+  .heading img { width: 100px; height: 27px; }
+  .eyebrow { font-size: 8px; letter-spacing: .04em; }
+  .heading h1 { max-width: 500px; font-size: clamp(40px, 9.8vw, 70px) !important; }
+  .subtitle { max-width: 290px; margin: 16px 0 0 !important; font-size: 17px; }
+  .scene { display: none; }
+  .compactScene { display: block; position: absolute; top: 48%; left: 6%; width: 88%; height: 46%; }
+  .productShot { width: calc(100% - 28px) !important; margin: 32px auto !important; }
+}
