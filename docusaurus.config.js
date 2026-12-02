@@ -14,7 +14,7 @@ const config = {
   customFields: {
     inkeepApiKey: process.env.DOCS_CHAT_PROVIDER === 'internal' ? null : process.env.INKEEP_API_KEY || null,
   },
-  title: 'liteLLM',
+  title: 'LiteLLM',
   tagline: 'Simplify LLM API Calls',
   // SVG favicon that turns white on dark browser themes; PNG for browsers without SVG icons
   favicon: '/img/brand/litellm-favicon.svg',
@@ -428,7 +428,11 @@ const config = {
       // Google Search Console ownership token. Public by design; keep it so the property stays verified.
       // It lives here, not in headTags, so it renders near <title>. headTags land after inline
       // scripts whose strings contain "<div>", and Google's verifier then decides <head> has ended.
-      metadata: [{name: 'google-site-verification', content: '2ECVUxrDhV_G5feehdJNQuTA4dEJbE9R918TbGTwJI8'}],
+      metadata: [
+        {name: 'google-site-verification', content: '2ECVUxrDhV_G5feehdJNQuTA4dEJbE9R918TbGTwJI8'},
+        // The account the footer's X link points to.
+        {name: 'twitter:site', content: '@LiteLLM'},
+      ],
       // Replace with your project's social card
       image: 'img/docusaurus-social-card.png',
       // The whole bar links to the page; the close button still works.
