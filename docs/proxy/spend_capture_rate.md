@@ -1,16 +1,16 @@
 ---
-title: Spend Capture Rate
+title: Provider Cost Reconciliation
 description: Compare the spend LiteLLM tracked for OpenAI, Amazon Bedrock, Azure and Vertex AI against each provider's bill, with alerts, a Prometheus gauge, an admin endpoint and a Usage tab.
 ---
 
-# Spend Capture Rate
+# Provider Cost Reconciliation
 
 :::info
-The spend capture-rate check ships in an upcoming release, so it is not in the current stable version yet
+Provider cost reconciliation ships in an upcoming release, so it is not in the current stable version yet
 :::
 
-The capture-rate check compares the spend LiteLLM tracked for a provider against what that provider billed for the
-same UTC days, and tells you what share of the bill went through LiteLLM:
+Provider cost reconciliation compares the spend LiteLLM tracked for a provider against what that provider billed for
+the same UTC days. The number it reports is the capture rate, the share of the bill that went through LiteLLM:
 
 ```
 capture_rate = captured_spend / provider_spend
