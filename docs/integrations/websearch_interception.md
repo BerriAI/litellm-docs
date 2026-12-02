@@ -201,7 +201,7 @@ Web search integration works with **all providers** that use:
 
 | Parameter | Type | Required | Description | Example |
 |-----------|------|----------|-------------|---------|
-| `enabled_providers` | List[String] | No | Providers to intercept web search for. Omit to intercept Bedrock only. From v1.114.0 `[]` also means Bedrock only and `["*"]` intercepts all providers. Prior to v1.114.0 both of them intercept nothing. | `[openai, minimax, anthropic]` |
+| `enabled_providers` | List[String] | No | Providers to intercept web search for. Omit to intercept Bedrock only. From v1.114.0 `[]` also means Bedrock only and `["*"]` intercepts all providers. Prior to v1.114.0, setting either one in `config.yaml` intercepts nothing. | `[openai, minimax, anthropic]` |
 | `search_tool_name` | String | No | Specific search tool from `search_tools` config. If not set then first available is used. | `perplexity-search` |
 
 ### Provider Values
@@ -244,9 +244,9 @@ search_tools:
       api_key: os.environ/TAVILY_API_KEY
 ```
 
-`"*"` also overrides the provider's own web search when the request is using an Anthropic `web_search_*`, OpenAI `web_search`, OpenAI `web_search_preview` or `litellm_web_search` tool in which case your configured search tool is used. All the other methods of turning on search (e.g. `web_search_options`, a Gemini `googleSearch` tool or a model that always searches) will continue to use the provider's own search.
+LiteLLM also overrides an intercepted provider's own web search, whether you named the provider or `"*"` matched it, when the request is using an Anthropic `web_search_*`, OpenAI `web_search`, OpenAI `web_search_preview` or `litellm_web_search` tool in which case your configured search tool is used. All the other methods of turning on search (e.g. `web_search_options`, a Gemini `googleSearch` tool or a model that always searches) will continue to use the provider's own search.
 
-When web search is the only tool available in a `/v1/messages` request to a provider such as OpenAI or Gemini then LiteLLM just returns the search results and doesn't invoke the model (which is precisely what Claude Code's search requests are expecting). On Anthropic and Bedrock the model does still respond after the search.
+When web search is the only tool in a `/v1/messages` request, LiteLLM runs the search and replies with the results without calling the model on providers such as OpenAI, Gemini, and Bedrock's Nova, Llama and `bedrock/converse/` models, which is what Claude Code's search requests expect. Anthropic, and Claude on Vertex AI, Azure AI or Bedrock's default route, still run the search and then answer with the model. This applies to every intercepted provider, not only those `"*"` adds.
 
 ## Search Providers
 
