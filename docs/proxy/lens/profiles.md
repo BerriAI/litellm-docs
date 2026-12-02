@@ -24,9 +24,9 @@ Cost requires matching gateway billing records. Missing cost is shown as unavail
 
 ## See where tokens go
 
-**Token flow** shows an agent's token usage as a left to right diagram: whether each request completed or errored, the model deployment that served it, and the work type it belongs to. Hover a node or a band to highlight every path that runs through it. Volume is input plus output tokens, and the table under the diagram lists each work type's share, input tokens, output tokens, requests, and errored share
+**Token flow** shows an agent's usage as a left to right diagram: the total, the work type each request belongs to, the model deployment that served it, and whether the request completed or errored. Each column lists its largest entry first, and hovering a node or a band highlights every path that runs through it. **Measure** switches the diagram between tokens, which is input plus output, and cost, which is the spend the gateway recorded; requests without a billing record add nothing to cost. **Harness** narrows the diagram to one harness, such as a single coding agent, when your traces record it. Select a work type or one of its bands to open the matching runs with the captured input preview and tool names Lens classified them from, and open a run to follow its trace. The table under the diagram lists each work type's share, input tokens, output tokens, requests, and errored share
 
-![Token flow for the support agent, with completed and errored tokens flowing through three models into eight work types](/img/lens/token-flow-demo.png)
+![Token flow for the support agent, with the total flowing into eight work types, then three models, then completed or errored outcomes](/img/lens/token-flow-demo.png)
 
 *Demo data from the Lens UI preview*
 
@@ -38,7 +38,7 @@ Enabling needs a proxy administrator and one chat model on the connected LiteLLM
 
 After enabling, **Customize work types** edits the names and descriptions. If the agent already has recorded or discovered categories, Token flow uses them and needs no setup
 
-Token flow counts each gateway request once, even when it was exported more than once, and leaves out requests that belong to another agent or are shared with one. A request is **Errored** when any of its calls ended with an error status; the outcome does not say whether the work was merged, closed, or accepted. Long ranges can be partial, and the tab says so when they are. See the [Token flow reference](https://github.com/BerriAI/lens/blob/main/docs/task-profiles.md#token-flow) for the API routes and counting rules
+Token flow counts each gateway request once, even when it was exported more than once, and leaves out requests that belong to another agent or are shared with one. A request is **Errored** when any of its calls ended with an error status; the outcome does not say whether the work was merged, closed, or accepted. Long ranges can be partial, and the tab says so when they are. The **Export** tab previews the same usage as one event per request in OTLP log, webhook JSON, and S3 JSON Lines form. It is a preview on demo data; Lens does not deliver these events to a destination yet. See the [Token flow reference](https://github.com/BerriAI/lens/blob/main/docs/task-profiles.md#token-flow) for the API routes and counting rules
 
 ## Discover categories from traces
 
