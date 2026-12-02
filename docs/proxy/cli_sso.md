@@ -1,6 +1,6 @@
 # CLI sign-in
 
-Sign in from the `lite` CLI to obtain a credential for the LiteLLM Gateway. The CLI opens a browser and uses the gateway's configured sign-in flow, which can use your identity provider or a username and password.
+Sign in from the `lite` CLI to get a credential for the LiteLLM Gateway. The CLI will open a browser and go through the gateway's configured sign in flow (which can be your identity provider or a username and password).
 
 
 ## Demo
@@ -32,7 +32,7 @@ EXPERIMENTAL_UI_LOGIN="True" litellm --config config.yaml
 
 #### JWT Token Expiration
 
-By default, CLI authentication tokens expire after **24 hours**. You can customize this expiration time by setting the `LITELLM_CLI_JWT_EXPIRATION_HOURS` environment variable when starting your LiteLLM Proxy:
+By default CLI auth tokens expire after **24 hours**. You can customize this expiry time by setting the `LITELLM_CLI_JWT_EXPIRATION_HOURS` env var when you start your LiteLLM Proxy:
 
 ```bash
 # Set CLI JWT tokens to expire after 48 hours
@@ -53,7 +53,7 @@ LITELLM_CLI_JWT_EXPIRATION_HOURS=48 EXPERIMENTAL_UI_LOGIN="True" litellm --confi
 - `LITELLM_CLI_JWT_EXPIRATION_HOURS=720` - Tokens expire after 30 days (720 hours)
 
 :::note[Experimental UI Session]
-When `EXPERIMENTAL_UI_LOGIN` is enabled, the **browser UI login** session uses a fixed 10-minute expiry (not configurable). `LITELLM_UI_SESSION_DURATION` applies only to non-experimental flows.
+When `EXPERIMENTAL_UI_LOGIN` is enabled the **browser UI login** session uses a fixed 10 minute expiry (not configurable). `LITELLM_UI_SESSION_DURATION` is only applicable to non-experimental flows.
 :::
 
 :::tip
@@ -65,20 +65,20 @@ lite whoami
 
 #### Pre-fill the verification code
 
-By default the browser page that finishes `lite login` asks you to type the verification code the terminal printed. To have `lite login` open that page with the code already filled in, so you only confirm it and click Continue, set on the proxy:
+By default the browser page that comes up at the end of `lite login` will prompt you to type in the verification code that was printed on the terminal. To have `lite login` open that page with the code already in (so you just confirm it and click Continue) set on the proxy:
 
 ```yaml
 general_settings:
   allow_cli_sso_verification_uri_complete: true
 ```
 
-The flag is off by default because typing the code by hand is what ties the browser page to the terminal that started the login. With the flag on, still check that the pre-filled code matches the one the terminal printed before you confirm it. Older `lite` versions open the page without the code either way, so upgrade the CLI as well
+The flag is off by default as typing the code in by hand is what links the browser page to the terminal that launched the login. With the flag on, as ever you still need to check that the pre-filled code matches the code that was output by the terminal prior to you confirming it. The older `lite` versions will open the page without the code either way so do upgrade the CLI as well.
 
-If that browser is already signed in to your SSO provider and you would rather skip the code entirely, run `lite login --pkce` instead: one Approve click and the terminal prints `Login successful!`. See [Browser sign-in with PKCE](#browser-sign-in-with-pkce)
+If that browser is already signed in to your SSO provider and you'd rather just skip the code entirely, run `lite login --pkce` instead (one Approve and the terminal prints `Login successful!`). See [Browser sign-in with PKCE](#browser-sign-in-with-pkce)
 
 #### Attribution metadata (OIDC claims)
 
-Map allowlisted OIDC claims into the LiteLLM user's `metadata` and return them to the CLI in `/sso/cli/poll` as `attribution_metadata`. Use this for stable attribution fields (for example employment type or cost center) without parsing large group lists in the client.
+Map the allowlisted OIDC claims into the LiteLLM user's `metadata` and return them to the CLI as `attribution_metadata` in `/sso/cli/poll`. This is the way to get stable attribution fields (e.g. employment type, cost center) without having to parse the large group lists in the client.
 
 Set on the **proxy** before startup:
 
@@ -87,14 +87,14 @@ export CLI_SSO_CLAIM_MAP="employment_type->acme_employment_type,org_info.departm
 export GENERIC_USER_EXTRA_ATTRIBUTES="employment_type,org_info.department"
 ```
 
-`CLI_SSO_CLAIM_MAP` and `LITELLM_CLI_SSO_CLAIM_MAP` are equivalent. Format: comma-separated `source_claim->metadata_key` pairs. The optional `metadata.` prefix on the destination is stripped; values are stored on the user's `metadata` JSON column.
+`CLI_SSO_CLAIM_MAP` and `LITELLM_CLI_SSO_CLAIM_MAP` are equivalent. Format: comma separated `source_claim->metadata_key` pairs. The optional `metadata.` prefix on the destination is removed; the values are stored in the user's `metadata` JSON column.
 
 | Part | Meaning |
 |------|---------|
 | `source_claim` | OIDC claim path (dot notation), including fields from `GENERIC_USER_EXTRA_ATTRIBUTES` |
 | `metadata_key` | Key under LiteLLM user `metadata` (supports nested keys via dots) |
 
-Only non-secret scalar values (`string`, `int`, `float`, `bool`) are persisted and returned. Lists, objects, and destination keys containing fragments like `token` or `secret` are dropped.
+Only non-secret scalar values (`string`, `int`, `float`, `bool`) are persisted and returned. Lists, objects and destination keys with fragments such as `token` or `secret` are dropped.
 
 Example poll response (after SSO completes):
 
@@ -110,13 +110,13 @@ Example poll response (after SSO completes):
 }
 ```
 
-**Local testing without a real IdP:** run `python scripts/mock_oidc_server_for_cli_sso.py` from the LiteLLM repo, point Generic SSO env vars at `http://127.0.0.1:8765`, then run `python scripts/test_cli_sso_claims_e2e.py`.
+**Local testing without a real IdP:** runs `python scripts/mock_oidc_server_for_cli_sso.py` from the LiteLLM repo, points the Generic SSO env vars at `http://127.0.0.1:8765` and then runs `python scripts/test_cli_sso_claims_e2e.py`.
 
 ### Steps
 
 1. **Install the CLI**
 
-   The `lite` client is a thin laptop install: it points at a LiteLLM proxy and runs your coding agents through it, with none of the proxy server runtime pulled in. The one-line installer needs only `curl`; it bootstraps [uv](https://github.com/astral-sh/uv) when it's missing and lets uv provision a compatible Python for you:
+   The `lite` client is a thin laptop install - it just points at a LiteLLM proxy and runs your coding agents through it with none of the proxy server runtime included. The one line installer just requires `curl` - it will bootstrap [uv](https://github.com/astral-sh/uv) if it's not present and let uv provision you a compatible Python.
 
    ```shell
    curl -fsSL https://raw.githubusercontent.com/BerriAI/litellm/main/litellm/scripts/install-cli.sh | sh
@@ -128,7 +128,7 @@ Example poll response (after SSO completes):
    uv tool install 'litellm[cli]'
    ```
 
-   Any of these gives you the `lite` command. A proxy server installed from `litellm[proxy]` ships it too, but that extra leaves out `keyring`, so its credential stays in a file instead of your OS keychain. Start by typing it in your terminal:
+   Any of these gives you the `lite` command. A proxy server installed from `litellm[proxy]` will also have it, though that extra bit (the proxy) omits `keyring` so its credential ends up in a file rather than your OS keychain. Start off by just typing it into your terminal:
 
    ```shell
    lite
@@ -150,11 +150,11 @@ Example poll response (after SSO completes):
    lite login
    ```
 
-   This will open a browser window to authenticate. If you have connected LiteLLM Proxy to your SSO provider, you should be able to login with your SSO credentials. A proxy with a custom UI SSO handler signs the browser in through that handler instead, and on a proxy with neither you sign in with your username and password on the Admin UI login form. Either way the browser comes back to the code page <SinceVersion v="1.114.0" />. Once logged in, you can use the CLI to make requests to the LiteLLM Gateway.
+   This will open a browser window to authenticate. If you've connected your LiteLLM Proxy to your SSO provider you should be able to log in using your SSO credentials. A proxy with a custom UI SSO handler will sign you in via that handler rather than having you sign in with your username and password on the Admin UI login form. Either way the browser will redirect back to the code page <SinceVersion v="1.114.0" />. You can then use the CLI to make requests to the LiteLLM Gateway.
 
-   The browser page asks for the verification code the terminal printed. To skip typing it, either have the proxy [pre-fill the verification code](#pre-fill-the-verification-code) or, when the browser already holds your SSO session, use [`lite login --pkce`](#browser-sign-in-with-pkce), which needs no code at all
+   The browser page is going to ask for the verification code that the terminal printed. To skip entering it you can either have the proxy [pre-fill the verification code](#pre-fill-the-verification-code) or (if the browser already has your SSO session) use [`lite login --pkce`](#browser-sign-in-with-pkce) which requires no code at all.
 
-   The credential goes into your OS keychain, and `lite login` prints where it landed. On a machine with no keychain it falls back to `~/.litellm/token.json` with owner-only permissions. See [the `lite login` credential](./management_cli.md#the-lite-login-credential) for the details and for how to turn keychain storage off
+   The credential gets stored in your OS keychain and `lite login` will tell you where it's stored. On a machine with no keychain it defaults to `~/.litellm/token.json` with owner only permissions. See [the `lite login` credential](./management_cli.md#the-lite-login-credential) for the details and for how to turn keychain storage off.
 
 4. **Make a test request to view models**
 
@@ -162,11 +162,11 @@ Example poll response (after SSO completes):
    lite models list
    ```
 
-   This will list all the models available to you.
+   This will list all the models you have access to.
 
 ## Browser sign-in with PKCE
 
-`lite login --pkce` signs you in through your system browser with OAuth 2.0 authorization code and PKCE (S256). The CLI acts as a public client: it registers itself with the proxy, listens on a loopback port that the OS assigns, and never holds a client secret. The proxy sign-in page and your SSO provider do the authentication, and the CLI only ever sees the resulting credential
+`lite login --pkce` signs you in via your system browser using OAuth 2.0 authorization code and PKCE (S256). The CLI is a public client: it registers with the proxy, listens on a loopback port (assigned by the OS), and never has a client secret. The proxy sign-in page and your SSO provider do the authentication and the CLI only ever sees the resulting credential.
 
 ```shell
 export LITELLM_PROXY_URL=https://litellm.example.com
@@ -183,21 +183,21 @@ Credential stored in your OS keychain.
 You can now use the CLI without specifying --api-key
 ```
 
-In the browser, the proxy sign-in page opens first if you have no session (SSO if the proxy is connected to your identity provider, otherwise username and password). After sign-in, the browser comes back to a consent page. The page names the CLI's loopback address, for example `http://127.0.0.1:57485`, shows the user you are signed in as, and lets you pick the team that requests are attributed to. Users who belong to teams must pick one, the same rule as `lite login`. Click Approve. The browser shows "Signed in to LiteLLM. You can close this window and return to the terminal." and the terminal prints `Login successful!`
+In the browser you'll first see the proxy sign in page (if you have no session, i.e. SSO if the proxy is connected to your identity provider, otherwise username and password). After you've signed in the browser comes back to a consent page. That page will name the CLI's loopback address (e.g. `http://127.0.0.1:57485`), will show you who you're signed in as and will let you pick the team that the requests are attributed to. If you're a member of a team you'll have to pick one (same as with `lite login`). Click Approve. The browser will then display "Signed in to LiteLLM. You can close this window and return to the terminal." and the terminal will print `Login successful!`.
 
-The classic `lite login` flow and virtual API keys keep working unchanged. `--pkce` needs a proxy that serves `/.well-known/litellm-cli-auth`; on an older proxy the command stops with a message that says so
+The classic `lite login` flow and virtual API keys continue to work exactly as they did. `--pkce` requires a proxy to serve `/.well-known/litellm-cli-auth`. On an older proxy the command will just stop with a message to that effect.
 
 ### The stored credential
 
-The key and the refresh token both go to your OS keychain, the same place `lite login` puts the key, and the rest of the record goes to `~/.litellm/token.json` (mode `0600`). Next to the `base_url`, `user_id`, and `user_role` fields that `lite login` writes, a `--pkce` record also holds `expires_at`, `client_id`, `token_endpoint`, `revocation_endpoint`, `resource`, and `team_id`, none of which gets anyone a key on its own. On a machine with no usable keychain the key and the refresh token fall back into that same file and `lite login` says so; treat `~/.litellm/token.json` as sensitive whenever it does, because anyone who can read it can exchange the refresh token for a working key. A `--pkce` login made with an earlier `lite` leaves its refresh token in the file until the next `lite` command reads it and moves it into the keychain
+The key and the refresh token both get into your OS keychain (same place that `lite login` puts the key) and the remainder of the record goes to `~/.litellm/token.json` (mode `0600`). Next to the `base_url`, `user_id` and `user_role` fields that `lite login` writes, there's a `--pkce` record which also contains `expires_at`, `client_id`, `token_endpoint`, `revocation_endpoint`, `resource` and `team_id`, none of which in themselves will give you a key. On a machine with no usable keychain the key and the refresh token fall back into that same file and `lite login` will indicate that. Treat `~/.litellm/token.json` as sensitive whenever it does as anyone who can read it can use it to exchange the refresh token for a working key. A `--pkce` login with an earlier `lite` will leave its refresh token in the file until the next `lite` command comes along and reads it and moves it into the keychain.
 
-The key expires after `LITELLM_CLI_JWT_EXPIRATION_HOURS` (24 hours by default, see [JWT Token Expiration](#jwt-token-expiration)). You do not need to log in again when it does: the next `lite` command that needs the key renews it with the refresh token and saves the new pair. Each renewal rotates the refresh token, and a refresh token that was already used is refused
+The key expires at `LITELLM_CLI_JWT_EXPIRATION_HOURS` (24 hours by default, see [JWT Token Expiration](#jwt-token-expiration)). You don't need to log in again when it does as the next `lite` command which requires the key will simply renew it using the refresh token and store the new key/refresh token pair. Each renewal will rotate the refresh token and a refresh token that has already been used will be rejected.
 
 ### Use the credential from other tools
 
-`lite auth print-token` prints the current key to stdout and nothing else (diagnostics go to stderr). It renews the key first when it is about to expire, so a tool that calls it always gets a key that works
+`lite auth print-token` just prints the current key to stdout (diagnostics go to stderr). It will refresh the key first when it's about to expire so a tool which calls it will always get a key that works.
 
-Claude Code can run it as its [`apiKeyHelper`](https://code.claude.com/docs/en/settings), and `lite login --pkce --config-claude` sets that up <SinceVersion v="1.111.0" /> in `~/.claude/settings.json`, leaving your other settings alone. It points `env.ANTHROPIC_BASE_URL` at the proxy, writes an `apiKeyHelper` that runs `lite auth print-token` by its absolute path, and sets `env.ANTHROPIC_AUTH_TOKEN` to an empty string, which Claude Code reads as unset, so a token exported in your shell cannot take the helper's place:
+Claude Code can run it as its [`apiKeyHelper`](https://code.claude.com/docs/en/settings), `lite login --pkce --config-claude` sets up <SinceVersion v="1.111.0" /> in `~/.claude/settings.json` and leaves all your other settings alone. It points `env.ANTHROPIC_BASE_URL` at the proxy, writes an `apiKeyHelper` that runs `lite auth print-token` by its absolute path and sets `env.ANTHROPIC_AUTH_TOKEN` to an empty string (which Claude Code interprets as unset) so a token exported in your shell doesn't get to take the helper's place:
 
 ```json title="~/.claude/settings.json"
 {
@@ -209,9 +209,9 @@ Claude Code can run it as its [`apiKeyHelper`](https://code.claude.com/docs/en/s
 }
 ```
 
-Claude Code runs the helper when it starts and again every five minutes, so its key renews along with the login and you sign in again only after the refresh token goes unused for 14 days. Each run is a full `lite` start, which takes a few seconds, and reads the login from your OS keychain, so while the keychain is locked the helper fails and Claude Code says so until you unlock it. The status line cannot run the helper, so in this mode it shows the model but not the session's cost bars. The token store holds one login at a time, so after a `lite login` to another proxy the helper fails until you run `lite --base-url https://litellm.example.com login --pkce` again. When `lite` cannot be found, or the login could not be saved, the command writes the key itself as `env.ANTHROPIC_AUTH_TOKEN` and says why, and you rerun it after the key expires. Earlier `lite` releases always wrote the key that way.
+Claude Code runs the helper when it starts and again every 5 minutes so its key gets renewed with the login and you only re-authenticate after the refresh token has been sitting idle for 14 days. Each run is a full `lite` start (takes a few seconds) which reads the login from your OS keychain. So whilst your keychain is locked the helper will fail and Claude Code will just keep saying that until you unlock the keychain. The status line can't run the helper so in this mode it will just show the model and not the session cost bars. The token store holds one login at a time so if you do an `lite login` to another proxy the helper will fail until you do an `lite --base-url https://litellm.example.com login --pkce` again. If `lite` can't be found or the login can't be saved the command will write the key itself as `env.ANTHROPIC_AUTH_TOKEN` and tell you why and you then re-run it once the key has expired. All the earlier `lite` releases always wrote the key that way.
 
-For OpenCode, or any other OpenAI-compatible client, point the client at `<proxy>/v1` and pass the key through an environment variable:
+For OpenCode or any other OpenAI compatible client, point the client at `<proxy>/v1` and pass the key through an environment variable:
 
 ```shell
 LITELLM_PROXY_KEY=$(lite auth print-token) opencode
@@ -237,7 +237,7 @@ LITELLM_PROXY_KEY=$(lite auth print-token) opencode
 }
 ```
 
-Requests made with the key are attributed to your user and the team you picked, so they show up under your name on the logs page and draw down your user and team budgets
+Requests made with the key are attributed to your user and the team you selected so they appear under your name in the logs and will draw down your user and team budgets.
 
 ### Log out
 
@@ -245,19 +245,19 @@ Requests made with the key are attributed to your user and the team you picked, 
 lite logout
 ```
 
-`lite logout` sends the refresh token to the proxy's `POST /revoke` endpoint and then clears both stores, the keychain entry and `~/.litellm/token.json`. The refresh token is dead from that point on. The key itself is not revocable; it expires on its own within `LITELLM_CLI_JWT_EXPIRATION_HOURS`
+`lite logout` sends the refresh token to the proxy's `POST /revoke` endpoint and then clears both stores (the keychain entry and `~/.litellm/token.json`). The refresh token is then dead. The key itself is not revocable, it just expires on its own in `LITELLM_CLI_JWT_EXPIRATION_HOURS`.
 
-Signing in again, with `lite login --pkce` or the classic `lite login`, does the same to the record it replaces: the new credential is saved first, then the previous login's refresh token is revoked, so an older copy of `token.json` cannot be renewed once you have signed in again. If the proxy cannot be reached for that revocation, the login still succeeds and says so
+Signing in again (with `lite login --pkce` or the old `lite login`) has the same effect on the record it replaces. The new credential is saved first, the previous login's refresh token is then revoked so an older `token.json` can't be renewed once you've signed in again. If the proxy can't be reached to carry out that revocation the login still succeeds and will say so.
 
-An admin cannot revoke a `--pkce` login from the dashboard; only the holder's `lite logout` cuts the refresh token short. Every renewal re-reads the user on the proxy, so deactivating the user or removing them from the team makes the next renewal fail, and the key runs out within `LITELLM_CLI_JWT_EXPIRATION_HOURS`. When a renewal is refused, `lite auth print-token` and every other `lite` command print the reason the proxy gave on stderr, and once the key has run out they tell you to run `lite login --pkce` again
+An admin cannot revoke a `--pkce` login from the dashboard. The only way to do that is for the `lite logout` to cut the refresh token. Every renewal has the effect of re-reading the user on the proxy so if you deactivate the user or remove them from the team the next renewal will fail and the key will run out in `LITELLM_CLI_JWT_EXPIRATION_HOURS`. When a renewal is refused `lite auth print-token` and all the other `lite` commands will simply output the reason the proxy gave on stderr and once the key has run out they'll tell you to run `lite login --pkce` again.
 
 ### Several workers or replicas
 
-Refresh-token single use, replay detection, and `POST /revoke` are enforced through the proxy's Redis cache when one is configured, either `litellm_settings.cache` with Redis `cache_params` or `general_settings.coordination_redis`, and they fail closed while Redis is unreachable: a refresh or a `POST /revoke` that arrives then answers `503 temporarily_unavailable`, the CLI keeps the key it already has and tries again on its next command, and `lite logout` keeps your login record, exits 1, and asks you to run it again shortly, so the refresh token still gets revoked. Without Redis each worker keeps its own record, so on a proxy with more than one worker or replica a revoked or already-used refresh token can still be accepted by a worker that never saw it. Run a single worker or configure Redis
+Refresh token single use, replay detection and `POST /revoke` are all enforced via the proxy's Redis cache (if one is in place) either via `litellm_settings.cache` with Redis `cache_params` or `general_settings.coordination_redis` and they fail closed if Redis is unreachable. A refresh or `POST /revoke` that arrives at that point will answer `503 temporarily_unavailable`, the CLI will just keep the key it already has and try again on its next command. `lite logout` will keep your login record, exit 1 and ask you to run it again shortly so the refresh token is still revoked. Without Redis each worker maintains its own record so on a proxy with more than one worker or replica a revoked or already used refresh token can still be accepted by a worker that never saw it. Run a single worker or configure Redis.
 
 ## Native client contract
 
-A CLI written in any language can run the same sign-in from one discovery document, without reading LiteLLM source. A typical case is a Go launcher that signs the user in and then starts OpenCode with the key. The contract is versioned: check `contract_version` before you trust the rest of the document. Adding fields never bumps the version; only a field that changes meaning or goes away does
+A CLI written in any language can run the same sign-in from one discovery document (no need to read the LiteLLM source). The most common example is a Go launcher which signs the user in and then launches OpenCode with the key. The contract is versioned (check `contract_version` before you trust anything else in the document). Adding fields doesn't bump the version; only a field that changes in meaning or is removed will do that.
 
 ### Discovery document
 
@@ -282,15 +282,15 @@ curl https://litellm.example.com/.well-known/litellm-cli-auth
 }
 ```
 
-`resource` is the proxy origin. Send it as the RFC 8707 `resource` parameter on the authorize and token requests. That parameter is what asks for a proxy API credential instead of an MCP session; without it the same authorize request takes the MCP connect path, and the token it mints is rejected on `/v1/*`
+`resource` is the proxy origin. Send that as the RFC 8707 `resource` parameter on your authorise and token requests. That's the parameter that tells the system to give you a proxy API credential rather than an MCP session. If you don't include it then the same authorize request will take the MCP connect path and the token that's minted will be rejected on `/v1/*`.
 
-The URLs are built from the request's base URL. Behind a load balancer or reverse proxy, set `PROXY_BASE_URL` on the proxy to its public origin so `issuer`, the endpoints, and `resource` name the address your users reach. `lite login --pkce` checks this the way [RFC 8414 section 3.3](https://www.rfc-editor.org/rfc/rfc8414#section-3.3) asks: it stops with a message that names the issuer to pass as `--base-url` when `issuer` differs from the `--base-url` the user typed, so the two must agree
+The URLs are constructed from the base URL of the request. In the case of a request going through a load balancer or reverse proxy, you set `PROXY_BASE_URL` on the proxy to be the public origin so that `issuer` (the endpoints), `resource` (the name) and `lite login --pkce` (the address) all refer to the address that your user actually ends up at. `lite login --pkce` will check this in the same way that [RFC 8414 section 3.3](https://www.rfc-editor.org/rfc/rfc8414#section-3.3) does: it will stop with a message indicating which issuer to pass as `--base-url` if `issuer` differs from the `--base-url` that the user typed. So `issuer` and `--base-url` must be the same.
 
 ### Steps
 
-1. Fetch the discovery document above and check that `contract_version` is `1` and that `code_challenge_methods_supported` includes `S256`. Before you post anything to the endpoints, also check that `issuer` matches the address you fetched the document from (same scheme, host, port, and path, ignoring case and a trailing slash) and that every endpoint and `resource` sit on that same origin. Post to the registration, token, and revocation endpoints without following redirects: a `307` or `308` would otherwise replay the code and verifier, or the refresh token, wherever `Location` points
+1. Get the discovery document above and verify that `contract_version` is `1` and that `code_challenge_methods_supported` contains `S256`. Prior to posting to any of the endpoints, also verify that `issuer` matches the address you retrieved the document from (same scheme, host, port and path, case insensitive and ignoring a trailing slash) and that all of the endpoints and `resource` are on that same origin. Post to the registration, token and revocation endpoints without following redirects (otherwise a `307` or `308` would replay the code and verifier or the refresh token to wherever `Location` points).
 
-2. Register a public client. Start a listener on `127.0.0.1` on a port the OS assigns and register that address as the redirect URI. Keep the returned `client_id`; there is no secret
+2. Register a public client. Start a listener on `127.0.0.1` on a port that the OS assigns and register that address as the redirect URI. Keep the returned `client_id`; there is no secret.
 
    ```shell
    curl -X POST https://litellm.example.com/register \
@@ -312,7 +312,7 @@ The URLs are built from the request's base URL. Behind a load balancer or revers
    }
    ```
 
-3. Generate a PKCE code verifier (43 to 128 characters) and its S256 code challenge, plus a random `state`, and open the system browser on the authorization endpoint
+3. Generate a PKCE code verifier (43 to 128 characters), its S256 code challenge and a random `state`. Open the system browser on the authorisation endpoint.
 
    ```text
    https://litellm.example.com/authorize
@@ -325,11 +325,11 @@ The URLs are built from the request's base URL. Behind a load balancer or revers
      &resource=https://litellm.example.com
    ```
 
-   With no proxy session, the browser is sent to the sign-in page and returns to this URL afterwards. With a session, the consent page renders right away. The user picks a team and clicks Approve
+   No proxy session: browser is taken to the sign in page and then returned to this URL. With a session the consent page comes up straight away. User selects a team and clicks Approve.
 
-4. Receive the code on the loopback listener. The browser lands on `http://127.0.0.1:53187/callback?code=<code>&state=<state>`. Check that `state` matches the one you sent before you use the code. If the user clicked Deny, the callback carries `error` and `error_description` instead of `code`
+4. Get the code on the loopback listener. The browser ends up on `http://127.0.0.1:53187/callback?code=<code>&state=<state>`. Make sure that `state` matches the one you sent prior to using the code. If the user had clicked Deny then the callback will contain `error` and `error_description` rather than `code`.
 
-5. Exchange the code for the credential. The request is form-encoded and there is no client secret; `code_verifier` proves the client is the one that started the flow
+5. Exchange the code for the credential. The request is form encoded and there is no client secret. `code_verifier` proves that the client is the one that initiated the flow.
 
    ```shell
    curl -X POST https://litellm.example.com/token \
@@ -354,7 +354,7 @@ The URLs are built from the request's base URL. Behind a load balancer or revers
 
    The authorization code is single-use. Sending it again returns `400` with `{"error": "invalid_grant", "error_description": "the authorization code was already used"}`
 
-6. Use `access_token` as the Bearer token on the proxy's LLM routes: `/v1/chat/completions`, `/v1/responses`, `/v1/messages`, `/v1/models`, and the rest. Spend is attributed to the user and the team from the token response
+6. Use `access_token` as the Bearer token on the proxy's LLM routes (`/v1/chat/completions`, `/v1/responses`, `/v1/messages`, `/v1/models` and all the rest). Spend is credited to the user and the team as per the token response.
 
    ```shell
    curl https://litellm.example.com/v1/chat/completions \
@@ -363,7 +363,7 @@ The URLs are built from the request's base URL. Behind a load balancer or revers
      -d '{"model": "{{openai_small}}", "messages": [{"role": "user", "content": "Say hi in three words."}]}'
    ```
 
-7. Renew the credential before `expires_in` runs out. The response has the same shape as in step 5 and carries a new refresh token. The old refresh token is refused with `400 invalid_grant` if it is used again, so store the new pair before you use the new access token
+7. Renew the credential before `expires_in` expires. The response is of the same form as in step 5 and contains a new refresh token. The old refresh token will be rejected with `400 invalid_grant` if it is used again, so store the new pair before you go and use the new access token.
 
    ```shell
    curl -X POST https://litellm.example.com/token \
@@ -373,7 +373,7 @@ The URLs are built from the request's base URL. Behind a load balancer or revers
      -d resource=https://litellm.example.com
    ```
 
-8. Revoke the refresh token on logout ([RFC 7009](https://www.rfc-editor.org/rfc/rfc7009)), and revoke the refresh token of any credential you replace when the user signs in again. Only refresh tokens are revocable; access tokens expire on their own. The endpoint answers `200` with `{}` even for a token it no longer recognizes, so it is safe to call more than once
+8. Revoke the refresh token on logout ([RFC 7009](https://www.rfc-editor.org/rfc/rfc7009)) and revoke the refresh token of any credential you replace when the user signs in again. Only refresh tokens can be revoked (access tokens expire on their own). The endpoint will return `200` with `{}` even for a token it no longer recognises so it's safe to call it more than once.
 
    ```shell
    curl -X POST https://litellm.example.com/revoke \
@@ -383,33 +383,33 @@ The URLs are built from the request's base URL. Behind a load balancer or revers
 
 ### Redeem an identity assertion (RFC 7523)
 
-An agent that already holds an ID-JAG (Identity Assertion Authorization Grant, the cross app access profile) from your identity provider can trade it for the same proxy credential without a browser by posting it to `PROXY_BASE_URL/token` with the `jwt-bearer` grant. Setup at the identity provider, the LiteLLM configuration, the request and response, and troubleshooting are on [LiteLLM as resource app](./id_jag/resource_app.md). The rules below are what the gateway enforces on top of that.
+An agent that already has an ID-JAG (Identity Assertion Authorization Grant, the cross app access profile) from your IdP can trade that for the same proxy credential without a browser by simply posting it to `PROXY_BASE_URL/token` with the `jwt-bearer` grant. Setup at the IdP, the LiteLLM config, the request and response and troubleshooting are all on [LiteLLM as resource app](./id_jag/resource_app.md). The rules below are what the gateway enforces on top of that.
 
-**Metadata.** The gateway's own document at `PROXY_BASE_URL/.well-known/oauth-authorization-server` (issuer the bare origin, token endpoint `PROXY_BASE_URL/token`) lists the grant in `grant_types_supported` only when the prerequisites on that page are met; the aggregate document at `PROXY_BASE_URL/.well-known/oauth-authorization-server/mcp` lists it too. When exactly one OAuth2 MCP server is configured, the root document is that upstream's and does not list the grant, so use `/.well-known/oauth-authorization-server/mcp` then.
+**Metadata.** The gateway's own document at `PROXY_BASE_URL/.well-known/oauth-authorization-server` (issuer being the bare origin, token endpoint `PROXY_BASE_URL/token`) will only list the grant at `grant_types_supported` if the prerequisites on that page are satisfied; the aggregate document at `PROXY_BASE_URL/.well-known/oauth-authorization-server/mcp` will also list it. If exactly one OAuth2 MCP server is configured then the root document is that of the upstream and will not list the grant, in which case you use `/.well-known/oauth-authorization-server/mcp`.
 
-**Audience.** The documented `aud` is the bare origin `PROXY_BASE_URL`, such as `https://litellm.example.com`; the gateway never takes it from the request's `Host`. `https://litellm.example.com/mcp`, the MCP resource identifier, is also accepted, and because it names the MCP resource the credential it mints is ceilinged to the MCP routes: no `scope` or `litellm:mcp` mints an MCP-only credential with `scope` `litellm:mcp` in the response, and `litellm:llm` under that audience is refused with `400 invalid_scope`. Use the bare origin as the audience for LLM routes.
+**Audience.** The documented `aud` is the bare origin `PROXY_BASE_URL` (e.g. `https://litellm.example.com`); the gateway will never take that from the request's `Host`. `https://litellm.example.com/mcp` (the MCP resource identifier) is also accepted and as it names the MCP resource the credential it mints is ceilinged to the MCP routes. No `scope` or `litellm:mcp` will mint an MCP only credential with `scope` `litellm:mcp` in the response and `litellm:llm` under that audience will be refused with `400 invalid_scope`. Use the bare origin as the audience for LLM routes.
 
-**Scope.** The assertion's `scope` claim narrows the credential, and the response's `scope` is exactly what is enforced. `litellm:mcp` opens the MCP gateway routes (`/mcp`, its tools and SSE paths, `/token`, `/introspect`) and nothing else, `litellm:llm` opens the LLM API routes (`/chat/completions`, `/v1/messages`, `/responses`, embeddings, the provider pass-through routes, endpoints added under `pass_through_endpoints` and `GET /auto_router/session`, but not `GET /v1/mcp/server`) and nothing else, and both together open both groups. The restriction is the credential's `allowed_routes`, enforced in the proxy's auth on every route the same way a virtual key's is, so a `litellm:mcp` credential gets `403` on `/chat/completions` and a `litellm:llm` one gets `403` on `/mcp`. An assertion without a `scope` claim mints the full credential exactly as `lite login` does. Any other scope value is refused with `400 invalid_scope` and a description naming the two supported values.
+**Scope.** The assertion's `scope` claim is what narrows the credential and the response's `scope` is precisely what is enforced. `litellm:mcp` opens the MCP gateway routes (`/mcp`, its tools and SSE paths, `/token`, `/introspect`) and nothing else. `litellm:llm` opens the LLM API routes (`/chat/completions`, `/v1/messages`, `/responses`, embeddings, the provider pass-through routes, the endpoints added under `pass_through_endpoints` and `GET /auto_router/session`, but not `GET /v1/mcp/server`) and nothing else. Both together open both groups. The restriction is the credential's `allowed_routes` which is enforced in the proxy auth on every route in the same way as a virtual key's is. So a `litellm:mcp` credential gets `403` on `/chat/completions` and a `litellm:llm` one gets `403` on `/mcp`. An assertion with no `scope` claim will mint the full credential exactly as `lite login` does. Any other scope value is refused with `400 invalid_scope` and a description stating the two supported values.
 
-**Client authentication.** HTTP Basic credentials are form-encoded before base64, as RFC 6749 section 2.3.1 requires, so a space in a `client_id` or secret travels as `+` or `%20`.
+**Client authentication.** HTTP Basic credentials are form encoded prior to base64 as required by RFC 6749 section 2.3.1 so a space in a `client_id` or a secret becomes a `+` or a `%20`.
 
-**Refusals.** Each assertion is redeemed once: presenting the same `jti` again returns `400 invalid_grant` with the description `the assertion has already been redeemed`. A `client_id` that is not allowlisted or a wrong secret returns `401 invalid_client`. Anything wrong with the assertion itself (signature, `typ`, `iss`, `aud`, `exp`, a `client_id` claim that does not match the presenting app, a `cnf` claim since the gateway checks no proof of possession, or a `sub` the gateway does not know) returns `400 invalid_grant` with the generic description `assertion was rejected`; the reason is in the proxy log. There is no refresh token; redeem a fresh ID-JAG when the credential expires. An ID-JAG is never accepted as a bearer token on `/mcp`.
+**Refusals.** Each assertion is redeemed once. Presenting the same `jti` again will return `400 invalid_grant` with the description `the assertion has already been redeemed`. A `client_id` that is not allowlisted or has the wrong secret will return `401 invalid_client`. If there's anything wrong with the assertion itself (signature, `typ`, `iss`, `aud`, `exp`, a `client_id` claim that doesn't match the presenting app, a `cnf` claim with no proof of possession as the gateway will check for that, or a `sub` the gateway doesn't know) will return `400 invalid_grant` with the generic description `assertion was rejected`; the reason is in the proxy log. There is no refresh token. You redeem a fresh ID-JAG when the credential expires. An ID-JAG is never accepted as a bearer token on `/mcp`.
 
 ### Security rules
 
-Native proxy API grants redirect to a loopback address (`127.0.0.1`, `::1`, or `localhost`). Hosted HTTPS callbacks require a separate [hosted app grant](#hosted-app-sign-in) and exact operator allowlisting; client registration alone does not authorize one. The authorization code is single-use and bound to the client and the PKCE verifier. `lite` never follows a redirect from the registration, token, or revocation endpoint; a `3xx` answer stops the command with a message naming where it pointed, so the code and verifier or the refresh token only ever reach the origin the discovery document was checked against. The consent page is served with `Cache-Control: no-store` and `Content-Security-Policy: frame-ancestors 'none'`, so it cannot be embedded in another page. The server never picks a team on the user's behalf: the team comes from the consent page, membership is checked again at every token exchange and refresh, and a grant posted without a team while the user still has a live team to pick from is refused with `400 invalid_grant` and the description `this user belongs to a team; sign in again and pick the team for this credential`
+Native proxy API gives a redirect to a loopback address (`127.0.0.1`, `::1` or `localhost`). Hosted HTTPS callbacks require a separate [hosted app grant](#hosted-app-sign-in) and exact operator allowlisting (client registration alone is not sufficient). The authorization code is single use and is bound to the client and the PKCE verifier. `lite` will never follow a redirect from the registration, token or revocation endpoint. A `3xx` will simply terminate the command with a message stating where it was redirected to. So the code and verifier (or refresh token) will only ever reach the origin that the discovery document was checked against. The consent page is served with `Cache-Control: no-store` and `Content-Security-Policy: frame-ancestors 'none'` so it can't be embedded in another page. The server will never pick a team on the user's behalf. The team comes from the consent page. Membership is checked again at every token exchange and refresh. A grant will be refused with `400 invalid_grant` and the description `this user belongs to a team; sign in again and pick the team for this credential` if it is posted without a team and the user still has a live team to pick from.
 
 The device authorization grant, embedded browsers, and the resource owner password credentials grant are not supported
 
 
 ## Hosted app sign-in
 
-A hosted application can reuse the gateway's configured Google, Okta or other SSO provider through the same authorization-code and S256 PKCE flow. Configure the application with the gateway URL and register its exact HTTPS callback on the gateway. Use a gateway release whose `/.well-known/litellm-cli-auth` discovery document advertises the required hosted scope
+A hosted app can make use of the gateway's configured Google, Okta or other SSO provider via the same auth code and S256 PKCE flow. The app is configured with the gateway URL and its exact HTTPS callback is registered on the gateway. You need to use a gateway release whose `/.well-known/litellm-cli-auth` discovery document advertises the required hosted scope.
 
 | Requested scope | Gateway callback setting | Access |
 | --- | --- | --- |
 | `proxy:read` | `LITELLM_PROXY_API_OAUTH_REDIRECT_URIS` | Model listings and aggregate usage reports within the user's current permissions |
-| `proxy:admin` | `LITELLM_PROXY_API_OAUTH_ADMIN_REDIRECT_URIS` | Existing administrator operations and model calls, subject to current `proxy_admin` authority and gateway limits |
+| `proxy:admin` | `LITELLM_PROXY_API_OAUTH_ADMIN_REDIRECT_URIS` | Existing admin ops and model calls (subject to current `proxy_admin` authority and gateway limits) |
 
 For an administrator app, set on the gateway:
 
@@ -417,14 +417,14 @@ For an administrator app, set on the gateway:
 export LITELLM_PROXY_API_OAUTH_ADMIN_REDIRECT_URIS=https://admin.example.com/oauth/callback
 ```
 
-Both settings accept comma-separated exact HTTPS URIs. Wildcards, query strings and fragments are rejected. An admin callback may request either scope; a reporting callback cannot request admin access. Omitting `scope` requests `proxy:read`. Registering a callback never promotes the user or skips their consent
+Both settings will accept comma separated exact HTTPS URIs. Wildcards, query strings and fragments are all rejected. An admin callback can request either scope; a reporting callback cannot request admin scope. Omitting `scope` will request `proxy:read`. Registering a callback will never promote the user or skip their consent.
 
-The discovery document retains `contract_version: 1` and adds `hosted_app`. Its `scopes_supported` lists currently enabled hosted scopes, `access_token_ttl` is 300 seconds, and `refresh_token_ttl` is 86400 seconds. Clients check those capabilities, validate `issuer` and `resource` against their configured gateway, and use the discovered registration, authorization, token and revocation endpoints. Send `resource=<gateway origin>` and the chosen `scope` when authorizing. Hosted tokens include `scope`, `user_id`, `access_token`, `refresh_token`, `expires_in` and `refresh_expires_in`
+The discovery doc still has `contract_version: 1` and has added `hosted_app`. `scopes_supported` contains the list of currently enabled hosted scopes, `access_token_ttl` is 300 seconds and `refresh_token_ttl` is 86400 seconds. The client will check those capabilities, validate `issuer` and `resource` against their configured gateway and then use the discovered registration, authorization, token and revocation endpoints. `resource=<gateway origin>` and the selected `scope` are sent as part of the authorization. The hosted tokens will contain `scope`, `user_id`, `access_token`, `refresh_token`, `expires_in` and `refresh_expires_in`.
 
-Hosted grants require a database and shared Redis. The gateway checks the current user, selected team, callback trust and applicable model, budget and rate limits on use. Custom authentication and exclusive external-auth modes do not issue hosted grants. An admin who loses the `proxy_admin` role loses hosted admin access
+Hosted grants require a database and shared Redis. The gateway will check the current user, the selected team, callback trust, the applicable model, the budget and the rate limits on use. Custom auth and the exclusive external-auth modes don't result in a hosted grant being issued. An admin who loses the `proxy_admin` role will lose their hosted admin access.
 
-Access tokens expire within five minutes. Refresh tokens rotate and cannot extend consent beyond 24 hours; reusing a spent refresh token revokes the grant. A successful refresh preserves still-unexpired access tokens for work already in progress. Revoking an access or refresh token at the discovered revocation endpoint invalidates the entire grant across gateway workers
+Access tokens expire in 5 minutes. Refresh tokens rotate and cannot extend the consent period beyond 24 hours. Reusing a spent refresh token will result in the revocation of the grant. A successful refresh will preserve the access tokens which are still valid for work that's already been done. Revoking an access or refresh token at the revocation endpoint discovered will invalidate the entire grant across all gateway workers.
 
-Clients encrypt refresh tokens at rest, bind them to the gateway and user, serialize renewal, and persist renewal attempts before sending them. An uncertain renewal requires signing in again rather than replaying the refresh or an administrator operation. Disconnect removes local access immediately and retries gateway revocation if the gateway is temporarily unavailable
+Clients encrypt the refresh tokens at rest, bind them to the gateway and user, serialise the renewal and persist the renewal attempts prior to sending. An uncertain renewal will require a re-sign in rather than just replaying the refresh or an admin operation. A disconnect immediately removes local access and will retry the gateway revocation if the gateway is temporarily unavailable.
 
-Keep the gateway URL, callback configuration, signing configuration and shared Redis state when upgrading the standard gateway deployment. The application discovers protocol capabilities from that URL; it does not depend on a separate backend image pin
+Keep the gateway URL, the callback config, the signing config and the shared Redis state when you're upgrading your standard gateway deployment. The app discovers the protocol capabilities from that URL, it doesn't rely on a separate backend image pin.
