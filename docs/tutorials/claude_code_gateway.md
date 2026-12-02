@@ -56,7 +56,7 @@ For network requirements and deployment options, see [Claude's official gateway 
 
 ## Lite CLI SSO
 
-Sign in to LiteLLM with your organization's SSO, or with your LiteLLM username and password when the gateway has no SSO provider <SinceVersion v="1.114.0" />. Inference uses the gateway's provider credentials and is billed to your organization. A Claude subscription is not required.
+Sign in to LiteLLM with your organization's SSO, or with your LiteLLM username and password when the gateway has no SSO provider. Inference uses the gateway's provider credentials and is billed to your organization. A Claude subscription is not required.
 
 **Prerequisites:** A [Lite CLI build with saved sign-in settings](https://github.com/BerriAI/litellm/pull/47385) and a gateway with [CLI SSO enabled](../proxy/cli_sso.md#prerequisites---start-litellm-proxy-with-beta-flag).
 
