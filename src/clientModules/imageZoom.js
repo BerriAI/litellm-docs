@@ -4,7 +4,8 @@
 // links are zoomable.
 //
 // On phones and touch screens the zoom view fills the viewport and shows the
-// image at up to twice the screen width, so readers can pan and pinch it.
+// whole image at the screen width; a tap enlarges it for panning, and
+// readers can also pinch it.
 // It closes on the close button, the backdrop or Escape; a tap on the image
 // itself does not close it, so panning does not dismiss it by accident.
 
@@ -43,12 +44,26 @@ function open(img) {
   big.src = img.currentSrc || img.src;
   big.alt = img.alt || '';
   if (touch) {
-    const sizeToImage = () => {
+    // Opens fitted to the screen width so the whole image is visible. A tap
+    // on the image toggles a larger view (up to 2x the screen width) that
+    // can be panned, centred on the tapped point; pinch-zoom also works.
+    big.addEventListener('click', (e) => {
       const natural = big.naturalWidth || img.naturalWidth;
-      if (natural) big.style.width = `min(${natural}px, 200vw)`;
-    };
-    if (big.complete) sizeToImage();
-    else big.addEventListener('load', sizeToImage, {once: true});
+      if (dialog.classList.contains('lz-zoom--enlarged')) {
+        dialog.classList.remove('lz-zoom--enlarged');
+        big.style.width = '';
+        return;
+      }
+      if (!natural || natural <= big.clientWidth) return;
+      const rect = big.getBoundingClientRect();
+      const fx = (e.clientX - rect.left) / rect.width;
+      const fy = (e.clientY - rect.top) / rect.height;
+      dialog.classList.add('lz-zoom--enlarged');
+      big.style.width = `min(${natural}px, 200vw)`;
+      const next = big.getBoundingClientRect();
+      dialog.scrollLeft = next.width * fx - dialog.clientWidth / 2;
+      dialog.scrollTop += next.top + next.height * fy - e.clientY;
+    });
   }
 
   dialog.append(closeButton, big);

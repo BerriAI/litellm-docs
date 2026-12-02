@@ -73,11 +73,17 @@
 }
 
 .lz-zoom--touch img {
+  width: 100%;
   max-width: none;
   max-height: none;
   margin: auto;
+  cursor: zoom-in;
   border-radius: 0;
   box-shadow: none;
+}
+
+.lz-zoom--enlarged img {
+  cursor: zoom-out;
 }
 
 @media (prefers-reduced-motion: no-preference) {
