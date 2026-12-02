@@ -1,36 +1,74 @@
-// Click-to-zoom for screenshots in docs pages. PostHog shows readers clicking
-// quickstart and Admin UI screenshots (dead clicks), expecting them to open
-// larger. Only large images that are not already links are zoomable.
+// Click-to-zoom for screenshots in docs pages and blog posts. PostHog shows
+// readers clicking quickstart and Admin UI screenshots (dead clicks),
+// expecting them to open larger. Only large images that are not already
+// links are zoomable.
+//
+// On phones and touch screens the zoom view fills the viewport and shows the
+// image at up to twice the screen width, so readers can pan and pinch it.
+// It closes on the close button, the backdrop or Escape; a tap on the image
+// itself does not close it, so panning does not dismiss it by accident.
 
 import ExecutionEnvironment from '@docusaurus/ExecutionEnvironment';
 import './imageZoom.css';
 
-const MIN_WIDTH = 280;
+const MIN_WIDTH = 240;
+const SCOPE = '.theme-doc-markdown, #__blog-post-container';
 
 function zoomable(img) {
   return (
     img instanceof HTMLImageElement &&
-    img.closest('.theme-doc-markdown') &&
-    !img.closest('a, button, [role="button"]') &&
+    img.closest(SCOPE) &&
+    !img.closest('a, button, [role="button"], dialog') &&
     img.getBoundingClientRect().width >= MIN_WIDTH
   );
 }
 
+function isTouchLayout() {
+  return window.matchMedia('(pointer: coarse), (max-width: 600px)').matches;
+}
+
 function open(img) {
+  const touch = isTouchLayout();
   const dialog = document.createElement('dialog');
-  dialog.className = 'lz-zoom';
+  dialog.className = touch ? 'lz-zoom lz-zoom--touch' : 'lz-zoom';
   dialog.setAttribute('aria-label', img.alt || 'Enlarged image');
+
+  const closeButton = document.createElement('button');
+  closeButton.type = 'button';
+  closeButton.className = 'lz-zoom__close';
+  closeButton.setAttribute('aria-label', 'Close enlarged image');
+  closeButton.textContent = '×';
+
   const big = document.createElement('img');
   big.src = img.currentSrc || img.src;
   big.alt = img.alt || '';
-  dialog.appendChild(big);
-  const close = () => dialog.close();
-  dialog.addEventListener('click', close);
+  if (touch) {
+    const sizeToImage = () => {
+      const natural = big.naturalWidth || img.naturalWidth;
+      if (natural) big.style.width = `min(${natural}px, 200vw)`;
+    };
+    if (big.complete) sizeToImage();
+    else big.addEventListener('load', sizeToImage, {once: true});
+  }
+
+  dialog.append(closeButton, big);
+  closeButton.addEventListener('click', () => dialog.close());
+  // A click whose target is the dialog itself lands on the backdrop or the
+  // empty area around the image; clicks on the image are ignored.
+  dialog.addEventListener('click', (e) => {
+    if (e.target === dialog) dialog.close();
+  });
   dialog.addEventListener('close', () => dialog.remove());
   document.body.appendChild(dialog);
   dialog.showModal();
+  closeButton.focus({preventScroll: true});
+
   try {
-    window.posthog?.capture?.('docs_image_zoomed', {path: window.location.pathname, alt: img.alt || ''});
+    window.posthog?.capture?.('docs_image_zoomed', {
+      path: window.location.pathname,
+      alt: img.alt || '',
+      section: img.closest('#__blog-post-container') ? 'blog' : 'docs',
+    });
   } catch {
     // analytics must never break the page
   }
