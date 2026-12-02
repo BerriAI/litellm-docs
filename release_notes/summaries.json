@@ -1,6 +1,16 @@
 [
   {
     "folders": [
+      "v1.112.1"
+    ],
+    "title": "LiteLLM v1.112.1 fixes MCP OAuth users getting stuck after token refresh failures",
+    "points": [
+      "MCP OAuth users no longer get stuck after concurrent token refreshes, provider outages or a dead refresh grant.",
+      "There are no new database migrations and no upgrade action."
+    ]
+  },
+  {
+    "folders": [
       "v1.108.23"
     ],
     "title": "LiteLLM v1.108.23 (LTS) fixes slow first byte on /v1/messages and stuck MCP OAuth tokens",
@@ -203,17 +213,6 @@
       "Proxies on a Unix-socket Postgres such as Cloud SQL boot again, since the migration lock keeps the socket path from `?host=`.",
       "GPT-6.2 caches system prompts on stored requests, and Claude Code's rotating billing header no longer breaks prompt caching on non-Anthropic models.",
       "`/key/info` stops a key with no user from reading other userless keys, and JWT key mappings without `jwt_issuer` apply right away."
-    ]
-  },
-  {
-    "folders": [
-      "v1.108.12"
-    ],
-    "title": "LiteLLM v1.108.12 (LTS) fixes GPT-6.2 caching and Foundry model routers",
-    "points": [
-      "GPT-6.2 caches system prompts on `/v1/chat/completions` and `/v1/messages` requests that set `store: false`, so repeated prompts cost less.",
-      "`azure_ai/model_router` entries on a Foundry `/openai/v1` base work on `/v1/responses` and `/v1/responses/compact` and record the routed model's cost.",
-      "The `tool_policy` guardrail applies to tool names longer than 64 characters on `/v1/messages`, and Vertex batch files with one `json_schema` row answer every row."
     ]
   }
 ]
