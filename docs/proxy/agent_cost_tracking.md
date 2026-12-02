@@ -5,6 +5,8 @@ description: Track and enforce LLM spend for shared AI agents using the right at
 
 # Agent Cost Tracking
 
+{/* keep-version-note */}
+
 When a shared AI agent (for example a Strands, OpenHands, or custom backend agent) calls models through LiteLLM, choose your spend attribution path based on who invokes the agent.
 
 ## Decision Tree: Internal vs External Consumers
