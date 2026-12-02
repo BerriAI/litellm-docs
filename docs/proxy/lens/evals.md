@@ -8,11 +8,13 @@ slug: /proxy/lens/evals
 
 {/* keep-version-note: This walkthrough covers the Lens UI preview, which ships independently of LiteLLM releases. */}
 
-An eval runs your agent against a fixed dataset. Use the same cases to compare two model configurations or catch a regression before you ship. Lens can call an HTTP endpoint directly in the standalone preview. You can also [run the agent in your project or CI](#create-an-eval)
+An eval runs your agent against a fixed dataset. Use the same cases to compare two model configurations or catch a regression before you ship. The Lens service can call your agent's HTTP endpoint directly. You can also [run the agent in your project or CI](#create-an-eval)
 
 ## Run an eval against an agent endpoint
 
-Start with a saved [dataset](./datasets.md) and a deployed agent. This flow requires a standalone Lens build that includes endpoint registration. Sign in as a Lens admin and configure a judge under **Settings > Models & analysis**
+Start with a saved [dataset](./datasets.md) and a deployed agent that the Lens service can reach. Open Lens from your [connected LiteLLM dashboard](./deployment/litellm.md) or at its own URL. Sign in as a Lens admin and configure a judge under **Settings > Models & analysis**
+
+If **Evals** has no **Register agent endpoint** button, check that you're in a writable workspace as an admin and that your Lens service includes [endpoint registration](https://github.com/BerriAI/lens/pull/258). It was added after Lens 0.8.0
 
 ### Register the endpoint
 
