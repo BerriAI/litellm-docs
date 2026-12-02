@@ -483,6 +483,10 @@ The **Default** column is the value LiteLLM uses when the setting is omitted fro
 | role_permissions | list | `null` | List of role-based permission configurations |
 | search_tools | list | `null` | List of search tool configurations for enabling web search capabilities |
 | safeguards_classifier_model | string | `null` (off) | A `model_name` from `model_list` that judges Claude Code auto mode tool calls for models without their own `safeguard_results`, such as open models on Fireworks. <SinceVersion v="1.107.0" /> [Doc on Claude Code auto mode](../claude_code_auto_mode) |
+| safeguards_classifier_prompt | string | Built-in policy | Replaces the policy part of the system prompt sent to the Claude Code auto mode classifier. The JSON reply format is always appended. <SinceVersion v="1.114.0" /> [Doc on tuning the classifier](../claude_code_auto_mode#tune-the-classifier) |
+| safeguards_classifier_tool_result_char_limit | integer | 500 | Characters of each tool result sent to the Claude Code auto mode classifier. <SinceVersion v="1.114.0" /> [Doc on tuning the classifier](../claude_code_auto_mode#tune-the-classifier) |
+| safeguards_classifier_transcript_char_budget | integer | 24000 | Total characters of conversation sent to the Claude Code auto mode classifier. <SinceVersion v="1.114.0" /> [Doc on tuning the classifier](../claude_code_auto_mode#tune-the-classifier) |
+| safeguards_classifier_transcript_entry_char_limit | integer | 2000 | Characters of each message, earlier tool call, and compaction summary sent to the Claude Code auto mode classifier. <SinceVersion v="1.114.0" /> [Doc on tuning the classifier](../claude_code_auto_mode#tune-the-classifier) |
 | token_rate_limit_type | string | `total` | Rate limit counting method: "total", "output", or "input" tokens |
 | use_redis_transaction_buffer | boolean | `false` | If true, buffers database transactions in Redis before writing |
 | use_shared_health_check | boolean | `false` | If true, uses Redis-backed shared health check state across multiple proxy instances |
