@@ -22,9 +22,7 @@ If the agent already has recorded or discovered categories in [Profiles](./profi
 
 ## Turn it on
 
-1. Open **Profiles** and select the agent in the central dropdown or the sidebar
-2. Choose a time range, then select the **Token flow** tab
-3. Choose **Enable with defaults**
+Open **Profiles**, select the agent, and choose a time range. Select the **Token flow** tab, then choose **Enable with defaults**
 
 ![The Token flow tab before setup, with Enable with defaults and Customize](/img/lens/token-flow-setup.png)
 
@@ -56,7 +54,7 @@ The table under the diagram lists each work type with its share, input tokens, o
 
 ## Open the runs behind a work type
 
-Select a work type in the diagram or the table, or one of its bands, to open **Classified runs**. The list shows each matching run with its model, tokens, and cost. Select a run to see the first user prompt preview and the tool names Lens classified it from, then open its trace to follow the full run
+Select a work type in the diagram or the table, or one of its bands, to open **Classified runs**. The list shows each matching run with its model, tokens, and cost. Select a run to see what Lens classified it from: the bounded preview of the first user prompt, the tool names, the classifier's confidence, and its rationale, then open its trace to follow the full run
 
 Use this to check a surprising share. If runs land in the wrong work type, choose **Customize work types** and tighten the names and descriptions
 
