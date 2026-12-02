@@ -22,7 +22,7 @@ A budget caps LiteLLM spend at one of these scopes:
 - [AI tool](./ai_tool_budgets.md): what one coding tool, such as Claude Code or Cursor, spends inside a team or for one of its members.
 - [Agent session](../a2a_iteration_budgets.md): what one session of an agent spends, capped by the agent's `max_budget_per_session`.
 
-[Per-model budgets](#per-model-budgets) can narrow a key, user or team budget to a single model. Budgets are in USD, and an optional `budget_duration` such as `1d`, `30d` or `1mo` resets spend on a schedule.
+[Per-model budgets](./per_model_budgets.md) can narrow a key, internal user, team, team member or customer budget to a single model. Budgets are in USD, and an optional `budget_duration` such as `1d`, `30d` or `1mo` resets spend on a schedule.
 
 LiteLLM checks every budget a request falls under before it calls the provider, and rejects the request once any of them has run out, until that budget resets or you raise it. Budgets are optional, and a scope without one has no spend limit. [Budget precedence](./access_management/inheritance.md#budgets) lists which budgets apply to each kind of request, and [Identities](./multi_tenant_architecture.md#identities) explains how these scopes relate.
 
@@ -51,9 +51,7 @@ To create, view or delete the keys themselves, see [Virtual keys](./virtual_keys
 
 ### Shared budgets and inline fields
 
-Teams, internal users and keys keep `max_budget`, `budget_duration` and related fields on their own record. Organizations, projects, customers, tags, model access groups and team memberships store their limits in a budget row referenced by `budget_id`, which LiteLLM creates for you when you pass budget fields such as `max_budget`. Keys can also reference a budget row through `budget_id`.
-
-Create a reusable budget row with `/budget/new` and attach it by ID. One row can back many objects, such as a pricing tier that many customers share, and each object still counts its own spend against the row's limits. `/budget/info`, `/budget/update`, `/budget/list` and `/budget/delete` read and manage rows.
+Teams, internal users and keys keep `max_budget`, `budget_duration` and related fields on their own record. Organizations, projects, customers, tags, model access groups and team memberships store their limits in a budget row referenced by `budget_id`. A row made with `/budget/new` can back many objects at once, such as a pricing tier that many customers share, while each object counts its own spend. See [Shared budgets](./shared_budgets.md).
 
 ### How stacked budgets combine
 
@@ -61,92 +59,66 @@ LiteLLM checks every budget a request falls under, and any scope that is over it
 
 ### Default budgets {#default-budgets}
 
-These settings give objects a budget when nobody set one explicitly. All of them live under `litellm_settings`.
+Settings under `litellm_settings` give new internal users, teams, keys and customers a budget when the request that creates them sets none, such as `max_internal_user_budget`, `default_team_params`, `default_key_generate_params` and `max_end_user_budget_id`, and a team's own `team_member_budget` does the same for its members. Which one applies depends on how the object is created, for example `/user/new`, SSO sign-in or JWT `user_id_upsert`. Organizations, projects, tags and model access groups have no default. See [Default budgets](./default_budgets.md).
 
-| Setting | What it covers |
+## Budget management features {#budget-management-features}
+
+These features change how a budget is set, counted, reset or enforced. Each has its own page with a table of the scopes it supports.
+
+| Feature | Use it to |
 | --- | --- |
-| `max_budget`, `budget_duration` | One cap on all spend through the proxy, checked on every inference request. |
-| `max_internal_user_budget`, `internal_user_budget_duration` | Internal users created through `/user/new` with the `internal_user` role, Admin UI SSO or `lite login` sign-in, and role updates to `internal_user`, when no budget is set. |
-| `default_max_internal_user_budget` | Older name for `max_internal_user_budget`, read only when that setting is unset. |
-| `default_internal_user_params` | Its `max_budget` and `budget_duration` win over the two settings above for users created through `/user/new` or at SSO sign-in, and are the only source for users created by JWT `user_id_upsert`. JWT auth is an Enterprise feature. See [Provisioning without SCIM](./identity_provisioning.md#no-scim). |
-| `default_team_params` | `max_budget` and `budget_duration` for new teams that leave them out. An explicit `budget_duration: null` keeps a team from resetting. |
-| `default_key_generate_params` | `max_budget` and `budget_duration` for new keys that leave them out. |
-| `upperbound_key_generate_params` | The highest `max_budget` and other limits `/key/generate` accepts. |
-| `max_end_user_budget_id` | Budget row for customers that have no budget of their own, unless the calling key's `end_user_budget_id` names another. A plain `max_end_user_budget` number is not enforced, so use a budget row. |
-| `tag_budget_config` | Tag budgets declared in config. See [Tags in config](#tags-in-config). |
-| `max_ui_session_budget` | USD cap for each Admin UI login session, covering playground and test-connection calls. Defaults to $1. |
-| `default_key_max_budget_alert_emails` | Alert recipients merged into every key's thresholds. See [Spend alerts](#spend-alerts). |
-
-```yaml title="config.yaml"
-litellm_settings:
-  max_internal_user_budget: 120
-  internal_user_budget_duration: "1mo"
-  default_team_params:
-    max_budget: 1000
-    budget_duration: "1mo"
-  max_end_user_budget_id: "free-tier"
-```
-
-Organizations and projects have no proxy-wide default; set their budgets when you create them.
+| [Shared budgets](./shared_budgets.md) | Back many customers, keys, tags or organizations with one budget row, such as a pricing tier. |
+| [Default budgets](./default_budgets.md) | Give new users, teams, keys and customers a budget automatically. |
+| [Per-model budgets](./per_model_budgets.md) | Cap spend on individual models under a scope's overall budget. |
+| [Multiple budget windows](./budget_windows.md) | Enforce several caps at once, such as $10 a day and $100 a month. |
+| [Budget reset times and timezones](./budget_reset_and_tz.md) | Align resets to calendar days, weeks and months in your timezone. |
+| [Budget rollover](./budget_rollover.md) | Carry overspend, or unused budget, into the next period. |
+| [Soft budgets and budget alerts](./budget_alerts.md) | Warn owners by Slack, webhook or email before or when a budget runs out. |
+| [Team soft budget alerts](./ui_team_soft_budget_alerts.md) | Email chosen recipients when a team crosses a fixed-dollar soft budget. |
+| [Budget exceeded errors](./budget_exceeded_errors.md) | Understand and change what callers get when a budget runs out. |
+| [Throttle over-budget keys](./budget_throttling.md) | Slow an over-budget key down instead of stopping it. |
+| [Budget fallbacks](./budget_fallbacks.md) | Reroute to another model when a key's per-model budget runs out. |
+| [Temporary budget increase](./temporary_budget_increase.md) | Raise a key's or team member's budget until an expiry time. |
+| [Fail-closed budget enforcement](./fail_closed_budgets.md) | Reject requests whose spend cannot be verified during a Redis or database outage. |
+| [Self-serve budget changes](./self_serve_budgets.md) | Let key owners change their own key budgets within limits. |
 
 ## When a budget is exceeded {#when-a-budget-is-exceeded}
 
-A request that runs into an exhausted budget fails before LiteLLM calls the provider, with error type `budget_exceeded`. The settings below change the status code, let an over-budget key slow down instead of stopping, decide what happens when spend cannot be read, and control what carries over at reset.
+A request that runs into an exhausted budget fails before LiteLLM calls the provider. The settings below change the response, let an over-budget key slow down instead of stopping, decide what happens when spend cannot be read, and control what carries over at reset.
 
 ### Response code
 
-The default status is 422. Set `litellm_settings.budget_exceeded_status_code` to `429` to restore the status that older releases returned. Agent session budgets return a 429 rate limit error instead, and tag budgets in config fail as a routing error. See [HTTP status codes](./error_reference.md#http-status-codes) for how clients can tell a budget error from a provider error.
+Over-budget requests fail with error type `budget_exceeded` and status 422 by default, and `litellm_settings.budget_exceeded_status_code` changes the status. Agent session budgets and tag budgets in config fail differently. See [Budget exceeded errors](./budget_exceeded_errors.md).
 
 ### Throttle instead of block
 
-A key that is over its own `max_budget` can keep serving at reduced throughput. Set `throttle_on_budget_exceeded: true` on the key with `/key/generate` or `/key/update`, which only a proxy admin can do, and set `litellm_settings.budget_exceeded_throttle_percentage` to a fraction between 0 and 1. The over-budget key then runs at that fraction of its TPM and RPM limits, never below 1. Keys without a TPM or RPM limit stay blocked, and the setting does not change how team, user or other scope budgets are enforced.
+A key with `throttle_on_budget_exceeded: true` keeps serving past its own `max_budget` at `litellm_settings.budget_exceeded_throttle_percentage` of its TPM and RPM limits. See [Throttle over-budget keys](./budget_throttling.md).
 
 ### Fail-closed vs fail-open
 
-Budget checks read current spend from a counter in Redis by default. Set `general_settings.fail_closed_budget_enforcement: true` to validate spend against the database on every budgeted request, and to reject a request with a 503 when its spend cannot be verified against either store instead of admitting it. LiteLLM also reserves each request's estimated cost before the call, so a burst of concurrent requests cannot all pass a budget that only some of them fit; `general_settings.disable_budget_reservation: true` turns that off. See [Hard budget enforcement](./users.md#hard-budget-enforcement-fail-closed) and [Budget reservation](./users.md#budget-reservation).
+`general_settings.fail_closed_budget_enforcement: true` rejects budgeted requests with a 503 when their spend cannot be verified, instead of admitting them. See [Fail-closed budget enforcement](./fail_closed_budgets.md).
 
 ### Reroute on model breach
 
-When a key's per-model cap is reached, `budget_fallbacks` on the key reroutes the request down a chain of other models instead of rejecting it, for example from `{{openai_large}}` to `{{openai_small}}`. See [Budget fallbacks](./budget_fallbacks.md) and [Per-model budgets](#per-model-budgets).
+When a key's per-model cap is reached, `budget_fallbacks` on the key reroutes the request down a chain of other models instead of rejecting it. See [Budget fallbacks](./budget_fallbacks.md).
 
 ### Rollover at reset
 
-By default a reset starts the next window at zero spend. Two settings change what carries over.
-
-`litellm_settings.budget_rollover: true` carries overage forward. Spend above the cap at reset counts against the next window, so a $100 budget that ended a window at $110 starts the next one at $10. It applies to key, user, team, team member, organization, project, tag, model access group and customer budgets.
-
-`rollover_max_budget` carries unused budget forward as credit, up to a ceiling. Set it on an internal user with `/user/new` or `/user/update`, or set `team_member_rollover_max_budget` on a team as the default for its members. The ceiling covers the base budget plus carried credit, must be higher than `max_budget`, and needs a `budget_duration`. A user with `max_budget: 100` and `rollover_max_budget: 200` who spent $40 starts the next window with $160 available.
-
-```bash
-curl -X POST 'http://0.0.0.0:4000/user/update' \
-  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
-  -H 'Content-Type: application/json' \
-  -d '{"user_id": "alice", "max_budget": 100, "budget_duration": "1mo", "rollover_max_budget": 200}'
-```
+`litellm_settings.budget_rollover: true` carries overspend into the next period, and `rollover_max_budget` carries a user's or team member's unused budget forward as credit. See [Budget rollover](./budget_rollover.md).
 
 ## Spend alerts {#spend-alerts}
 
-### Soft budgets
-
-A `soft_budget` never blocks a request. Keys, teams and projects send an alert when their spend crosses it. Key soft budget alerts go to your configured alerting destinations; see [Soft budget alerts for virtual keys](./alerting.md#soft-budget-alerts-for-virtual-keys). Team soft budget alerts are emailed only to the addresses in the team's `metadata.soft_budget_alerting_emails`; see [Team soft budget alerts](./ui_team_soft_budget_alerts.md). Customer Management sends its own [budget webhooks](./customer_management/track-customer-spend.md#1-set-up-budget-webhooks).
-
-### Alert recipients
-
-Budget alerts go to the destinations listed in `general_settings.alerting`, such as Slack, webhooks or email. Email alerts on max budget thresholds need an Enterprise license and take a map from a percentage of `max_budget` to recipients: `metadata.max_budget_alert_emails` on a key or a team, `metadata.team_member_max_budget_alert_emails` on a team for each member, and `litellm_settings.default_key_max_budget_alert_emails` as a baseline merged into every key. A key without a map alerts its owner at 80 percent of its `max_budget`. See [Configure budget alerts](./email.md#3-configure-budget-alerts-optional).
-
-### Alert de-duplication
-
-Each email threshold sends at most once per `EMAIL_BUDGET_ALERT_TTL` seconds, 24 hours by default, for the same key, team or member. Slack and webhook budget alerts repeat at most once per `general_settings.alerting_args.budget_alert_ttl`, also 24 hours by default.
+A `soft_budget` never blocks a request and sends an alert when spend crosses it. Max budget alerts go out by Slack, webhook or email as spend nears and crosses `max_budget`, with email thresholds set as percentages per key, team or team member, and each alert repeats at most once a day by default. Which scopes alert, and through which channel, differs by scope. See [Soft budgets and budget alerts](./budget_alerts.md) and [Team soft budget alerts](./ui_team_soft_budget_alerts.md). Customer Management sends its own [budget webhooks](./customer_management/track-customer-spend.md#1-set-up-budget-webhooks).
 
 ## Roles and permissions {#roles-and-permissions}
 
 ### Admins
 
-Proxy admins can set and change every budget. A budget change on `/key/update` also passes for the team admin or org admin of the key's team, though a team admin needs `member_key_budgets` in `general_settings.team_admin_editable_team_fields` to change a key another member owns; anyone else gets a 403 unless self-serve is enabled. Team admins change team settings only where a proxy admin lists the field in `general_settings.team_admin_editable_team_fields`. With `max_budget` listed they can keep or lower the team's budget, adding `raise_max_budget` lets them raise it up to the organization's cap, and they can never remove it. See [Choosing what team admins can edit](./access_control.md#choosing-what-team-admins-can-edit).
+Proxy admins can set and change every budget. Team admins can change the budgets of keys in their team, and need `member_key_budgets` in `general_settings.team_admin_editable_team_fields` to change a key another member owns. They change team settings only where a proxy admin lists the field in `general_settings.team_admin_editable_team_fields`: with `max_budget` listed they can keep or lower the team's budget, adding `raise_max_budget` lets them raise it up to the organization's cap, and they can never remove it. See [Self-serve budget changes](./self_serve_budgets.md#admin-rules-for-key-budgets) and [Choosing what team admins can edit](./access_control.md#choosing-what-team-admins-can-edit).
 
 ### Self-serve by key owners
 
-`general_settings.self_serve_budget_policy` lets the person who created a key, and still owns it, change its budget through `/key/update` without an admin. `disabled` is the default. `lower_only` lets the owner add or lower limits. `ceiling` also lets them raise or remove limits, but only to values they could have set when creating the key with `/key/generate`. See [Let key owners edit their own key budgets](./virtual_keys.md#let-key-owners-edit-their-own-key-budgets).
+`general_settings.self_serve_budget_policy` lets the person who created a key, and still owns it, lower or within limits raise its budget without an admin. See [Self-serve budget changes](./self_serve_budgets.md).
 
 ### Personal budgets on team keys
 
@@ -170,7 +142,7 @@ Organizations contain teams, teams contain projects, and keys can belong to any 
 
 ### Set a container budget
 
-Pass `max_budget`, `budget_duration` and optionally `soft_budget` to `/team/new`, `/organization/new` or `/project/new`. Organizations and projects also accept a `budget_id`. A team can set `team_member_budget` as each member's default allowance at the same time. With Terraform, use the `litellm_team`, `litellm_organization`, `litellm_project` and `litellm_budget` resources; see [Terraform](./configuration/terraform.md).
+Pass `max_budget`, `budget_duration` and optionally `soft_budget` to `/team/new`, `/organization/new` or `/project/new`. A `soft_budget` alerts only for teams and projects; see [Soft budgets and budget alerts](./budget_alerts.md). Organizations and projects also accept a `budget_id` that links a [shared budget](./shared_budgets.md). A team can set `team_member_budget` as each member's default allowance at the same time. With Terraform, use the `litellm_team`, `litellm_organization`, `litellm_project` and `litellm_budget` resources; see [Terraform](./configuration/terraform.md).
 
 ```bash
 curl -X POST 'http://0.0.0.0:4000/team/new' \
@@ -196,13 +168,13 @@ Send new values to `/team/update`, `/organization/update` or `/project/update`. 
 
 ### Default team budgets
 
-New teams that leave out `max_budget` or `budget_duration` take them from `litellm_settings.default_team_params`. Organizations and projects have no proxy-wide default.
+New teams that leave out `max_budget` or `budget_duration` take them from `litellm_settings.default_team_params`. Organizations and projects have no proxy-wide default. See [Default budgets](./default_budgets.md#teams).
 
 ## API key budgets {#key-budgets}
 
 ### Set a key budget at creation
 
-`/key/generate` takes `max_budget`, `budget_duration` and `soft_budget`, or a `budget_id` that links a budget row; a key without its own `budget_duration` then follows that row's reset schedule. `budget_limits` sets several windows at once, such as a daily and a monthly cap; see [Set multiple budget windows on a key](./users.md#set-multiple-budget-windows-on-a-key). [Per-model budgets](#per-model-budgets) cap individual models.
+`/key/generate` takes `max_budget`, `budget_duration` and `soft_budget`, or a `budget_id` that links a budget row; a key without its own `budget_duration` then follows that row's reset schedule. `budget_limits` sets several windows at once, such as a daily and a monthly cap; see [Multiple budget windows](./budget_windows.md). [Per-model budgets](./per_model_budgets.md) cap individual models.
 
 ```bash
 curl -X POST 'http://0.0.0.0:4000/key/generate' \
@@ -229,7 +201,7 @@ Send `max_budget: null` to `/key/update`, and `budget_duration: null` to stop re
 
 ### API key default budgets
 
-`litellm_settings.default_key_generate_params` fills in `max_budget` and `budget_duration` for new keys that leave them out, and `litellm_settings.upperbound_key_generate_params` caps the values `/key/generate` accepts. See [Default /key/generate params](./virtual_keys.md#default-keygenerate-params) and [Upperbound /key/generate params](./virtual_keys.md#upperbound-keygenerate-params).
+`litellm_settings.default_key_generate_params` fills in `max_budget` and `budget_duration` for new keys that leave them out, and `litellm_settings.upperbound_key_generate_params` caps the values `/key/generate` accepts. See [Default budgets](./default_budgets.md#keys).
 
 ## User budgets {#user-budgets}
 
@@ -237,7 +209,7 @@ A person can hold a budget in three places at once: their own account, each team
 
 ### Personal budget
 
-`max_budget` and `budget_duration` on `/user/new` or `/user/update` cap the user's personal spend. It applies to keys with no team; team-scoped keys skip it unless `general_settings.apply_user_budget_to_team_keys` is true. `rollover_max_budget` lets unused budget carry forward; see [Rollover at reset](#rollover-at-reset) and [Internal user](./users.md#internal-user).
+`max_budget` and `budget_duration` on `/user/new` or `/user/update` cap the user's personal spend. It applies to keys with no team; team-scoped keys skip it unless `general_settings.apply_user_budget_to_team_keys` is true. `rollover_max_budget` lets unused budget carry forward; see [Budget rollover](./budget_rollover.md) and [Internal user](./users.md#internal-user).
 
 ### Budget inside a team
 
@@ -253,7 +225,7 @@ A team's `team_member_budget` and `team_member_budget_duration` give every membe
 
 ### User default budgets
 
-`max_internal_user_budget` and `internal_user_budget_duration` cover users created through the API, Admin UI or `lite login`, `default_internal_user_params` overrides them on those paths, and only `default_internal_user_params` covers JWT-provisioned users; see [Default budgets](#default-budgets). A team's `team_member_budget` is the default inside that team. For tiered allowances without SCIM, see [Tiered SSO budgets](./identity_provisioning.md#tiered-sso-budgets).
+`max_internal_user_budget` and `internal_user_budget_duration` cover users created through the API, Admin UI or `lite login`, `default_internal_user_params` overrides them on those paths, and only `default_internal_user_params` covers JWT-provisioned users; see [Default budgets](./default_budgets.md#internal-users). A team's `team_member_budget` is the default inside that team. For tiered allowances without SCIM, see [Tiered SSO budgets](./identity_provisioning.md#tiered-sso-budgets).
 
 ## Customer budgets {#customer-budgets}
 
@@ -271,13 +243,13 @@ Older integrations send the customer's ID in the `user` request field or in the 
 
 ### Default customer budget
 
-A customer with no budget of its own uses the budget row named by the calling key's `end_user_budget_id`, otherwise `litellm_settings.max_end_user_budget_id`. A numeric `max_end_user_budget` is not enforced. See [Customer budget resolution](./access_management/inheritance.md#customer-budget-resolution) and [Default budget for all customers](./legacy_end_users.md#default-budget-for-all-customers).
+A customer with no budget of its own uses the budget row named by the calling key's `end_user_budget_id`, otherwise `litellm_settings.max_end_user_budget_id`. A numeric `max_end_user_budget` is not enforced. See [Default budgets](./default_budgets.md#customers), [Customer budget resolution](./access_management/inheritance.md#customer-budget-resolution) and [Default budget for all customers](./legacy_end_users.md#default-budget-for-all-customers).
 
 ## Tag budgets {#tag-budgets}
 
 ### Tags in the database
 
-Create a tag with `/tag/new`, passing `max_budget`, `soft_budget` or `budget_duration`, or a `budget_id`. Spend from requests that carry the tag, through the key's tags or the request's own tags, counts toward it, and requests are rejected once the tag is over its cap. `/tag/info`, `/tag/update` and `/tag/delete` read, change and remove it. See [Tag budgets](./tag_budgets.md).
+Create a tag with `/tag/new`, passing `max_budget` and `budget_duration`, or a `budget_id`. Spend from requests that carry the tag, through the key's tags or the request's own tags, counts toward it, and requests are rejected once the tag is over its cap. `/tag/info`, `/tag/update` and `/tag/delete` read, change and remove it. See [Tag budgets](./tag_budgets.md).
 
 ### Tags in config
 
@@ -291,24 +263,7 @@ A model access group can share one budget across every key that reaches a model 
 
 ## Per-model budgets {#per-model-budgets}
 
-<EnterpriseFeature feature="Per-model budgeting on keys and teams" />
-
-`model_max_budget` caps spend on individual models underneath a scope's overall budget. Keys, internal users, teams and budget rows accept it, and `team_member_model_max_budget` applies it to each member of a team. Each entry takes `budget_limit` and `time_period`, or their aliases `max_budget` and `budget_duration`. On keys and users an entry can name a model, a `*` pattern such as `claude-opus*`, or a model access group. Team entries need a `budget_duration` and do not accept TPM or RPM limits.
-
-A request to a capped model is rejected once that model's spend reaches its limit, while the scope's other models keep working until the overall budget runs out. With [budget fallbacks](./budget_fallbacks.md) the key reroutes to another model instead. See [Virtual key (model specific)](./users.md#-virtual-key-model-specific) and [Internal user (model specific)](./users.md#internal-user-model-specific).
-
-```json
-{
-  "max_budget": 100,
-  "budget_duration": "30d",
-  "model_max_budget": {
-    "{{openai_large}}": {"budget_limit": 40, "time_period": "30d"}
-  },
-  "budget_fallbacks": {
-    "{{openai_large}}": ["{{openai_small}}"]
-  }
-}
-```
+`model_max_budget` caps spend on individual models underneath the overall budget of a key, internal user, team, team member or legacy customer, each model with its own limit and reset window. A request to a capped model is rejected once that model's spend reaches its limit, while the scope's other models keep working, and [budget fallbacks](./budget_fallbacks.md) can reroute the key to another model instead. See [Per-model budgets](./per_model_budgets.md).
 
 ## Budgets and spend tracking {#spend-tracking}
 
@@ -327,8 +282,8 @@ Budgets cap spend; they do not hold a prepaid balance. Spend is LiteLLM's own co
 
 ### Reset job
 
-A background job finds budgets whose `budget_reset_at` has passed and resets them. It runs every 597 to 605 seconds by default; `general_settings.proxy_budget_rescheduler_min_time` and `proxy_budget_rescheduler_max_time`, or the `PROXY_BUDGET_RESCHEDULER_MIN_TIME` and `PROXY_BUDGET_RESCHEDULER_MAX_TIME` environment variables, change the interval. Daily, weekly and monthly windows align to calendar boundaries in the configured timezone. See [Budget reset times and timezones](./budget_reset_and_tz.md) and [Reset budgets](./users.md#reset-budgets).
+A background job resets budgets whose `budget_reset_at` has passed, about every ten minutes by default, so a budget can stay blocked for a few minutes after its window ends. Daily, weekly and monthly windows align to calendar boundaries in the configured timezone. See [Budget reset times and timezones](./budget_reset_and_tz.md#reset-job).
 
 ### Window storage
 
-Spend for each `budget_limits` window, on keys, teams, internal users and in Customer Management, is kept per entity and window in the `LiteLLM_BudgetWindowSpend` table, so each window resets on its own schedule.
+Spend for each [`budget_limits` window](./budget_windows.md) is kept per entity and window in the `LiteLLM_BudgetWindowSpend` table, so each window resets on its own schedule.
