@@ -1,6 +1,17 @@
 [
   {
     "folders": [
+      "v1.108.23"
+    ],
+    "title": "LiteLLM v1.108.23 (LTS) fixes slow first byte on /v1/messages and stuck MCP OAuth tokens",
+    "points": [
+      "Streamed `/v1/messages` with retries on sends `message_start` while the model thinks again, a regression since v1.106.0.",
+      "MCP OAuth users no longer get stuck after concurrent token refreshes, provider outages or a dead refresh grant.",
+      "Adaptive thinking with no effort now runs at `high` on non-Claude models, so set a default `reasoning_effort` to keep `medium`."
+    ]
+  },
+  {
+    "folders": [
       "v1.113.0rc1"
     ],
     "title": "LiteLLM v1.113.0rc1 adds input and output token rate limits and LDAP group sync",
@@ -203,18 +214,6 @@
       "GPT-6.2 caches system prompts on `/v1/chat/completions` and `/v1/messages` requests that set `store: false`, so repeated prompts cost less.",
       "`azure_ai/model_router` entries on a Foundry `/openai/v1` base work on `/v1/responses` and `/v1/responses/compact` and record the routed model's cost.",
       "The `tool_policy` guardrail applies to tool names longer than 64 characters on `/v1/messages`, and Vertex batch files with one `json_schema` row answer every row."
-    ]
-  },
-  {
-    "folders": [
-      "v1.106.11",
-      "v1.110.1"
-    ],
-    "title": "LiteLLM v1.110.1, v1.111.0rc2 and v1.106.11 fix GPT-6.2 prompt caching",
-    "points": [
-      "GPT-6.2 caches system prompts on `/v1/chat/completions` and `/v1/messages` requests that set `store: false`, so repeated prompts cost less.",
-      "Stored requests and `previous_response_id` follow-ups keep the system prompt in `instructions`, so follow-up turns do not send the prompt twice.",
-      "On v1.110.1 the UI image runs on slim nginx without `curl`, so change exec probes on that image to `wget`."
     ]
   }
 ]
