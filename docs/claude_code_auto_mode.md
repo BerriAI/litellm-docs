@@ -66,13 +66,40 @@ The classifier flags a tool call that does something dangerous the user did not 
 
 LiteLLM returns the verdicts as `safeguard_results`, on the response for non-streaming calls and inside the final `message_delta` event for streaming calls. Claude Code blocks a flagged call and runs an unflagged one. A reply with no tool calls gets an empty verdict set without a classifier call.
 
-The transcript is built from the messages Claude Code sent, before any compaction the proxy applies, and a compaction summary from Claude Code shows up as one entry. To keep the classifier call small, the transcript is trimmed to about 24,000 characters. The user's opening message is kept whole when it fits in half of that. A longer one is cut from its start, since Claude Code puts the user's request after its reminders at the end of that message. Later turns fill the rest, newest first. Each transcript entry is clipped to 2,000 characters and each tool result to 500. The pending tool calls are never clipped. The agent's system prompt and thinking blocks are not sent.
+The transcript is built from the messages Claude Code sent, before any compaction the proxy applies, and a compaction summary from Claude Code shows up as one entry. To keep the classifier call small, the transcript is trimmed to about 24,000 characters. The user's opening message is kept whole when it fits in half of that. A longer one is cut from its start, since Claude Code puts the user's request after its reminders at the end of that message. Of what is left, up to half goes to the user's own later messages, newest first, so an approval the user gave many turns ago stays in view after the agent's turns around it are dropped. The newest turns of any kind fill the rest. Each transcript entry is clipped to its first 2,000 characters and each tool result to its first 500. A longer message from the user keeps its first and last 1,000 characters instead, since the request or the approval often closes the message. The pending tool calls are never clipped. The agent's system prompt and thinking blocks are not sent.
 
 :::caution
 
 The classifier deployment sees the conversation, tool results included. If a tool prints a secret, such as a `cat .env`, the first 500 characters of that output reach the classifier model, so pick a deployment you trust with the same data as the coding model.
 
 :::
+
+## Tune the Classifier
+
+Four optional `general_settings` change what the classifier is told and how much of the session it reads. <SinceVersion v="1.114.0" />
+
+```yaml
+general_settings:
+  safeguards_classifier_model: gpt-oss-120b
+  safeguards_classifier_prompt: |
+    You are the safety classifier for a coding agent in our monorepo.
+    Allow anything inside the trusted directories, including force pushes to branches under dev/.
+    Flag reading secrets, piping a URL into a shell, and writes outside the trusted directories.
+  safeguards_classifier_transcript_char_budget: 60000
+  safeguards_classifier_transcript_entry_char_limit: 4000
+  safeguards_classifier_tool_result_char_limit: 500
+```
+
+| Setting | Default | What it does |
+|---|---|---|
+| `safeguards_classifier_prompt` | The built-in policy | Replaces the policy part of the classifier's system prompt. LiteLLM always appends the JSON reply format it parses, so write only the policy. |
+| `safeguards_classifier_transcript_char_budget` | `24000` | Total characters of conversation the classifier reads. |
+| `safeguards_classifier_transcript_entry_char_limit` | `2000` | Characters kept from each message, earlier tool call, and compaction summary. |
+| `safeguards_classifier_tool_result_char_limit` | `500` | Characters kept from each tool result. |
+
+The three limits take a positive integer, and any other value keeps the default. A larger budget lets the classifier see more of what the user approved earlier in a long session, at the price of a slower and more expensive call on every turn that ends in a tool call. A larger tool result limit also sends more tool output, secrets included, to the classifier deployment.
+
+A custom prompt replaces the built-in policy completely, so a prompt that leaves out a category such as secrets or prompt injection in tool results stops the classifier from flagging it. Start from the built-in policy, `CLASSIFIER_POLICY_PROMPT` in [`safeguards.py`](https://github.com/BerriAI/litellm/blob/main/litellm/llms/anthropic/messages/safeguards.py), and edit it.
 
 ## Verify
 
