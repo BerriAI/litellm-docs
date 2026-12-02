@@ -25,9 +25,10 @@ async function cacheKey(filePath, ext) {
   const settings = JSON.stringify({
     ext,
     format: isPng ? 'png' : 'jpeg',
-    quality: QUALITY,
+    quality: isPng ? null : QUALITY,
     compressionLevel: isPng ? PNG_COMPRESSION_LEVEL : null,
     mozjpeg: isPng ? null : true,
+    ...(isPng ? {palette: false} : {}),
     sharpPackageVersion: SHARP_PACKAGE_VERSION,
     sharpVersions: sharp.versions,
   });
@@ -85,7 +86,7 @@ async function optimizeFile(filePath, cacheDir, usedEntries) {
   try {
     const pipeline = sharp(filePath);
     if (ext === '.png') {
-      await pipeline.png({quality: QUALITY, compressionLevel: PNG_COMPRESSION_LEVEL}).toFile(tmp);
+      await pipeline.png({compressionLevel: PNG_COMPRESSION_LEVEL, palette: false}).toFile(tmp);
     } else {
       await pipeline.jpeg({quality: QUALITY, mozjpeg: true}).toFile(tmp);
     }

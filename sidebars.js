@@ -700,6 +700,7 @@ const sidebars = {
           items: [
             "proxy/users",
             "proxy/team_budgets",
+            "proxy/ai_tool_budgets",
             { type: "doc", id: "proxy/project_management", className: "sidebar-enterprise" },
 
             { type: "doc", id: "proxy/ui_team_soft_budget_alerts", className: "sidebar-enterprise" },
@@ -939,6 +940,7 @@ const sidebars = {
           items: [
             "proxy/architecture",
             "proxy/multi_tenant_architecture",
+            "proxy/identities_and_budgets",
             "proxy/user_management_heirarchy",
             "proxy/key_auth_arch",
             "proxy/db_info",
@@ -1399,12 +1401,13 @@ const sidebars = {
       items: [
         {
           type: "category",
-          label: "Moyai",
+          label: "Moyai (Beta)",
           link: {type: "doc", id: "self_hosted_coding_agents/moyai"},
           items: [
-            "self_hosted_coding_agents/moyai/setup",
-            "self_hosted_coding_agents/moyai/aws",
             "self_hosted_coding_agents/moyai/architecture",
+            "self_hosted_coding_agents/moyai/setup",
+            "self_hosted_coding_agents/moyai/deployment",
+            "self_hosted_coding_agents/moyai/aws",
           ],
         },
       ]
@@ -1707,8 +1710,11 @@ const sidebars = {
         "proxy/docker_image_security",
         "migration_policy",
         "api_stability_policy",
+        "development_stages",
         { type: "ref", id: "shared_responsibility" },
         "proxy/release_cycle",
+        { type: "ref", id: "enterprise/version_support" },
+        { type: "ref", id: "enterprise/lts_pilot" },
         "load_test_advanced",
         "load_test_sdk",
         "load_test_rpm",

@@ -67,6 +67,9 @@ test('optimizes PNG and JPEG files, caches their bytes, and prunes stale entries
     await fs.readFile(path.join(firstOutDir, name)),
   ])));
   for (const name of names) assert.ok(optimized.get(name).length < originals.get(name).length);
+  const originalPngPixels = await sharp(originals.get('fixture.png')).ensureAlpha().raw().toBuffer();
+  const optimizedPngPixels = await sharp(optimized.get('fixture.png')).ensureAlpha().raw().toBuffer();
+  assert.ok(originalPngPixels.equals(optimizedPngPixels), 'PNG optimization must preserve screenshot pixels');
 
   await Promise.all(names.map((name) => fs.copyFile(path.join(originalsDir, name), path.join(secondOutDir, name))));
   const second = await optimizeImages(secondOutDir, cacheDir);
@@ -76,6 +79,8 @@ test('optimizes PNG and JPEG files, caches their bytes, and prunes stale entries
   for (const name of names) {
     assert.deepEqual(await fs.readFile(path.join(secondOutDir, name)), optimized.get(name));
   }
+  const cachedPngPixels = await sharp(path.join(secondOutDir, 'fixture.png')).ensureAlpha().raw().toBuffer();
+  assert.ok(originalPngPixels.equals(cachedPngPixels), 'Cached PNG optimization must preserve screenshot pixels');
 });
 
 test('leaves a corrupt PNG untouched and does not cache it', async (t) => {

@@ -1,6 +1,28 @@
 [
   {
     "folders": [
+      "v1.108.22"
+    ],
+    "title": "LiteLLM v1.108.22 (LTS) fixes Bedrock Converse extra_body, SDK fallbacks and cancelled request billing",
+    "points": [
+      "Bedrock Converse no longer returns 400 for requests that set `extra_body`.",
+      "SDK calls with `fallbacks=` or `model_list=` work again, a regression since v1.108.6.",
+      "Cancelled and timed-out requests are billed at the deployment's model price instead of $0."
+    ]
+  },
+  {
+    "folders": [
+      "v1.112.0"
+    ],
+    "title": "LiteLLM v1.112.0 adds a control plane and Perplexity Orchestrator",
+    "points": [
+      "A new control plane, started with `--control-plane`, manages dataplane fleets with fleet usage and audit log sinks.",
+      "Perplexity Orchestrator, Vispark, ResetData, Gradium and Gnani are new providers, and async chat requests can wait in opt-in priority queues after a 429 or 529.",
+      "The FOCUS export now uses the FOCUS 1.5 schema, so queries that read `ProviderName` or `PublisherName` must read `ServiceProviderName`."
+    ]
+  },
+  {
+    "folders": [
       "v1.111.1"
     ],
     "title": "LiteLLM v1.111.1 stops recording failed requests as zero-cost spend rows",
@@ -60,17 +82,6 @@
       "Performance alerts flag spend and traffic spikes, slower responses and higher error rates against the previous seven days, and are on by default.",
       "Claude Fable 5.2 and Mythos 5.2, Gemini 4 Carbon and Hydrogen, and 1,020 new fal.ai and Replicate models join the model catalog.",
       "The Docker image now runs as non-root, `helm/litellm` is the only chart, and `LITELLM_EMAIL_FALLBACK_LINKS_ANY_USER=true` restores the old SSO email matching."
-    ]
-  },
-  {
-    "folders": [
-      "v1.112.0rc1"
-    ],
-    "title": "LiteLLM v1.112.0rc1 adds a control plane and Perplexity Orchestrator",
-    "points": [
-      "A new control plane, started with `--control-plane`, manages dataplane fleets with fleet usage and audit log sinks.",
-      "Perplexity Orchestrator, Vispark, ResetData, Gradium and Gnani are new providers, and async chat requests can wait in opt-in priority queues after a 429 or 529.",
-      "The FOCUS export now uses the FOCUS 1.5 schema, so queries that read `ProviderName` or `PublisherName` must read `ServiceProviderName`."
     ]
   },
   {
@@ -204,18 +215,6 @@
       "Gemini batches run on `/v1/batches`, with output download through `/v1/files` and spend tracking.",
       "The proxy refuses blocked and over-limit keys before it reads the request body, and SSO login works again behind TLS termination.",
       "The UI image runs on slim nginx without `curl`, so change exec probes on that image to `wget`."
-    ]
-  },
-  {
-    "folders": [
-      "v1.110.0"
-    ],
-    "title": "LiteLLM v1.110.0 adds the Agent Skills Hub and a Rust-only router",
-    "points": [
-      "The router always runs on the Rust core, and a router config that the Rust core declines now stops the proxy at startup.",
-      "Spend goes through the `LiteLLM_SpendLogDelivery` ledger by default, and `general_settings.use_spend_logs_ledger: false` restores the previous spend queues.",
-      "The Agent Skills Hub adds skill upload and import, version history and an admin review queue for member submissions.",
-      "Model and pass-through routes refuse Azure login fields such as `client_id` and `tenant_id` in the request body, so move them into `metadata`."
     ]
   }
 ]
