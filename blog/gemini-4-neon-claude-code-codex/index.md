@@ -29,7 +29,7 @@ import NeonClaudeCodexHero from './Hero';
 
 export const Hero = NeonClaudeCodexHero;
 
-Claude Code speaks the Anthropic Messages API and Codex speaks the OpenAI Responses API, so neither can call Gemini 4 Neon on its own. Put the LiteLLM AI Gateway in between and launch both tools with the `lite` CLI: LiteLLM takes each tool's request format, sends it to Gemini, and tracks spend per key. The same setup lets you switch back to Claude or GPT models in the middle of a session.
+A lot of people have asked us how to use Gemini 4 Neon in Claude Code and Codex, so I wrote this short guide. It takes a few minutes with LiteLLM, and you can switch back to Claude or GPT models whenever you want.
 
 {/* truncate */}
 
