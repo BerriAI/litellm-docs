@@ -21,6 +21,17 @@
   },
   {
     "folders": [
+      "v1.108.22"
+    ],
+    "title": "LiteLLM v1.108.22 (LTS) fixes Bedrock Converse extra_body, SDK fallbacks and cancelled request billing",
+    "points": [
+      "Bedrock Converse no longer returns 400 for requests that set `extra_body`.",
+      "SDK calls with `fallbacks=` or `model_list=` work again, a regression since v1.108.6.",
+      "Cancelled and timed-out requests are billed at the deployment's model price instead of $0."
+    ]
+  },
+  {
+    "folders": [
       "v1.108.21"
     ],
     "title": "LiteLLM v1.108.21 (LTS) stops recording failed requests as zero-cost spend rows",
