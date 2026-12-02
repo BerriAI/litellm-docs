@@ -696,22 +696,33 @@ const sidebars = {
         },
         {
           type: "category",
-          label: "Budgets & Rate Limits",
+          label: "Budgets",
           items: [
             "proxy/users",
             "proxy/team_budgets",
             "proxy/ai_tool_budgets",
             { type: "doc", id: "proxy/project_management", className: "sidebar-enterprise" },
-
             { type: "doc", id: "proxy/ui_team_soft_budget_alerts", className: "sidebar-enterprise" },
             "proxy/tag_budgets",
             "proxy/model_access_group_budgets",
-            "proxy/dynamic_rate_limit",
-            "proxy/io_token_rate_limits",
-            { type: "doc", id: "proxy/rate_limit_tiers", className: "sidebar-enterprise" },
             { type: "doc", id: "proxy/temporary_budget_increase", className: "sidebar-enterprise" },
             "proxy/budget_reset_and_tz",
             "proxy/budget_fallbacks",
+          ],
+        },
+        {
+          type: "category",
+          label: "Rate Limits",
+          items: [
+            {
+              type: "link",
+              label: "Set Rate Limits",
+              href: "/docs/proxy/users#set-rate-limits",
+              className: "sidebar-xlink",
+            },
+            "proxy/dynamic_rate_limit",
+            "proxy/io_token_rate_limits",
+            { type: "doc", id: "proxy/rate_limit_tiers", className: "sidebar-enterprise" },
           ],
         },
         // Enterprise pages live in enterpriseSidebar (the Enterprise tab). This ref is a door into it.
