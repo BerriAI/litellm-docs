@@ -53,7 +53,7 @@ curl -i http://localhost:4000/v1/chat/completions \
   -d '{
     "model": "{{openai_small}}",
     "messages": [
-      {"role": "user", "content": "hi my email is ishaan@berri.ai"}
+      {"role": "user", "content": "hi my email is bob@example.com"}
     ],
     "guardrails": ["guardrails_ai-guard"]
   }'
@@ -110,7 +110,7 @@ curl --location 'http://0.0.0.0:4000/chat/completions' \
     "messages": [
         {
         "role": "user",
-        "content": "my email is ishaan@berri.ai"
+        "content": "my email is bob@example.com"
         }
     ]
 }'

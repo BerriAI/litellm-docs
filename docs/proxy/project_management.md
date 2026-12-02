@@ -72,7 +72,7 @@ curl 'http://0.0.0.0:4000/key/generate' \
 --header 'Content-Type: application/json' \
 --data-raw '{
     "models": ["{{openai_small}}", "{{openai_large}}"],
-    "metadata": {"user": "ishaan@berri.ai"},
+    "metadata": {"user": "bob@example.com"},
     "project_id": "e402a141-725a-4437-bff5-d47459189716"
 }' | jq
 ```

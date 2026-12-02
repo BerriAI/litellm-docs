@@ -316,7 +316,7 @@ curl -L -X POST 'http://0.0.0.0:4000/v1/chat/completions' \
     --data-raw '{
         "model": "gemini/{{gemini_flash}}",
         "messages": [
-        {"role": "user", "content": "hi my email is ishaan@berri.ai"}
+        {"role": "user", "content": "hi my email is bob@example.com"}
         ],
         "mock_timeout": true # KEY CHANGE
     }'
