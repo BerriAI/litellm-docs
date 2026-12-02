@@ -201,7 +201,7 @@ Web search integration works with **all providers** that use:
 
 | Parameter | Type | Required | Description | Example |
 |-----------|------|----------|-------------|---------|
-| `enabled_providers` | List[String] | No | Providers to intercept web search for. Omit it or set it to `[]` to intercept Bedrock only. Set it to `["*"]` to intercept all providers. | `[openai, minimax, anthropic]` |
+| `enabled_providers` | List[String] | No | Providers to intercept web search for. Omit it to intercept Bedrock only. From v1.114.0, `[]` also means Bedrock only and `["*"]` intercepts all providers. | `[openai, minimax, anthropic]` |
 | `search_tool_name` | String | No | Specific search tool from `search_tools` config. If not set then first available is used. | `perplexity-search` |
 
 ### Provider Values
@@ -244,7 +244,7 @@ search_tools:
       api_key: os.environ/TAVILY_API_KEY
 ```
 
-`"*"` also replaces the provider's own native web search so if a provider has one it will be your configured search tool that is used.
+`"*"` also replaces a provider's own web search when the request carries an Anthropic `web_search_*`, OpenAI `web_search` or `litellm_web_search` tool, so your configured search tool runs instead. Other ways of turning on search, such as `web_search_options`, a Gemini `googleSearch` tool or a model that always searches, still use the provider's own search.
 
 ## Search Providers
 

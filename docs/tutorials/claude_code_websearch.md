@@ -170,7 +170,7 @@ See [all supported search providers](../search/index.md) for detailed setup inst
 
 | Parameter | Type | Required | Description | Example |
 |-----------|------|----------|-------------|---------|
-| `enabled_providers` | List[String] | Yes | List of providers to enable web search interception for | `[bedrock, azure, vertex_ai]` |
+| `enabled_providers` | List[String] | No | Providers to intercept web search for. Omit it to intercept Bedrock only. From v1.114.0, `[]` also means Bedrock only and `["*"]` intercepts all providers. | `[bedrock, azure, vertex_ai]` |
 | `search_tool_name` | String | No | Specific search tool from `search_tools` config. If not set, uses first available search tool. | `perplexity-search` |
 
 ### Supported Provider Values
