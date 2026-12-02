@@ -95,7 +95,7 @@ TEAM_ID=$(
 )
 ```
 
-The team's model list and rate limit apply to its keys. Add [team budgets](../team_budgets.md) if needed. Set [custom pricing](../custom_pricing.md) for self-hosted models to use cost-based budgets and spend reports.
+The team's model list and rate limit apply to its keys. Add [team budgets](../users.md#team) if needed. Set [custom pricing](../custom_pricing.md) for self-hosted models to use cost-based budgets and spend reports.
 
 ### 3. Issue an inference key
 

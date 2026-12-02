@@ -137,7 +137,7 @@ The stable tag includes these release-line additions, including changes after rc
 | Endpoint | Method | Description | Documentation |
 | --- | --- | --- | --- |
 | `/v1/responses/input_tokens` | POST | Counts input tokens for a Responses API request through the provider's own counting API, images and files included | [Responses API](../../docs/response_api) |
-| `/team/spend/by_user` | GET | Per-user spend within a team, JWT traffic included, with a CSV download on the Team Usage page | [Team Budgets](../../docs/proxy/team_budgets) |
+| `/team/spend/by_user` | GET | Per-user spend within a team, JWT traffic included, with a CSV download on the Team Usage page | [Team Budgets](../../docs/proxy/users#team) |
 | `/public/autorouter_presets` | GET | Serves the auto-router preset catalog at runtime so preset updates need no dashboard rebuild | [Auto Router](../../docs/proxy/auto_routing) |
 | `/scim/v2/placeholders` and `/scim/v2/placeholders/{id}/merge` | GET, POST | Lists SCIM placeholder users that shadow a real account and merges one onto it | [SCIM](../../docs/tutorials/scim_litellm) |
 | `/v2/organization/{organization_id}` | PATCH | Merge-patch organization update (null clears, omitted leaves untouched), now published in `/openapi.json` | [Organizations](../../docs/proxy/users) |

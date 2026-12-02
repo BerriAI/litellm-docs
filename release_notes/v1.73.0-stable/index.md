@@ -246,7 +246,7 @@ This allows Proxy Admins to immediately identify which specific models are in a 
     - Correctly return user email - [PR](https://github.com/BerriAI/litellm/pull/11783)
 - **[Model Management](../../docs/proxy/model_management)**
     - Allow editing model access group for existing model - [PR](https://github.com/BerriAI/litellm/pull/11783)
-- **[Team Management](/docs/proxy/user_management_heirarchy)**
+- **[Team Management](/docs/proxy/multi_tenant_architecture)**
     - Allow setting default team for new users - [PR](https://github.com/BerriAI/litellm/pull/11874), [PR](https://github.com/BerriAI/litellm/pull/11877)
     - Fix default team settings - [PR](https://github.com/BerriAI/litellm/pull/11887)
 - **[SCIM](/docs/tutorials/scim_litellm)**

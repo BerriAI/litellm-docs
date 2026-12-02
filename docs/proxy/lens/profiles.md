@@ -1,6 +1,6 @@
 ---
 title: Profiles
-description: See the tasks an agent handles, compare their usage and spend, and discover categories from recorded runs.
+description: See the tasks an agent handles, compare their usage and spend, follow tokens by work type, model and outcome, and discover categories from recorded runs.
 slug: /proxy/lens/profiles
 ---
 
@@ -22,6 +22,16 @@ If your traces already record `task_category` or `scenario`, Lens uses those val
 
 Cost requires matching gateway billing records. Missing cost is shown as unavailable or partial, rather than zero
 
+## See where tokens go
+
+**Token flow** shows an agent's usage as a left to right diagram: the total, the work type each request belongs to, the model deployment that served it, and whether the request completed or errored. If the agent has no categories yet, the tab offers **Enable with defaults**, which creates eight work types and starts classifying new runs with one chat model on your gateway
+
+![Token flow for the support agent, with the total flowing into eight work types, then three models, then completed or errored outcomes](/img/lens/token-flow-demo.png)
+
+*Demo data from the Lens UI preview*
+
+Follow the [Token flow walkthrough](./token-flow.md) to turn it on, customize the work types, switch between tokens and cost, filter by harness, open the runs behind a work type, and preview the export
+
 ## Discover categories from traces
 
 Task discovery is optional. A proxy administrator needs a connected LiteLLM gateway with three available models: a chat model for discovery, an embedding model, and a Decisions model for classification. See [Profile model setup](https://github.com/BerriAI/lens/blob/main/docs/task-profiles.md#enhanced-discovery) for the server connection requirements
@@ -32,7 +42,7 @@ Review the resulting categories, then choose **Start classifying new runs**. You
 
 ## Understand the views
 
-**Breakdown** includes every counted run. **Similarity map** plots only the discovery samples with saved embedding positions. Recorded categories and later classifications can have runs without map positions
+**Breakdown** includes every counted run. **Token flow** covers the same runs, measured in tokens. **Similarity map** plots only the discovery samples with saved embedding positions. Recorded categories and later classifications can have runs without map positions
 
 The deployment heatmap compares requests, average cost, and p95 latency. It does not judge answer quality. Use [Model optimizations](./model-optimizations.md) for that comparison
 
