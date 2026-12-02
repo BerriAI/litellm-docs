@@ -1,3 +1,7 @@
+---
+description: SAEF estimates the CO2e and water use of each LiteLLM call from the token counts, the model and the cloud region.
+---
+
 # SAEF (carbon and water estimates)
 
 {/* keep-version-note */}
@@ -8,7 +12,7 @@ This is community maintained. Please make an issue at https://github.com/guiller
 
 :::
 
-[SAEF](https://github.com/guillermollopis/soma-ai-emission-factors) is a Python package that estimates the CO2e and water use of each LLM call from the token counts, the model and the cloud region. The factors are estimates and not measurements. SAEF's own estimates carry the data file and line behind each number, while the LiteLLM logger's records keep only the numbers. The code and data are free for non-commercial use, and companies need a commercial licence (https://somaai.earth/licensing). Versions up to v3.2.0 are MIT code and CC BY 4.0 data. The method is described in a [paper](https://doi.org/10.1016/j.spc.2026.11.003) in Sustainable Production and Consumption. The dataset has the DOI [10.5281/zenodo.20443585](https://doi.org/10.5281/zenodo.20443585).
+[SAEF](https://github.com/guillermollopis/soma-ai-emission-factors) is a Python package that estimates the CO2e and water use of each LLM call from the token counts, the model and the cloud region. The factors are estimates and not measurements. SAEF's own estimates carry the data file and line behind each number, while the LiteLLM logger's records keep only the numbers. The code and data are free for non-commercial use, and companies need a commercial licence (https://somaai.earth/licensing). SOMA AI's licensing page lists versions up to v3.2.0 as MIT code and CC BY 4.0 data. The method is described in a [paper](https://doi.org/10.1016/j.spc.2026.11.003) in Sustainable Production and Consumption. The dataset has the DOI [10.5281/zenodo.20443585](https://doi.org/10.5281/zenodo.20443585).
 
 ## Getting Started
 
@@ -18,7 +22,7 @@ Install the package with the LiteLLM extra.
 pip install "saef[litellm]"
 ```
 
-This installs the latest release, which companies need a commercial licence to use. `saef[litellm]==3.2.0` is the last MIT release, and it has no cost fields.
+This installs the latest release, which falls under the licensing terms above.
 
 Add `SaefLogger` to `litellm.callbacks`. The logger works with every provider LiteLLM supports, because it only needs the usage block of the response and the model name. A model name SAEF does not recognize, such as an Azure deployment named differently from its model, gets SAEF's most conservative model class.
 
@@ -54,7 +58,7 @@ print(response._hidden_params["saef"])
 
 ## Choosing the region
 
-The region comes from the `region` argument first, then from the `SAEF_REGION` environment variable, and falls back to the global average. For Bedrock, SageMaker and Vertex AI the region of the call itself is used when LiteLLM exposes it. Use `region_map` to set a region per LiteLLM provider, for example for a Vertex AI location set only through the `VERTEXAI_LOCATION` environment variable, which LiteLLM does not expose.
+A `region_map` entry for the call's provider wins. Otherwise a Bedrock, SageMaker or Vertex AI call uses its own region when LiteLLM exposes it, and the rest fall back to the `region` argument, then the `SAEF_REGION` environment variable, then the global average. Use `region_map` to set a region per LiteLLM provider, for example for a Vertex AI location set only through the `VERTEXAI_LOCATION` environment variable, which LiteLLM does not expose.
 
 ```python
 logger = SaefLogger(region_map={"azure": "swedencentral"})
@@ -93,7 +97,7 @@ record = response._hidden_params["saef"]
 print(record["kg_co2e"], record["cost"], record["cost_currency"])
 
 totals = logger.totals()
-print(f"{totals['cost']:.6f} {totals['cost_currency']}, {totals['g_co2e_per_usd']:.4f} g CO2e per USD")
+print(totals["cost"], totals["cost_currency"], totals["g_co2e_per_usd"])
 ```
 
 `g_co2e_per_usd` is the central estimate in grams divided by the cost, over the calls that have a cost. Unpriced calls add carbon but no cost, so mixing them with priced calls raises `g_co2e_per_usd`. It is `None` when the total cost is zero. To total records you logged yourself, for example the lines written with `log_path`, pass them to `saef.summarize(records)`, which returns the same cost fields.
