@@ -165,4 +165,4 @@ Multiple groups are charged in full when more than one applies. A key granted bo
 
 - [Model Access Groups](model_access_groups.md) for creating and granting the groups themselves
 - [Tag Budgets](tag_budgets.md) when the spend you want to cap follows a cost center rather than a set of models
-- [Team Budgets](team_budgets.md) when it follows the callers
+- [Team Budgets](./users.md#team) when it follows the callers

@@ -28,4 +28,4 @@ Start with [Security Best Practices](../security_best_practices.md) for the prod
 
 ## Identity and access
 
-[Authentication](../authentication.md) identifies callers and people who sign in to the Admin UI. [Access Management](../access_management/overview.md) controls which models, MCP servers, and agents they can use and manage.
+[Authentication](../authentication.md) identifies callers and people who sign in to the Admin UI. [Access Management](../access_management/inheritance.md) controls which models, MCP servers, and agents they can use and manage.

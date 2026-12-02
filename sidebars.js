@@ -663,7 +663,7 @@ const sidebars = {
           type: "category",
           label: "Access Management",
           items: [
-            { type: "doc", id: "proxy/access_management/overview", label: "Overview" },
+            { type: "ref", id: "proxy/multi_tenant_architecture", label: "Identities and tenancy", className: "sidebar-xlink" },
             "proxy/access_management/inheritance",
             "proxy/access_management/llm",
             "proxy/access_management/mcp",
@@ -697,39 +697,49 @@ const sidebars = {
         {
           type: "category",
           label: "Budgets",
+          link: { type: "doc", id: "proxy/budgets" },
           items: [
-            // Concepts
-            "proxy/budgets_overview",
-            "proxy/budget_exceeded",
-            "proxy/budget_fallbacks",
-            { type: "doc", id: "proxy/ui_team_soft_budget_alerts", className: "sidebar-enterprise" },
-            "proxy/budget_roles_permissions",
-            "proxy/budget_reset_and_tz",
-            "proxy/model_max_budget",
-
-            // Scopes
-            { type: "doc", id: "proxy/project_management", className: "sidebar-enterprise" },
-            "proxy/team_budgets",
-            "proxy/users",
-            "proxy/customers",
-            "proxy/tag_budgets",
-            "proxy/model_access_group_budgets",
-            "proxy/ai_tool_budgets",
-
-            // Advanced
-            { type: "doc", id: "proxy/temporary_budget_increase", className: "sidebar-enterprise" },
+            {
+              type: "category",
+              label: "Budget scopes",
+              items: [
+                { type: "doc", id: "proxy/users", label: "Users, teams, and keys" },
+                { type: "doc", id: "proxy/project_management", label: "Projects", className: "sidebar-enterprise" },
+                { type: "link", label: "Customers", href: "/docs/proxy/customers", className: "sidebar-xlink" },
+                { type: "doc", id: "proxy/tag_budgets", label: "Tags" },
+                { type: "doc", id: "proxy/model_access_group_budgets", label: "Model access groups" },
+                { type: "doc", id: "proxy/ai_tool_budgets", label: "AI tools" },
+              ],
+            },
+            {
+              type: "category",
+              label: "Enforcement and alerts",
+              items: [
+                "proxy/budget_fallbacks",
+                "proxy/temporary_budget_increase",
+                "proxy/budget_reset_and_tz",
+                { type: "doc", id: "proxy/ui_team_soft_budget_alerts", className: "sidebar-enterprise" },
+              ],
+            },
+            {
+              type: "link",
+              label: "Budget precedence",
+              href: "/docs/proxy/access_management/inheritance#budgets",
+              className: "sidebar-xlink",
+            },
+            {
+              type: "link",
+              label: "Budget routing",
+              href: "/docs/proxy/provider_budget_routing",
+              className: "sidebar-xlink",
+            },
           ],
         },
         {
           type: "category",
           label: "Rate Limits",
+          link: { type: "doc", id: "proxy/rate_limits" },
           items: [
-            {
-              type: "link",
-              label: "Set Rate Limits",
-              href: "/docs/proxy/users#set-rate-limits",
-              className: "sidebar-xlink",
-            },
             "proxy/dynamic_rate_limit",
             "proxy/io_token_rate_limits",
             { type: "doc", id: "proxy/rate_limit_tiers", className: "sidebar-enterprise" },
@@ -961,8 +971,6 @@ const sidebars = {
           items: [
             "proxy/architecture",
             "proxy/multi_tenant_architecture",
-            "proxy/identities_and_budgets",
-            "proxy/user_management_heirarchy",
             "proxy/key_auth_arch",
             "proxy/db_info",
           ],

@@ -81,4 +81,4 @@ Demo data. Copilot reaches its limit; the other two tools still have allowance r
 
 In this example, Alex has spent **$122 of $150** and Engineering has spent **$275 of $500**. The Copilot limit stops the request before either overall budget runs out. Requests already in flight can take spend above a cap, and the dashboard can lag spend updates.
 
-Start with the [AI tool budgets setup guide](/docs/proxy/ai_tool_budgets) and [team budget configuration](/docs/proxy/team_budgets).
+Start with the [AI tool budgets setup guide](/docs/proxy/ai_tool_budgets) and [team budget configuration](/docs/proxy/users#team).
