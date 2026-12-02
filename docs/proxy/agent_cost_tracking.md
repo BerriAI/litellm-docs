@@ -98,38 +98,55 @@ agent = Agent(name="code-gen-agent", model=model)
 response = agent("Draft a PR summary for ticket ENG-42")
 ```
 
-### 2. Cap spend per team and per member
+### 2. Cap spend per team, member, and user
 
-Reuse LiteLLM's existing `ai_tool_budgets` endpoints to cap any coding tool, registered agent, or unregistered shadow agent. Pass the agent or tool ID as `tool_id` (`code-gen-agent`, `shadow-rag-agent`, `claude-code`, `cursor`). LiteLLM blocks callers with HTTP `422` once they hit a cap.
+Set `agent_max_budget` and `team_member_agent_max_budget` on LiteLLM's existing `/team/update`, `/team/member_update`, and `/user/update` endpoints. Key each entry by an agent ID (`code-gen-agent`, `shadow-rag-agent`), a client ID (`claude-code`, `cursor`), or `*` as a catch-all cap for unregistered shadow agents. LiteLLM blocks callers with HTTP `422` once they hit a cap.
 
 ```bash
-# Shared team cap ($1,000 / 30d) and default per-member cap ($25 / 30d)
-curl -X PUT "$LITELLM_URL/team/team-eng/ai_tool_budgets" \
+# Shared team cap ($1,000 / 30d), default member cap ($25 / 30d), and catch-all shadow cap ($10 / 30d)
+curl -X POST "$LITELLM_URL/team/update" \
   -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "tool_id": "code-gen-agent",
-    "max_budget": 1000.0,
-    "default_member_max_budget": 25.0,
-    "budget_duration": "30d"
+    "team_id": "team-eng",
+    "agent_max_budget": {
+      "code-gen-agent": {"budget_limit": 1000.0, "time_period": "30d"}
+    },
+    "team_member_agent_max_budget": {
+      "code-gen-agent": {"budget_limit": 25.0, "time_period": "30d"},
+      "*": {"budget_limit": 10.0, "time_period": "30d"}
+    }
   }'
 
-# Higher override for one member ($75 / 30d)
-curl -X PUT "$LITELLM_URL/team/team-eng/member/alice@company.com/ai_tool_budgets" \
+# Higher override for one team member ($75 / 30d)
+curl -X POST "$LITELLM_URL/team/member_update" \
   -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "tool_id": "code-gen-agent",
-    "max_budget": 75.0,
-    "budget_duration": "30d"
+    "team_id": "team-eng",
+    "user_id": "alice@company.com",
+    "agent_max_budget": {
+      "code-gen-agent": {"budget_limit": 75.0, "time_period": "30d"}
+    }
+  }'
+
+# Global per-user cap across all teams ($100 / 30d)
+curl -X POST "$LITELLM_URL/user/update" \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "user_id": "alice@company.com",
+    "agent_max_budget": {
+      "code-gen-agent": {"budget_limit": 100.0, "time_period": "30d"}
+    }
   }'
 ```
 
-Inspect spend and active caps with the matching `GET` routes:
+Read live spend and caps from the existing `/team/info` and `/user/info` routes (`agent_max_budget_usage`):
 
 ```bash
-curl -H "Authorization: Bearer $LITELLM_MASTER_KEY" "$LITELLM_URL/team/team-eng/ai_tool_budgets"
-curl -H "Authorization: Bearer $LITELLM_MASTER_KEY" "$LITELLM_URL/team/team-eng/member/alice@company.com/ai_tool_budgets"
+curl -H "Authorization: Bearer $LITELLM_MASTER_KEY" "$LITELLM_URL/team/info?team_id=team-eng"
+curl -H "Authorization: Bearer $LITELLM_MASTER_KEY" "$LITELLM_URL/user/info?user_id=alice@company.com"
 ```
 
 ### 3. Optional: register the agent for a global ceiling or server-bound ID
