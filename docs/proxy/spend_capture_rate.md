@@ -1,6 +1,6 @@
 ---
 title: Spend Capture Rate
-description: Compare the spend LiteLLM tracked for OpenAI against what OpenAI billed for the same days, on a schedule with Slack alerts and a Prometheus gauge, or on demand through an admin endpoint.
+description: Compare the spend LiteLLM tracked for OpenAI, Amazon Bedrock, Azure and Vertex AI against each provider's bill, with alerts, a Prometheus gauge, an admin endpoint and a Usage tab.
 ---
 
 # Spend Capture Rate
@@ -20,12 +20,17 @@ A rate of 1.0 means every dollar the provider billed went through LiteLLM and wa
 requests are reaching the provider outside LiteLLM (direct API keys, another gateway) or LiteLLM's cost tracking is
 dropping spend. A rate over 1.0 means LiteLLM is pricing above the bill
 
-Only OpenAI is wired in this release. LiteLLM's side is the `LiteLLM_DailyUserSpend` table, summed over the
-`custom_llm_provider` values `openai` and `text-completion-openai`. OpenAI's side is the
+Four providers are supported: OpenAI, [Amazon Bedrock](#amazon-bedrock), [Azure](#azure) and
+[Google Vertex AI](#google-vertex-ai). LiteLLM's side is always the `LiteLLM_DailyUserSpend` table, summed over the
+provider's `custom_llm_provider` values (`openai` and `text-completion-openai` for OpenAI). OpenAI's side is the
 [Organization Costs API](https://platform.openai.com/docs/api-reference/usage/costs)
 (`GET https://api.openai.com/v1/organization/costs` with `bucket_width=1d`), read with an OpenAI Admin API key.
 For every other provider the manual comparison in [Debugging a cost discrepancy](../troubleshoot/cost_discrepancy)
 is still the recipe
+
+There is no form in the Admin UI for billing sources. You turn a provider on in the proxy config and give the proxy
+read access to that provider's bill through its environment or cloud identity, as each section below describes.
+LiteLLM never writes a billing credential to its database
 
 ## Setup
 
@@ -144,7 +149,7 @@ general_settings:
   spend_capture_rate_check:
     providers: ["openai"]        # default ["openai"]; "bedrock", "azure" and "vertex_ai" are also supported
     threshold: 0.9               # default 0.9, alert when the rate over the window is under it
-    upper_threshold: 1.1         # optional, also alert when the rate is over it; unset never alerts on a rate above 1.0
+    upper_threshold: 1.1         # default 1.1, also alert when the rate is over it; null never alerts on a rate above 1.0
     lookback_days: 7             # default 7, days in the window, 1 to 180
     settle_days: 3               # default 3, most recent UTC days left out of the window, today included, 1 to 30
     openai_project_ids: []       # optional, scope the OpenAI bill to these project ids; default is the whole organization
@@ -154,7 +159,7 @@ general_settings:
 | --- | --- | --- |
 | `providers` | `["openai"]` | Providers to check: `openai`, `bedrock`, `azure`, `vertex_ai` |
 | `threshold` | `0.9` | Alert when the rate over the window is under this. Over 0 and at most 1 |
-| `upper_threshold` | unset | Also alert when the rate over the window is over this. Over 1. Unset never alerts on a rate above 1.0 |
+| `upper_threshold` | `1.1` | Also alert when the rate over the window is over this. Over 1. Set it to `null` to never alert on a rate above 1.0 |
 | `lookback_days` | `7` | UTC days to compare, ending at the last settled day. 1 to 180 |
 | `settle_days` | `3` | Most recent UTC days left out of the window, today included. `1` ends the window at yesterday, `3` ends it three days ago. Raise it when the provider's bill lags. 1 to 30 |
 | `openai_project_ids` | `[]` | OpenAI project ids to scope the bill to. Empty means the whole organization. Captured spend is never scoped, so list every project LiteLLM's OpenAI keys belong to |
@@ -174,11 +179,28 @@ missed alert costs more than a duplicate
 
 The check publishes the rate to Prometheus and alerts through the proxy's configured [alerting](./alerting) (alert
 type `failed_tracking_spend`, level High) when the rate over the window is under `threshold` or over
-`upper_threshold`, when `OPENAI_ADMIN_KEY` is not set on the proxy, or when the OpenAI costs API cannot be read. The alert names the rate, the
+`upper_threshold`, when a provider's billing credential or required setting is missing on the proxy, or when a
+provider's bill cannot be read. The alert names the rate, the
 threshold, the captured and billed dollars, and the date range, and links back to this page
 
-A window where OpenAI billed nothing has no rate: the gauge is set to `NaN` and nothing alerts. A rate above 1.0 is
-published, and alerts only when `upper_threshold` is set and the rate is over it
+A window where the provider billed nothing has no rate: the gauge is set to `NaN` and nothing alerts. A rate above
+1.0 is published, and alerts only when it is over `upper_threshold`
+
+## Stored bills
+
+Every scheduled run saves the bill it read to the `LiteLLM_ProviderDailyBilledSpend` table, one row per provider per
+UTC day: the billed USD, when it was fetched, and a hash of the billing filters and endpoint it was read with. The
+endpoint and the Admin UI read those rows and call the provider only for the days that are not stored, so a range the
+scheduled check already covered costs no provider call. Only the scheduled check writes; an on-demand read never does
+
+A stored day is reused only when the read asks for the same slice of the bill: the same OpenAI project ids, Bedrock
+services, linked accounts and role, Azure scopes and service names, export table, service names and project ids, and
+the same endpoint override. A read with different filters goes to the provider. The table holds one row per provider
+per day, so the scheduled check's filters are the ones kept, and a day read again takes the provider's latest figure.
+The hash does not cover the credential itself, so after you swap a key or identity behind the same endpoint, stored
+days stay in use until the scheduled check overwrites them
+
+The table is created by a migration when the proxy starts on a version that has it. It holds amounts only
 
 ## Prometheus gauge
 
@@ -190,7 +212,7 @@ publishes one gauge:
 | `litellm_spend_capture_rate` | `api_provider` | The rate over the check's window. `NaN` when the last check produced no rate |
 
 Only the scheduled check sets the gauge. The on-demand endpoint below never touches it. A check that produced no rate
-(OpenAI billed nothing, `OPENAI_ADMIN_KEY` is not set, or the costs API could not be read) sets it to `NaN` rather than
+(the provider billed nothing, its billing credential is not set, or its bill could not be read) sets it to `NaN` rather than
 leaving the last good value in place, so a stale rate never reads as current. `NaN` compares false in PromQL, so the
 rule below stays quiet on it; the missing-key and unreadable-bill cases reach you through the proxy's own alert
 instead
@@ -199,7 +221,7 @@ The gauge exists on every proxy that has a database and the Prometheus callback,
 is not configured: the job then sets it to `NaN` for every supported provider, so a dashboard or rule keyed on the
 metric name finds the series before the check is turned on. With `prometheus_metrics_config` set, list
 `litellm_spend_capture_rate` under a group or it is not emitted. Excluding `api_provider` through
-`prometheus_exclude_labels` leaves the gauge with no labels, one series for the one supported provider
+`prometheus_exclude_labels` leaves the gauge with no labels
 
 A Prometheus alerting rule that fires when the rate stays under 0.9 for an hour:
 
@@ -220,8 +242,9 @@ groups:
 ## Check on demand
 
 `GET /spend/capture_rate` runs the same comparison for any date range and returns the per-day breakdown. It needs a
-proxy admin key (`PROXY_ADMIN` or `PROXY_ADMIN_VIEW_ONLY`, see [Role-based access](./access_control)) and reads the
-OpenAI bill live, so `OPENAI_ADMIN_KEY` must be set on the proxy
+proxy admin key (`PROXY_ADMIN` or `PROXY_ADMIN_VIEW_ONLY`, see [Role-based access](./access_control)). Days the
+scheduled check [stored](#stored-bills) come from the database; every other day is read from the provider live, so the
+provider's billing credential must be set on the proxy
 
 ```bash
 curl "http://localhost:4000/spend/capture_rate?provider=openai&start_date=2026-09-17&end_date=2026-09-23&threshold=0.9&project_ids=proj_a&project_ids=proj_b" \
@@ -234,8 +257,8 @@ curl "http://localhost:4000/spend/capture_rate?provider=openai&start_date=2026-0
 | `end_date` | yes | | Last UTC day, `YYYY-MM-DD`, inclusive |
 | `provider` | no | `openai` | Provider to compare: `openai`, `bedrock`, `azure` or `vertex_ai` |
 | `threshold` | no | `0.9` | Ratio under which `below_threshold` is true. Over 0 and at most 1 |
-| `upper_threshold` | no | | Ratio over which `above_threshold` is true. Over 1. Omit it to never flag a high rate |
-| `project_ids` | no | | OpenAI project ids to scope the bill to. Repeat it for several. Captured spend is never scoped |
+| `upper_threshold` | no | `1.1` | Ratio over which `above_threshold` is true. Over 1 |
+| `project_ids` | no | | OpenAI project ids to scope the bill to. Repeat it for several. Omitted, it uses `spend_capture_rate_check.openai_project_ids`, or the whole organization when that is unset. Captured spend is never scoped |
 
 Response:
 
@@ -249,7 +272,7 @@ Response:
   "capture_rate": 0.8996,
   "threshold": 0.9,
   "below_threshold": true,
-  "upper_threshold": null,
+  "upper_threshold": 1.1,
   "above_threshold": false,
   "days": [
     {"date": "2026-09-17", "captured_spend": 120.1, "provider_spend": 130.0, "capture_rate": 0.9238},
@@ -258,7 +281,7 @@ Response:
 }
 ```
 
-`capture_rate` is `null` for a day with no bill, and for the whole range when OpenAI billed nothing across it, in which
+`capture_rate` is `null` for a day with no bill, and for the whole range when the provider billed nothing across it, in which
 case `below_threshold` is `false`. Values are returned as computed, without rounding
 
 | Status | When |
@@ -267,19 +290,21 @@ case `below_threshold` is `false`. Values are returned as computed, without roun
 | `401` | The key is not a proxy admin |
 | `422` | A query parameter fails validation, such as a malformed date or a `threshold` outside (0, 1] |
 | `500` | The proxy has no database |
-| `502` | The OpenAI costs API could not be read. The detail carries OpenAI's status and message |
-| `503` | `OPENAI_ADMIN_KEY` is not set on the proxy |
+| `502` | The provider's bill could not be read. The detail carries the provider's status and message |
+| `503` | The provider's billing credential or required setting is not set on the proxy, such as `OPENAI_ADMIN_KEY`, the Azure scopes or the export table |
 
 ## Admin UI
 
-Proxy admins see the same comparison in the dashboard under Usage, in the Provider Cost Reconciliation tab next to Errors. It reads
+Proxy admins see the same comparison in the dashboard under Usage, in the Provider Cost Reconciliation (Beta) tab next to Errors. It reads
 every provider at once and defaults to the 30 UTC days that end today. Days newer than the settle days field (3 by
 default) are shown faded and left out of the totals, since the bill for them is not final. Three cards give the billed
 dollars, the dollars LiteLLM tracked and the difference, each split per provider; a provider whose bill cannot be read
 is marked not connected and its row in the table shows the proxy's error. A chart plots tracked spend per day against
 the bill with the daily difference underneath, and each provider row expands to a row per day marked under or over the
-bounds. The view calls `GET /spend/capture_rate` once per provider, so each provider needs its billing credential on
-the proxy
+bounds. The lower and upper bounds default to 0.9 and 1.1. The view calls `GET /spend/capture_rate` once per
+provider, so it reuses the [stored bills](#stored-bills) and each provider needs its billing credential on the proxy
+for the days that are not stored. A provider with no credential or required setting is listed as not connected, with
+what is missing
 
 ## Reading the number
 
