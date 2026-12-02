@@ -1,6 +1,17 @@
 [
   {
     "folders": [
+      "v1.113.0rc1"
+    ],
+    "title": "LiteLLM v1.113.0rc1 adds input and output token rate limits and LDAP group sync",
+    "points": [
+      "Keys and teams can set model input and output token limits (ITPM/OTPM) in the v3 rate limiter, and LDAP groups sync to team memberships.",
+      "Huawei Cloud MaaS is a new provider, and the semantic cache takes on/off, similarity threshold and TTL overrides per key, user and team.",
+      "Before you upgrade, add `/watsonx` and `/langfuse` to `allowed_passthrough_routes` for non-admin keys that use them, and move `/typesafe/...` callers to `/v1/systemone` or `/v1/decisions`."
+    ]
+  },
+  {
+    "folders": [
       "v1.108.22"
     ],
     "title": "LiteLLM v1.108.22 (LTS) fixes Bedrock Converse extra_body, SDK fallbacks and cancelled request billing",
@@ -204,17 +215,6 @@
       "GPT-6.2 caches system prompts on `/v1/chat/completions` and `/v1/messages` requests that set `store: false`, so repeated prompts cost less.",
       "Stored requests and `previous_response_id` follow-ups keep the system prompt in `instructions`, so follow-up turns do not send the prompt twice.",
       "On v1.110.1 the UI image runs on slim nginx without `curl`, so change exec probes on that image to `wget`."
-    ]
-  },
-  {
-    "folders": [
-      "v1.109.2"
-    ],
-    "title": "LiteLLM v1.109.2 adds Gemini batches and fixes OOM on 429 retries",
-    "points": [
-      "Gemini batches run on `/v1/batches`, with output download through `/v1/files` and spend tracking.",
-      "The proxy refuses blocked and over-limit keys before it reads the request body, and SSO login works again behind TLS termination.",
-      "The UI image runs on slim nginx without `curl`, so change exec probes on that image to `wget`."
     ]
   }
 ]

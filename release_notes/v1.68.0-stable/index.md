@@ -85,7 +85,7 @@ This is currently behind a feature flag, and we plan to have this be the default
 export LITELLM_RATE_LIMIT_ACCURACY=true
 ```
 
-[Read more here](/docs/proxy/users#multi-instance-rate-limiting)
+[Read more here](/docs/proxy/rate_limits#multi-instance-rate-limiting)
 
 
 
@@ -164,8 +164,8 @@ export LITELLM_RATE_LIMIT_ACCURACY=true
 ## Performance / Loadbalancing / Reliability improvements
 - **[Redis](../../docs/proxy/caching)**
     - Ensure all redis queues are periodically flushed, this fixes an issue where redis queue size was growing indefinitely when request tags were used - [PR](https://github.com/BerriAI/litellm/pull/10393)
-- **[Rate Limits](/docs/proxy/users#set-rate-limits)**
-    - [Multi-instance rate limiting](/docs/proxy/users#multi-instance-rate-limiting) support across keys/teams/users/customers - [PR](https://github.com/BerriAI/litellm/pull/10458), [PR](https://github.com/BerriAI/litellm/pull/10497), [PR](https://github.com/BerriAI/litellm/pull/10500)
+- **[Rate Limits](/docs/proxy/rate_limits)**
+    - [Multi-instance rate limiting](/docs/proxy/rate_limits#multi-instance-rate-limiting) support across keys/teams/users/customers - [PR](https://github.com/BerriAI/litellm/pull/10458), [PR](https://github.com/BerriAI/litellm/pull/10497), [PR](https://github.com/BerriAI/litellm/pull/10500)
 - **[Azure OpenAI OIDC](../../docs/providers/azure#entra-id---use-azure_ad_token)**
     - allow using litellm defined params for [OIDC Auth](../../docs/providers/azure#entra-id---use-azure_ad_token) - [PR](https://github.com/BerriAI/litellm/pull/10394)
 
