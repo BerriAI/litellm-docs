@@ -77,7 +77,7 @@ lite login      # only when you're not signed in; uses PKCE automatically
 lite claude
 ```
 
-Sign in to LiteLLM in the browser. `lite claude` launches Claude Code with your LiteLLM credential. Send a prompt and check LiteLLM **Logs**.
+Sign in to LiteLLM in the browser. On a gateway with a custom UI SSO handler, run `lite login --no-pkce` instead and enter the code the terminal shows <SinceVersion v="1.114.0" />, since the PKCE sign-in does not finish through that handler. `lite claude` launches Claude Code with your LiteLLM credential. Send a prompt and check LiteLLM **Logs**.
 
 ## Claude subscription through gateway {#claude-subscription}
 
@@ -104,4 +104,4 @@ lite claude     # keeps your claude.ai login; no flags needed
 
 Remove any `apiKeyHelper` or static API credential from your Claude Code settings before using subscription mode.
 
-`lite login` signs you in to LiteLLM. Claude Code keeps its own subscription login; if needed, sign in to your Claude account when prompted. Send a prompt and check LiteLLM **Logs**.
+`lite login` signs you in to LiteLLM. On a gateway with a custom UI SSO handler, run `lite login --no-pkce` instead and enter the code the terminal shows <SinceVersion v="1.114.0" />, since the PKCE sign-in does not finish through that handler. Claude Code keeps its own subscription login; if needed, sign in to your Claude account when prompted. Send a prompt and check LiteLLM **Logs**.
