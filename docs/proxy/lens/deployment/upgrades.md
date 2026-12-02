@@ -6,7 +6,7 @@ slug: "/proxy/lens/deployment/upgrades"
 
 # Upgrade Lens
 
-Select an available [Lens artifact](./releases.md) and read its migration requirements. Lens and gateway versions can differ when their contracts are compatible. An embedded UI change requires the corresponding gateway UI update
+Select an available [Lens artifact](./releases.md) and read its migration requirements. Lens and gateway versions can differ when their contracts are compatible. For the dashboard build that can open your installed Lens UI using a gateway session, see [Add Lens to LiteLLM](./litellm.md).
 
 Before changing a persistent installation, [back up and rehearse recovery](https://github.com/BerriAI/lens/blob/main/docs/backup.md). Retain the exact installed image, source or installation bundle, environment file, ClickHouse data and Keeper state. Pause scheduled work and finish or cancel active investigations before the maintenance window
 
@@ -22,6 +22,12 @@ For Compose, update `LENS_IMAGE` in the retained `deploy/lens/.env` to the verif
 
 ```sh
 docker compose -f deploy/lens/compose.yaml up -d --wait
+```
+
+A [quickstart](./local.md) install keeps `.env` beside the downloaded `compose.yaml`, and that file has no `LENS_IMAGE` line yet. Add one with the verified artifact, such as `LENS_IMAGE=ghcr.io/berriai/lens:0.8.0`, then apply it from that folder:
+
+```sh
+docker compose up -d --wait
 ```
 
 For Helm, retain your release name, namespace and values and update the Lens image or chart through the [Lens Helm guide](https://github.com/BerriAI/lens/blob/main/helm/lens/README.md). Generated credentials are reused by Helm with cluster access; GitOps uses [pre-provisioned secrets](./storage.md#gitops)

@@ -139,7 +139,7 @@ const sidebars = {
         { type: "doc", id: "langchain/langchain", label: "LangChain with LiteLLM", customProps: { icon: "/img/integrations/langchain.png" } },
         { type: "ref", id: "projects/openai-agents", customProps: { icon: "/img/integrations/openai.png" } },
         { type: "doc", id: "tutorials/instructor", label: "Instructor with LiteLLM" },
-        { type: "link", label: "Agent Harnesses (litellm.agent)", href: "/docs/harness", className: "sidebar-xlink" },
+        { type: "link", label: "Agents in the LiteLLM SDK", href: "/docs/harness", className: "sidebar-xlink" },
       ]
     },
     {
@@ -156,6 +156,7 @@ const sidebars = {
             "observability/opentelemetry_v2",
             "observability/opentelemetry_integration",
             "observability/signoz",
+            "observability/mixpanel",
           ],
         },
         {
@@ -395,6 +396,7 @@ const sidebars = {
       className: "sidebar-rail",
       items: [
         { type: "doc", id: "proxy/docker_quick_start", label: "Quickstart" },
+        { type: "doc", id: "proxy/sync_models_github", label: "Auto Sync New Models" },
         { type: "doc", id: "proxy/quick_start", label: "CLI Quickstart" },
         { type: "doc", id: "benchmarks", label: "Benchmarks" },
         { type: "html", value: "Set up", className: "sidebar-group-label", defaultStyle: true },
@@ -402,55 +404,88 @@ const sidebars = {
           type: "category",
           label: "Deploy",
           items: [
-            "proxy/deploy",
-            "proxy/prod",
-            "proxy/upgrade_guide",
-            "proxy/health",
+            { type: "doc", id: "proxy/deploy", label: "Overview" },
+            { type: "doc", id: "proxy/deploy/helm", label: "Helm" },
+            { type: "doc", id: "proxy/deploy/terraform", label: "Terraform" },
             {
               type: "category",
               label: "Sizing & Scaling",
               items: [
+                { type: "doc", id: "proxy/deploy/sizing", label: "Overview" },
+                "proxy/deploy/autoscaling",
                 "proxy/redis_requirements",
                 "proxy/db_sizing",
                 "proxy/redis_sizing",
                 "proxy/server_tuning",
                 "proxy/high_throughput",
                 "proxy/db_read_replica",
-                { type: "doc", id: "proxy/multi_region", className: "sidebar-enterprise" },
-                { type: "doc", id: "proxy/global_control_plane", className: "sidebar-enterprise" },
-                "proxy/manifests_to_microservices",
               ],
             },
             {
               type: "category",
-              label: "Secret Managers",
+              label: "Reference Architectures",
               items: [
-                { type: "doc", id: "secret_managers/overview", className: "sidebar-enterprise" },
-                "secret_managers/aws_secret_manager",
-                "secret_managers/aws_kms",
-                "secret_managers/azure_key_vault",
-                "secret_managers/cyberark",
-                "secret_managers/google_secret_manager",
-                "secret_managers/google_kms",
-                "secret_managers/hashicorp_vault",
-                "secret_managers/custom_secret_manager",
+                { type: "doc", id: "proxy/deploy/architecture", label: "Overview" },
+                {
+                  type: "category",
+                  label: "Cloud Deployments",
+                  items: [
+                    { type: "doc", id: "proxy/deploy/cloud/overview", label: "Overview" },
+                    "proxy/deploy/cloud/azure",
+                    "proxy/deploy/cloud/aws",
+                    "proxy/deploy/cloud/gcp",
+                  ],
+                },
+                "proxy/deploy/iap/overview",
+                "proxy/deploy/mtls",
+                {
+                  type: "category",
+                  label: "High Availability",
+                  items: [
+                    { type: "doc", id: "proxy/deploy/ha/overview", label: "Overview" },
+                    "proxy/deploy/ha/haproxy",
+                    "proxy/deploy/ha/blue_green",
+                    "proxy/deploy/ha/canary",
+                    {
+                      type: "category",
+                      label: "Multi-Region Deployment",
+                      items: [
+                        { type: "doc", id: "proxy/multi_region", label: "Overview" },
+                        "proxy/deploy/multi_region/routing",
+                        "proxy/deploy/multi_region/failover",
+                      ],
+                    },
+                  ],
+                },
+                {
+                  type: "category",
+                  label: "Global Control Plane",
+                  className: "sidebar-enterprise",
+                  items: [
+                    { type: "doc", id: "proxy/global_control_plane", label: "Overview" },
+                    "proxy/global_control_plane/architecture",
+                    "proxy/global_control_plane/configuration",
+                    "proxy/global_control_plane/api_reference",
+                    "proxy/global_control_plane/legacy_ui",
+                  ],
+                },
               ],
             },
-            "proxy/security_best_practices",
-            "proxy/fips_mode",
-            "proxy/outbound_requests",
-            "proxy/security_owasp_llm_top10",
+            "proxy/prod",
+            "proxy/upgrade_guide",
+            "proxy/database_migrations",
+            "proxy/health",
           ],
         },
         {
           type: "category",
           label: "Configuration",
           items: [
-            { type: "doc", id: "proxy/configs", label: "Config.yaml" },
-            "proxy/config_settings",
-            "proxy/config_management",
-            "proxy/cli",
-            "guides/security_settings",
+            { type: "doc", id: "proxy/configuration/overview", label: "Overview" },
+            { type: "doc", id: "proxy/configs", label: "YAML" },
+            { type: "doc", id: "proxy/configuration/ui", label: "UI" },
+            { type: "doc", id: "proxy/configuration/api", label: "Management API" },
+            { type: "doc", id: "proxy/configuration/terraform", label: "Terraform" },
           ],
         },
         {
@@ -534,7 +569,10 @@ const sidebars = {
             {
               type: "category",
               label: "Cursor",
-              items: [{ type: "doc", id: "tutorials/cursor_integration", label: "Setup" }],
+              items: [
+                { type: "doc", id: "tutorials/cursor_integration", label: "IDE setup" },
+                { type: "doc", id: "tutorials/cursor_cli_subscription", label: "CLI subscription" },
+              ],
             },
             {
               type: "category",
@@ -638,6 +676,8 @@ const sidebars = {
           items: [
             "proxy/cost_tracking",
             "proxy/model_cost_map",
+            "proxy/model_updates_feed",
+            { type: "doc", id: "fallback_generalizations", label: "Fallback generalizations" },
             "proxy/request_tags",
             "proxy/billing",
             "proxy/custom_pricing",
@@ -649,9 +689,9 @@ const sidebars = {
             "proxy/provider_margins",
             "proxy/provider_discounts",
             "proxy/off_peak_pricing",
-            "proxy/sync_models_github",
             "tutorials/vertex_ai_pay_go",
             "proxy/spend_logs_deletion",
+            "proxy/token_redaction_spend_logs",
           ],
         },
         {
@@ -660,8 +700,8 @@ const sidebars = {
           items: [
             "proxy/users",
             "proxy/team_budgets",
+            "proxy/ai_tool_budgets",
             { type: "doc", id: "proxy/project_management", className: "sidebar-enterprise" },
-            "proxy/customers",
 
             { type: "doc", id: "proxy/ui_team_soft_budget_alerts", className: "sidebar-enterprise" },
             "proxy/tag_budgets",
@@ -709,6 +749,33 @@ const sidebars = {
         { type: "html", value: "Safety", className: "sidebar-group-label", defaultStyle: true },
         {
           type: "category",
+          label: "Security",
+          items: [
+            { type: "doc", id: "proxy/security/overview", label: "Overview" },
+            "proxy/security_best_practices",
+            "guides/security_settings",
+            "proxy/outbound_requests",
+            "proxy/security_owasp_llm_top10",
+            "proxy/fips_mode",
+            {
+              type: "category",
+              label: "Secret Managers",
+              items: [
+                { type: "doc", id: "secret_managers/overview", className: "sidebar-enterprise" },
+                "secret_managers/aws_secret_manager",
+                "secret_managers/aws_kms",
+                "secret_managers/azure_key_vault",
+                "secret_managers/cyberark",
+                "secret_managers/google_secret_manager",
+                "secret_managers/google_kms",
+                "secret_managers/hashicorp_vault",
+                "secret_managers/custom_secret_manager",
+              ],
+            },
+          ],
+        },
+        {
+          type: "category",
           label: "Guardrails",
           items: [
             "proxy/guardrails/quick_start",
@@ -753,6 +820,7 @@ const sidebars = {
             { type: "doc", id: "proxy/dynamic_logging", className: "sidebar-enterprise" },
             "proxy/logging",
             "proxy/logging_spec",
+            "proxy/prefix_block_hashes",
             { type: "doc", id: "proxy/team_logging", className: "sidebar-enterprise" },
             { type: "ref", id: "proxy/audit_logs", label: "Audit Logs", className: "sidebar-enterprise" },
             { type: "ref", id: "proxy/prometheus", label: "Prometheus Metrics" },
@@ -827,7 +895,6 @@ const sidebars = {
               type: "category",
               label: "Observability: Usage",
               items: [
-                "proxy/customer_usage",
                 "proxy/endpoint_activity",
               ]
             },
@@ -873,6 +940,7 @@ const sidebars = {
           items: [
             "proxy/architecture",
             "proxy/multi_tenant_architecture",
+            "proxy/identities_and_budgets",
             "proxy/user_management_heirarchy",
             "proxy/key_auth_arch",
             "proxy/db_info",
@@ -880,7 +948,7 @@ const sidebars = {
         },
         {
           type: "link",
-          label: "All Endpoints (Swagger)",
+          label: "All Endpoints",
           href: "https://docs.litellm.ai/api-reference/",
         },
         {
@@ -999,6 +1067,21 @@ const sidebars = {
         { type: "link", label: "Prompt Cache Routing", href: "/docs/tutorials/claude_code_prompt_cache_routing", className: "sidebar-xlink" },
       ],
     },
+    require('./docs/proxy/lens/sidebar'),
+    {
+      type: "category",
+      label: "Customer Management",
+      link: {type: "doc", id: "proxy/customers"},
+      items: [
+        "proxy/customers",
+        "proxy/customer_management/track-customer-spend",
+        "proxy/customer_management/applications",
+        "proxy/customer_management/rbac",
+        "proxy/customer_management/customer-surcharge",
+        "proxy/customer_management/jwt-customer-identity",
+        "proxy/customer_management/api_reference",
+      ],
+    },
     {
       type: "category",
       label: "Python SDK",
@@ -1063,11 +1146,11 @@ const sidebars = {
             },
           ],
         },
-        // litellm.agent(): agent harnesses (Claude Code, Codex, OpenCode, Deep Agents, Tool Loop).
+        // litellm.agent(): agent harnesses (Claude Code, Codex, OpenCode, Pi, Deep Agents, Tool Loop).
         // Styled by the "litellm.harness docs" block in src/css/custom.css.
         {
           type: "category",
-          label: "Agent Harnesses",
+          label: "Agents",
           className: "harness-sidebar",
           items: [
             {
@@ -1090,6 +1173,7 @@ const sidebars = {
                 "harness/claude_code",
                 "harness/codex",
                 "harness/opencode",
+                "harness/pi",
                 "harness/deepagents",
                 "harness/tool_loop",
               ],
@@ -1101,6 +1185,7 @@ const sidebars = {
               collapsible: false,
               items: [
                 "harness/quickstart",
+                "harness/evaluation",
                 "harness/models",
                 "harness/sessions",
                 "harness/events",
@@ -1150,7 +1235,6 @@ const sidebars = {
         "exception_mapping",
       ],
     },
-    require('./docs/proxy/lens/sidebar'),
     { type: "html", value: "Features", className: "sidebar-caption", defaultStyle: true },
     { type: "doc", id: "guides/index", className: "top-level-doc-item" },
     { type: "doc", id: "subscriptions", className: "top-level-doc-item" },
@@ -1255,10 +1339,11 @@ const sidebars = {
       link: {
         type: "generated-index",
         title: "Multimodal",
-        description: "Vision, audio, PDF input, and image generation in chat.",
+        description: "Realtime voice, vision, audio, PDF input, and image generation in chat.",
         slug: "/guides/multimodal_io",
       },
       items: [
+        "voice",
         "completion/vision",
         "completion/audio",
         "completion/document_understanding",
@@ -1296,7 +1381,6 @@ const sidebars = {
       ],
     },
     { type: "html", value: "Developer Tools", className: "sidebar-caption", defaultStyle: true },
-    { type: "doc", id: "liteagents", label: "liteagents SDK", className: "top-level-doc-item sidebar-beta" },
     {
       type: "category",
       label: "lite CLI",
@@ -1317,11 +1401,13 @@ const sidebars = {
       items: [
         {
           type: "category",
-          label: "Moyai",
+          label: "Moyai (Beta)",
           link: {type: "doc", id: "self_hosted_coding_agents/moyai"},
           items: [
-            "self_hosted_coding_agents/moyai/setup",
             "self_hosted_coding_agents/moyai/architecture",
+            "self_hosted_coding_agents/moyai/setup",
+            "self_hosted_coding_agents/moyai/deployment",
+            "self_hosted_coding_agents/moyai/aws",
           ],
         },
       ]
@@ -1452,7 +1538,6 @@ const sidebars = {
             "pass_through/openai_passthrough",
             "pass_through/tinyfish",
             "pass_through/transcribe",
-            "pass_through/typesafe",
             "proxy/passthrough_managed_ids",
             {
               type: "category",
@@ -1471,6 +1556,7 @@ const sidebars = {
         },
         "realtime",
         "proxy/realtime_webrtc",
+        "live_sessions",
         "realtime_translation",
         "rerank",
         { type: "ref", id: "response_api" },
@@ -1499,6 +1585,7 @@ const sidebars = {
             "search/nimble",
             "search/bing_grounding",
             "search/deepseek",
+            "search/webiq",
           ]
         },
         "skills",
@@ -1623,8 +1710,11 @@ const sidebars = {
         "proxy/docker_image_security",
         "migration_policy",
         "api_stability_policy",
+        "development_stages",
         { type: "ref", id: "shared_responsibility" },
         "proxy/release_cycle",
+        { type: "ref", id: "enterprise/version_support" },
+        { type: "ref", id: "enterprise/lts_pilot" },
         "load_test_advanced",
         "load_test_sdk",
         "load_test_rpm",
@@ -1712,6 +1802,7 @@ const enterpriseSidebar = {
     { type: "doc", id: "enterprise", label: "Overview" },
     { type: "doc", id: "learn/enterprise_quickstart", label: "Production rollout" },
     { type: "doc", id: "enterprise/activate", label: "Activate your license" },
+    { type: "doc", id: "enterprise/private_registry", label: "Private container registry" },
     { type: "doc", id: "enterprise/moving_from_oss", label: "Moving from OSS" },
     { type: "html", value: "Features", className: "sidebar-group-label", defaultStyle: true },
     { type: "link", label: "All Enterprise features", href: "/docs/enterprise#full-feature-list" },
@@ -1762,6 +1853,7 @@ const providersSidebar = {
     { type: "category", label: "Google AI Studio", className: "sidebar-provider", link: { type: "doc", id: "providers/gemini" }, items: [
       "providers/gemini/videos",
       "providers/gemini/music",
+      "providers/gemini/multimodal_file_inspection",
       "providers/gemini_file_search",
       "providers/google_ai_studio/files",
       "providers/google_ai_studio/image_gen",
@@ -1849,6 +1941,7 @@ const providersSidebar = {
     { type: "html", value: "Vector Stores", className: "sidebar-group-label", defaultStyle: true },
     "providers/milvus_vector_stores",
     "providers/mongodb_vector_stores",
+    "providers/opensearch_vector_stores",
     "providers/s3_vectors",
     "providers/valkey_vector_stores",
     "providers/ragflow_vector_store",
@@ -1895,7 +1988,9 @@ const providersSidebar = {
     "providers/github",
     "providers/github_copilot",
     "providers/gmi",
+    "providers/gnani",
     "providers/gradient_ai",
+    "providers/gradium",
     "providers/heroku",
     "providers/hostinger_router",
     { type: "category", label: "HuggingFace", className: "sidebar-provider", link: { type: "doc", id: "providers/huggingface" }, items: [
@@ -1927,6 +2022,7 @@ const providersSidebar = {
     "providers/ovhcloud",
     { type: "category", label: "Perplexity AI", className: "sidebar-provider", link: { type: "doc", id: "providers/perplexity" }, items: [
       "providers/perplexity_embedding",
+      "providers/perplexity_orchestrator",
     ] },
     "providers/predibase",
     "providers/prism",
@@ -1937,6 +2033,7 @@ const providersSidebar = {
     "providers/refuseless",
     "providers/reka",
     "providers/replicate",
+    "providers/resetdata",
     { type: "category", label: "RunwayML", className: "sidebar-provider", link: { type: "doc", id: "providers/runwayml/images" }, items: [
       "providers/runwayml/videos",
     ] },
