@@ -58,7 +58,7 @@ Here's the full specification with all available fields:
 }
 ```
 
-The sample shows the most common fields. The [Model Cost Map Field Reference](../proxy/model_cost_map_fields) lists every capability, limit, and reasoning field with its values.
+The sample shows the most common fields. The [Model Cost Map Field Reference](../proxy/model_cost_map_fields) lists every capability, limit and reasoning field with its values.
 
 ### Batch pricing keys
 
