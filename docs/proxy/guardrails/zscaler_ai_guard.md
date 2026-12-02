@@ -49,6 +49,8 @@ Set `mode` to `pre_mcp_call`, `during_mcp_call`, or `post_mcp_call` to scan MCP 
 
 A block in `pre_mcp_call` prevents the tool from running. Use this mode for tools with side effects. The `during_mcp_call` mode scans in parallel with execution, so a block can withhold the result but cannot undo a side effect. A block in `post_mcp_call` withholds the result after execution. See [MCP Guardrails](../../mcp_guardrail.md) for configuration and error handling.
 
+Tools dispatched from the local OpenAPI registry support `pre_mcp_call` and `post_mcp_call` but do not run `during_mcp_call`.
+
 ## 3. Test request 
 
 Expect this to fail since if you enable prompt_injection as Block mode
