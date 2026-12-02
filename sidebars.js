@@ -698,16 +698,26 @@ const sidebars = {
           type: "category",
           label: "Budgets",
           items: [
-            "proxy/users",
-            "proxy/team_budgets",
-            "proxy/ai_tool_budgets",
-            { type: "doc", id: "proxy/project_management", className: "sidebar-enterprise" },
+            // Concepts
+            "proxy/budgets_overview",
+            "proxy/budget_exceeded",
+            "proxy/budget_fallbacks",
             { type: "doc", id: "proxy/ui_team_soft_budget_alerts", className: "sidebar-enterprise" },
+            "proxy/budget_roles_permissions",
+            "proxy/budget_reset_and_tz",
+            "proxy/model_max_budget",
+
+            // Scopes
+            { type: "doc", id: "proxy/project_management", className: "sidebar-enterprise" },
+            "proxy/team_budgets",
+            "proxy/users",
+            "proxy/customers",
             "proxy/tag_budgets",
             "proxy/model_access_group_budgets",
+            "proxy/ai_tool_budgets",
+
+            // Advanced
             { type: "doc", id: "proxy/temporary_budget_increase", className: "sidebar-enterprise" },
-            "proxy/budget_reset_and_tz",
-            "proxy/budget_fallbacks",
           ],
         },
         {
