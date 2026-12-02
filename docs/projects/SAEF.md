@@ -12,7 +12,7 @@ This is community maintained. Please make an issue at https://github.com/guiller
 
 :::
 
-[SAEF](https://github.com/guillermollopis/soma-ai-emission-factors) is a Python package that estimates the CO2e and water use of each LLM call from the token counts, the model and the cloud region. The factors are estimates and not measurements. SAEF's own estimates carry the data file and line behind each number, while the LiteLLM logger's records keep only the numbers. The code and data are free for non-commercial use, and companies need a commercial licence (https://somaai.earth/licensing). SOMA AI's licensing page lists versions up to v3.2.0 as MIT code and CC BY 4.0 data. The method is described in a [paper](https://doi.org/10.1016/j.spc.2026.11.003) in Sustainable Production and Consumption. The dataset has the DOI [10.5281/zenodo.20443585](https://doi.org/10.5281/zenodo.20443585).
+[SAEF](https://github.com/guillermollopis/soma-ai-emission-factors) is a Python package that estimates the CO2e and water use of each LLM call from the token counts, the model and the cloud region. The factors are estimates and not measurements. SAEF's own estimates carry the data file and line behind each number, while the LiteLLM logger's records keep only the numbers. The code and data are free for non-commercial use, and companies need a commercial licence (https://somaai.earth/licensing). The method is described in a [paper](https://doi.org/10.1016/j.spc.2026.11.003) in Sustainable Production and Consumption. The dataset has the DOI [10.5281/zenodo.20443585](https://doi.org/10.5281/zenodo.20443585).
 
 ## Getting Started
 
@@ -24,7 +24,7 @@ pip install "saef[litellm]"
 
 This installs the latest release, which falls under the licensing terms above.
 
-Add `SaefLogger` to `litellm.callbacks`. The logger works with every provider LiteLLM supports, because it only needs the usage block of the response and the model name. A model name SAEF does not recognize, such as an Azure deployment named differently from its model, gets SAEF's most conservative model class.
+Add `SaefLogger` to `litellm.callbacks` once per process, since LiteLLM ignores a second `SaefLogger` after the first call. The logger works with every provider LiteLLM supports, because it only needs the usage block of the response and the model name. A model name SAEF does not recognize, such as an Azure deployment named differently from its model, gets SAEF's most conservative model class. Models SAEF marks out of scope, such as embedding, image and audio models, get no estimate and count in `skipped_calls`.
 
 ```python
 import time
@@ -104,4 +104,4 @@ print(totals["cost"], totals["cost_currency"], totals["g_co2e_per_usd"])
 
 ## Notes
 
-Cache reads get the cache credit and cache writes count as ordinary input. The result also reports a high case next to the central estimate, so you can show a range instead of a single number.
+Cache reads get the cache credit and cache writes count as ordinary input. A LiteLLM cache hit counts as a new call with the same estimate and a cost of 0.0, so it also raises `g_co2e_per_usd`. The result also reports a high case next to the central estimate, so you can show a range instead of a single number.
