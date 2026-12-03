@@ -680,6 +680,8 @@ Size for the total number of waiting requests across deployments and workers. Te
 | ANTHROPIC_AWS_API_KEY | API key for Claude on AWS. When it is set, requests carry the key instead of being signed with AWS SigV4
 | ANTHROPIC_AWS_BASE_URL | Base URL for Claude on AWS, read before `ANTHROPIC_AWS_API_BASE`. When neither is set the endpoint is derived from the resolved AWS region
 | ANTHROPIC_AWS_WORKSPACE_ID | Anthropic workspace ID sent with Claude on AWS requests, unless a workspace ID is passed per request. `ANTHROPIC_WORKSPACE_ID` is accepted as a fallback
+| ANTHROPIC_GOOGLE_CLOUD_PROJECT | Google Cloud project for Claude on Google Cloud (Anthropic managed), used when a deployment sets no `vertex_project`. `GOOGLE_CLOUD_PROJECT` is read after it, then the project of the credentials
+| ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID | Claude workspace ID for Claude on Google Cloud (Anthropic managed), used when a deployment sets no `workspace_id`
 | ANTHROPIC_WORKSPACE_ID | Fallback for `ANTHROPIC_AWS_WORKSPACE_ID`
 | ANYSCALE_API_BASE | Base URL for Anyscale. Default is https://api.endpoints.anyscale.com/v1
 | APISERPENT_API_BASE | Base URL for the APISerpent search provider
@@ -1240,6 +1242,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | GRAYSWAN_REASONING_MODE | Reasoning mode for GraySwan guardrail
 | GRAYSWAN_VIOLATION_THRESHOLD | Violation threshold for GraySwan guardrail
 | GOOGLE_APPLICATION_CREDENTIALS | Path to Google Cloud credentials JSON file
+| GOOGLE_CLOUD_PROJECT | Fallback Google Cloud project for Claude on Google Cloud (Anthropic managed), read after `ANTHROPIC_GOOGLE_CLOUD_PROJECT`
 | GOOGLE_CLIENT_ID | Client ID for Google OAuth
 | GOOGLE_CLIENT_SECRET | Client secret for Google OAuth
 | GOOGLE_KMS_RESOURCE_NAME | Name of the resource in Google KMS

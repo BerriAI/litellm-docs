@@ -1878,6 +1878,7 @@ const providersSidebar = {
     { type: "category", label: "Anthropic", className: "sidebar-provider", link: { type: "doc", id: "providers/anthropic" }, items: [
       "providers/anthropic_tool_search",
       "providers/anthropic_preserved_thinking",
+      "providers/anthropic_google_cloud",
     ] },
     { type: "category", label: "Google AI Studio", className: "sidebar-provider", link: { type: "doc", id: "providers/gemini" }, items: [
       "providers/gemini/videos",
