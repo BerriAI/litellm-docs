@@ -183,7 +183,7 @@ model_list:
 
 A batch create can also ask for the US itself. Fireworks applies a region to a single request only as `inference_geo: "us"`, which serves the request from Fireworks' US capacity for that model, or answers 404 when the model has none there. Send `"inference_geo": "us"` in the batch create body, and LiteLLM sends it with every line. A line that sets a different `inference_geo`, `null` included, makes the create answer 400 naming that line, so no line runs outside the region the batch asked for. A create body that sends `"placement": {"multiRegion": "US"}` runs the same way.
 
-Any other `placement` answers 400, because Fireworks cannot apply it to a single request. Send `"drop_params": true` in the create body, set `drop_params: true` in the deployment's `litellm_params`, or set `litellm_settings.drop_params: true`, to ignore that `placement` instead. A create body that sends `"drop_params": false` keeps the 400 even when the deployment drops params. `drop_params` never drops `inference_geo`.
+Any other `placement` answers 400, because Fireworks cannot apply it to a single request. Send `"drop_params": true` in the create body, set `drop_params: true` in the deployment's `litellm_params`, or set `litellm_settings.drop_params: true`, to ignore that `placement` instead. A create body that sends `"drop_params": false` keeps the 400 even when the deployment drops params, but `litellm_settings.drop_params: true` still ignores the `placement`, as it does for every other request. `drop_params` never drops `inference_geo`.
 
 ## Data retention
 
@@ -212,7 +212,7 @@ Results come back in OpenAI's batch output shape: `output_file_id` holds one lin
 
 Each line is billed through the router as its own request, with the creating key, team, and tags on the spend log, at the deployment's price.
 
-If the replica running a batch restarts, the batch is marked `failed` with a `runner_lost` error the next time it is retrieved more than three minutes after its last progress write. Resubmit it.
+When the proxy shuts down while a batch runs, as in a deploy or a scale-in, the lines in flight are cut off and the batch ends `expired`, keeping the output of the lines that already finished. The lines that did not finish are written to the error file with code `proxy_shutdown`, so you can send only those again. Fireworks may still bill a line that was cut off mid-request. If the replica stops without shutting down, as in a crash or an out-of-memory kill, the batch is marked `failed` with a `runner_lost` error the next time it is retrieved more than three minutes after its last progress write, and the lines it finished are lost. Resubmit it.
 
 ## Settings
 
