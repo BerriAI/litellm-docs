@@ -129,9 +129,9 @@ Both handlers run through the same filtered catalog and dispatch path as the nor
 
 **Semantic (`embedding_model` set).** Point `embedding_model` at a `model_name` from your `model_list` and the proxy ranks by meaning instead. It embeds the query and each reachable tool's name plus description, scores every tool by cosine similarity to the query, drops tools below `similarity_threshold`, and returns the best `top_k` with a `score` field on each result. Tool vectors are cached in memory per embedding model (up to 5000 vectors per process, least recently searched evicted first), so repeat searches over an unchanged catalog only embed the query. The embedding call goes through the same rate limit, budget, and guardrail pre-call hooks as `/embeddings`, is billed to the calling key, and shows up in spend logs like any other embedding request. If the embedding call fails, the search returns an error result (`isError: true`, text starting `embedding the search query failed`) instead of falling back to keyword ranking.
 
-**Reranking (`rerank_model` set).** Point `rerank_model` at a rerank model in your `model_list` and the proxy re-orders the shortlist either mode produced before it cuts it to `top_k`. The rerank model sees the best 50 base candidates, or every tool the search returns when `top_k` is larger, so it can promote a tool that ranked just below the cut. In keyword mode those candidates include tools that share no word with the query, taken in catalog order, so a query that matches no tool returns the rerank model's top tools instead of an empty list. Each result's `score` is the rerank score.
+**Reranking (`rerank_model` set).** Point `rerank_model` at a rerank model in your `model_list` and the proxy re-orders the shortlist either mode produced before it cuts it to `top_k`. The rerank model sees the best 50 base candidates, or every tool the search returns when `top_k` is larger, so it can promote a tool that ranked just below the cut. In keyword mode those candidates include tools that share no word with the query, taken in catalog order, so a query that matches no tool returns the rerank model's top tools instead of an empty list. When the rerank succeeds, each result's `score` is the rerank score. When it fails, or the search has fewer than 2 candidates, results keep the base mode's order and score, which is no score in keyword mode.
 
-The rerank call is billed to the calling key and runs the same model access checks, rate limits, budgets, guardrails, and key and team logging callbacks as a direct `/rerank` call, so it shows up in spend logs and counts against the key's limits. If the call fails for any reason, including a rate limit, a guardrail block, a key that may not use the model, or more than 10 seconds spent on the access checks, guardrails and provider call together, the search still succeeds and keeps the base order. Saving a `rerank_model` that is not on the proxy, or that is not a rerank model, returns a `warning` in the settings save response.
+The rerank call is billed to the calling key and runs the same model access checks, rate limits, budgets, guardrails, and key and team logging callbacks as a direct `/rerank` call, so it shows up in spend logs and counts against the key's limits. If the call fails for any reason, including a rate limit, a guardrail block, a key that may not use the model, or more than 10 seconds spent on the access checks, guardrails and provider call together, the search still succeeds and keeps the base order. Saving a `rerank_model` that is not on the proxy, or that the proxy knows is not a rerank model, returns a `warning` in the settings save response. On a proxy with a wildcard `*` model every name counts as on the proxy, so a misspelled name saves with no warning.
 
 ```yaml title="config.yaml" showLineNumbers
 model_list:
@@ -168,7 +168,7 @@ The embedded text is the whole tool name plus description, so a tool whose text 
 
 An invalid `mcp_tool_search` block (for example `top_k: 0`) does not stop the proxy from starting. Each search returns the validation error as an error result until the block is fixed.
 
-These settings can also be changed at runtime from the Admin UI under MCP Servers, Tool Search, or through `GET /get/mcp_tool_search_settings` and `PATCH /update/mcp_tool_search_settings` (updates are proxy admin only). Values saved this way are stored in the database and picked up by every pod within about 10 seconds, with no restart.
+These settings can also be changed at runtime from the Admin UI under MCP Servers, Tool Search, or through `GET /get/mcp_tool_search_settings` and `PATCH /update/mcp_tool_search_settings` (updates are proxy admin only). The Admin UI page has no `rerank_model` field yet, so set it with `PATCH /update/mcp_tool_search_settings` or in `config.yaml`. Saving the page keeps a `rerank_model` set either way. Values saved this way are stored in the database and picked up by every pod within about 10 seconds, with no restart.
 
 ## Schema discovery endpoint (`/mcp/proxy`)
 
@@ -176,7 +176,7 @@ These settings can also be changed at runtime from the Admin UI under MCP Server
 
 | Tool | Arguments | Returns |
 |------|-----------|---------|
-| `search_tools` | `query` | Up to 5 matching tools as `{tool_id, name, description}`, plus `score` in semantic mode. No input schemas. |
+| `search_tools` | `query` | Up to 5 matching tools as `{tool_id, name, description}`, plus `score` in semantic mode or after a successful rerank. No input schemas. |
 | `get_tool_schema` | `tool_id` | The tool's `tool_id`, `name`, `description`, `inputSchema`, and `outputSchema` when the upstream server declares one. |
 | `call_tool` | `tool_id`, `arguments` | The upstream tool result, after `arguments` is validated against the tool's `inputSchema`. |
 
