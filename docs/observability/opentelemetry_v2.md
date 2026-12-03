@@ -873,7 +873,6 @@ Identity is attached right after the key is authenticated, and the root HTTP ser
 Datastore spans also set `litellm.metadata.table_name` and `litellm.metadata.db_operation` themselves. Those two come from the span mapper, not from `baggage_metadata_keys`, so they appear whatever the allowlist holds.
 
 ## Metrics
-## Metrics
 
 Alongside traces, OTel v2 can emit GenAI **client metrics**: histograms for call latency, token usage, and cost that your backend aggregates across requests. Like the rest of OTel v2 they stay off until you turn them on.
 
@@ -885,6 +884,16 @@ LITELLM_OTEL_INTEGRATION_ENABLE_METRICS=true
 ```
 
 Metrics ship through the exporter you already configured for traces. `OTEL_EXPORTER` (`console`, `otlp_http`, `otlp_grpc`), `OTEL_ENDPOINT`, and `OTEL_HEADERS` decide where the metric stream goes exactly as they do for spans, so the collector that receives your traces receives the metrics too. A `callback_settings.otel.exporters` list does not change this: it routes traces only, and metrics keep following the `OTEL_*` variables.
+
+### How often metrics are exported
+
+<SinceVersion v="1.114.0" /> LiteLLM exports metrics every 5 seconds by default. Each export resends every series the proxy has recorded so far, so on a backend that bills per datapoint the cost follows the export rate rather than your traffic. Set the standard `OTEL_METRIC_EXPORT_INTERVAL` variable, in milliseconds, to export less often:
+
+```shell
+OTEL_METRIC_EXPORT_INTERVAL=60000
+```
+
+A value that is not a positive number keeps the 5 second default and logs a warning. A value under `1000` is used as is and also logs a warning, since `OTEL_METRIC_EXPORT_INTERVAL=60` exports every 60 milliseconds, not every minute. The same variable sets the interval for the [v1 OpenTelemetry integration](./opentelemetry_integration).
 
 ### What's recorded
 
@@ -1234,6 +1243,7 @@ All values are environment variables. Boolean flags accept `true`/`false`.
 | `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` | `no_content` | Prompt/response capture: `no_content`, `span_only`, `event_only`, `span_and_event`. |
 | `OTEL_PYTHON_FASTAPI_EXCLUDED_URLS` | health/metrics/UI routes | Comma-separated paths to exclude from tracing (substring match). Set to `""` to trace everything. |
 | `LITELLM_OTEL_INTEGRATION_ENABLE_METRICS` | `false` | Also emit the GenAI client metrics (duration, token usage, cost, streaming timings). See [Metrics](#metrics). |
+| `OTEL_METRIC_EXPORT_INTERVAL` | `5000` | How often metrics are exported, in milliseconds. See [How often metrics are exported](#how-often-metrics-are-exported). |
 | `LITELLM_OTEL_LEGACY_COMPAT` | `true` | Also emit attributes under the older Traceloop key names. See [Attribute conventions](#attribute-conventions). |
 | `LITELLM_OTEL_BAGGAGE_PROMOTED_KEYS` | see [Settings](#settings) | Identity attributes stamped on every span, comma-separated. Also `callback_settings.otel.baggage_promoted_keys`. |
 | `LITELLM_OTEL_BAGGAGE_METADATA_KEYS` | see [Settings](#settings) | Request-metadata keys stamped as `litellm.metadata.<key>`, comma-separated. Also `callback_settings.otel.baggage_metadata_keys`. |
