@@ -181,16 +181,16 @@ model_list:
       output_cost_per_token: <your price per output token>
 ```
 
-A batch can also ask for the US itself. Fireworks applies a region to a single request only as `inference_geo: "us"`, which serves the request from Fireworks' US capacity for that model, or answers 404 when the model has none there. Set `inference_geo: "us"` or `placement: {multiRegion: US}` in the deployment's `litellm_params`, or send either one in the batch create body, and LiteLLM sends `inference_geo: "us"` with every line. When the create body sends a region field, it wins over the deployment's. A line that sets a different `inference_geo`, `null` included, makes the create answer 400 naming that line, so no line runs outside the region the batch asked for.
+A batch can also ask for the US itself. Fireworks applies a region to a single request only as `inference_geo: "us"`, which serves the request from Fireworks' US capacity for that model, or answers 404 when the model has none there. Set `inference_geo: "us"` in the deployment's `litellm_params`, or send it in the batch create body, and LiteLLM sends it with every line. `placement: {multiRegion: US}` works the same way in either place for a batch, and LiteLLM sends its lines `inference_geo: "us"` instead of the `placement` itself, which Fireworks inference rejects. Live requests send a `placement` from `litellm_params` to Fireworks unchanged, so use `inference_geo` on a model that also serves live traffic. When the create body sends a region field, it wins over the deployment's. A line that sets a different `inference_geo`, `null` included, makes the create answer 400 naming that line, so no line runs outside the region the batch asked for.
 
 ```yaml
 model_list:
-  - model_name: fw-deepseek-v4p1-flash-us-geo
+  - model_name: fw-deepseek-v4p1-flash-us
     litellm_params:
-      model: fireworks_ai/accounts/fireworks/models/deepseek-v4p1-flash
+      model: fireworks_ai/accounts/fireworks/routers/deepseek-v4p1-flash-us
+      api_base: https://us.api.fireworks.ai/inference/v1
       api_key: os.environ/FIREWORKS_AI_API_KEY
-      placement:
-        multiRegion: US
+      inference_geo: us
 ```
 
 Any other `placement`, from the create body or the deployment, makes the create answer 400, because Fireworks cannot apply it to a single request. Send `"drop_params": true` in the create body, set `drop_params: true` in the deployment's `litellm_params`, or set `litellm_settings.drop_params: true`, to ignore that `placement` instead. A create body that sends `"drop_params": false` keeps the 400 even when the deployment drops params, but `litellm_settings.drop_params: true` still ignores the `placement`, as it does for every other request. `drop_params` never drops `inference_geo`.
