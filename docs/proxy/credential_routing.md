@@ -269,6 +269,6 @@ The feature flag must be enabled before `model_config` entries in team/project m
 
 - [Adding LLM Credentials](./model_management.md#reusable-provider-credentials) — Create and manage reusable credentials
 - [Project Management](./project_management.md) — Project hierarchy and API
-- [Team Budgets](./users.md#team) — Team-level budget management
+- [Team Budgets](./team_budgets.md) — Team-level budget management
 - [Clientside LLM Credentials](./clientside_auth.md) — Passing credentials in the request body
 - [Credential Usage Tracking](./credential_usage_tracking.md) — Track spend by credential
