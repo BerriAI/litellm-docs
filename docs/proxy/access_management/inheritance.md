@@ -101,7 +101,7 @@ Tag, model access group, per-model, and proxy caps can apply to any row. See [id
 
 ### Team member override and team default {#team-member-budget-precedence}
 
-An explicit member budget, set with `max_budget_in_team` on `/team/member_add` or `/team/member_update`, replaces the team's default per-member allowance for that member. The default, set with `team_member_budget` on the team, applies to every member with no `max_budget_in_team` of their own. A temporary increase on the member (`temp_budget_increase` with `temp_budget_expiry` on `/team/member_update`) adds to whichever amount applies until it expires. Neither changes the team's aggregate `max_budget`, which LiteLLM checks separately. See [team member budgets](../users.md#team-members) for setup.
+An explicit member budget, set with `max_budget_in_team` on `/team/member_add` or `/team/member_update`, replaces the team's default per-member allowance for that member. The default, set with `team_member_budget` on the team, applies to every member with no `max_budget_in_team` of their own. A temporary increase on the member (`temp_budget_increase` with `temp_budget_expiry` on `/team/member_update`) adds to whichever amount applies until it expires. Neither changes the team's aggregate `max_budget`, which LiteLLM checks separately. See [team member budgets](../team_member_budgets.md) for setup.
 
 ### Personal budgets on team requests {#apply-user-budget-to-team-keys}
 

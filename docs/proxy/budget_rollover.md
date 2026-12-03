@@ -136,4 +136,4 @@ Rollover only changes what happens at a reset. A budget with no `budget_duration
 
 ## Related
 
-[Budget reset times and timezones](./budget_reset_and_tz.md) covers when resets happen, [Multiple budget windows](./budget_windows.md) covers `budget_limits`, and [Team members](./users.md#team-members) covers the member budgets that `team_member_rollover_max_budget` builds on.
+[Budget reset times and timezones](./budget_reset_and_tz.md) covers when resets happen, [Multiple budget windows](./budget_windows.md) covers `budget_limits`, and [Team members](./team_member_budgets.md) covers the member budgets that `team_member_rollover_max_budget` builds on.

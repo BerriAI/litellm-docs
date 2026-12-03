@@ -33,7 +33,7 @@ flowchart TD
   classDef default fill:#ffffff,stroke:#9ca3af,color:#111827;
 ```
 
-LiteLLM compares the request with the key's stored budget and sorts the change into one of three kinds: it tightens the budget, it loosens it, or it touches a field that always needs an admin. `lower_only` lets the owner make a tightening change, `ceiling` also lets them make a loosening one within the ceiling, and anything else falls through to the admin rules. A team member editing a team key also needs `/key/update` in the team's `team_member_permissions`, or the request returns 401 before any of this runs. Budget fields sent to `/key/regenerate` follow the same owner and admin rules. <SinceVersion v="1.113.0" />
+LiteLLM compares the request with the key's stored budget and sorts the change into one of three kinds: it tightens the budget, it loosens it, or it touches a field that always needs an admin. `lower_only` lets the owner make a tightening change, `ceiling` also lets them make a loosening one within the ceiling, and anything else falls through to the admin rules. A team member editing a team key also needs `/key/update` in the team's `team_member_permissions`, or the request returns 401 before any of this runs. Budget fields sent to `/key/regenerate` follow the same owner and admin rules. <SinceVersion v="1.114.0" />
 
 ## When to use it
 

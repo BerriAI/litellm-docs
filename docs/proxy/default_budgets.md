@@ -38,7 +38,7 @@ Defaults do not change objects that already exist. To change existing users or t
 
 | Scope | Supported | How to set it |
 | --- | --- | --- |
-| Whole proxy | Yes | `max_budget` and `budget_duration` under `litellm_settings`. This is the proxy's only budget. |
+| Whole proxy | No | `litellm_settings.max_budget` with `budget_duration` is the proxy's only budget, so there is nothing to default. See [Whole proxy budget](./proxy_budget.md). |
 | Organization | No | Set `max_budget` or `budget_id` on `/organization/new`. |
 | Team | Yes | `default_team_params` with `max_budget` and `budget_duration`. |
 | Team member | Yes | `team_member_budget` and `team_member_budget_duration` on `/team/new` or `/team/update`, per team. There is no proxy-wide default. |
@@ -75,7 +75,7 @@ litellm_settings:
 
 ### Whole proxy
 
-`max_budget` and `budget_duration` cap all spend through the proxy and are checked on every inference request. The cap needs a database, since the proxy's total spend is read from it, and with a database connected LiteLLM raises an error at startup when `max_budget` is set without `budget_duration`. See [Global Proxy](./users.md#global-proxy).
+The whole proxy has no default. `litellm_settings.max_budget` with `budget_duration` is its only budget, described in [Whole proxy budget](./proxy_budget.md).
 
 ### Internal users
 
@@ -98,7 +98,7 @@ See [Private network or no SCIM](./identity_provisioning.md#no-scim) for a JWT s
 
 ### Team members
 
-A team's `team_member_budget` and `team_member_budget_duration` are the default allowance for each of its members. Members without their own budget share one budget row and each counts their own spend against it, and `max_budget_in_team` on `/team/member_add` or `/team/member_update` overrides it for one member. See [Team members](./users.md#team-members).
+A team's `team_member_budget` and `team_member_budget_duration` are the default allowance for each of its members. Members without their own budget share one budget row and each counts their own spend against it, and `max_budget_in_team` on `/team/member_add` or `/team/member_update` overrides it for one member. See [Team members](./team_member_budgets.md).
 
 ### Keys
 

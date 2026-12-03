@@ -218,7 +218,7 @@ export PROXY_LOGOUT_URL="https://www.google.com"
 
 ### Set default max budget for internal users 
 
-Automatically apply budget per internal user when they sign up. By default the table will be checked every 10 minutes, for users to reset. To modify this, [see this](./users.md#reset-budgets)
+Automatically apply budget per internal user when they sign up. By default the table will be checked every 10 minutes, for users to reset. To modify this, [see this](./budget_reset_and_tz.md)
 
 ```yaml
 litellm_settings:
@@ -243,7 +243,7 @@ A user's personal `max_budget` is also the ceiling for the personal keys they cr
 
 ### Set max budget for teams
 
-See [Team budgets](./users.md#team) for the API and UI steps.
+See [Team budgets](./team_budgets.md) for the API and UI steps.
 
 ### Default Team
 
@@ -282,7 +282,7 @@ Set a default max budget that applies to each member of a team.
 
 You can do this when creating a new team, or by updating an existing team. 
 
-`team_member_budget` is a single team-wide default. Every member added without their own `max_budget_in_team` is linked to it, so changing it through `/team/update` (or the team's Default Budget field in the UI) applies to those members on their next request, not just to members added afterwards. A member given `max_budget_in_team` on `/team/member_add`, or later edited through [`/team/member_update`](./users.md#update-a-team-members-budget), gets their own budget and stops following the team default
+`team_member_budget` is a single team-wide default. Every member added without their own `max_budget_in_team` is linked to it, so changing it through `/team/update` (or the team's Default Budget field in the UI) applies to those members on their next request, not just to members added afterwards. A member given `max_budget_in_team` on `/team/member_add`, or later edited through [`/team/member_update`](./team_member_budgets.md#update-a-team-members-budget), gets their own budget and stops following the team default
 
 <Tabs>
 <TabItem value="ui" label="UI">
@@ -307,7 +307,7 @@ curl -X POST '<PROXY_BASE_URL>/team/new' \
 </Tabs>
 
 :::info
-Setting `team_member_budget` on an existing team links it to every member that has no budget yet, and the spend those members already accrued counts against it right away. See [Existing spend counts against a budget added later](./users.md#existing-spend-counts-against-a-budget-added-later) for how to unblock a member who is already over the new budget.
+Setting `team_member_budget` on an existing team links it to every member that has no budget yet, and the spend those members already accrued counts against it right away. See [Existing spend counts against a budget added later](./team_member_budgets.md#existing-spend-counts-against-a-budget-added-later) for how to unblock a member who is already over the new budget.
 :::
 
 ### Team Member Rate Limits
