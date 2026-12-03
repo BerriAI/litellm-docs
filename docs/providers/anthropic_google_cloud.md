@@ -11,7 +11,7 @@ import TabItem from '@theme/TabItem';
 
 <SinceVersion v="1.114.0" />
 
-[Claude on Google Cloud, Anthropic managed](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed) is the Claude API run by Anthropic and billed through Google Cloud. Requests go to `claude.googleapis.com` and authenticate with Google credentials. Request bodies, streaming, model names and prices are the same as the Claude API. LiteLLM supports it from `v1.114.0-rc.1`, and from `v1.108.24` on the 1.108.x LTS line.
+[Claude on Google Cloud, Anthropic managed](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed) is the Claude API run by Anthropic and billed through Google Cloud. Requests go to `claude.googleapis.com` and authenticate with Google credentials. Request bodies, streaming, model names and prices are the same as the Claude API. LiteLLM supports it from `v1.114.0-rc.1`, and from `v1.108.25` on the 1.108.x LTS line.
 
 This is a different product from [Claude on Vertex AI](./vertex_partner.md), which Google runs on `aiplatform.googleapis.com`. Use the `anthropic_google_cloud/` prefix for the Anthropic-managed product and `vertex_ai/` for the Google-managed one.
 
@@ -36,7 +36,7 @@ This is a different product from [Claude on Vertex AI](./vertex_partner.md), whi
 | `vertex_project` | `ANTHROPIC_GOOGLE_CLOUD_PROJECT` | Google Cloud project ID. Defaults to the project of the credentials. With application default credentials, Google's `GOOGLE_CLOUD_PROJECT` comes first when it is set. |
 | `workspace_id` | `ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID` | Claude workspace ID. Required unless `api_base` is set. |
 | `api_base` | `ANTHROPIC_GOOGLE_CLOUD_BASE_URL` | Full `.../invoke` base URL. Overrides the URL LiteLLM builds from the project and workspace. |
-| `api_key` | | A ready Google access token. LiteLLM sends it as is instead of minting one, so it stops working when the token expires. |
+| `api_key` | | A ready Google access token. LiteLLM sends it as is, so it stops working when the token expires. Set `vertex_project` or `api_base` with it, since without either LiteLLM still loads Google credentials to find the project. |
 
 This route does not read `VERTEXAI_PROJECT`, `VERTEXAI_LOCATION` or `VERTEXAI_CREDENTIALS`, which only the `vertex_ai/` route uses.
 
@@ -121,7 +121,7 @@ curl http://0.0.0.0:4000/v1/responses \
 
 Streaming, tool calls and prompt caching work the same way as on the [Anthropic provider](./anthropic.md). `/v1/messages/count_tokens` answers with LiteLLM's local token estimate on this route, not Anthropic's exact count.
 
-The [advisor tool](../completion/anthropic_advisor_tool.md) is sent to Google as is, and Google runs it. Fast mode (`speed: "fast"`) works on Claude Opus 5.5 and Claude Fable 5.2 and is billed at 2x. On other models LiteLLM drops `speed` when `drop_params` is set and answers 400 when it is not.
+The [advisor tool](../completion/anthropic_advisor_tool.md) is sent to Google as is, and Google runs it. Fast mode (`speed: "fast"`) works on Claude Opus 5.5, Claude Fable 5.2 and Claude Mythos 5.2 and is billed at 2x. The 1.108.x LTS line has no Claude Fable 5.2 or Claude Mythos 5.2 entries, so it has neither their prices nor fast mode for them. On other models LiteLLM drops `speed` when `drop_params` is set and answers 400 when it is not.
 
 ## US-only inference
 
@@ -141,6 +141,7 @@ model_list:
 
 | Status | Meaning |
 |---|---|
+| 400 `too many total text bytes` | The request's text is larger than 32 MB. |
+| 401 | No workspace is set. LiteLLM answers this before calling Google. |
 | 403 | The identity lacks `roles/claude.user`, or the `claude.googleapis.com` API is not enabled on the project. |
 | 404 `not_found_error` | The model is not available to your Anthropic organization. |
-| 413 | The request is larger than 32 MB. |
