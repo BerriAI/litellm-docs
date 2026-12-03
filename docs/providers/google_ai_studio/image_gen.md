@@ -9,7 +9,7 @@ import TabItem from '@theme/TabItem';
 
 # Google AI Studio Image Generation
 
-Google AI Studio generates images from text descriptions with Gemini image models. Google shut down the Imagen models on the Gemini API on August 17, 2026, so LiteLLM no longer supports them on this route.
+Google AI Studio generates images from text using the Gemini image models. The Imagen models on the Gemini API were shut down on August 17th 2026 so LiteLLM no longer supports them via that route.
 
 ## Overview
 
@@ -225,11 +225,11 @@ curl --location 'http://localhost:4000/v1/images/generations' \
 }'
 ```
 
-You can also pass `tools=[{"type": "web_search"}]` or native `tools=[{"googleSearch": {}}]`.
+You can also pass `tools=[{"type": "web_search"}]` or the native `tools=[{"googleSearch": {}}]`.
 
 ### Passing imageConfig
 
-Gemini image models accept a full `imageConfig` object. All fields map directly to `generationConfig.imageConfig` on the underlying `generateContent` request.
+Gemini image models take a full `imageConfig` object. All the fields map directly onto the corresponding fields on the `generationConfig.imageConfig` in the underlying `generateContent` request.
 
 ```python showLineNumbers title="imageConfig with all fields"
 import litellm

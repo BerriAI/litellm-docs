@@ -6,7 +6,7 @@ description: "Generate images with Gemini image models on Gemini Enterprise Agen
 
 # Vertex AI Image Generation
 
-Vertex AI generates images with Gemini image generation models (Nano Banana), which use the `generateContent` API. Google discontinued the Imagen models on Vertex AI on June 30, 2026, so LiteLLM no longer supports them on this route.
+Vertex AI produces images via the Gemini image generation models (Nano Banana) using the `generateContent` API. The Imagen models were retired from Vertex AI on June 30th 2026 and as such LiteLLM no longer supports them via that route.
 
 | Property | Details |
 |----------|---------|
@@ -62,7 +62,7 @@ print(response.data[0].b64_json)
 
 ### Google Search Grounding
 
-Gemini image models (e.g. `gemini-3.1-flash-image-preview`, `gemini-3-pro-image-preview`) support Google Search on `/v1/images/generations`. LiteLLM maps `web_search_options` or OpenAI-style `web_search` tools to Gemini's `googleSearch` tool on the underlying `generateContent` request.
+Gemini image models (e.g. `gemini-3.1-flash-image-preview`, `gemini-3-pro-image-preview`) support Google Search on `/v1/images/generations`. LiteLLM maps `web_search_options` or OpenAI-style `web_search` tools to the Gemini `googleSearch` tool on the underlying `generateContent` request.
 
 ```python showLineNumbers title="Image generation with Google Search"
 import litellm
@@ -105,7 +105,7 @@ curl -X POST 'http://localhost:4000/v1/images/generations' \
 
 ### Passing imageConfig (Gemini models)
 
-Gemini image generation models support the full [`ImageConfig`](https://cloud.google.com/vertex-ai/docs/reference/rpc/google.cloud.aiplatform.v1#imageconfig) object. Pass it as `imageConfig` on any `/v1/images/generations` request and LiteLLM will forward all fields verbatim to `generationConfig.imageConfig`.
+Gemini image generation models support the full [`ImageConfig`](https://cloud.google.com/vertex-ai/docs/reference/rpc/google.cloud.aiplatform.v1#imageconfig) object. Just pass it in as `imageConfig` on any `/v1/images/generations` request and LiteLLM will pass all the fields straight through to `generationConfig.imageConfig`.
 
 | Field | Type | Description |
 |---|---|---|
@@ -166,7 +166,7 @@ response = await litellm.aimage_generation(
 )
 ```
 
-Flat params (`aspect_ratio`, `image_size`, `aspectRatio`, `imageSize`) override the same key inside `imageConfig` when both are present.
+Flat params (`aspect_ratio`, `image_size`, `aspectRatio`, `imageSize`) will override the same key in `imageConfig` if both are present.
 
 ### LiteLLM Proxy
 
