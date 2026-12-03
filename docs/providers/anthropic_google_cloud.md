@@ -11,7 +11,7 @@ import TabItem from '@theme/TabItem';
 
 <SinceVersion v="1.114.0" />
 
-[Claude on Google Cloud, Anthropic managed](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed) is the Claude API run by Anthropic and billed through Google Cloud. Requests go to `claude.googleapis.com` and authenticate with Google credentials. Request bodies, streaming, model names and prices are the same as the Claude API.
+[Claude on Google Cloud, Anthropic managed](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed) is the Claude API run by Anthropic and billed through Google Cloud. Requests go to `claude.googleapis.com` and authenticate with Google credentials. Request bodies, streaming, model names and prices are the same as the Claude API. LiteLLM supports it from `v1.114.0-rc.1`, and from `v1.108.24` on the 1.108.x LTS line.
 
 This is a different product from [Claude on Vertex AI](./vertex_partner.md), which Google runs on `aiplatform.googleapis.com`. Use the `anthropic_google_cloud/` prefix for the Anthropic-managed product and `vertex_ai/` for the Google-managed one.
 
@@ -24,7 +24,7 @@ This is a different product from [Claude on Vertex AI](./vertex_partner.md), whi
 
 ## Prerequisites
 
-1. In your Google Cloud project, subscribe to **Claude Models on Google Cloud (Anthropic managed)** in Google Cloud Marketplace, enable the `claude.googleapis.com` API, and activate the Anthropic organization from the console. Anthropic's [setup guide](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed) walks through each step.
+1. In your Google Cloud project, subscribe to **Claude Models on Google Cloud (Anthropic managed)** in Google Cloud Marketplace, enable the `claude.googleapis.com` and `anthropic-managed-claude.cloudpartnerservices.goog` services on every project that calls the API, and activate the Anthropic organization from the console. Anthropic's [setup guide](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed) walks through each step.
 2. Grant the identity LiteLLM runs as the `roles/claude.user` role on the project.
 3. Copy your workspace ID from the Claude Console under **Settings > Workspaces**. It starts with `wrkspc_`.
 
@@ -33,10 +33,12 @@ This is a different product from [Claude on Vertex AI](./vertex_partner.md), whi
 | Parameter | Environment variable | Description |
 |---|---|---|
 | `vertex_credentials` | `GOOGLE_APPLICATION_CREDENTIALS` | Path to a service account key file, or the key's JSON. Application default credentials are used when neither is set. |
-| `vertex_project` | `ANTHROPIC_GOOGLE_CLOUD_PROJECT`, then `GOOGLE_CLOUD_PROJECT` | Google Cloud project ID. Defaults to the project of the credentials. |
+| `vertex_project` | `ANTHROPIC_GOOGLE_CLOUD_PROJECT` | Google Cloud project ID. Defaults to the project of the credentials. With application default credentials, Google's `GOOGLE_CLOUD_PROJECT` comes first when it is set. |
 | `workspace_id` | `ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID` | Claude workspace ID. Required unless `api_base` is set. |
-| `api_base` | | Full `.../invoke` base URL. Overrides the URL LiteLLM builds from the project and workspace. |
+| `api_base` | `ANTHROPIC_GOOGLE_CLOUD_BASE_URL` | Full `.../invoke` base URL. Overrides the URL LiteLLM builds from the project and workspace. |
 | `api_key` | | A ready Google access token. LiteLLM sends it as is instead of minting one, so it stops working when the token expires. |
+
+This route does not read `VERTEXAI_PROJECT`, `VERTEXAI_LOCATION` or `VERTEXAI_CREDENTIALS`, which only the `vertex_ai/` route uses.
 
 LiteLLM mints and refreshes the Google access token for each deployment, so long-running gateways never send an expired token.
 
@@ -54,7 +56,7 @@ os.environ["ANTHROPIC_GOOGLE_CLOUD_PROJECT"] = "my-gcp-project"
 os.environ["ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID"] = "wrkspc_01..."
 
 response = litellm.completion(
-    model="anthropic_google_cloud/claude-opus-5-5",
+    model="anthropic_google_cloud/{{anthropic_large}}",
     messages=[{"role": "user", "content": "Write a haiku about the sea."}],
 )
 print(response.choices[0].message.content)
@@ -69,7 +71,7 @@ print(response.choices[0].message.content)
 model_list:
   - model_name: claude-opus-gcp
     litellm_params:
-      model: anthropic_google_cloud/claude-opus-5-5
+      model: anthropic_google_cloud/{{anthropic_large}}
       vertex_credentials: os.environ/GOOGLE_APPLICATION_CREDENTIALS
       vertex_project: my-gcp-project
       workspace_id: os.environ/ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID
@@ -117,17 +119,17 @@ curl http://0.0.0.0:4000/v1/responses \
 </TabItem>
 </Tabs>
 
-Streaming, tool calls, prompt caching, extended thinking and `anthropic-beta` headers work the same way as on the [Anthropic provider](./anthropic.md).
+Streaming, tool calls and prompt caching work the same way as on the [Anthropic provider](./anthropic.md). `/v1/messages/count_tokens` answers with LiteLLM's local token estimate on this route, not Anthropic's exact count.
 
 ## US-only inference
 
-Pass `inference_geo: "us"` to keep inference in the US. Google bills it at 1.1x the base price, and LiteLLM's cost tracking applies the same multiplier.
+Pass `inference_geo: "us"` to keep inference in the US. Google bills it at 1.1x the base price, and LiteLLM's cost tracking applies the same multiplier. Only Claude 4.6 and later models accept it. Older models such as Claude Haiku 4.5 answer 400.
 
 ```yaml
 model_list:
   - model_name: claude-opus-gcp-us
     litellm_params:
-      model: anthropic_google_cloud/claude-opus-5-5
+      model: anthropic_google_cloud/{{anthropic_large}}
       vertex_project: my-gcp-project
       workspace_id: os.environ/ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID
       inference_geo: us
