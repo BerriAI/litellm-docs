@@ -129,7 +129,7 @@ curl -X POST 'http://0.0.0.0:4000/team/member_update' \
 
 In the Admin UI, open the team's **Members** tab, click **Edit member** in the member's row, fill in **Temporary Budget Increase (USD)** and **Temporary Budget Expiry (UTC)**, and click **Save Changes**.
 
-The increase adds to the member's own `max_budget_in_team` when they have one. A member on the team's default allowance, `team_member_budget`, stays on it when the default has no rollover cap, and the increase adds to whatever that default is at request time, so a later change to the default still reaches them. It also adds on top of any [rollover credit](./budget_rollover.md#carry-unused-budget-forward-for-team-members) the member carries. See [Update a team member's budget](./users.md#update-a-team-members-budget) for the rest of the member settings.
+The increase adds to the member's own `max_budget_in_team` when they have one. A member on the team's default allowance, `team_member_budget`, stays on it when the default has no rollover cap, and the increase adds to whatever that default is at request time, so a later change to the default still reaches them. It also adds on top of any [rollover credit](./budget_rollover.md#carry-unused-budget-forward-for-team-members) the member carries. See [Update a team member's budget](./team_member_budgets.md#update-a-team-members-budget) for the rest of the member settings.
 
 ### Expiry formats
 
@@ -158,4 +158,4 @@ A team admin with the `member_key_budgets` permission still cannot add an increa
 
 ## Related
 
-See [Budgets and spend limits](./budgets.md) for every budget scope, [Self-serve budget changes](./self_serve_budgets.md) for who may edit key budgets, and [Team member budgets](./users.md#team-members) for member allowances.
+See [Budgets and spend limits](./budgets.md) for every budget scope, [Self-serve budget changes](./self_serve_budgets.md) for who may edit key budgets, and [Team member budgets](./team_member_budgets.md) for member allowances.

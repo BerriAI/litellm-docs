@@ -9,13 +9,13 @@ description: Set spend caps on keys, users, teams, organizations, projects, cust
 
 A budget caps LiteLLM spend at one of these scopes:
 
-- [Whole proxy](./users.md#global-proxy): all spend through the proxy.
-- [Organization](./users.md#organization): everything its teams and keys spend. A team's keys count toward the team's organization even when the key sets none.
-- [Team](./users.md#team): everything spent on requests scoped to the team, across its keys, projects and members.
-- [Team member](./users.md#team-members): what one person spends inside one team.
+- [Whole proxy](./proxy_budget.md): all spend through the proxy.
+- [Organization](./organization_budgets.md): everything its teams and keys spend. A team's keys count toward the team's organization even when the key sets none.
+- [Team](./team_budgets.md): everything spent on requests scoped to the team, across its keys, projects and members.
+- [Team member](./team_member_budgets.md): what one person spends inside one team.
 - [Project](./project_management.md): what the keys in one project spend. A project belongs to a team, so this spend also counts toward the team.
-- [Virtual key](./users.md#virtual-key): what one LiteLLM API key spends.
-- [Internal user](./users.md#internal-user): what one person spends on requests outside a team, and on team requests too when `apply_user_budget_to_team_keys` is on.
+- [Virtual key](./key_budgets.md): what one LiteLLM API key spends.
+- [Internal user](./internal_user_budgets.md): what one person spends on requests outside a team, and on team requests too when `apply_user_budget_to_team_keys` is on.
 - [Customer](#customer-budgets): what one customer of your application spends, identified by the `user` field or a customer header, across every key that sends their ID.
 - [Tag](./tag_budgets.md): what every request carrying the tag spends, across all keys and teams.
 - [Model access group](./model_access_group_budgets.md): what requests to the models in the group spend, across all callers.
@@ -53,6 +53,10 @@ To create, view or delete the keys themselves, see [Virtual keys](./virtual_keys
 
 Teams, internal users and keys keep `max_budget`, `budget_duration` and related fields on their own record. Organizations, projects, customers, tags, model access groups and team memberships store their limits in a budget row referenced by `budget_id`. A row made with `/budget/new` can back many objects at once, such as a pricing tier that many customers share, while each object counts its own spend. See [Shared budgets](./shared_budgets.md).
 
+### Budgets need a database
+
+Proxy, organization, team, team member, key and user budgets are enforced against spend read from the database, so none of them caps anything on a [deployment without a database](./docker_quick_start.md#running-without-a-database). See [Whole proxy budget](./proxy_budget.md) for how the proxy-wide cap behaves there.
+
 ### How stacked budgets combine
 
 LiteLLM checks every budget a request falls under, and any scope that is over its cap rejects the request, so the strictest active cap wins. Raising one cap never lifts another: a member whose allowance goes from $120 to $240 is still blocked once the team's shared budget runs out. [Access inheritance](./access_management/inheritance.md#budgets) lists which caps apply to each kind of request, in the [budget scope matrix](./access_management/inheritance.md#budget-scope-matrix).
@@ -79,7 +83,9 @@ These features change how a budget is set, counted, reset or enforced. Each has 
 | [Throttle over-budget keys](./budget_throttling.md) | Slow an over-budget key down instead of stopping it. |
 | [Budget fallbacks](./budget_fallbacks.md) | Reroute to another model when a key's per-model budget runs out. |
 | [Temporary budget increase](./temporary_budget_increase.md) | Raise a key's or team member's budget until an expiry time. |
+| [Budget reservation](./budget_reservation.md) | Hold each request's estimated cost against its budgets so a burst of concurrent requests cannot overshoot. |
 | [Fail-closed budget enforcement](./fail_closed_budgets.md) | Reject requests whose spend cannot be verified during a Redis or database outage. |
+| [Free models and budgets](./free_model_budgets.md) | Keep zero-cost models usable after a budget runs out. |
 | [Self-serve budget changes](./self_serve_budgets.md) | Let key owners change their own key budgets within limits. |
 
 ## When a budget is exceeded {#when-a-budget-is-exceeded}
@@ -136,7 +142,7 @@ To record the person behind a change that an automation key makes, send a `litel
 
 ## Organization, team, and project budgets {#container-budgets}
 
-Organizations contain teams, teams contain projects, and keys can belong to any of them. Spend from every key under a container counts toward its budget. A team's `max_budget` cannot exceed its organization's when you set it, but LiteLLM does not add up team budgets; the organization's cap is checked separately on each request. See [Organization](./users.md#organization) for the full walkthrough, including the Admin UI steps.
+Organizations contain teams, teams contain projects, and keys can belong to any of them. Spend from every key under a container counts toward its budget. A team's `max_budget` cannot exceed its organization's when you set it, but LiteLLM does not add up team budgets; the organization's cap is checked separately on each request. See [Organization](./organization_budgets.md) for the full walkthrough, including the Admin UI steps.
 
 <EnterpriseFeature feature="An organization or project budget" />
 
@@ -209,11 +215,11 @@ A person can hold a budget in three places at once: their own account, each team
 
 ### Personal budget
 
-`max_budget` and `budget_duration` on `/user/new` or `/user/update` cap the user's personal spend. It applies to keys with no team; team-scoped keys skip it unless `general_settings.apply_user_budget_to_team_keys` is true. `rollover_max_budget` lets unused budget carry forward; see [Budget rollover](./budget_rollover.md) and [Internal user](./users.md#internal-user).
+`max_budget` and `budget_duration` on `/user/new` or `/user/update` cap the user's personal spend. It applies to keys with no team; team-scoped keys skip it unless `general_settings.apply_user_budget_to_team_keys` is true. `rollover_max_budget` lets unused budget carry forward; see [Budget rollover](./budget_rollover.md) and [Internal user](./internal_user_budgets.md).
 
 ### Budget inside a team
 
-A team's `team_member_budget` and `team_member_budget_duration` give every member the same default allowance, and `max_budget_in_team` on `/team/member_add` or `/team/member_update` overrides it for one member. The team's own cap still applies to all members together. See [Team members](./users.md#team-members) and [Team member budget precedence](./access_management/inheritance.md#team-member-budget-precedence).
+A team's `team_member_budget` and `team_member_budget_duration` give every member the same default allowance, and `max_budget_in_team` on `/team/member_add` or `/team/member_update` overrides it for one member. The team's own cap still applies to all members together. See [Team members](./team_member_budgets.md) and [Team member budget precedence](./access_management/inheritance.md#team-member-budget-precedence).
 
 ### Budget inside an organization
 

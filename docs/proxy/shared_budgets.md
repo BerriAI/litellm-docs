@@ -29,17 +29,17 @@ On each request LiteLLM reads the limits from the row and compares them with the
 
 Reach for a shared budget when many objects should get the same limits. Typical cases are a free tier and a paid tier for the customers of your application, each a row that many customers point at, and a standard allowance and rate limit for a batch of keys, as in [Budget and rate limit tiers](./rate_limit_tiers.md). Moving a customer or key to another tier is one `budget_id` change, and changing a tier is one `/budget/update`. A row is also what `max_end_user_budget_id` and a key's `end_user_budget_id` point at to give customers without a budget of their own a default, as described in [Default budgets](./default_budgets.md).
 
-A shared row never pools spend. To cap the combined spend of many callers, put them under one team, tag, organization or [model access group](./model_access_group_budgets.md) and budget that object. To give every member of a team the same allowance, set the team's `team_member_budget` as described in [Team members](./users.md#team-members). [Customer Management](./customers.md) has its own [member budget templates](./customer_management/api_reference.md#member-budget-templates) that work the same way for its members.
+A shared row never pools spend. To cap the combined spend of many callers, put them under one team, tag, organization or [model access group](./model_access_group_budgets.md) and budget that object. To give every member of a team the same allowance, set the team's `team_member_budget` as described in [Team members](./team_member_budgets.md). [Customer Management](./customers.md) has its own [member budget templates](./customer_management/api_reference.md#member-budget-templates) that work the same way for its members.
 
 ## Supported scopes
 
 | Scope | Supported | How to set it |
 | --- | --- | --- |
 | Whole proxy | No | The proxy budget is `max_budget` under `litellm_settings`. |
-| Organization | Yes | `budget_id` on `/organization/new`. `/organization/update` ignores `budget_id`, so an organization keeps the row it was created with. |
+| Organization | Yes | `budget_id` on `/organization/new`, or on `/organization/update` to move it to another row <SinceVersion v="1.114.0" />. |
 | Team | No | Teams keep `max_budget` and `budget_duration` on the team record. |
 | Team member | No | LiteLLM manages these rows. The team's `team_member_budget` creates one row that every member without their own budget shares, and `max_budget_in_team` gives one member a private row. |
-| Project | Yes | `budget_id` on `/project/new`. `/project/update` cannot move a project to another row. |
+| Project | Yes | `budget_id` on `/project/new`, or on `/project/update` to move it to another row <SinceVersion v="1.114.0" />. |
 | Virtual key | Yes | `budget_id` on `/key/generate` or `/key/update`. The key's own `max_budget`, `tpm_limit`, `rpm_limit` and `model_max_budget` win over the row's. |
 | Internal user | No | Users keep `max_budget` and `budget_duration` on the user record. |
 | Customer | Yes | `budget_id` on `/customer/new` or `/customer/update`, or `max_end_user_budget_id` and a key's `end_user_budget_id` for customers without their own. Customer Management uses member budget templates instead. |
@@ -89,7 +89,7 @@ curl -X POST 'http://0.0.0.0:4000/key/generate' \
   -d '{"key_alias": "pro-key-1", "budget_id": "pro-tier"}'
 ```
 
-Tags take `budget_id` on `/tag/new`, organizations on `/organization/new`, projects on `/project/new`, and model access groups on `PUT /access_group/{access_group}/budget`. To move one object to another row later, send only the new `budget_id` to `/key/update`, `/customer/update`, `/tag/update` or the access group endpoint. Each object's info endpoint, such as `/customer/info`, `/key/info` or `/tag/info`, returns that object's own `spend`.
+Tags take `budget_id` on `/tag/new`, organizations on `/organization/new`, projects on `/project/new`, and model access groups on `PUT /access_group/{access_group}/budget`. To move one object to another row later, send only the new `budget_id` to `/key/update`, `/customer/update`, `/tag/update`, `/organization/update`, `/project/update` or the access group endpoint. Organizations and projects accept a new `budget_id` on update <SinceVersion v="1.114.0" />. Each object's info endpoint, such as `/customer/info`, `/key/info` or `/tag/info`, returns that object's own `spend`.
 
 ### What each scope reads {#what-each-scope-reads}
 

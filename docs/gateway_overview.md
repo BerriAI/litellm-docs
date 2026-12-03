@@ -44,7 +44,7 @@ The pages in this section follow the steps of a new deployment. Do the steps in 
 | 2. Add models and providers | Add the models that your users can call. Add MCP tools and agents if necessary. | [Model management](/docs/proxy/model_management), [Providers](/docs/providers) |
 | 3. Connect clients | Set the gateway URL and a virtual key in your applications and coding tools. | [Client setup](/docs/proxy/client_setup/overview) |
 | 4. Set up authentication | Add virtual keys. Connect your identity provider for single sign-on. | [Virtual keys](/docs/proxy/virtual_keys), [Admin UI SSO](/docs/proxy/admin_ui_sso) |
-| 5. Track spend and set budgets | Assign costs to teams and projects. Set budgets and rate limits. | [Spend tracking](/docs/proxy/cost_tracking), [Budgets](/docs/proxy/users) |
+| 5. Track spend and set budgets | Assign costs to teams and projects. Set budgets and rate limits. | [Spend tracking](/docs/proxy/cost_tracking), [Budgets](/docs/proxy/budgets) |
 
 ## Call the gateway
 

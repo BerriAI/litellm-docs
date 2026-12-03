@@ -205,7 +205,7 @@ curl 'http://0.0.0.0:4000/team/member_update' \
   }'
 ```
 
-In the Admin UI, set the default under the team's **Member Defaults** tab with **Edit Defaults** and **Default Per-Model Budget**. For one member, open the **Members** tab, click **Edit member**, and use **Per-Model Budgets**. Members need a key that carries both their `user_id` and the team's `team_id`. See [Team members](./users.md#team-members).
+In the Admin UI, set the default under the team's **Member Defaults** tab with **Edit Defaults** and **Default Per-Model Budget**. For one member, open the **Members** tab, click **Edit member**, and use **Per-Model Budgets**. Members need a key that carries both their `user_id` and the team's `team_id`. See [Team members](./team_member_budgets.md).
 
 ### Customer
 
