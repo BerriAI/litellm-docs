@@ -121,6 +121,8 @@ curl http://0.0.0.0:4000/v1/responses \
 
 Streaming, tool calls and prompt caching work the same way as on the [Anthropic provider](./anthropic.md). `/v1/messages/count_tokens` answers with LiteLLM's local token estimate on this route, not Anthropic's exact count.
 
+The [advisor tool](../completion/anthropic_advisor_tool.md) is sent to Google as is, and Google runs it. Fast mode (`speed: "fast"`) works on Claude Opus 5.5 and Claude Fable 5.2 and is billed at 2x. On other models LiteLLM drops `speed` when `drop_params` is set and answers 400 when it is not.
+
 ## US-only inference
 
 Pass `inference_geo: "us"` to keep inference in the US. Google bills it at 1.1x the base price, and LiteLLM's cost tracking applies the same multiplier. Only Claude 4.6 and later models accept it. Older models such as Claude Haiku 4.5 answer 400.
