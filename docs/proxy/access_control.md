@@ -409,7 +409,7 @@ Expected Response
 
 ### 2. Adding an `org_admin` to an Organization
 
-Create a user (ishaan@berri.ai) as an `org_admin` for the `marketing_department` Organization (from [step 1](#1-creating-a-new-organization))
+Create a user (bob@example.com) as an `org_admin` for the `marketing_department` Organization (from [step 1](#1-creating-a-new-organization))
 
 Users with the following roles can call `/organization/member_add`
 - `proxy_admin`
@@ -419,19 +419,19 @@ Users with the following roles can call `/organization/member_add`
 curl -X POST 'http://0.0.0.0:4000/organization/member_add' \
     -H "Authorization: Bearer $LITELLM_API_KEY" \
     -H 'Content-Type: application/json' \
-    -d '{"organization_id": "ad15e8ca-12ae-46f4-8659-d02debef1b23", "member": {"role": "org_admin", "user_id": "ishaan@berri.ai"}}'
+    -d '{"organization_id": "ad15e8ca-12ae-46f4-8659-d02debef1b23", "member": {"role": "org_admin", "user_id": "bob@example.com"}}'
 ```
 
-Now a user with user_id = `ishaan@berri.ai` and role = `org_admin` has been created in the `marketing_department` Organization
+Now a user with user_id = `bob@example.com` and role = `org_admin` has been created in the `marketing_department` Organization
 
-Create a Virtual Key for user_id = `ishaan@berri.ai`. The User can then use the Virtual key for their Organization Admin Operations
+Create a Virtual Key for user_id = `bob@example.com`. The User can then use the Virtual key for their Organization Admin Operations
 
 ```shell
 curl --location 'http://0.0.0.0:4000/key/generate' \
         --header "Authorization: Bearer $LITELLM_API_KEY" \
         --header 'Content-Type: application/json' \
         --data '{
-            "user_id": "ishaan@berri.ai"
+            "user_id": "bob@example.com"
     }'
 ```
 
@@ -440,8 +440,8 @@ Expected Response
 ```json
 {
   "models": [],
-  "user_id": "ishaan@berri.ai",
-  "key": "sk-7shH8TGMAofR4zQpAAo6kQ",
+  "user_id": "bob@example.com",
+  "key": "sk-your-key",
   "key_name": "sk-...o6kQ"
 }
 ```
@@ -452,7 +452,7 @@ The organization admin will use the virtual key created in [step 2](#2-adding-an
 
 ```shell
 curl --location 'http://0.0.0.0:4000/team/new' \
-    --header 'Authorization: Bearer sk-7shH8TGMAofR4zQpAAo6kQ' \
+    --header 'Authorization: Bearer sk-your-key' \
     --header 'Content-Type: application/json' \
     --data '{
         "team_alias": "engineering_team",
@@ -484,7 +484,7 @@ The organization admin can now add a team admin who will manage the `engineering
 
 ```shell
 curl -X POST 'http://0.0.0.0:4000/team/member_add' \
-    -H 'Authorization: Bearer sk-7shH8TGMAofR4zQpAAo6kQ' \
+    -H 'Authorization: Bearer sk-your-key' \
     -H 'Content-Type: application/json' \
     -d '{"team_id": "01044ee8-441b-45f4-be7d-c70e002722d8", "member": {"role": "admin", "user_id": "john@company.com"}}'
 ```
@@ -495,7 +495,7 @@ Create a Virtual Key for the team admin:
 
 ```shell
 curl --location 'http://0.0.0.0:4000/key/generate' \
-    --header 'Authorization: Bearer sk-7shH8TGMAofR4zQpAAo6kQ' \
+    --header 'Authorization: Bearer sk-your-key' \
     --header 'Content-Type: application/json' \
     --data '{"user_id": "john@company.com"}'
 ```
@@ -519,7 +519,7 @@ Now the team admin can use their key to add team members without needing to ask 
 curl -X POST 'http://0.0.0.0:4000/team/member_add' \
     -H 'Authorization: Bearer sk-TeamAdminKey123' \
     -H 'Content-Type: application/json' \
-    -d '{"team_id": "01044ee8-441b-45f4-be7d-c70e002722d8", "member": {"role": "user", "user_id": "krrish@berri.ai"}}'
+    -d '{"team_id": "01044ee8-441b-45f4-be7d-c70e002722d8", "member": {"role": "user", "user_id": "alice@example.com"}}'
 ```
 
 The team admin can also create keys for their team members:
@@ -529,7 +529,7 @@ curl --location 'http://0.0.0.0:4000/key/generate' \
     --header 'Authorization: Bearer sk-TeamAdminKey123' \
     --header 'Content-Type: application/json' \
     --data '{
-        "user_id": "krrish@berri.ai",
+        "user_id": "alice@example.com",
         "team_id": "01044ee8-441b-45f4-be7d-c70e002722d8"
     }'
 ```

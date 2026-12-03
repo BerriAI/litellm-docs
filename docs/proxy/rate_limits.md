@@ -180,7 +180,7 @@ Use `/user/new` or `/user/update` to persist rate limits across multiple keys fo
 curl --location 'http://0.0.0.0:4000/user/new' \
 --header "Authorization: Bearer $LITELLM_API_KEY" \
 --header 'Content-Type: application/json' \
---data '{"user_id": "krrish@berri.ai", "tpm_limit": 20, "rpm_limit": 4}'
+--data '{"user_id": "alice@example.com", "tpm_limit": 20, "rpm_limit": 4}'
 ```
 
 [**See the API reference**](https://docs.litellm.ai/api-reference/#tag/Internal~20User~20management/new_user_user_new_post)
@@ -189,9 +189,9 @@ curl --location 'http://0.0.0.0:4000/user/new' \
 
 ```json
 {
-    "key": "sk-sA7VDkyhlQ7m8Gt77Mbt3Q",
+    "key": "sk-your-key",
     "expires": "2024-01-19T01:21:12.816168",
-    "user_id": "krrish@berri.ai"
+    "user_id": "alice@example.com"
 }
 ```
 
@@ -211,7 +211,7 @@ curl --location 'http://0.0.0.0:4000/key/generate' \
 
 ```json
 {
-    "key": "sk-ulGNRXWtv7M0lFnnsQk0wQ",
+    "key": "sk-your-key",
     "expires": "2024-01-18T20:48:44.297973",
     "user_id": "78c2c8fc-c233-43b9-b0c3-eb931da27b84"  // auto-generated
 }
@@ -235,7 +235,7 @@ curl --location 'http://0.0.0.0:4000/key/generate' \
 
 ```json
 {
-    "key": "sk-ulGNRXWtv7M0lFnnsQk0wQ",
+    "key": "sk-your-key",
     "expires": "2024-01-18T20:48:44.297973"
 }
 ```
@@ -247,7 +247,7 @@ Make a `/chat/completions` request and check that the `x-litellm-key-remaining-r
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-ulGNRXWtv7M0lFnnsQk0wQ" \
+  -H "Authorization: Bearer sk-your-key" \
   -d '{
     "model": "{{openai_large}}",
     "messages": [
@@ -263,7 +263,7 @@ x-litellm-key-remaining-requests-{{openai_large}}: 1
 x-litellm-key-remaining-tokens-{{openai_large}}: 179
 ```
 
-These headers show 1 request and 179 tokens remaining on `{{openai_large}}` for key `sk-ulGNRXWtv7M0lFnnsQk0wQ`.
+These headers show 1 request and 179 tokens remaining on `{{openai_large}}` for key `sk-your-key`.
 
 </TabItem>
 <TabItem value="per-agent" label="Per Agent">

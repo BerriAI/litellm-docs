@@ -80,18 +80,18 @@ curl -i http://localhost:4000/v1/chat/completions \
   -d '{
     "model": "{{openai_small}}",
     "messages": [
-      {"role": "user", "content": "hi my email is ishaan@berri.ai"}
+      {"role": "user", "content": "hi my email is bob@example.com"}
     ],
     "guardrails": ["cato-protected-app"]
   }'
 ```
 
-If configured correctly, since `ishaan@berri.ai` would be detected by the Cato Networks AI Security Guard as PII, you'll receive a response similar to the following with a `400 Bad Request` status code:
+If configured correctly, since `bob@example.com` would be detected by the Cato Networks AI Security Guard as PII, you'll receive a response similar to the following with a `400 Bad Request` status code:
 
 ```json
 {
   "error": {
-    "message": "\"ishaan@berri.ai\" detected as email",
+    "message": "\"bob@example.com\" detected as email",
     "type": "None",
     "param": "None",
     "code": "400"

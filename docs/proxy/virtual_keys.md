@@ -65,7 +65,7 @@ litellm --config /path/to/config.yaml
 curl 'http://0.0.0.0:4000/key/generate' \
 --header 'Authorization: Bearer <your-master-key>' \
 --header 'Content-Type: application/json' \
---data-raw '{"models": ["{{openai_small}}", "{{openai_large}}"], "metadata": {"user": "ishaan@berri.ai"}}'
+--data-raw '{"models": ["{{openai_small}}", "{{openai_large}}"], "metadata": {"user": "bob@example.com"}}'
 ```
 
 ## What a key inherits from its owner
@@ -109,9 +109,9 @@ This is automatically updated (in USD) when calls are made to /completions, /cha
 
 ```python
 {
-    "key": "sk-tXL0wt5-lOOVK9sfY2UacA",
+    "key": "sk-your-key",
     "info": {
-        "token": "sk-tXL0wt5-lOOVK9sfY2UacA",
+        "token": "sk-your-key",
         "spend": 0.0001065, # SPEND
         "expires": "2023-11-24T23:19:11.131000Z",
         "models": [
@@ -136,7 +136,7 @@ This is automatically updated (in USD) when calls are made to /completions, /cha
 curl --location 'http://localhost:4000/user/new' \
 --header 'Authorization: Bearer <your-master-key>' \
 --header 'Content-Type: application/json' \
---data-raw '{user_email: "krrish@berri.ai"}' 
+--data-raw '{user_email: "alice@example.com"}'
 ```
 
 **Expected Response**
@@ -495,8 +495,8 @@ async def custom_generate_key_fn(data: GenerateKeyRequest)-> dict:
         tpm_limit = data_json.get("tpm_limit")
         rpm_limit = data_json.get("rpm_limit")
 
-        if team_id is not None and team_id == "litellm-core-infra@gmail.com":
-            # only team_id="litellm-core-infra@gmail.com" can make keys
+        if team_id is not None and team_id == "core-infra@example.com":
+            # only team_id="core-infra@example.com" can make keys
             return {
                 "decision": True,
             }
@@ -825,7 +825,7 @@ Use the `/key/update` endpoint to increase the budget of an existing key. `temp_
 curl -L -X POST 'http://localhost:4000/key/update' \
 -H "Authorization: Bearer $LITELLM_API_KEY" \
 -H 'Content-Type: application/json' \
--d '{"key": "sk-b3Z3Lqdb_detHXSUp4ol4Q", "temp_budget_increase": 100, "temp_budget_expiry": "2030-10-15"}'
+-d '{"key": "sk-your-key", "temp_budget_increase": 100, "temp_budget_expiry": "2030-10-15"}'
 ```
 
 [API Reference](https://docs.litellm.ai/api-reference/#tag/key~20management/update_key_fn_key_update_post)

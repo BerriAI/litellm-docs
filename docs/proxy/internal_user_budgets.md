@@ -57,7 +57,7 @@ The response includes a key for the user:
 
 ```json
 {
-  "key": "sk-YF2OxDbrgd1y2KgwxmEA2w",
+  "key": "sk-your-key",
   "expires": null,
   "user_id": "alice",
   "max_budget": 10.0
