@@ -181,9 +181,19 @@ model_list:
       output_cost_per_token: <your price per output token>
 ```
 
-A batch create can also ask for the US itself. Fireworks applies a region to a single request only as `inference_geo: "us"`, which serves the request from Fireworks' US capacity for that model, or answers 404 when the model has none there. Send `"inference_geo": "us"` in the batch create body, and LiteLLM sends it with every line. A line that sets a different `inference_geo`, `null` included, makes the create answer 400 naming that line, so no line runs outside the region the batch asked for. A create body that sends `"placement": {"multiRegion": "US"}` runs the same way.
+A batch can also ask for the US itself. Fireworks applies a region to a single request only as `inference_geo: "us"`, which serves the request from Fireworks' US capacity for that model, or answers 404 when the model has none there. Set `inference_geo: "us"` or `placement: {multiRegion: US}` in the deployment's `litellm_params`, or send either one in the batch create body, and LiteLLM sends `inference_geo: "us"` with every line. When the create body sends a region field, it wins over the deployment's. A line that sets a different `inference_geo`, `null` included, makes the create answer 400 naming that line, so no line runs outside the region the batch asked for.
 
-Any other `placement` answers 400, because Fireworks cannot apply it to a single request. Send `"drop_params": true` in the create body, set `drop_params: true` in the deployment's `litellm_params`, or set `litellm_settings.drop_params: true`, to ignore that `placement` instead. A create body that sends `"drop_params": false` keeps the 400 even when the deployment drops params, but `litellm_settings.drop_params: true` still ignores the `placement`, as it does for every other request. `drop_params` never drops `inference_geo`.
+```yaml
+model_list:
+  - model_name: fw-deepseek-v4p1-flash-us-geo
+    litellm_params:
+      model: fireworks_ai/accounts/fireworks/models/deepseek-v4p1-flash
+      api_key: os.environ/FIREWORKS_AI_API_KEY
+      placement:
+        multiRegion: US
+```
+
+Any other `placement`, from the create body or the deployment, makes the create answer 400, because Fireworks cannot apply it to a single request. Send `"drop_params": true` in the create body, set `drop_params: true` in the deployment's `litellm_params`, or set `litellm_settings.drop_params: true`, to ignore that `placement` instead. A create body that sends `"drop_params": false` keeps the 400 even when the deployment drops params, but `litellm_settings.drop_params: true` still ignores the `placement`, as it does for every other request. `drop_params` never drops `inference_geo`.
 
 ## Data retention
 
@@ -212,7 +222,11 @@ Results come back in OpenAI's batch output shape: `output_file_id` holds one lin
 
 Each line is billed through the router as its own request, with the creating key, team, and tags on the spend log, at the deployment's price.
 
-When the proxy shuts down while a batch runs, as in a deploy or a scale-in, the lines in flight are cut off and the batch ends `expired`, keeping the output of the lines that already finished. The lines that did not finish are written to the error file with code `proxy_shutdown`, so you can send only those again. Fireworks may still bill a line that was cut off mid-request. If the replica stops without shutting down, as in a crash or an out-of-memory kill, the batch is marked `failed` with a `runner_lost` error the next time it is retrieved more than three minutes after its last progress write, and the lines it finished are lost. Resubmit it.
+When the proxy shuts down while a batch runs, as in a deploy or a scale-in, it starts no new lines, gives the lines in flight up to 7 seconds to finish, then cuts off the rest. The batch ends `expired`, keeping the output of the lines that finished. The lines that did not finish are written to the error file with code `proxy_shutdown`, so you can send only those again. Fireworks may still bill a line that was cut off mid-request. The batch does not resume on another replica. If the replica stops without shutting down, as in a crash or an out-of-memory kill, the batch is marked `failed` with a `runner_lost` error the next time it is retrieved more than three minutes after its last progress write, and the lines it finished are lost. Resubmit it.
+
+## Throughput
+
+A batch runs on the replica that received the create, `LITELLM_EXECUTED_BATCH_CONCURRENCY` lines at a time, 4 by default. At 4 lines at a time, 50,000 lines that take about 10 seconds each need roughly 35 hours, past the 24 hour `completion_window`, and the lines still unrun when it closes end in the error file as `batch_expired`. For a large batch, raise the setting within your Fireworks rate limit, or split the input into several batches, which run in parallel. A deploy also ends a running batch, so plan large batches between deploys.
 
 ## Settings
 
