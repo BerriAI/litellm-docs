@@ -42,7 +42,7 @@ import TabItem from '@theme/TabItem';
 
 ## Vertex AI - Anthropic (Claude)
 
-This is Claude run by Google on Vertex AI. For Claude run by Anthropic and billed through Google Cloud at `claude.googleapis.com`, see [Claude on Google Cloud (Anthropic managed)](./anthropic_google_cloud.md).
+This is Claude running on Vertex AI (google). For Claude running by Anthropic and billed via Google Cloud at `claude.googleapis.com`, see [Claude on Google Cloud (Anthropic managed)](./anthropic_google_cloud.md).
 
 | Model Name       | Function Call                        |
 |------------------|--------------------------------------|
