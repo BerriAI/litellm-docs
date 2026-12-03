@@ -6,11 +6,11 @@ slug: "/proxy/lens/rbac"
 
 # Access control and workspace filters
 
-{/* keep-version-note: This overview covers existing trace permissions and upcoming workspace controls, with no verified release that includes all controls. */}
+{/* keep-version-note: The team and key controls and workspace filters ship independently. */}
 
-:::info Upcoming workspace controls
+:::info Workspace controls
 
-These team/key tracing controls and Org, Team, Project and Key selectors are part of the upcoming Gateway and Lens updates. The screenshots show a preview build.
+The team and key tracing switches are available in the [LiteLLM v1.113.0-dev.2 gateway build](https://github.com/BerriAI/litellm/releases/tag/v1.113.0-dev.2). The organization, team, project and key filters shown below are a preview. Lens 0.8.0 does not include those selectors.
 
 :::
 

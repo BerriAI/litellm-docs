@@ -33,7 +33,7 @@ const IDENTITIES = [
     key: 'org',
     title: 'Organization',
     lines: [
-      'An optional parent of teams. An organization has its own budget and its own administrators.',
+      'An optional Enterprise parent of teams. An organization has its own budget and its own administrators.',
       'Use an organization to keep the teams of one business unit or tenant together.',
     ],
   },
@@ -136,7 +136,7 @@ export default function IdentityMap() {
         ))}
       </div>
       <div className={styles.viewport}>
-        <svg className={styles.diagram} viewBox="0 0 800 376" role="img" aria-labelledby={`${id}-title ${id}-desc`}>
+        <svg className={styles.diagram} viewBox="0 0 800 470" role="img" aria-labelledby={`${id}-title ${id}-desc`}>
           <title id={`${id}-title`}>Identities inside LiteLLM and customers outside LiteLLM. Selected: {current.title}</title>
           <desc id={`${id}-desc`}>{current.lines.join(' ')}</desc>
 
@@ -144,23 +144,25 @@ export default function IdentityMap() {
           <rect x="10" y="10" width="540" height="356" rx="16" className={styles.region} />
           <text x="26" y="32" className={styles.regionLabel}>Inside LiteLLM: has a LiteLLM identity</text>
 
-          <Node id="org" x={30} y={44} w={500} h={196} title="Organization" sub="optional parent of teams" container {...nodeProps}>
+          <Node id="org" x={30} y={44} w={500} h={196} title="Organization" sub="contains teams. Optional, Enterprise." container {...nodeProps}>
             <Node id="team" x={50} y={92} w={460} h={132} title="Team" container {...nodeProps}>
-              <Node id="member" x={66} y={124} w={200} h={88} title="Team member" sub="internal user in this team" {...nodeProps}>
-                <KeyChip x={80} y={178} label="team key" onSelect={setSelected} />
+              <Node id="member" x={66} y={124} w={200} h={88} title="Team member" sub="team role: admin or user" {...nodeProps}>
+                <KeyChip x={80} y={178} label="team key: user + team" onSelect={setSelected} />
               </Node>
-              <Node id="service" x={290} y={124} w={204} h={88} title="Service account key" sub="the team owns it. No user." {...nodeProps}>
-                <KeyChip x={304} y={178} label="app key" onSelect={setSelected} />
+              <Node id="service" x={290} y={124} w={204} h={88} title="Service account key" sub="the team owns it" {...nodeProps}>
+                <KeyChip x={304} y={178} label="team, no user" onSelect={setSelected} />
               </Node>
             </Node>
           </Node>
 
-          <path d="M 166 258 V 212" className={styles.samePerson} />
-          <rect x="176" y="226" width="92" height="20" rx="10" className={styles.samePersonPill} />
-          <text x="222" y="240" textAnchor="middle" className={styles.samePersonText}>same person</text>
+          {/* An internal user joins a team as a team member */}
+          <path d="M 166 258 V 214" className={styles.samePerson} />
+          <path d="M 166 213 L 160 223 L 172 223 Z" className={styles.flowArrow} />
+          <rect x="176" y="226" width="70" height="20" rx="10" className={styles.samePersonPill} />
+          <text x="211" y="240" textAnchor="middle" className={styles.samePersonText}>joins as</text>
 
-          <Node id="user" x={30} y={258} w={236} h={92} title="Internal user" sub="person with a LiteLLM account" {...nodeProps}>
-            <KeyChip x={44} y={316} label="personal key" onSelect={setSelected} />
+          <Node id="user" x={30} y={258} w={236} h={92} title="Internal user" sub="person with one proxy role" {...nodeProps}>
+            <KeyChip x={44} y={316} label="personal key: user, no team" onSelect={setSelected} />
           </Node>
 
           <Node id="admin" x={290} y={258} w={240} h={92} title="Proxy admin" sub="a role on an internal user" {...nodeProps}>
@@ -176,12 +178,23 @@ export default function IdentityMap() {
             <text x={604} y={194} className={styles.labelLinkText}>member-id: acme-alice</text>
           </Node>
 
-          <path d="M 590 168 L 500 168" className={styles.labelLink} />
-          <path d="M 494 168 L 504 162 L 504 174 Z" className={styles.labelArrow} />
+          <text x="680" y="246" textAnchor="middle" className={styles.nodeSub}>Your app names it in a header</text>
+          <text x="680" y="264" textAnchor="middle" className={styles.nodeSub}>or in the user field.</text>
+          <text x="680" y="282" textAnchor="middle" className={styles.nodeSub}>LiteLLM records spend for it.</text>
+          <text x="680" y="300" textAnchor="middle" className={styles.nodeSub}>The ID is not a login.</text>
 
-          <text x="680" y="250" textAnchor="middle" className={styles.nodeSub}>Your app sends the ID in a header.</text>
-          <text x="680" y="268" textAnchor="middle" className={styles.nodeSub}>LiteLLM records spend for it.</text>
-          <text x="680" y="286" textAnchor="middle" className={styles.nodeSub}>The ID is not a login.</text>
+          {/* Every request runs as one key or session */}
+          <path d="M 280 368 V 402" className={styles.flowLink} />
+          <path d="M 280 406 L 274 396 L 286 396 Z" className={styles.flowArrow} />
+          <text x="292" y="390" className={styles.flowText}>a key authenticates the request</text>
+
+          <path d="M 680 404 V 372" className={styles.labelLink} />
+          <path d="M 680 368 L 674 378 L 686 378 Z" className={styles.labelArrow} />
+          <text x="668" y="390" textAnchor="end" className={styles.flowTextCustomer}>names a customer</text>
+
+          <rect x="10" y="408" width="780" height="52" rx="14" className={styles.requestBand} />
+          <text x="400" y="430" textAnchor="middle" className={styles.nodeTitle}>LLM request</text>
+          <text x="400" y="448" textAnchor="middle" className={styles.nodeSub}>runs as one personal key, team key, service account key or sign-in session</text>
         </svg>
       </div>
       <p className={styles.captionTitle}>{current.title}</p>

@@ -9,14 +9,14 @@ import TabItem from '@theme/TabItem';
 
 # LiteAdmin MCP
 
-Use **LiteAdmin MCP** ([LiteLLM Admin MCP](https://github.com/BerriAI/litellm-admin-mcp)) to manage your gateway from Claude, Codex, or another MCP client. You can ask your agent to:
+Use **LiteAdmin MCP** ([LiteLLM Admin MCP](https://github.com/BerriAI/liteadmin-mcp)) to manage your gateway from Claude, Codex, or another MCP client. You can ask your agent to:
 
 - Create and manage virtual keys.
 - Add model deployments.
 - Manage teams, members, and budgets.
 - Check spending, activity, and request logs.
 
-Your client runs the agent and model. The MCP server calls your gateway's management API with your personal admin credential. Connecting it leaves your client's model-provider settings unchanged.
+Your client runs the agent and model. The MCP server calls your gateway's management API with your gateway credential. Connecting it leaves your client's model-provider settings unchanged.
 
 To host MCP inside your Enterprise deployment, follow [Deploy LiteAdmin MCP on Enterprise](./liteadmin_mcp_enterprise.md) for the shared Docker image in monolith or componentized deployments.
 
@@ -24,7 +24,13 @@ For gateway management in Slack, follow the [LiteAdmin Slack app setup](./litead
 
 ## Before you start
 
-You need a running LiteLLM gateway and a personal [virtual key](./virtual_keys.md) belonging to a user with the [`proxy_admin` role](./access_control.md#global-proxy-roles). The connector requires this role for **all tools, including reads**; `proxy_admin_viewer` and team-admin accounts cannot use it.
+Use a running LiteLLM gateway and your own [virtual key](./virtual_keys.md) or a [JWT accepted by the gateway](./jwt_user_team_auth.md). For non-admin access, upgrade the standalone connector to a version that supports non-admin access. Existing clients keep their stdio configuration or shared `/mcp` URL.
+
+If a virtual key’s allowed routes exclude `/user/info`, upgrade the gateway to a build containing [LiteLLM #55591](https://github.com/BerriAI/litellm/pull/55591) **before upgrading the connector**. For example, a key limited to `/team/info` can read its own team directly, but standalone returns 403 with an older gateway. The updated gateway identifies the route restriction so standalone can forward the team request.
+
+For non-admin callers, standalone lists the tools the operator enabled. The gateway checks your credential against the requested action and resource when you call a tool. For example, a team admin can create or delete a virtual key in their own team. The same call for another team's key returns a tool error. Non-admin callers receive results inline. Only proxy admins can reopen saved results.
+
+Standalone checks the caller through `/user/info`. If your gateway uses [JWT-to-key mapping](./jwt_key_mapping.md) with auto-registration, the first connection with an unmapped JWT can create a mapping and a key.
 
 For the local client setup below, install [uv](https://docs.astral.sh/uv/getting-started/installation/) on the computer that runs your MCP client. The connector requires Python 3.12 or later; uv can download a compatible interpreter. {/* keep-python-version */}
 
@@ -33,7 +39,7 @@ Have these values ready:
 | Setting | Value |
 | --- | --- |
 | `LITELLM_BASE_URL` | Your gateway's HTTPS origin, such as `https://gateway.example.com`. An optional `/v1` suffix is accepted. |
-| `LITELLM_API_KEY` | Your personal proxy-admin key. |
+| `LITELLM_API_KEY` | Your virtual key or current JWT. |
 
 The computer running the connector must reach your gateway's `/openapi.json` and management APIs. Use HTTPS except for local loopback development.
 
@@ -56,12 +62,12 @@ Open **Settings → Developer → Edit Config** in Claude Desktop. Add the `lite
         "--refresh-package",
         "litellm-admin-mcp",
         "--from",
-        "git+https://github.com/BerriAI/litellm-admin-mcp.git@main",
+        "git+https://github.com/BerriAI/liteadmin-mcp.git@main",
         "litellm-admin-mcp"
       ],
       "env": {
         "LITELLM_BASE_URL": "https://gateway.example.com",
-        "LITELLM_API_KEY": "<your-personal-proxy-admin-key>"
+        "LITELLM_API_KEY": "<your-virtual-key-or-jwt>"
       }
     }
   }
@@ -82,9 +88,9 @@ Run this in your terminal:
 ```bash
 claude mcp add --scope user --transport stdio litellm-admin \
   --env LITELLM_BASE_URL=https://gateway.example.com \
-  --env LITELLM_API_KEY='<your-personal-proxy-admin-key>' \
+  --env LITELLM_API_KEY='<your-virtual-key-or-jwt>' \
   -- uvx --isolated --refresh-package litellm-admin-mcp \
-  --from git+https://github.com/BerriAI/litellm-admin-mcp.git@main \
+  --from git+https://github.com/BerriAI/liteadmin-mcp.git@main \
   litellm-admin-mcp
 ```
 
@@ -109,14 +115,14 @@ command = "uvx"
 args = [
   "--isolated",
   "--refresh-package", "litellm-admin-mcp",
-  "--from", "git+https://github.com/BerriAI/litellm-admin-mcp.git@main",
+  "--from", "git+https://github.com/BerriAI/liteadmin-mcp.git@main",
   "litellm-admin-mcp"
 ]
 startup_timeout_sec = 60
 
 [mcp_servers.litellm-admin.env]
 LITELLM_BASE_URL = "https://gateway.example.com"
-LITELLM_API_KEY = "<your-personal-proxy-admin-key>"
+LITELLM_API_KEY = "<your-virtual-key-or-jwt>"
 ```
 
 Local Codex clients share this configuration on the same host. Restart your client to load the server. In Codex CLI, run `/mcp` to inspect the active connection and tools; `codex mcp list` lists configured servers.
@@ -134,9 +140,9 @@ These examples check the connector's GitHub `main` branch each time the client s
 
 Start with a read request:
 
-> Use LiteAdmin to list my teams and their current budgets.
+> Use LiteAdmin to get the details for my team with ID `<team-id>`.
 
-Check that the client calls an admin tool and returns data from your gateway. An empty team list is a valid result if you have no teams. Connecting to the MCP server alone does not verify gateway access.
+Check that the client calls an admin tool and returns data from your gateway. Use a team ID your credential can read. Connecting to the MCP server alone does not verify gateway access.
 
 Once the read succeeds, you can request changes such as:
 
@@ -159,10 +165,10 @@ Set these variables in the MCP server's environment, then restart the connection
 
 | Variable | Effect |
 | --- | --- |
-| `LITELLM_ADMIN_READ_ONLY=true` | Expose only reviewed read operations. A `proxy_admin` identity is still required. |
+| `LITELLM_ADMIN_READ_ONLY=true` | Expose only reviewed read operations. |
 | `LITELLM_ADMIN_TOOLS=list_keys,list_teams` | Limit the server to these canonical tool names. |
 
-The connector discovers schemas from your gateway and exposes the reviewed operations available there. Use the [operation catalog](https://github.com/BerriAI/litellm-admin-mcp/blob/main/src/litellm_admin_mcp/operations.json) to find tool names. If you set both restrictions, only tools allowed by both remain available.
+The connector discovers schemas from your gateway and exposes the reviewed operations available there. Use the [operation catalog](https://github.com/BerriAI/liteadmin-mcp/blob/main/src/litellm_admin_mcp/operations.json) to find tool names. If you set both restrictions, only tools allowed by both remain available.
 
 ## Run LiteAdmin MCP inside LiteLLM
 
@@ -180,13 +186,13 @@ Use Streamable HTTP when you want to run the connector on a server instead of ea
 export LITELLM_BASE_URL=https://gateway.example.com
 export LITELLM_MCP_PUBLIC_URL=https://admin-mcp.example.com
 uvx --isolated --refresh-package litellm-admin-mcp \
-  --from git+https://github.com/BerriAI/litellm-admin-mcp.git@main \
+  --from git+https://github.com/BerriAI/liteadmin-mcp.git@main \
   litellm-admin-mcp --transport streamable-http --port 8080
 ```
 
 Put an HTTPS reverse proxy in front of `127.0.0.1:8080` and forward to it from `admin-mcp.example.com`. The client endpoint is `https://admin-mcp.example.com/mcp`. Set `LITELLM_MCP_PUBLIC_URL` to that public origin without the `/mcp` path so the connector accepts its Host and Origin headers.
 
-**Leave `LITELLM_API_KEY` unset on the hosted service.** Each client sends its own personal proxy-admin key. Run one installation per trusted gateway and connect only to a connector you operate and trust.
+**Leave `LITELLM_API_KEY` unset on the hosted service.** Each client sends its own virtual key or JWT. Run one installation per trusted gateway and connect only to a connector you operate and trust.
 
 Configure your client with one of these alternatives to the local setup:
 
@@ -196,7 +202,7 @@ Configure your client with one of these alternatives to the local setup:
 ```bash
 claude mcp add --scope user --transport http litellm-admin-remote \
   https://admin-mcp.example.com/mcp \
-  --header 'Authorization: Bearer <your-personal-proxy-admin-key>'
+  --header 'Authorization: Bearer <your-virtual-key-or-jwt>'
 ```
 
 Restart Claude Code and run `/mcp` to check the connection. This command saves the header in your private client configuration; your shell may retain it in history.
@@ -213,7 +219,7 @@ bearer_token_env_var = "LITELLM_API_KEY"
 Set `LITELLM_API_KEY` in the environment of the Codex process. For Codex CLI:
 
 ```bash
-export LITELLM_API_KEY='<your-personal-proxy-admin-key>'
+export LITELLM_API_KEY='<your-virtual-key-or-jwt>'
 codex
 ```
 
@@ -222,7 +228,7 @@ Run `/mcp` to check the connection.
 </TabItem>
 </Tabs>
 
-This endpoint uses bearer API-key authentication. It does not provide browser OAuth login, so `codex mcp login` and OAuth-only connector forms do not apply. Use the local configuration above for Claude Desktop.
+This endpoint accepts a virtual key or JWT as a bearer token. It does not provide browser OAuth login, so `codex mcp login` and OAuth-only connector forms do not apply. Use the local configuration above for Claude Desktop.
 
 Check `/healthz` for process health, then repeat the read request to verify gateway access. A healthy process does not prove that its gateway URL, credential, or management APIs work.
 
@@ -232,10 +238,10 @@ Check `/healthz` for process health, then repeat the read request to verify gate
 | --- | --- |
 | `uvx` not found | Install uv and use the executable's absolute path in desktop clients. |
 | Startup timeout | Allow the first package/Python download to finish; check access to GitHub and package downloads. Increase the client's startup timeout if needed. |
-| Unauthorized or forbidden | Use an active personal key owned by a `proxy_admin`. Read-only mode does not grant access to other roles. |
+| Unauthorized or forbidden | Check that your credential is active and try the same management API operation with it. For JWTs, check expiry and the configured issuer and audience. |
 | Missing tools or schema discovery failure | Check access to `/openapi.json` and the gateway's management routes. Update the connector if an operation ID changed. |
 | Model creation fails | Check the database, `STORE_MODEL_IN_DB`, exact provider/model ID, and gateway credentials. |
 | Hosted connection rejected | Check the `/mcp` URL, bearer header, HTTPS proxy, and `LITELLM_MCP_PUBLIC_URL`. |
 | Write times out | Inspect gateway state before retrying; the connector does not retry tool calls. |
 
-See the [connector repository](https://github.com/BerriAI/litellm-admin-mcp) for result paging, schema-discovery options, and Docker hosting.
+See the [connector repository](https://github.com/BerriAI/liteadmin-mcp) for result paging, schema-discovery options, and Docker hosting.

@@ -1,8 +1,8 @@
 ---
-title: "LiteLLM v1.112.0rc1 adds a control plane and Perplexity Orchestrator"
+title: "LiteLLM v1.112.0 adds a control plane and Perplexity Orchestrator"
 description: "Adds a control plane for dataplane fleets, the Perplexity Orchestrator provider, priority queues for 429 retries and app groups with shared budgets."
-slug: "v1-112-0-rc-1"
-date: 2026-11-24T22:29:04
+slug: "v1-112-0"
+date: 2026-12-01T22:23:47
 authors:
   - name: Krrish Dholakia
     title: CEO, LiteLLM
@@ -33,28 +33,28 @@ docker run \
 -e DATABASE_URL=postgresql://<user>:<password>@<host>:5432/<dbname> \
 -e STORE_MODEL_IN_DB=True \
 -p 4000:4000 \
-docker.litellm.ai/berriai/litellm:1.112.0-rc.1
+docker.litellm.ai/berriai/litellm:1.112.0
 ```
 
 </TabItem>
 <TabItem value="pip" label="Pip">
 
 ```bash
-pip install litellm==1.112.0rc1
+pip install litellm==1.112.0
 ```
 
 </TabItem>
 </Tabs>
 
-This release is published as [`ghcr.io/berriai/litellm:v1.112.0-rc.1`](https://github.com/BerriAI/litellm/pkgs/container/litellm). See the [GitHub release](https://github.com/BerriAI/litellm/releases/tag/v1.112.0-rc.1) and the full [releases page](https://github.com/BerriAI/litellm/releases).
+This release is published as [`ghcr.io/berriai/litellm:v1.112.0`](https://github.com/BerriAI/litellm/pkgs/container/litellm). See the [GitHub release](https://github.com/BerriAI/litellm/releases/tag/v1.112.0) and the full [releases page](https://github.com/BerriAI/litellm/releases).
 
-The published GitHub tag is `v1.112.0-rc.1`. These notes compare it with `v1.111.0-rc.3`, the previous release candidate. Changes backported onto `rc/1.111.0` and already shipped in `v1.111.0` are omitted.
+These notes compare `v1.112.0` with `v1.111.0`, the previous stable release. Changes added to the release line after rc.1, in rc.2, are under [Included after the v1.112.0-rc.1 cut](#included-after-the-v11120-rc1-cut).
 
 Customer-facing changes come first. Test, CI and internal changes are listed at the bottom.
 
 :::danger Breaking Changes
 
-Changes from [`v1.111.0`](/release_notes/v1.111.0/v1-111-0), the latest stable release, that need action when upgrading.
+Changes from [`v1.111.0`](/release_notes/v1.111.0/v1-111-0), the previous stable release, that need action when upgrading.
 
 **The FOCUS export now uses the FOCUS 1.5 schema and no longer writes the `ProviderName` and `PublisherName` columns.** Queries and dashboards that read those columns from the CSV or Parquet export must read `ServiceProviderName` instead. See [PR #52105](https://github.com/BerriAI/litellm/pull/52105).
 
@@ -73,8 +73,6 @@ model_list:
 
 ## Key Highlights
 
-`v1.112.0rc1` is the current release candidate for 1.112.0.
-
 - **Control plane**: a control plane, started with `--control-plane`, manages dataplanes with fleet usage, a management passthrough, OCSF audit events and S3 Object Lock, Splunk and Sentinel audit sinks
 - **New providers**: Perplexity Orchestrator, Vispark, ResetData, Gradium text to speech and Gnani transcription
 - **Priority queues**: opt-in queues hold async non-streaming chat requests when a deployment returns 429 or 529
@@ -83,6 +81,12 @@ model_list:
 - **Rust gateway**: Claude on Vertex AI, Bedrock Mantle and Claude Platform on AWS `/v1/messages` runs on Rust, and the native gateway now runs retries, fallbacks and cooldowns
 - **Lens**: `/lens/login` sign-in, agent span forwarding through `POST /v1/traces` and the Lens 0.2.0 UI
 - **Simplified Chinese**: the Admin UI account menu has a Language picker with Simplified Chinese and 4,243 more translated strings, and text without a translation stays in English. Translation PRs for more languages are welcome. Add a locale file next to `en.json` in [the locales folder](https://github.com/BerriAI/litellm/tree/main/litellm/ui/litellm-dashboard/src/i18n/locales) and register it in `languages.ts`
+
+## Included after the v1.112.0-rc.1 cut
+
+- Streamed responses now count against a deployment's TPM limit (rc.2) - [PR #54283](https://github.com/BerriAI/litellm/pull/54283), [PR #54489](https://github.com/BerriAI/litellm/pull/54489)
+- A team can count cached input tokens against its per-model TPM limit (rc.2) - [PR #54298](https://github.com/BerriAI/litellm/pull/54298), [PR #54489](https://github.com/BerriAI/litellm/pull/54489)
+- Spend logs and daily usage no longer count requests that fail authentication (rc.2) - [PR #54608](https://github.com/BerriAI/litellm/pull/54608), [PR #54990](https://github.com/BerriAI/litellm/pull/54990)
 
 ## New Providers and Endpoints
 
@@ -1115,6 +1119,14 @@ Fixes for regressions that never reached a release, test and CI changes, depende
 - Convert Pydantic messages before async cache_control injection - [PR #54055](https://github.com/BerriAI/litellm/pull/54055)
 - Bump versions on rc/1.112.0 - [PR #54114](https://github.com/BerriAI/litellm/pull/54114)
 - Expect the Models refresh action on the tab row again (rc/1.112.0) - [PR #54206](https://github.com/BerriAI/litellm/pull/54206)
+- Expect the relayed upstream param on every scripted assistants error status - [PR #54092](https://github.com/BerriAI/litellm/pull/54092)
+- Expect the relayed provider code on context window errors - [PR #54111](https://github.com/BerriAI/litellm/pull/54111)
+- Expect the provider's `flex_unavailable` code on Responses stream errors - [PR #54112](https://github.com/BerriAI/litellm/pull/54112)
+- Expect the provider code relayed on a streamed top-level ChatGPT rate limit - [PR #54202](https://github.com/BerriAI/litellm/pull/54202)
+- Open the Rust database in the spend logs parity test - [PR #52923](https://github.com/BerriAI/litellm/pull/52923)
+- Move the Vertex Claude Code e2e cells from Sonnet 4.5 to Sonnet 4.6 - [PR #54246](https://github.com/BerriAI/litellm/pull/54246)
+- Move the Claude Code e2e matrix to Opus, Sonnet and Haiku 5.5, Fable 5.2 and GPT-6 - [PR #54305](https://github.com/BerriAI/litellm/pull/54305)
+- Backport those test updates to rc/1.112.0 - [PR #55008](https://github.com/BerriAI/litellm/pull/55008)
 
 ### PR roll-up by ownership area
 
@@ -1161,4 +1173,4 @@ PRs by ownership area (total: 760)
 
 ## Full Changelog
 
-https://github.com/BerriAI/litellm/compare/v1.111.0-rc.3...v1.112.0-rc.1
+https://github.com/BerriAI/litellm/compare/v1.111.0...v1.112.0

@@ -1,94 +1,102 @@
 ---
 slug: /proxy/lens/reports
-title: Generate a report in LiteLLM Lens
-description: Define a question, set an analysis budget, select agent traces, and review findings with evidence and verification steps
+title: Reports
+description: Ask any question about your agent traces, set an analysis budget, and review ranked recommendations backed by trace citations.
 ---
 
-import SinceVersion from '@site/src/components/SinceVersion';
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import {
+  PromptExample,
+  ReportFlow,
+  ReportScreenshot,
+  TemplateGrid,
+} from '@site/src/components/LensReports';
 
-# Generate a report in LiteLLM Lens
+# Reports
 
-<SinceVersion v="0.8.0" />
+Reports are available in [Lens 0.8.0](https://github.com/BerriAI/lens/releases/tag/v0.8.0).
 
-Use Reports to investigate a question about agent traces already in Lens. Choose a template or write your own question, set an analysis budget, select the traces, and generate a report with findings and recommended changes
+Ask Lens to [trace a slow developer request](#trace-a-slow-developer-request) or find patterns across runs. The report links its findings to the traces behind them.
 
-## Before you start
+<ReportFlow />
 
-You need traces in Lens, a connected analysis model, and administrator access to generate reports. People with read access can open completed reports
+<ReportScreenshot
+  src="/img/lens-reports/templates.webp"
+  alt="Lens Reports template picker showing six starter templates and a custom question option"
+  caption="Open Reports in Lens to start from a template or write your own question."
+/>
 
-Open **Reports**. If Lens asks you to connect an analysis model, select **Set up analysis** and finish that setup before generating the report. You can choose a template first
-
-If you have no reports, Lens opens the template page. If you have existing reports, select **Generate report**
+:::info Prerequisites
+You need traces in Lens and a connected analysis model. Standalone administrators and gateway proxy administrators can generate reports. Gateway admin viewers can open completed reports. If Lens prompts you to connect an analysis model, select **Set up analysis** first.
+:::
 
 ## 1. Choose a template or write a question
 
-Select a template to fill in **Question** and **What to look for**. Edit either field before running the report
+Open **Reports** and select **Generate report** (if you have no reports yet, Lens opens the template picker directly). Pick a template to prefill **Question** and **What to look for**, then edit either field before running.
 
-| Template | Run on | Investigate |
-| --- | --- | --- |
-| Cost efficiency | Coding agents | Repeated work, failed commands, context growth, and cost-reduction experiments |
-| Engineering workflows | Coding agents | Work that shared instructions, scripts, or tools could support |
-| Resolution quality | Support agents | Unresolved requests, repeated troubleshooting, and escalation decisions |
-| Knowledge gaps | Support agents | Missing guidance, failed retrieval, and conflicting answers |
-| Tool reliability | Tool-using agents | Tool failures, repeated calls, and workarounds |
-| Unexpected usage | Any agent | Usage boundaries and attempts to redirect the agent |
+<TemplateGrid />
 
-To investigate something else, select **Write your own question**. Enter the question you want answered and use **What to look for** to explain the context, comparisons, and output you need
+### Example: Trace a slow developer request {#trace-a-slow-developer-request}
 
-For a coding-agent review, you could enter:
+For example, to investigate a single slow request, open **Reports → Generate report** and select **Write your own question**. Use the developer’s trace ID if you have it, or describe the agent, time, and request.
 
-**Question**
+<PromptExample
+  title="Example prompt"
+  question={"Why was the request with trace ID <trace ID> slow?"}
+  criteria="Identify the step the response waited for and give its duration. Was it a tool call, gateway overhead, or the provider round trip? Cite the trace. If the timings cannot separate these, say what is missing."
+/>
 
-> Where do our coding agents spend time on avoidable setup?
+Choose the agent and a **Time range** around the request. If your app records a unique request ID as trace metadata, use **More options → Add metadata filter** to narrow the selection. Check how many traces match and how many are selected for analysis, then select **Generate report**.
 
-**What to look for**
+Open the report’s citation to confirm it analyzed the developer’s trace. If the request was outside the sample, narrow the scope and run again. If Lens finds a slow model call but the trace only records its total duration, [check the gateway timings](./traces.md#check-request-timings) to separate gateway overhead from the provider round trip.
 
-> Examine repeated dependency installation, test-service startup, and failed test commands. Compare sessions that reuse an existing environment with those that rebuild it. Preserve test isolation. Recommend the first change to make and a task we can rerun to check it
+## 2. Set scope and analysis budget
 
-Keep the question connected to evidence the traces contain. To investigate support resolution, include the conversation and tool results that show whether the customer's request succeeded. A polite final answer alone does not establish resolution
+Choose one or more **Agents** (or **All agents**) and a **Time range**. For **Custom dates**, enter **From** and **To** in local time; the finished report records the exact window and timezone. Open **More options** to narrow the selection to **Only traces matching a signal** or to add a metadata key/value filter.
 
-## 2. Set the analysis budget
+Set **Analysis spending limit (USD)** for generating the report. This cap covers the report analysis itself and is separate from the agent spend recorded inside the traces. Use **Maximum traces (optional)** (1 to 1,000; default 100) to bound how many traces enter analysis while keeping matching-trace counts and measured totals across the full filtered scope.
 
-Enter your budget in **Analysis spending limit (USD)**. This limit applies to generating the report. It is separate from the agent usage costs recorded in the selected traces
+<ReportScreenshot
+  src="/img/lens-reports/setup-detail.webp"
+  alt="Configure a custom report question, agent scope, time range, analysis spending limit, and optional maximum traces"
+  caption="Check the matching trace count and estimated analysis cost before running. Include counterexamples (such as successful runs alongside failures) when comparing behaviors."
+  maxWidth={560}
+/>
 
-The form shows an estimated analysis cost when an estimate is available. Use the estimate to choose a starting budget, not as a guarantee of total spend or completion time
+:::note Estimates and partial reviews
+Estimated analysis cost and remaining time are starting guides rather than guarantees of total spend or completion time. If a report hits its spending limit before finishing, check its review limits before acting on the findings.
+:::
 
-A larger scope can require more analysis. If the report reaches its limit, read its review limits before acting on the findings. An incomplete review can preserve useful findings, but it does not establish that Lens examined the whole selection
+Select **Generate report** to start. The report page tracks current analysis progress, delegated tasks, elapsed time, and analysis spend. You can leave the page and return anytime under **In progress** or **Completed reports**.
 
-## 3. Select the agents and traces
+## 3. Review findings and test changes
 
-Under **Agents**, choose one or more agents, or select **All agents**. Set **Time range** to the period you want to examine. For **Custom dates**, enter **From** and **To** using your local time. The completed report records the time window and timezone
+Start with **Recommended changes**, then open any finding to inspect the observed sequence, supporting trace citations, and suggested verification steps.
 
-Open **More options** to narrow the selection. Use **Only traces matching a signal** for a saved signal, or **Add metadata filter** to match a metadata key and value from your traces
+<Tabs>
+  <TabItem value="coding" label="Coding agent report" default>
+    <ReportScreenshot
+      src="/img/lens-reports/cost-report-detail.webp"
+      alt="Completed coding agent report with recommended changes, matching traces, recorded spend, input tokens, and failed tool calls"
+      caption="Sample coding-agent report (fictional sessions) showing ranked changes above measured totals and review coverage."
+      maxWidth={720}
+    />
+  </TabItem>
+  <TabItem value="support" label="Support agent report">
+    <ReportScreenshot
+      src="/img/lens-reports/support-report-detail.webp"
+      alt="Completed support agent report recommending email confirmation after bounces and signing-link renewal"
+      caption="Sample support-agent report (fictional sessions) with concrete next actions and replay checks."
+      maxWidth={720}
+    />
+  </TabItem>
+</Tabs>
 
-To cap the review, enter a whole number from 1 to 1,000 in **Maximum traces (optional)**, beside the analysis spending limit. Leave it blank to select up to 100 traces. The maximum applies to traces selected for analysis; matching-trace counts and measured totals still cover the full filtered scope
+Check the report's scope and review limits before generalizing: measured totals can cover a wider set than the traces examined for a specific finding, and missing cost or timing data limits what the report can conclude. Verify a recommendation by replaying the same tasks with the same assertions and isolated test data, then comparing the results.
 
-Before running, check the matching trace count and the number selected for analysis. Broaden the time range or remove a filter if no traces match. For a comparison, include the relevant counterexamples: successful deliveries as well as bounces, or required setup as well as repeated setup
+Use **Copy link** to share a report with anyone who has Reports access, **Download Markdown** to export it, or **Run again** to rerun with the same question and saved maximum-traces setting over a new time window.
 
-[![Configure a question, agent scope, analysis budget, and optional maximum traces](/img/lens-reports/setup-detail.webp)](/img/lens-reports/setup-detail.webp)
+## Troubleshooting
 
-## 4. Generate the report
-
-Select **Generate report**. The report page shows the current analysis, delegated tasks when present, elapsed time, and analysis spend
-
-A timing estimate depends on the information available. An estimate of time until the spending limit is not a promised completion time
-
-You can leave the page and return through **Reports**. Open the report under **In progress** while it runs or **Completed reports** when it finishes
-
-## 5. Review and test a recommendation
-
-Start with **Recommended changes**. Select a finding to read the observed sequence, supporting traces, and suggested verification
-
-[![Completed coding report with recommended changes followed by measurements and evidence](/img/lens-reports/cost-report-detail.webp)](/img/lens-reports/cost-report-detail.webp)
-
-This walkthrough uses fictional sessions to show the report format
-
-Check the report's scope and review limits. Recorded totals can cover a broader selection than the traces examined for a finding. Missing cost or timing data also limits what you can conclude
-
-For example, “Keep the test environment running between tasks” should explain which sessions repeated setup and whether that setup was necessary. Test it on the same tasks with the same assertions and isolated test data. Compare the new results before treating the proposed change as a saving
-
-Use **Copy link** to share the report with someone who has access to Reports. Use **Download Markdown** to save the document. Select **Run again** to review the question and scope before generating another report. Lens restores the saved maximum-traces setting so you can keep or change it
-
-## If the report cannot finish
-
-Open the report under **Needs attention**, read the error, and select **Edit and try again**. Check the analysis-model connection and the trace selection. If the earlier review exhausted its budget, narrow the question or scope, or increase the analysis spending limit within the supported range
+If a report cannot finish, open it under **Needs attention**, read the error message, and select **Edit and try again**. Verify your analysis-model connection and confirm the filter matches traces. If the run exhausted its spending limit, narrow the question or scope, or raise **Analysis spending limit (USD)** within the supported range.

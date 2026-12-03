@@ -13,7 +13,7 @@ Traffic you send through the gateway shows up in Lens as traces with cost when y
 
 The users, teams, SSO and permissions you already set up in LiteLLM apply in Lens as soon as the two are connected. You do not set up permissions again. See [what carries over](../rbac.md#gateway-permissions).
 
-You need LiteLLM v1.108.0 or later, a running Lens, and access to the environment settings of both. Gateway admins become Lens admins, so connect only a gateway you trust. {/* keep-version-note: The minimum gateway release is the subject of this note. */}
+You need a running Lens service and access to both deployments’ settings. Gateway admins become Lens admins. To open the Lens 0.8.0 UI inside the dashboard with your gateway session, use a gateway build with embedded-session support, such as [LiteLLM v1.113.0-dev.2](https://github.com/BerriAI/litellm/releases/tag/v1.113.0-dev.2). LiteLLM v1.111.1 bundles an older Lens UI. You can open the standalone Lens address to use the features in your installed Lens release. {/* keep-version-note: The gateway and Lens builds differ in their embedded authentication support. */}
 
 ## 1. Get the Lens address
 
@@ -74,7 +74,7 @@ If you started Lens with the [quickstart](./local.md), add the two variables to 
 docker compose up -d --wait
 ```
 
-If you run the [release bundle](./server.md), add them to `deploy/lens/.env` instead. From the `lens-0.4.0` directory, apply them:
+If you run the [release bundle](./server.md), add them to `deploy/lens/.env` instead. From the `lens-0.8.0` directory, apply them:
 
 ```sh
 docker compose -f deploy/lens/compose.yaml up -d --wait
@@ -205,7 +205,7 @@ Keep your usual Compose file and project flags. This restarts the selected servi
 
 Sign in to your LiteLLM dashboard as a gateway administrator and select **Lens** in the sidebar. The connected Lens workspace opens on **Traces**. You should not be asked for the standalone Lens admin token.
 
-If the service is connected but has no traces, select **Home** in Lens and follow [Send your first trace](../first-trace.md) from there. Creating the tracing key here applies the gateway user's access scope. Existing standalone traces are not reassigned to a different user or team when you connect the gateway.
+If the service is connected but has no traces, select **Agents > Connect agent** in Lens and follow [Send your first trace](../first-trace.md) from there. Creating the tracing key here applies the gateway user's access scope. Existing standalone traces are not reassigned to a different user or team when you connect the gateway.
 
 ### Offer Log in with LiteLLM on the Lens sign-in page {#log-in-with-litellm}
 
@@ -215,7 +215,7 @@ People who open the Lens address directly can also sign in with their LiteLLM lo
 LENS_GATEWAY_PUBLIC_URL=https://litellm.example.com
 ```
 
-On the Lens Helm chart, set it through `extraEnv`. The gateway's `LITELLM_LENS_PUBLIC_URL` must be the address browsers use for Lens, since the gateway sends the browser back there after sign-in. The Lens sign-in page then shows **Log in with LiteLLM**. This needs LiteLLM v1.112.0 or later and Lens 0.4.0 or later. {/* keep-version-note: The first gateway and Lens releases that support signing in to standalone Lens with a LiteLLM login. */}
+On the Lens Helm chart, set it through `extraEnv`. The gateway's `LITELLM_LENS_PUBLIC_URL` must be the address browsers use for Lens, since the gateway sends the browser back there after sign-in. The Lens sign-in page then shows **Log in with LiteLLM**. Use a gateway build with Lens browser sign-in support, such as [v1.113.0-dev.2](https://github.com/BerriAI/litellm/releases/tag/v1.113.0-dev.2). {/* keep-version-note: The gateway build must implement the Lens sign-in flow. */}
 
 Make one normal model request through your gateway to check that its existing model connection still works. Lens setup does not require changing the model endpoint or model keys used by your agents.
 

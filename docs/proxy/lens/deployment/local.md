@@ -12,7 +12,7 @@ Start Docker, then run this in an empty folder:
 curl -fsSLO https://raw.githubusercontent.com/BerriAI/lens/main/deploy/lens/compose.yaml && docker compose up --wait && docker compose logs -n1 credentials
 ```
 
-It finishes in under a minute and prints the address to open and your setup token:
+When the services are ready, the command prints the address to open and your setup token:
 
 ```
 credentials-1  | Open http://localhost:4318/ui/ and paste this setup token: <your token>
@@ -36,4 +36,4 @@ Select a run to see its steps, input, and output.
 
 Stop Lens with `docker compose down`. Your data is kept; adding `--volumes` deletes it.
 
-Next: [Claude Code and Codex setup](../coding-agents.md), [run Lens on a server](./server.md), or [add Lens to LiteLLM](./litellm.md). If the start fails, see [Troubleshooting](./configuration.md#troubleshooting).
+Next: [Coding agent sessions](../coding-agents.md), [run Lens on a server](./server.md), or [add Lens to LiteLLM](./litellm.md). If the start fails, see [Troubleshooting](./configuration.md#troubleshooting).
