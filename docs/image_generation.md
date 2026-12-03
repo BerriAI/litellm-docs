@@ -303,9 +303,9 @@ Use this for image generation models on VertexAI
 ```python showLineNumbers
 response = litellm.image_generation(
     prompt="An olympic size swimming pool",
-    model="vertex_ai/imagegeneration@006",
-    vertex_ai_project="adroit-crow-413218",
-    vertex_ai_location="us-central1",
+    model="vertex_ai/gemini-3.1-flash-image",
+    vertex_ai_project="your-project-id",
+    vertex_ai_location="global",
 )
 print(f"response: {response}")
 ```

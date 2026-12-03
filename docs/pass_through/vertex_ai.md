@@ -257,7 +257,6 @@ curl http://localhost:4000/vertex-ai/v1/projects/${PROJECT_ID}/locations/us-cent
 
 - Gemini API
 - Embeddings API
-- Imagen API
 - Code Completion API
 - Batch prediction API
 - Tuning API
@@ -295,16 +294,6 @@ curl http://localhost:4000/vertex_ai/v1/projects/${PROJECT_ID}/locations/us-cent
   -H "Content-Type: application/json" \
   -H "x-litellm-api-key: Bearer $LITELLM_API_KEY" \
   -d '{"instances":[{"content": "gm"}]}'
-```
-
-
-### Imagen API
-
-```shell
-curl http://localhost:4000/vertex_ai/v1/projects/${PROJECT_ID}/locations/us-central1/publishers/google/models/imagen-3.0-generate-001:predict \
-  -H "Content-Type: application/json" \
-  -H "x-litellm-api-key: Bearer $LITELLM_API_KEY" \
-  -d '{"instances":[{"prompt": "make an otter"}], "parameters": {"sampleCount": 1}}'
 ```
 
 

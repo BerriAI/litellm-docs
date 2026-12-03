@@ -16,7 +16,7 @@ LiteLLM provides image editing functionality that maps to OpenAI's `/images/edit
 | Supported operations | Create image edits | Single and multiple images supported |
 | Supported LiteLLM SDK Versions | <SinceVersion v="1.63.8" /> | Gemini support <SinceVersion v="1.79.3" /> |
 | Supported LiteLLM Proxy Versions | <SinceVersion v="1.71.1" /> | Gemini support <SinceVersion v="1.79.3" /> |
-| Supported LLM providers | **OpenAI**, **Gemini (Google AI Studio)**, **Vertex AI**, **OpenRouter**, **Stability AI**, **AWS Bedrock (Stability)**, **Black Forest Labs**, **Azure AI (FLUX)**, **Hosted vLLM (vLLM-Omni)** | Gemini supports the new `gemini-2.5-flash-image` family. Vertex AI supports both Gemini and Imagen models. OpenRouter routes image edits through chat completions. Stability AI and Bedrock Stability support various image editing operations. Black Forest Labs supports FLUX Kontext models. Hosted vLLM routes to a vLLM-Omni server's OpenAI-compatible `/v1/images/edits`. |
+| Supported LLM providers | **OpenAI**, **Gemini (Google AI Studio)**, **Vertex AI**, **OpenRouter**, **Stability AI**, **AWS Bedrock (Stability)**, **Black Forest Labs**, **Azure AI (FLUX)**, **Hosted vLLM (vLLM-Omni)** | Gemini supports the new `gemini-2.5-flash-image` family. Vertex AI supports Gemini image models. OpenRouter routes image edits through chat completions. Stability AI and Bedrock Stability support various image editing operations. Black Forest Labs supports FLUX Kontext models. Hosted vLLM routes to a vLLM-Omni server's OpenAI-compatible `/v1/images/edits`. |
 
  #### See all supported models and providers at [models.litellm.ai](https://models.litellm.ai/)
 
@@ -278,29 +278,6 @@ response = litellm.image_edit(
 print(response)
 ```
 
-#### Image Edit with Imagen (Supports Masks)
-```python showLineNumbers title="Vertex AI Imagen Image Edit"
-import os
-import litellm
-
-# Set Vertex AI credentials
-os.environ["VERTEXAI_PROJECT"] = "your-gcp-project-id"
-os.environ["VERTEXAI_LOCATION"] = "us-central1"
-os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = "/path/to/service-account.json"
-
-# Imagen supports mask for inpainting
-response = litellm.image_edit(
-    model="vertex_ai/imagen-3.0-capability-001",
-    image=open("original_image.png", "rb"),
-    mask=open("mask_image.png", "rb"),  # Optional: for inpainting
-    prompt="Turn this into watercolor style scenery",
-    n=2,  # Number of variations
-    size="1024x1024",
-)
-
-print(response)
-```
-
 </TabItem>
 
 <TabItem value="openrouter" label="OpenRouter">
@@ -508,13 +485,6 @@ model_list:
       vertex_project: os.environ/VERTEXAI_PROJECT
       vertex_location: os.environ/VERTEXAI_LOCATION
       vertex_credentials: os.environ/GOOGLE_APPLICATION_CREDENTIALS
-
-  - model_name: vertex-imagen-image-edit
-    litellm_params:
-      model: vertex_ai/imagen-3.0-capability-001
-      vertex_project: os.environ/VERTEXAI_PROJECT
-      vertex_location: os.environ/VERTEXAI_LOCATION
-      vertex_credentials: os.environ/GOOGLE_APPLICATION_CREDENTIALS
 ```
 
 2. Start the LiteLLM proxy server:
@@ -529,18 +499,6 @@ curl -X POST "http://0.0.0.0:4000/v1/images/edits" \
   -F "model=vertex-gemini-image-edit" \
   -F "image=@original_image.png" \
   -F "prompt=Add neon lights in the background" \
-  -F "size=1024x1024"
-```
-
-4. Imagen image edit with mask:
-```bash showLineNumbers title="Vertex AI Imagen Proxy Image Edit with Mask"
-curl -X POST "http://0.0.0.0:4000/v1/images/edits" \
-  -H "Authorization: Bearer <YOUR-LITELLM-KEY>" \
-  -F "model=vertex-imagen-image-edit" \
-  -F "image=@original_image.png" \
-  -F "mask=@mask_image.png" \
-  -F "prompt=Turn this into watercolor style scenery" \
-  -F "n=2" \
   -F "size=1024x1024"
 ```
 
