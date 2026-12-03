@@ -99,6 +99,38 @@ curl 'http://localhost:4000/v1/chat/completions' \
 
 The request uses the linked key's existing permissions. View its usage in the dashboard or through `/key/info`.
 
+## Guarantee project-level cost attribution for workload JWTs
+
+Create a [project with a budget](./ui_project_management.md), then create a virtual key with that project's `project_id`. Choose a stable JWT claim that identifies the workload. Configure the proxy to reject tokens with a missing or unmapped claim so requests cannot fall back to team-only attribution.
+
+```yaml
+general_settings:
+  enable_jwt_auth: true
+  litellm_jwtauth:
+    virtual_key_claim_field: <workload-claim-name>
+    unregistered_jwt_client_behavior: reject
+    issuers:
+      - issuer: <jwt-issuer>
+        jwks_url: <issuer-jwks-url>
+        audience: <jwt-audience>
+```
+
+Register the issuer and claim value against the project-bound key.
+
+```bash
+curl -X POST '<proxy-url>/jwt/key/mapping/new' \
+  -H 'Authorization: Bearer <proxy-admin-key>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "jwt_issuer": "<jwt-issuer>",
+    "jwt_claim_name": "<workload-claim-name>",
+    "jwt_claim_value": "<workload-claim-value>",
+    "key": "<project-bound-virtual-key>"
+  }'
+```
+
+The workload sends only its JWT as the bearer credential. LiteLLM charges spend to the project on the mapped key without a project header. Keep each workload mapping pointed at a project-bound key. A JWT with a missing or unmapped claim receives HTTP 403.
+
 ## Configuration reference
 
 ### Mapping claim and cache
