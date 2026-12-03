@@ -147,9 +147,9 @@ curl http://localhost:4000/v1/chat/completions \
 </Tabs>
 
 
-## [PROXY-Only] Team-scoped wildcards take precedence
+## [PROXY-Only] Team-scoped and proxy-wide wildcards
 
-A team can [add its own wildcard deployment](/docs/proxy/team_model_add) with its own credentials, so that team's keys use the team's provider account. When a proxy-wide wildcard with the same pattern also exists, the team's deployment serves that team's keys and the proxy-wide deployment serves every other key. The two are never load balanced together, and a team without a matching wildcard of its own falls through to the proxy-wide one.
+A team can [add its own wildcard deployment](/docs/proxy/team_model_add) with its own credentials, so that team's keys use the team's provider account. When a request from one of the team's keys matches both a team wildcard and a proxy-wide wildcard, the more specific pattern serves it, and on a tie the team's deployment wins. So with the same pattern in both scopes, the team's deployment serves that team's keys and the proxy-wide deployment serves every other key. The two are never load balanced together, and a team without a matching wildcard of its own falls through to the proxy-wide one.
 
 ```yaml
 model_list:
@@ -173,5 +173,9 @@ curl -X POST 'http://0.0.0.0:4000/model/new' \
 ```
 
 The `x-litellm-model-id` response header names the deployment that served a request, so a call with one of the team's keys returns the team deployment's id and a call with any other key returns the proxy-wide deployment's id.
+
+A narrower proxy-wide pattern wins over a broader team pattern. If the team above has `openrouter/*` and the proxy adds a proxy-wide `openrouter/google/*`, the team's keys send `openrouter/google/...` requests to the proxy-wide deployment and its credentials, while `openrouter/openai/...` still goes to the team's deployment. To keep those requests on the team's own key, add a team-scoped `openrouter/google/*` deployment as well, since a tie goes to the team.
+
+When every proxy-wide deployment for the winning pattern is unavailable to the request, for example because an access window reserves it or it does not support the endpoint being called, the team's matching wildcard serves the request instead.
 
 ## [[PROXY-Only] Control Wildcard Model Access](/docs/proxy/model_access#advanced-model-access-groups)
