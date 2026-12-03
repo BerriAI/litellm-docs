@@ -75,8 +75,8 @@ curl http://0.0.0.0:4000/v1/search/seltz-search \
 | `query` | `query`. A list of queries is joined with spaces |
 | `max_results` | `max_results` |
 | `search_domain_filter` | `include_domains`. A native `include_domains` on the same call is sent in its place |
-| `country` | Not forwarded |
-| `max_tokens_per_page` | `fields.content.max_characters_per_result` at 4 characters a token, kept within Seltz's 100 to 1,000,000 range. Unset, it is 1,024 tokens. A number written as text, such as a value from `os.environ/`, is read as that number, and any other value returns 400. A native `fields` on the same call is sent in its place |
+| `country` | Seltz has no country filter, so the call returns 400. With [`drop_params`](/docs/completion/drop_params) on, `country` is dropped |
+| `max_tokens_per_page` | `fields.content.max_characters_per_result` at 4 characters a token, kept within Seltz's 100 to 1,000,000 range. Unset, it is 1,024 tokens. A number written as text, such as a value from `os.environ/`, is read as that number, and any other value returns 400. A native `fields` that returns page text keeps this cap unless its `content` sets its own `max_characters_per_result` |
 
 `scope`, `tier`, `exclude_domains`, `from_date`, `to_date`, `fields`, and `include_domains` pass through. `tier` is forwarded as written. Seltz matches that name without case or surrounding whitespace, and the name selects the price. See [Seltz pricing](https://docs.seltz.ai/pricing?utm_source=litellm&utm_medium=integration&utm_campaign=marketplace).
 
@@ -106,7 +106,7 @@ That call sends `query` as `"latest AI developments"` and `search_domain_filter`
 
 ## Response
 
-Seltz documents have no title, so `title` is empty. When Seltz returns passages, `snippet` is their text joined with newlines and `content` stays on the result. Otherwise `content` becomes the `snippet`. Neither the page text nor the passages are sent twice. `published_date` is copied to `date`, and `date` is null when Seltz has no date for the page. `properties` stays on the result when Seltz returns it, and `request_id` stays on the response. Other document and response fields are kept. `title`, `url`, `snippet`, `date`, `object`, and `results` keep these mapped values when the payload also sends those keys. `last_updated` is null.
+Seltz documents have no title, so `title` is the page URL. When Seltz returns passages, `snippet` is their text joined with newlines and `content` stays on the result. Otherwise `content` becomes the `snippet`. Neither the page text nor the passages are sent twice. `published_date` is copied to `date`, and `date` is null when Seltz has no date for the page. `properties` stays on the result when Seltz returns it, and `request_id` stays on the response. Other document and response fields are kept. `title`, `url`, `snippet`, `date`, `object`, and `results` keep these mapped values when the payload also sends those keys. `last_updated` is null.
 
 ```json title="Seltz search response"
 {
@@ -114,7 +114,7 @@ Seltz documents have no title, so `title` is empty. When Seltz returns passages,
   "request_id": "req-1",
   "results": [
     {
-      "title": "",
+      "title": "https://example.com/filing",
       "url": "https://example.com/filing",
       "snippet": "Revenue grew.",
       "date": "2025-10-28T00:00:00Z",
@@ -128,7 +128,7 @@ Seltz documents have no title, so `title` is empty. When Seltz returns passages,
 
 ### Result size
 
-Without `max_tokens_per_page`, LiteLLM asks Seltz for at most 4,096 characters of page text per result, the 1,024 tokens the [search API](/docs/search) documents as its default, and that text becomes the `snippet`. Ten results can still add about 41,000 characters to a model's context through [web search interception](/docs/integrations/websearch_interception). Set `max_tokens_per_page` on the search tool to send less, or more up to Seltz's limit of 1,000,000 characters. A native `fields` replaces this cap, and `fields: {"content": true}` gets Seltz's own default of up to 20,000 characters.
+Without `max_tokens_per_page`, LiteLLM asks Seltz for at most 4,096 characters of page text per result, the 1,024 tokens the [search API](/docs/search) documents as its default, and that text becomes the `snippet`. Ten results can still add about 41,000 characters to a model's context through [web search interception](/docs/integrations/websearch_interception). Set `max_tokens_per_page` on the search tool to send less, or more up to Seltz's limit of 1,000,000 characters. A native `fields` that returns page text keeps this cap, unless its `content` sets its own `max_characters_per_result`.
 
 ```yaml showLineNumbers title="config.yaml"
 search_tools:
