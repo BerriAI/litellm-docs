@@ -15,6 +15,7 @@ In both cases, Lens runs as its own service and stores its data in ClickHouse. Y
 ```mermaid
 flowchart LR
   agent["Your agent"] -- "OTLP traces with a tracing key" --> lens
+  agent -- "OTLP traces with a LiteLLM key" --> litellm
   subgraph infra["Your infrastructure"]
     lens["Lens<br/>UI, API, and investigation workers"] <--> clickhouse[("ClickHouse")]
     litellm["LiteLLM proxy and dashboard"] -- "reads, investigations, and spend records" --> lens
@@ -23,15 +24,18 @@ flowchart LR
   lens -- "selected trace content" --> provider["Analysis model provider"]
 ```
 
-Agents send traces directly to Lens with a tracing key. Investigations send selected trace content to your analysis model. The Compose file, the release bundle and the Helm chart each include both Lens and ClickHouse.
+Agents can send traces directly to Lens with a tracing key or through a connected LiteLLM gateway with their LiteLLM key. Investigations send selected trace content to your analysis model. The Compose file, the release bundle and the Helm chart each include both Lens and ClickHouse.
 
 ## Choose your starting point {#new-deployment}
 
 | Your starting point | Follow this guide |
 | --- | --- |
-| Docker on one machine or server | [Download one Compose file and run it](./deployment/local.md) |
+| Try Lens locally with Docker | [Download one Compose file and run it](./deployment/local.md) |
+| Docker on a server | [Deploy with Docker Compose and HTTPS](./deployment/server.md) |
 | Kubernetes | [Install the Helm chart](./deployment/kubernetes.md) |
 | Add to an existing LiteLLM gateway | [Connect Lens to LiteLLM](./deployment/litellm.md) |
+
+The Docker and Helm installs include ClickHouse. To use ClickHouse Cloud for storage, follow [Managed ClickHouse](./deployment/managed-clickhouse.md).
 
 With a gateway connected, Lens reuses its users, teams, SSO and trace permissions. See [Access control](./rbac.md#gateway-permissions).
 
@@ -39,7 +43,7 @@ Already set up? [Send your first trace](./first-trace.md).
 
 ## Record coding agent sessions
 
-After Lens starts, generate a tracing key and install the Lens plugin for [Claude Code](./coding-agents.md#claude-code) or [Codex](./coding-agents.md#codex). Keep your existing model login. Open **Traces** in Lens to find your sessions; no Python example or LiteLLM gateway is required.
+Open **Agents > Connect agent** and choose [Claude Code, Codex, or OpenCode](./coding-agents.md). Run a task, then open **Traces** to see the conversation and tool calls.
 
 ## Use Lens inside LiteLLM {#configure-an-existing-proxy}
 
@@ -53,6 +57,6 @@ Follow the [quickstart](./deployment/local.md). You can inspect traces without a
 
 ## Check your first result {#check-the-installation}
 
-Open Lens, generate a tracing key, and follow [Send your first trace](./first-trace.md). Open the resulting run and inspect its content. A health check confirms that the service is ready; a stored trace confirms that your exporter can send data and you can read it.
+Open Lens and follow [Send your first trace](./first-trace.md). Open the resulting run and inspect its content. A health check confirms that the service is ready; a stored trace confirms that your exporter can send data and you can read it.
 
 For help from a coding agent, copy the **Set it up for me** prompt in the [Lens setup guide](https://github.com/BerriAI/lens/blob/main/docs/setup-with-agent.md). It covers standalone setup, an existing gateway, and connecting an agent.
