@@ -40,11 +40,13 @@ A dedicated standalone MCP token can read all workspace traces through its named
 
 The direct `/lens/mcp` endpoint also accepts LiteLLM keys through a connected gateway and the standalone Lens administrator credential on Lens itself. Use that direct endpoint when you do not need a named connection. On standalone deployments, keep the administrator credential private; it also grants administrator access outside MCP. See the [Lens access reference](./api.md#access).
 
-## Register Lens in the LiteLLM MCP Gateway
+## Use Lens through the LiteLLM MCP Gateway
 
-You can use the Lens endpoint through LiteLLM without registering it in the MCP Gateway. The MCP Gateway does not auto-register Lens or automatically translate an MCP Gateway caller into a Lens user.
+On LiteLLM versions with the built-in Lens MCP integration, a connected Lens instance appears as the `lens` server without manual registration. Set your MCP client's Streamable HTTP URL to `https://gateway.example.com/mcp` and send your own LiteLLM key as the bearer credential. Keys and teams need the same MCP server grants they use for other servers. LiteLLM forwards requests to Lens with the authenticated caller's identity, and Lens applies that caller's trace scope and administrator role. No shared MCP credential or named Lens connection is needed.
 
-To put Lens behind the MCP Gateway, register its URL as a [remote Streamable HTTP server](/docs/mcp). The upstream request must still have a credential Lens accepts at that URL. For example, [`true_passthrough`](/docs/mcp_oauth_passthrough#true_passthrough) forwards the client's authorization to a Lens endpoint that already authenticates it, without a separate MCP Gateway admission check. You can register a different named Lens URL per user and use that user's credential. Do not configure a shared admin credential for those entries: Lens evaluates the credential it receives, not the MCP Gateway caller's role.
+If you already registered a server named `lens`, LiteLLM leaves that registration in place. To use the built-in server, rename the existing entry and restart the gateway.
+
+On older LiteLLM versions, you can use the direct `/lens/mcp` endpoint or manually register a [remote Streamable HTTP server](/docs/mcp). For manual registration, the upstream request needs a credential Lens accepts at that URL. You can register a separate named Lens URL per user and use that user's credential. Do not configure a shared administrator credential for those entries; Lens evaluates the credential it receives.
 
 ## Tools
 
