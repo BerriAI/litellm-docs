@@ -52,7 +52,7 @@ Billing a user's own subscription is a separate, opt-in setup: [Claude Code Max]
 | Claude Desktop & Cowork | Gateway API key | [Interactive OIDC](../../tutorials/claude_desktop_cowork.md) | Enterprise (JWT auth) | None |
 | Codex CLI | Virtual key via `env_key` | [`lite auth print-token` as the provider `auth` command](./codex_cli_sso.md) | `lite login` through an IdP: free up to 5 SSO users, Enterprise beyond | `lite configure codex` |
 | Codex in ChatGPT Desktop | Virtual key via `env_key` and `~/.codex/.env` | [Same `auth` command](./codex_chatgpt_desktop_sso.md), since the app reads the same `config.toml` | `lite login` through an IdP: free up to 5 SSO users, Enterprise beyond | Same as Codex CLI |
-| Antigravity CLI | LiteLLM virtual key in gateway mode | Choose Antigravity after `lite login`, or use Google sign-in to go direct | Google gateway mode does not use subscription quota | `lite configure antigravity` |
+| Antigravity CLI | LiteLLM virtual key in gateway mode | Choose Antigravity after `lite login` | Google gateway mode does not use subscription quota | `lite configure antigravity` |
 | Hermes CLI | Virtual key via `key_env` | [`lite auth print-token` as `key_cmd`](./hermes_sso.md) | `lite login` through an IdP: free up to 5 SSO users, Enterprise beyond | None |
 
 Each sign-in flow uses a short-lived token associated with the user's LiteLLM identity and team. These flows remove the long-lived virtual key an admin would otherwise have to issue, hand out, and rotate
@@ -63,7 +63,7 @@ For large rollouts, every sign-in path needs an Enterprise license. SSO through 
 
 ### Antigravity CLI
 
-Run `lite login` in a terminal. After signing in to LiteLLM, use the arrow keys and Enter to choose **Antigravity**. Choose **Keep my Google subscription** to open Antigravity on Google's direct path with no LiteLLM logs. Choose **Route through LiteLLM** to select a Gemini model from your HTTPS gateway and open Antigravity with LiteLLM logs and pay-as-you-go billing.
+Run `lite login` in a terminal. After signing in to LiteLLM, use the arrow keys and Enter to choose **Antigravity**. Choose **Route through LiteLLM** to select a Gemini model from your HTTPS gateway and open Antigravity with spend tracking and pay-as-you-go billing. **Keep my Google subscription** explains the Google sign-in requirement and returns to the picker without starting Antigravity.
 
 If you use a LiteLLM virtual key instead, run `lite configure antigravity`. Lite passes the key to the Antigravity process without saving it to an Antigravity settings file. For scripts, set `LITELLM_PROXY_API_KEY` in the environment and supply the remaining options:
 
@@ -72,7 +72,7 @@ lite configure antigravity --auth gateway --gateway-url https://gateway.example.
   --model gemini-team -- -p "Reply with one sentence about this project"
 ```
 
-The `subscription` option leaves your Google sign-in and settings alone. Start `agy` directly without gateway settings to keep your Antigravity subscription and its included quota. LiteLLM does not log those direct requests. [Google's enterprise gateway mode](https://docs.cloud.google.com/gemini/enterprise/docs/ai-developer-tools/connect-enterprise-gateway) does not use the quota from a signed-in subscription.
+The `subscription` option leaves your Google sign-in and settings alone. [Google's enterprise gateway mode](https://docs.cloud.google.com/gemini/enterprise/docs/ai-developer-tools/connect-enterprise-gateway) does not support Google Account sign-in or use seat-based subscription quota.
 
 ## Feature tradeoffs
 
