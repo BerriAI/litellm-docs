@@ -91,7 +91,7 @@ const config = {
           {from: '/docs/proxy/user_management_heirarchy', to: '/docs/proxy/multi_tenant_architecture'},
           {from: '/docs/proxy/access_management/overview', to: '/docs/proxy/multi_tenant_architecture'},
           {from: '/docs/proxy/identities_and_budgets', to: '/docs/proxy/multi_tenant_architecture'},
-          {from: '/docs/proxy/team_budgets', to: '/docs/proxy/users#team'},
+          {from: '/docs/proxy/users', to: '/docs/proxy/budgets'},
           {from: '/docs/proxy/jwt_auth_arch', to: '/docs/proxy/access_management/jwt_permissions#beta-control-access-with-oidc-roles'},
           {from: ['/docs/oidc', '/docs/oidcz'], to: '/docs/proxy/model_management#workload-identity-credentials'},
           {from: '/docs/proxy/lens/coding_agents', to: '/docs/proxy/lens/coding-agents'},

@@ -81,9 +81,9 @@ A cap applies only when its scope resolves for the request and a cap is configur
 | Model access group | Each group's `max_budget` | A [budgeted access group](../model_access_group_budgets.md) authorized the request. |
 | Proxy | `litellm_settings.max_budget` | Every inference request, when set. |
 
-[Per-model budgets](../budgets.md#per-model-budgets) add a check for the requested model only. `model_max_budget` on a key, user or team, and the per-model caps a team sets for its members, reject requests for an exhausted model while other models keep working. A key's [budget fallbacks](../budget_fallbacks.md) can reroute such a request to another model instead.
+[Per-model budgets](../per_model_budgets.md) add a check for the requested model only. `model_max_budget` on a key, user or team, and the per-model caps a team sets for its members, reject requests for an exhausted model while other models keep working. A key's [budget fallbacks](../budget_fallbacks.md) can reroute such a request to another model instead.
 
-A `soft_budget` on a key, team, or project only sends an [alert](../budgets.md#spend-alerts) and never blocks a request. Requests that cost nothing, such as a call to a model priced at zero, skip budget checks.
+A `soft_budget` on a key, team, or project only sends an [alert](../budget_alerts.md) and never blocks a request. Requests that cost nothing, such as a call to a model priced at zero, skip budget checks.
 
 ### Which caps apply to a request {#budget-scope-matrix}
 
@@ -101,7 +101,7 @@ Tag, model access group, per-model, and proxy caps can apply to any row. See [id
 
 ### Team member override and team default {#team-member-budget-precedence}
 
-An explicit member budget, set with `max_budget_in_team` on `/team/member_add` or `/team/member_update`, replaces the team's default per-member allowance for that member. The default, set with `team_member_budget` on the team, applies to every member with no `max_budget_in_team` of their own. A temporary increase on the member (`temp_budget_increase` with `temp_budget_expiry` on `/team/member_update`) adds to whichever amount applies until it expires. Neither changes the team's aggregate `max_budget`, which LiteLLM checks separately. See [team member budgets](../users.md#team-members) for setup.
+An explicit member budget, set with `max_budget_in_team` on `/team/member_add` or `/team/member_update`, replaces the team's default per-member allowance for that member. The default, set with `team_member_budget` on the team, applies to every member with no `max_budget_in_team` of their own. A temporary increase on the member (`temp_budget_increase` with `temp_budget_expiry` on `/team/member_update`) adds to whichever amount applies until it expires. Neither changes the team's aggregate `max_budget`, which LiteLLM checks separately. See [team member budgets](../team_member_budgets.md) for setup.
 
 ### Personal budgets on team requests {#apply-user-budget-to-team-keys}
 

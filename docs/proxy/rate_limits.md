@@ -302,7 +302,7 @@ curl -X PATCH 'http://localhost:4000/v1/agents/<agent_id>' \
   }'
 ```
 
-To cap the number of calls or the dollar spend in one session, see [agent session budgets](./users.md#agents).
+To cap the number of calls or the dollar spend in one session, see [agent session budgets](../a2a_iteration_budgets.md).
 
 </TabItem>
 <TabItem value="per-end-user" label="For customers">
