@@ -129,16 +129,25 @@ Both handlers run through the same filtered catalog and dispatch path as the nor
 
 **Semantic (`embedding_model` set).** Point `embedding_model` at a `model_name` from your `model_list` and the proxy ranks by meaning instead. It embeds the query and each reachable tool's name plus description, scores every tool by cosine similarity to the query, drops tools below `similarity_threshold`, and returns the best `top_k` with a `score` field on each result. Tool vectors are cached in memory per embedding model (up to 5000 vectors per process, least recently searched evicted first), so repeat searches over an unchanged catalog only embed the query. The embedding call goes through the same rate limit, budget, and guardrail pre-call hooks as `/embeddings`, is billed to the calling key, and shows up in spend logs like any other embedding request. If the embedding call fails, the search returns an error result (`isError: true`, text starting `embedding the search query failed`) instead of falling back to keyword ranking.
 
+**Reranking (`rerank_model` set).** Point `rerank_model` at a rerank model in your `model_list` and the proxy re-orders the shortlist either mode produced before it cuts it to `top_k`. The rerank model sees the best 50 base candidates, or every tool the search returns when `top_k` is larger, so it can promote a tool that ranked just below the cut. In keyword mode those candidates include tools that share no word with the query, taken in catalog order, so a query that matches no tool returns the rerank model's top tools instead of an empty list. Each result's `score` is the rerank score.
+
+The rerank call is billed to the calling key and runs the same model access checks, rate limits, budgets, guardrails, and key and team logging callbacks as a direct `/rerank` call, so it shows up in spend logs and counts against the key's limits. If the call fails for any reason, including a rate limit, a guardrail block, a key that may not use the model, or a provider that takes longer than 10 seconds, the search still succeeds and keeps the base order. Saving a `rerank_model` that is not on the proxy, or that is not a rerank model, returns a `warning` in the settings save response.
+
 ```yaml title="config.yaml" showLineNumbers
 model_list:
   - model_name: text-embedding-3-small
     litellm_params:
       model: openai/text-embedding-3-small
       api_key: os.environ/OPENAI_API_KEY
+  - model_name: voyage-rerank
+    litellm_params:
+      model: voyage/rerank-3
+      api_key: os.environ/VOYAGE_API_KEY
 
 litellm_settings:
   mcp_tool_search:
     embedding_model: text-embedding-3-small  # unset = keyword ranking
+    rerank_model: voyage-rerank  # unset = no reranking
     top_k: 5
     similarity_threshold: 0.2
     core_tools:
@@ -148,6 +157,7 @@ litellm_settings:
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `embedding_model` | string | `null` | A `model_name` from `model_list` used to rank tools by meaning. Unset keeps keyword ranking. Setting it on a proxy with no `model_list` makes every search return an error. |
+| `rerank_model` | string | `null` | A rerank `model_name` from `model_list` that re-orders the shortlist before `top_k` applies. Unset skips reranking. A failed rerank call keeps the base order. Setting it on a proxy with no `model_list` makes every search return an error. |
 | `top_k` | integer, 1 to 100 | `5` | Most ranked tools one search returns. The `top_k` argument on the `mcp_tool_search` call can narrow this but not widen it, since the smaller of the two wins. Core tools do not count against it. |
 | `similarity_threshold` | float, 0.0 to 1.0 | `0.0` | Lowest cosine similarity a tool needs to appear in semantic results. The default `0.0` only drops tools with a negative similarity. Ignored in keyword mode. |
 | `core_tools` | list of strings | `[]` | Tool names, in the `server-tool` form that `tools/list` shows, returned first on every search without a score. |
@@ -170,7 +180,7 @@ These settings can also be changed at runtime from the Admin UI under MCP Server
 | `get_tool_schema` | `tool_id` | The tool's `tool_id`, `name`, `description`, `inputSchema`, and `outputSchema` when the upstream server declares one. |
 | `call_tool` | `tool_id`, `arguments` | The upstream tool result, after `arguments` is validated against the tool's `inputSchema`. |
 
-`search_tools` uses the same ranking and the same `litellm_settings.mcp_tool_search` block as `mcp_tool_search`, including `embedding_model`, `similarity_threshold`, and `core_tools`. It always asks for 5 results, so the effective limit is the smaller of 5 and `top_k`. A `tool_id` is an opaque 32-character hash of the owning MCP server and tool name. It stays stable for a given server and tool, and it only resolves for keys that can reach that tool, so an unknown or unauthorized ID returns `Unknown or unauthorized tool_id`. `call_tool` rejects arguments that fail schema validation with an `Invalid arguments: ...` error before contacting the upstream server, then dispatches through the same permission checks and `execute_mcp_tool` path as a direct `tools/call`.
+`search_tools` uses the same ranking and the same `litellm_settings.mcp_tool_search` block as `mcp_tool_search`, including `embedding_model`, `rerank_model`, `similarity_threshold`, and `core_tools`. It always asks for 5 results, so the effective limit is the smaller of 5 and `top_k`. A `tool_id` is an opaque 32-character hash of the owning MCP server and tool name. It stays stable for a given server and tool, and it only resolves for keys that can reach that tool, so an unknown or unauthorized ID returns `Unknown or unauthorized tool_id`. `call_tool` rejects arguments that fail schema validation with an `Invalid arguments: ...` error before contacting the upstream server, then dispatches through the same permission checks and `execute_mcp_tool` path as a direct `tools/call`.
 
 The endpoint only serves tools. Prompts and resources are not advertised in `initialize`, their methods return `METHOD_NOT_FOUND` with `Operation unavailable on /mcp/proxy`, and calling any tool other than the three meta-tools returns an error result.
 
@@ -193,7 +203,7 @@ async with streamablehttp_client(
 
 ## Prerequisites
 
-Tool search works <SinceVersion v="1.92.0" />. Semantic ranking, `similarity_threshold`, `core_tools`, and `/mcp/proxy` work <SinceVersion v="1.102.0" />. Semantic ranking, `similarity_threshold` and `core_tools` also need an embedding model in `model_list`. None of it needs an extra Python dependency.
+Tool search works <SinceVersion v="1.92.0" />. Semantic ranking, `similarity_threshold`, `core_tools`, and `/mcp/proxy` work <SinceVersion v="1.102.0" />. Semantic ranking, `similarity_threshold` and `core_tools` also need an embedding model in `model_list`. Reranking with `rerank_model` works <SinceVersion v="1.114.0" /> and needs a rerank model in `model_list`. None of it needs an extra Python dependency.
 
 ## Access control
 
