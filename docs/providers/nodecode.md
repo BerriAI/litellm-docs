@@ -391,7 +391,7 @@ The `nodecode/` models are registered in LiteLLM's model cost map, so per-reques
 print(f"Request cost: ${response._hidden_params['response_cost']}")
 ```
 
-Nodecode's weekend half price is billed automatically. From Friday 00:00 to Monday 00:00 Amsterdam time, LiteLLM bills both models at Nodecode's weekend price, half the weekday price. A call is priced at the time it started, the way Nodecode bills it, so a call that starts on Thursday at 23:59 Amsterdam time and ends after midnight bills at the weekday price.
+Nodecode's weekend half price is billed automatically. From Saturday 00:00 to Monday 00:00 Amsterdam time, LiteLLM bills both models at Nodecode's weekend price, half the weekday price. A call is priced at the time it started, the way Nodecode bills it, so a call that starts on Friday at 23:59 Amsterdam time and ends after midnight bills at the weekday price.
 
 Cached input on a Cyber v1 request with more than 262,144 input tokens bills at Nodecode's long-prompt cached price, four times the regular cached price. On weekends that long-prompt price is halved too, like every other price.
 
