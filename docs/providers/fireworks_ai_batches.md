@@ -9,6 +9,8 @@ import TabItem from '@theme/TabItem';
 
 # Fireworks AI - Batch + Files API
 
+<SinceVersion v="1.114.0" />
+
 As of November 2026, Fireworks has turned off its own Batch API: new datasets and batch inference jobs are refused while Fireworks rebuilds it, and its inference server has no `/v1/files` route. LiteLLM fills that gap. For a `fireworks_ai` deployment, the proxy stores the batch input itself, runs every line through the deployment, and serves the batch status and the output files, so the OpenAI Batch API works against Fireworks unchanged
 
 | Feature | Supported |
