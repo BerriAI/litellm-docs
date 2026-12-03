@@ -181,7 +181,7 @@ model_list:
       output_cost_per_token: <your price per output token>
 ```
 
-A batch create can also ask for the US itself. Fireworks applies a region to a single request only as `inference_geo: "us"`, which serves the request from Fireworks' US capacity for that model, or answers 404 when the model has none there. Send `"inference_geo": "us"` in the batch create body, and LiteLLM sends it with every line that does not set its own `inference_geo`. A create body that sends `"placement": {"multiRegion": "US"}` runs the same way.
+A batch create can also ask for the US itself. Fireworks applies a region to a single request only as `inference_geo: "us"`, which serves the request from Fireworks' US capacity for that model, or answers 404 when the model has none there. Send `"inference_geo": "us"` in the batch create body, and LiteLLM sends it with every line. A line that sets a different `inference_geo`, `null` included, makes the create answer 400 naming that line, so no line runs outside the region the batch asked for. A create body that sends `"placement": {"multiRegion": "US"}` runs the same way.
 
 Any other `placement` answers 400, because Fireworks cannot apply it to a single request. Send `"drop_params": true` in the create body, set `drop_params: true` in the deployment's `litellm_params`, or set `litellm_settings.drop_params: true`, to ignore that `placement` instead. A create body that sends `"drop_params": false` keeps the 400 even when the deployment drops params. `drop_params` never drops `inference_geo`.
 
