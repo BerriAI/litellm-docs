@@ -624,14 +624,14 @@ custom_tokenizer:
   auth_token: Optional[str] # huggingface auth token, only needed for a private or gated repo
 ```
 
-`revision` and `auth_token` can be left out, and for a public repo on its `main` revision the repo id alone works <SinceVersion v="1.114.0" />
+`revision` and `auth_token` can be left out or set to null, and for a public repo on its `main` revision the repo id alone works <SinceVersion v="1.114.0" />
 
 ```yaml
     model_info:
       custom_tokenizer: deepseek-ai/DeepSeek-V3-Base
 ```
 
-Each worker downloads the tokenizer on its first count. When the download takes more than about 5 seconds, that count answers 503 with a message that the tokenizer is still loading, and a count after the download finishes uses it. When the download fails, counts answer 503 asking you to check that the proxy can reach Hugging Face and that the repo id, revision and `auth_token` are right, and the first count 60 seconds later tries again. A value that is not a repo id or a mapping with `identifier` answers 500 naming `model_info.custom_tokenizer`
+Each worker downloads the tokenizer on its first count. When the download is still running 30 seconds after it started, counts on that worker answer 503 with a message that the tokenizer is still loading until it finishes, and the counts after that use it. When the download fails, counts answer 503 asking you to check that the proxy can reach Hugging Face and that the repo id, revision and `auth_token` are right, and the first count 60 seconds later tries again. A value that is not a repo id or a mapping with `identifier` answers 500 naming `model_info.custom_tokenizer`
 
 ## General Settings `general_settings` (DB Connection, etc)
 
