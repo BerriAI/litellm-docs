@@ -5,6 +5,8 @@ description: "Add Seltz web search to LiteLLM: call search() in the Python SDK o
 ---
 # Seltz Search
 
+<SinceVersion v="1.114.0" />
+
 [Seltz](https://seltz.ai?utm_source=litellm&utm_medium=integration&utm_campaign=marketplace) is a web search API built for AI agents; LiteLLM exposes it through one `search()` call in the Python SDK and the `/v1/search` endpoint on the AI Gateway.
 
 **Get API Key:** [https://console.seltz.ai/api-keys?utm_source=litellm&utm_medium=integration&utm_campaign=marketplace](https://console.seltz.ai/api-keys?utm_source=litellm&utm_medium=integration&utm_campaign=marketplace)
@@ -78,7 +80,7 @@ curl http://0.0.0.0:4000/v1/search/seltz-search \
 
 `scope`, `tier`, `exclude_domains`, `from_date`, `to_date`, `fields`, and `include_domains` pass through. `tier` is forwarded as written. Seltz matches that name without case or surrounding whitespace, and the name selects the price. See [Seltz pricing](https://docs.seltz.ai/pricing?utm_source=litellm&utm_medium=integration&utm_campaign=marketplace).
 
-`scope` limits the corpus. The values are `web` (beta; the default when `scope` is omitted), `news`, `wikipedia`, `people`, `companies`, and `financial-reports`. A scope that does not exist, or that the key cannot reach, returns 404. `tier` is `base` or `pro`. Omitting `tier` selects `pro`. `base` returns first-stage ranking, and `pro` adds a ranking stage. Seltz rejects a tier name other than those two. `exclude_domains` drops results from those domains. `from_date` and `to_date` keep documents published on or after, and on or before, that point: a date, a UTC datetime, or an offset such as `now-7d`. `fields` selects `content`, `snippets`, and `properties`. `content` and `snippets` take `true`, `false`, or an options object. `properties` is returned unless it is `false` or an empty list.
+`scope` limits the corpus. The values are `web` (beta), `news`, `wikipedia`, `people`, `companies`, and `financial-reports`. Omitting `scope` searches the Seltz default scope. A scope that does not exist, or that the key cannot reach, returns 404. `tier` is `base` or `pro`. Omitting `tier` selects `pro`. `base` returns first-stage ranking, and `pro` adds a ranking stage. Seltz rejects a tier name other than those two. `exclude_domains` drops results from those domains. `from_date` and `to_date` keep documents published on or after, and on or before, that point: a date, a UTC datetime, or an offset such as `now-7d`. `fields` selects `content`, `snippets`, and `properties`. `content` and `snippets` take `true`, `false`, or an options object. `properties` is returned unless it is `false` or an empty list.
 
 ```python showLineNumbers title="Seltz Search with Provider-specific Parameters"
 import os
