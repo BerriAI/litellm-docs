@@ -4,7 +4,7 @@ The `lite` CLI is a command-line tool for managing your LiteLLM proxy
 server and for running coding agents through it. It manages models, credentials,
 API keys, teams, and users, runs chat and HTTP requests against the proxy,
 migrates at-rest credential encryption, and launches coding agents (Claude Code,
-Codex, OpenCode) with their LLM traffic routed through the proxy.
+Codex, OpenCode) with their LLM traffic being routed through the proxy.
 
 | Feature                | What you can do                                            |
 |------------------------|-----------------------------------------------------------|
@@ -22,7 +22,7 @@ Codex, OpenCode) with their LLM traffic routed through the proxy.
 
 1. **Install the CLI**
 
-   The `lite` client is a thin laptop install: it points at a LiteLLM proxy and runs your coding agents through it, with none of the proxy server runtime pulled in. The one-line installer needs only `curl`; it bootstraps [uv](https://github.com/astral-sh/uv) when it's missing and lets uv provision a compatible Python for you:
+   The `lite` client is a thin laptop install - it points at a LiteLLM proxy and runs your coding agents via that, with none of the proxy server runtime being included. The one line installer just requires `curl` - it will bootstrap [uv](https://github.com/astral-sh/uv) if that's not present and have uv provision you a compatible Python.
 
    ```shell
    curl -fsSL https://raw.githubusercontent.com/BerriAI/litellm/main/litellm/scripts/install-cli.sh | sh
@@ -34,7 +34,7 @@ Codex, OpenCode) with their LLM traffic routed through the proxy.
    uv tool install 'litellm[cli]'
    ```
 
-   Any of these gives you the `lite` command. A proxy server installed from `litellm[proxy]` ships it too, but that extra leaves out `keyring`, so its credential stays in a file instead of your OS keychain. Start by typing it in your terminal:
+   Any of these will give you the `lite` command. A proxy server installed from `litellm[proxy]` will also have it, though that version omits `keyring` so the credential ends up in a file rather than your OS keychain. Start by typing it into your terminal:
 
    ```shell
    lite
@@ -55,19 +55,19 @@ Codex, OpenCode) with their LLM traffic routed through the proxy.
    lite models list
    ```
 
-   If the CLI is set up correctly, you should see a list of available models or a table output.
+   If the CLI is set up correctly you should see a list of available models or a table output.
 
 4. **Troubleshooting**
 
-   - If you see an error, check your environment variables and proxy server status.
+   - If you see an error then check your environment variables and your proxy server is all good.
 
 ## Authentication using CLI
 
-You can use the CLI to authenticate to the LiteLLM Gateway. This is great if you're trying to give a large number of developers self-serve access to the LiteLLM Gateway.
+You can also use the CLI to authenticate to the LiteLLM Gateway. That's useful if you're looking to give a large number of developers self serve access to the LiteLLM Gateway.
 
 :::info
 
-For an indepth guide, see [CLI sign-in](./cli_sso).
+For an in-depth guide see [CLI sign-in](./cli_sso).
 
 :::
 
@@ -106,9 +106,9 @@ EXPERIMENTAL_UI_LOGIN="True" litellm --config config.yaml
    lite login
    ```
 
-   This will open a browser window to authenticate. If you have connected LiteLLM Proxy to your SSO provider, you can login with your SSO credentials. Once logged in, you can use the CLI to make requests to the LiteLLM Gateway.
+   This will open a browser window to authenticate. If you've connected your LiteLLM Proxy to your SSO provider you can login via your SSO credentials. Once logged in you can then use the CLI to make requests to your LiteLLM Gateway.
 
-   To sign in through your system browser with OAuth authorization code and PKCE instead, run `lite login --pkce`. That credential renews itself with a refresh token, and `lite auth print-token` hands it to Claude Code, OpenCode, or any OpenAI-compatible client. See [Browser sign-in with PKCE](./cli_sso#browser-sign-in-with-pkce)
+   To sign in via your system browser using OAuth authorization code and PKCE, run `lite login --pkce`. That credential is then self-renewing via a refresh token and `lite auth print-token` passes it on to Claude Code, OpenCode or any OpenAI compatible client. See [Browser sign in with PKCE](./cli_sso#browser-sign-in-with-pkce)
 
 3. **Test your authentication**
 
@@ -116,11 +116,11 @@ EXPERIMENTAL_UI_LOGIN="True" litellm --config config.yaml
    lite models list
    ```
 
-   This will list all the models available to you.
+   This will list all the models you have access to.
 
 ## Run coding agents through the proxy
 
-Launch a coding agent with all of its LLM traffic routed through your LiteLLM proxy. Each supported agent is its own command, so there is nothing to remember beyond the agent's name:
+Launch a coding agent with all of its LLM traffic going through your LiteLLM proxy. Each of the supported agents is its own command so there's nothing to remember other than the name of the agent:
 
 ```bash
 lite claude
@@ -135,31 +135,31 @@ lite claude --resume
 lite codex exec "summarize the repo"
 ```
 
-Each command resolves your LiteLLM key (logging in via SSO when none is stored and you are at a terminal; otherwise it reads `LITELLM_PROXY_API_KEY` or `--api-key`), checks the key against the proxy so bad credentials fail right away instead of deep inside the agent, exports the environment variables the agent reads, then replaces itself with the agent process.
+Each command resolves your LiteLLM key (logs you in via SSO if there's no key stored and you're at a terminal, otherwise it'll be `LITELLM_PROXY_API_KEY` or `--api-key`), validates the key against the proxy so bad keys will just fail straight away rather than deep inside the agent, exports the environment variables that the agent will be reading and then replaces itself with the agent process.
 
-The variables are chosen per agent. Claude Code gets `ANTHROPIC_BASE_URL` (the proxy root, so it appends `/v1/messages`) and `ANTHROPIC_AUTH_TOKEN`, with any stray `ANTHROPIC_API_KEY` cleared so the proxy token wins. Codex and OpenCode get `OPENAI_BASE_URL` (the proxy plus `/v1`) and `OPENAI_API_KEY`. Codex ignores `OPENAI_BASE_URL`, so it is additionally pointed at the proxy through a custom provider passed as `-c` config overrides (HTTP/SSE Responses transport, since the proxy does not speak the Responses WebSocket protocol).
+The variables are agent specific. Claude Code gets `ANTHROPIC_BASE_URL` (the proxy root so it appends `/v1/messages`) and `ANTHROPIC_AUTH_TOKEN`, with any stray `ANTHROPIC_API_KEY` cleared so the proxy token wins. Codex and OpenCode get `OPENAI_BASE_URL` (the proxy plus `/v1`) and `OPENAI_API_KEY`. Codex ignores `OPENAI_BASE_URL` and it's therefore pointed at the proxy via a custom provider passed in as `-c` config overrides (HTTP/SSE Responses transport as the proxy doesn't speak the Responses WebSocket protocol).
 
-`--skip-verify` skips the pre-launch key check, which helps offline or with non-standard auth. It belongs to the wrapper, so put it before the agent's own flags:
+`--skip-verify` bypasses the pre-launch key check (which is useful in offline situations or with non-standard auth). It belongs to the wrapper so it goes before the agents own flags:
 
 ```bash
 lite claude --skip-verify --resume
 ```
 
-To pin the model, pass the agent's own model flag (`lite claude --model my-proxy-model` or `lite codex -m my-proxy-model`) or export the variable the agent reads (`ANTHROPIC_MODEL` / `ANTHROPIC_SMALL_FAST_MODEL` for Claude Code); the wrapper preserves anything you already set. Whatever model the agent requests must exist on the proxy, since requests land on the proxy's `/v1/messages` (Anthropic) or `/v1/chat/completions` and `/v1/responses` (OpenAI) endpoints.
+To pin the model you simply pass the agent's own model flag (`lite claude --model my-proxy-model` or `lite codex -m my-proxy-model`) or export the variable that the agent reads (`ANTHROPIC_MODEL` / `ANTHROPIC_SMALL_FAST_MODEL` for Claude Code). The wrapper will respect whatever you've already set. The model that the agent asks for must be present on the proxy as the requests go to the proxy's `/v1/messages` (Anthropic) or `/v1/chat/completions` and `/v1/responses` (OpenAI) endpoints.
 
 ### The `lite login` credential
 
-The token minted by `lite login` is a short-lived, per-session agent credential, not a managed virtual key. It is scoped to the user and team you authenticated as, inherits that user's and team's models and budgets, and is enforced on the proxy exactly like a virtual key on the same team (guardrails, routing, logging, spend). Spend is tracked against the shared team and user budgets, so running several agents (or logging in more than once) does not give each session its own budget; they all draw down the same team and user allowance, and there is no separate per-session cap.
+The token minted by `lite login` is a short lived per-session agent credential rather than a managed virtual key. It's scoped to the user and team you authenticated as, it inherits the models and budgets of that user and team and is enforced on the proxy in exactly the same way as a virtual key would be on that team (guardrails, routing, logging, spend). Spend is against the shared team and user budgets so running multiple agents (or logging in multiple times) doesn't give you a separate budget per session. All of those sessions are drawing down the same team and user budget and there is no per session cap.
 
-The credential is short-lived by design (default 24h, configurable via `LITELLM_CLI_JWT_EXPIRATION_HOURS`); run `lite login` again to refresh it, which also re-reads your latest team and user settings. It does not appear in the Keys UI and cannot be rotated or revoked mid-session, and `lite claude`, `lite codex`, and `lite opencode` work with it on a default deployment. If you need a long-lived, rotatable key that shows up in the Keys UI, create a dedicated virtual key in the dashboard and pass it via `--api-key` or `LITELLM_PROXY_API_KEY` instead.
+The credential is intentionally short-lived (default 24hrs, configurable via `LITELLM_CLI_JWT_EXPIRATION_HOURS`) and you'll need to run `lite login` again to refresh it (which will also re-read your current team and user settings). It doesn't appear in the Keys UI and can't be rotated or revoked during a session. `lite claude`, `lite codex` and `lite opencode` will all work with it on a default deployment. If you require a long lived, rotatable key that does appear in the Keys UI then you should create a dedicated virtual key in the dashboard and pass that via `--api-key` or `LITELLM_PROXY_API_KEY` instead.
 
-`lite login` keeps the credential in your OS keychain (macOS Keychain, Windows Credential Manager, or Linux Secret Service) under the service `litellm-cli` and the account `credential`. Only the non-secret half lands in `~/.litellm/token.json`: the gateway URL, your user id, email, and role, the auth header name, and the sign-in timestamp. That file is created `0600` inside a `0700` directory. Reaching the keychain needs the `keyring` package, which ships with the `cli` extra, so install with `pip install 'litellm[cli]'` rather than a bare `pip install litellm` or `pip install 'litellm[proxy]'` if you want keychain storage. Code that reads the credential back through `litellm.get_litellm_gateway_api_key()` needs `keyring` for the same reason: without it the call cannot see a keychain entry and returns `None`, even though `lite login` stored one
+`lite login` stores the credential in your OS keychain (macOS Keychain, Windows Credential Manager or Linux Secret Service) under the service `litellm-cli` and account `credential`. Only the non-secret half goes into `~/.litellm/token.json` (the gateway URL, your user id, email and role, the auth header name and the sign in timestamp). That file is created `0600` in a `0700` directory. Access to the keychain requires the `keyring` package (which comes with the `cli` extra) so if you want to store in the keychain you need to install with `pip install 'litellm[cli]'` rather than a bare `pip install litellm` or `pip install 'litellm[proxy]'`. Code that reads the credential back out via `litellm.get_litellm_gateway_api_key()` will also require `keyring` for the same reason: without it the call will not be able to see a keychain entry and will return `None` even though `lite login` did store one.
 
-A machine with no keychain, a headless Linux box for example, keeps the credential in that same owner-only file instead, and so do installs missing `keyring` and shells that set `LITELLM_CLI_DISABLE_KEYRING` to `1`, `true`, `yes`, or `on`, which turns keychain storage off entirely. `lite login` prints where the credential ended up either way. A credential written into `token.json` in plaintext by an older `lite` still authenticates: the next command that reads it moves it into the keychain and takes it out of the file
+A machine with no keychain (e.g. a headless Linux box) just keeps the credential in that same owner only file. Installs missing `keyring` and shells that set `LITELLM_CLI_DISABLE_KEYRING` to `1`, `true`, `yes` or `on` all result in keychain storage being turned off completely. `lite login` will print where the credential has ended up in either case. A credential written into `token.json` in plain text by an old `lite` will still authenticate: the next command that reads it will move it into the keychain and remove it from the file.
 
-A credential from `lite login --pkce` also comes with a refresh token: the CLI renews the key on its next use, `lite auth print-token` hands the current key to other tools, and `lite logout` revokes the refresh token on the proxy. Each renewed key goes to the keychain like the one before it, and so does the refresh token that bought it. See [Browser sign-in with PKCE](./cli_sso#browser-sign-in-with-pkce)
+A credential from `lite login --pkce` also includes a refresh token. The CLI will refresh the key on its next use, `lite auth print-token` will hand the current key to other tools and `lite logout` will revoke the refresh token on the proxy. Each of the renewed keys goes into the keychain just as the prior one did and so does the refresh token which was used to obtain it. See [Browser sign-in with PKCE](./cli_sso#browser-sign-in-with-pkce)
 
-When you authenticate to a team during login, or want to move your stored key onto a different team afterward, use `lite teams assign-key` (see [Teams Management](#teams-management)). Inspect or clear the stored credential with:
+When you're authenticating to a team as part of the login process, or indeed when you want to move your stored key onto a different team at a later stage, use `lite teams assign-key` (see [Teams Management](#teams-management)). To inspect or clear the stored credential use:
 
 ```bash
 lite whoami             # show the authenticated user and the token age
@@ -167,13 +167,13 @@ lite auth print-token   # print the current key, renewing a --pkce credential fi
 lite logout             # clear the keychain entry and the token file, and revoke a --pkce refresh token
 ```
 
-`lite logout` clears both stores. When the keychain refuses to release the entry, or cannot be reached to check, it warns you and tells you what to do rather than reporting a clean logout
+`lite logout` clears both stores. If the keychain won't release the entry (or indeed can't be reached to check), it will warn you and tell you what to do rather than just reporting a clean logout.
 
 ## Main Commands
 
 ### Models Management
 
-- List, add, update, get, and delete models on the proxy.
+- List, add, update, get and delete models on the proxy.
 - Example:
 
   ```bash
@@ -187,7 +187,7 @@ lite logout             # clear the keychain entry and the token file, and revok
 
 ### Credentials Management
 
-- List, create, get, and delete credentials for LLM providers. Names can't change, so `update` only sets or clears the display name
+- List, create, get and delete credentials for LLM providers. The names can't be changed so `update` is only for setting or clearing the display name.
 - Example:
 
   ```bash
@@ -206,7 +206,7 @@ lite logout             # clear the keychain entry and the token file, and revok
 
 ### Keys Management
 
-- List, generate, delete, and import API keys. To look up a single key, filter `lite keys list` by `--key-alias` or `--key-hash`.
+- List, generate, delete and import API keys. To look up a single key filter `lite keys list` by `--key-alias` or `--key-hash`.
 - Example:
 
   ```bash
@@ -220,7 +220,7 @@ lite logout             # clear the keychain entry and the token file, and revok
   lite keys delete --keys sk-key1,sk-key2 --key-aliases alias1,alias2
   ```
 
-  `lite keys import` copies keys from another LiteLLM instance into this one. Add `--dry-run` to preview without writing, and `--created-since` (`YYYY-MM-DD` or `YYYY-MM-DD_HH:MM`) to limit the import by creation date:
+  `lite keys import` copies keys from another LiteLLM instance into this one. Add `--dry-run` to preview without actually doing the work and `--created-since` (`YYYY-MM-DD` or `YYYY-MM-DD_HH:MM`) to restrict the import by creation date:
 
   ```bash
   lite keys import \
@@ -233,7 +233,7 @@ lite logout             # clear the keychain entry and the token file, and revok
 
 ### User Management
 
-- List, create, get info, and delete users.
+- List, create, get information on and delete users.
 - Example:
 
   ```bash
@@ -252,7 +252,7 @@ lite logout             # clear the keychain entry and the token file, and revok
 
 ### Teams Management
 
-- List the teams you belong to, list teams available to join, and assign your current CLI key to a team.
+- List the teams you're part of, list the teams you can join and assign your current CLI key to a team.
 - Example:
 
   ```bash
@@ -261,14 +261,14 @@ lite logout             # clear the keychain entry and the token file, and revok
   lite teams assign-key --team-id team123
   ```
 
-  Running `lite teams assign-key` without `--team-id` prompts you to pick a team interactively.
+  Running `lite teams assign-key` without `--team-id` will prompt you to pick a team interactively.
 
   [API used (OpenAPI)](https://docs.litellm.ai/api-reference/#tag/team~20management)
 
 ### Chat Completions
 
-- Start an interactive streaming chat session with a model on the proxy server. Omit the model to pick one interactively.
-- `lite chat` sends a temperature of 0.7 unless you pass `--temperature`, and reasoning models that only accept 1 reject it, so the examples pass `--temperature 1`.
+- Initiate an interactive streaming chat session with a model on the proxy server. Omit the model to select one interactively.
+- `lite chat` sends a temperature of 0.7 unless you pass `--temperature` and the reasoning models that only accept 1 will reject it, hence the examples pass `--temperature 1`.
 - Example:
 
   ```bash
@@ -293,7 +293,7 @@ lite logout             # clear the keychain entry and the token file, and revok
 
 ### Encryption Migration
 
-- Re-encrypt at-rest credentials into the AES-256-GCM (`v2:gcm:`) format. This is an admin operation; start the proxy with `general_settings.encryption_algorithm: aes-256-gcm` first. The migration is idempotent and resumable, so it is safe to re-run after an interruption.
+- Re-encrypt the at-rest credentials into the AES-256-GCM (`v2:gcm:`) format. This is an admin operation and you'll need to start the proxy with `general_settings.encryption_algorithm: aes-256-gcm` first. The migration is idempotent and resumable so it's perfectly safe to re-run after an interruption.
 - Example:
 
   ```bash
@@ -302,7 +302,13 @@ lite logout             # clear the keychain entry and the token file, and revok
   lite encryption migrate            # perform the migration
   ```
 
-  `--check` reports how many legacy values remain; a residual of `0` means everything is on the new format.
+  `--check` reports how many of the old values are still there; a residual of `0` means everything's on the new format.
+
+## Updating the CLI
+
+`lite update` upgrades the CLI to the latest stable release available on PyPI. A `lite` installed via the install script will keep itself up to date as well. On an interactive launch it will check PyPI at most once a day in a background detached process, upgrade via `uv tool upgrade litellm` and the new version will take effect on the next launch. The command you ran is not delayed at all and a failed upgrade will simply leave the installed version in place.
+
+Automatic updates only apply to an unpinned uv tool install. A version pinned with `litellm[cli]==X.Y.Z`, a `LITELLM_CLI_REF` git install and pip/pipx/editable installs are all left alone. They will simply print a notice if a newer version is available and that's it. Nothing is checked in scripts, pipes or CI (when stdin or stderr isn't a terminal, or `CI` is set). Run `lite config set auto_update false` to keep the notice and turn the automatic upgrade off.
 
 ## Environment Variables
 
@@ -367,6 +373,6 @@ The CLI will display error messages for:
 - Nonexistent models/credentials
 - Any other operation failures
 
-Use the `--debug` flag for detailed debugging output.
+Use the `--debug` flag for detailed debug output.
 
 For full command reference and advanced usage, see the [CLI README](https://github.com/BerriAI/litellm/blob/main/litellm/proxy/client/cli/README.md).
