@@ -24,7 +24,7 @@ For gateway management in Slack, follow the [LiteAdmin Slack app setup](./litead
 
 ## Before you start
 
-Use a running LiteLLM gateway and your own [virtual key](./virtual_keys.md) or a [JWT accepted by the gateway](./jwt_user_team_auth.md). For non-admin access, upgrade the standalone connector to a build containing [LiteAdmin MCP #8](https://github.com/BerriAI/liteadmin-mcp/pull/8). Existing clients keep their stdio configuration or shared `/mcp` URL.
+Use a running LiteLLM gateway and your own [virtual key](./virtual_keys.md) or a [JWT accepted by the gateway](./jwt_user_team_auth.md). For non-admin access, upgrade the standalone connector to a version that supports non-admin access. Existing clients keep their stdio configuration or shared `/mcp` URL.
 
 If a virtual key’s allowed routes exclude `/user/info`, upgrade the gateway to a build containing [LiteLLM #55591](https://github.com/BerriAI/litellm/pull/55591) **before upgrading the connector**. For example, a key limited to `/team/info` can read its own team directly, but standalone returns 403 with an older gateway. The updated gateway identifies the route restriction so standalone can forward the team request.
 
