@@ -11,6 +11,17 @@
   },
   {
     "folders": [
+      "v1.108.24"
+    ],
+    "title": "LiteLLM v1.108.24 (LTS) turns thinking off for reasoning_effort none on Claude 5 and adds Zoom Scribe",
+    "points": [
+      "`reasoning_effort: \"none\"` on Claude 5 now turns thinking off, so set `drop_params: true` on Opus 5.5, Fable and Mythos deployments that receive it to avoid a 400.",
+      "Bedrock Converse keeps `null` in tool schemas again, a regression since v1.80.10.",
+      "Zoom Scribe speech to text and ElevenLabs `scribe_v3_live` realtime transcription are added."
+    ]
+  },
+  {
+    "folders": [
       "v1.108.23"
     ],
     "title": "LiteLLM v1.108.23 (LTS) fixes slow first byte on /v1/messages and stuck MCP OAuth tokens",
