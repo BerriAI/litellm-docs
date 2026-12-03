@@ -31,7 +31,7 @@ Before it calls the provider, LiteLLM reads the current spend of every window on
 
 Reach for windows when one period is too coarse. A monthly cap on its own lets a runaway agent loop or a leaked key burn the whole month in an afternoon, while a `24h` window under the `30d` cap stops it the same day and still leaves a normal month room. Rolling out a coding tool works the same way, with a daily guardrail on each developer's key under a monthly ceiling. A batch workload that runs in bursts can get an hourly window on its team on top of a weekly cap. For the customers of your own product, a Customer Management template can give every member a monthly allowance and an annual ceiling at once.
 
-If one period is enough, set `max_budget` with `budget_duration` instead. To cap a single model rather than all spend, use [per-model budgets](./per_model_budgets.md), which take their own period per model. Team members cannot have windows, so cap a member with a [team member budget](./users.md#team-members) and put windows on the member's keys if you need more than one period.
+If one period is enough, set `max_budget` with `budget_duration` instead. To cap a single model rather than all spend, use [per-model budgets](./per_model_budgets.md), which take their own period per model. Team members cannot have windows, so cap a member with a [team member budget](./team_member_budgets.md) and put windows on the member's keys if you need more than one period.
 
 ## Supported scopes
 

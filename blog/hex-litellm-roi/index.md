@@ -60,7 +60,7 @@ After saving, check the team's budget status. Then refresh Hex after LiteLLM upd
 
 ![Legal’s budget status after saving](/img/hex/litellm-budget-saved.png)
 
-[Auto Router setup](/docs/auto_router/setup) · [Team budgets](/docs/proxy/users#team)
+[Auto Router setup](/docs/auto_router/setup) · [Team budgets](/docs/proxy/team_budgets)
 
 </HexPage>
 

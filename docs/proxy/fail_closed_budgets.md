@@ -42,7 +42,7 @@ Leave it off when staying up matters more than an exact cap. The default mode al
 
 ## Supported scopes
 
-Every scope marked Yes is also reserved before the call, except AI tools.
+Every scope marked Yes is also reserved before the call, except AI tools and a Customer Management `max_budget`; see [Budget reservation](./budget_reservation.md#supported-scopes).
 
 | Scope | Supported | How to set it |
 | --- | --- | --- |
@@ -90,8 +90,8 @@ When the counter reads below the cap, the setting adds up to one database read p
 
 The proxy-wide `litellm_settings.max_budget`, [per-model budgets](./per_model_budgets.md), and agent session budgets track spend on their own paths, and the setting does not change how they are read.
 
-Some requests are never reserved. Routes the model's pricing cannot estimate, such as some image and audio routes, are checked only against recorded spend. A `POST /batches` request names an input file rather than its prompts, so LiteLLM cannot price the whole batch at submission and records its cost when the batch completes. See [Batch requests](./users.md#batch-requests).
+Some requests are never reserved. Routes the model's pricing cannot estimate, such as some image and audio routes, are checked only against recorded spend. A `POST /batches` request names an input file rather than its prompts, so LiteLLM cannot price the whole batch at submission and records its cost when the batch completes. See [Batch requests](./budget_reservation.md#batch-requests).
 
 ## Related
 
-See [Budget exceeded errors](./budget_exceeded_errors.md) for the error a refused request receives, [Budget reservation](./users.md#budget-reservation) for how reservation estimates cost, and [Budgets and spend limits](./budgets.md) for every scope a request is checked against.
+See [Budget exceeded errors](./budget_exceeded_errors.md) for the error a refused request receives, [Budget reservation](./budget_reservation.md) for how reservation estimates cost, and [Budgets and spend limits](./budgets.md) for every scope a request is checked against.
