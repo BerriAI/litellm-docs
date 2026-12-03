@@ -3,8 +3,13 @@
 LiteLLM supports [Staan's](https://staan.ai) Web Search API and Web Search for
 AI. Set `STAAN_API_KEY` in the environment, then use `search_provider="staan"`.
 
-`STAAN_API_BASE` optionally overrides the API URL. Set `market` or `country` in
-`litellm_params` to configure each search tool's market independently.
+`STAAN_API_BASE` optionally overrides the API URL.
+
+Without a market, Staan searches its French index, even for queries in other
+languages. Set `STAAN_MARKET` (`fr-fr`, `en-us`, or `de-de`) as the
+deployment-wide default. A request's `market` or `country` takes precedence,
+and `market` or `country` in a search tool's `litellm_params` configures that
+tool independently.
 
 ## LiteLLM Python SDK
 
@@ -52,3 +57,12 @@ result fields.
 Set `full_content` to `markdown` or `html` only when needed, since full page
 content can make responses much larger. Enrichment fetches pages and reranks
 results; Staan recommends allowing 8 to 10 seconds for these requests.
+
+
+## Pricing
+
+LiteLLM tracks Staan's list prices, converted to USD: `staan/search` for plain
+requests (EUR 2 per 1,000) and `staan/search-enriched` once `extra_snippets`
+(or `max_snippets`) or `full_content` is requested (EUR 4 per 1,000). Set
+`input_cost_per_query` in a search tool's `litellm_params` to track a different
+price.

@@ -853,6 +853,7 @@ router_settings:
 | SONIOX_API_KEY | API key for Soniox
 | SPACE_ID | Last of the four accepted names for the watsonx deployment space ID, after `WATSONX_DEPLOYMENT_SPACE_ID`, `WATSONX_SPACE_ID` and `WX_SPACE_ID`
 | STAAN_API_BASE | Base URL for the Staan search API. Defaults to `https://api.staan.ai/v2/search/web`
+| STAAN_MARKET | Default Staan search market (`fr-fr`, `en-us` or `de-de`) for requests without `market` or `country`. Without it, Staan searches its French index
 | STABILITY_API_BASE | Base URL for Stability AI image generation and editing
 | TAVILY_API_BASE | Base URL for the Tavily search provider
 | TINYFISH_AGENT_API_BASE | Base URL for the TinyFish Agent pass-through. Default is https://agent.tinyfish.ai
