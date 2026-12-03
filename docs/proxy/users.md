@@ -14,7 +14,7 @@ These settings decide the personal budget new accounts get and whether that budg
 
 | Setting | Block | What it does |
 | --- | --- | --- |
-| `max_internal_user_budget` | `litellm_settings` | Default personal `max_budget` when an account gets the `internal_user` role through `/user/new`, Admin UI or `lite login` sign-in, or a role update, and the request sets no budget. Other existing accounts keep their budget, so change them with `/user/update`. |
+| `max_internal_user_budget` | `litellm_settings` | Default personal `max_budget` when the request sets no budget: for accounts created through `/user/new` with the `internal_user` role, for every account created at Admin UI SSO or `lite login` sign-in, and on a role update to `internal_user`. Other existing accounts keep their budget, so change them with `/user/update`. |
 | `internal_user_budget_duration` | `litellm_settings` | Default reset period for those accounts, for example `"1mo"`. |
 | `default_internal_user_params` | `litellm_settings` | Defaults such as `max_budget` and `budget_duration` for users LiteLLM creates. Users that JWT auth creates with `user_id_upsert` read only this setting, and its `max_budget` wins when both are set. See [Private network or no SCIM](./identity_provisioning.md#no-scim). |
 | `apply_user_budget_to_team_keys` | `general_settings` | When `true`, a user's personal `max_budget` also applies to requests made with team-scoped keys. By default a team-scoped key is governed by the key, team, and team member budgets, and the owner's personal cap is skipped. |
@@ -28,7 +28,7 @@ general_settings:
   apply_user_budget_to_team_keys: true
 ```
 
-See [Set default budget for ALL internal users](#set-default-budget-for-all-internal-users) for a worked example, and [Tiered SSO budgets](./identity_provisioning.md#tiered-sso-budgets) for per-tier allowances without SCIM.
+See [Default budgets](./default_budgets.md) for every default and which creation path reads it, [Set default budget for ALL internal users](#set-default-budget-for-all-internal-users) for a worked example, and [Tiered SSO budgets](./identity_provisioning.md#tiered-sso-budgets) for per-tier allowances without SCIM.
 
 :::warning[Budgets require a database]
 
@@ -50,7 +50,7 @@ general_settings:
 
 litellm_settings:
   # other litellm settings
-  max_budget: 0 # (float) sets max budget as $0 USD
+  max_budget: 100 # (float) caps all proxy spend at $100 USD. 0, the default, means no cap
   budget_duration: 30d # (str) frequency of reset - You can set duration as seconds ("30s"), minutes ("30m"), hours ("30h"), days ("30d").
 ```
 
@@ -150,7 +150,7 @@ A team's `max_budget` cannot be set higher than its organization's. `/team/new` 
 
 #### What organization budgets do not cover
 
-An organization cap limits total spend only. LiteLLM does not enforce `model_max_budget` on an organization or send soft budget alerts for it, so set [per-model budgets](./budgets.md#per-model-budgets) on teams or keys instead. A per-person allowance set with `max_budget_in_organization` on `/organization/member_update` is tracked but never blocks requests, so use [team member budgets](#team-members) to cap one person.
+An organization cap limits total spend only. LiteLLM does not enforce `model_max_budget` on an organization or send soft budget alerts for it, so set [per-model budgets](./per_model_budgets.md) on teams or keys instead. A per-person allowance set with `max_budget_in_organization` on `/organization/member_update` is tracked but never blocks requests, so use [team member budgets](#team-members) to cap one person.
 
 ### Team
 
@@ -343,14 +343,7 @@ A budget change is permanent. When the member's `budget_duration` window rolls o
 
 When a member on the team default gets their own budget this way, their current reset window carries over and the next reset lands on the same date as before. Sending `budget_duration` in the same `/team/member_update` call starts a new window from that point instead.
 
-To raise a member's budget for a limited time, send `temp_budget_increase` together with `temp_budget_expiry` (a UTC datetime) on `/team/member_update`, or fill in **Temporary Budget Increase (USD)** and **Temporary Budget Expiry (UTC)** when editing the member in the UI. The increase is added on top of the member's budget, or the team default if they are on it, until `temp_budget_expiry` and stops applying after that without any action. It expires at that time rather than at the next budget reset, so set the expiry to the member's next reset if you want it to last only for the current period. A member on the team default who only gets a temporary increase stays on the team default, and the increase has no effect on a member with no budget at all.
-
-```shell
-curl -X POST 'http://0.0.0.0:4000/team/member_update' \
--H "Authorization: Bearer $LITELLM_API_KEY" \
--H 'Content-Type: application/json' \
--d '{"team_id": "e8d1460f-846c-45d7-9b43-55f3cc52ac32", "user_id": "ishaan", "temp_budget_increase": 25, "temp_budget_expiry": "2030-11-01T00:00:00Z"}'
-```
+To raise a member's budget for a limited time, send `temp_budget_increase` together with `temp_budget_expiry` on `/team/member_update`, or fill in the two temporary budget fields when editing the member in the Admin UI. See [Temporary budget increase](./temporary_budget_increase.md#team-member).
 
 To put a customized member back on the team default, click **Use team default** next to their budget on the team's **Members** tab, or call `POST /team/{team_id}/member/{user_id}/reset_budget`. Their spend is kept and later `/team/update` changes to `team_member_budget` reach them again. <SinceVersion v="1.104.0" />
 
@@ -546,226 +539,15 @@ curl 'http://0.0.0.0:4000/key/generate' \
 
 #### Set multiple budget windows on a key
 
-Apply multiple concurrent budget limits at different time scales on the same key, for example capping a key at **$10/day** AND **$100/month**. A single `budget_duration` window cannot stop a bad day from burning the whole month. Several windows let you block a runaway spike within the day while still allowing normal monthly spend, give coding-tool rollouts a daily guardrail (`24h`) under a monthly ceiling (`30d`), or layer hourly limits for bursty workloads on top of a weekly cap.
-
-**Via API**
-
-Pass `budget_limits` as a list of `{budget_duration, max_budget}` objects:
-
-```bash
-curl 'http://0.0.0.0:4000/key/generate' \
---header 'Authorization: Bearer <your-master-key>' \
---header 'Content-Type: application/json' \
---data-raw '{
-  "budget_limits": [
-    {"budget_duration": "24h",  "max_budget": 10},
-    {"budget_duration": "30d",  "max_budget": 100}
-  ]
-}'
-```
-
-Each window is tracked independently and resets on its own schedule:
-
-| `budget_duration` | Resets |
-|---|---|
-| `1h`  | Every hour |
-| `24h` | Daily at midnight UTC |
-| `7d`  | Every Monday at midnight UTC (or the configured reset time) |
-| `30d` | 1st of every month at midnight UTC |
-
-**Via Dashboard**
-
-Open **Virtual Keys → Create New Key → Optional Settings → Budget Windows**.
-
-<Image img={require('../../img/key_budget_window_1.png')} dark={require('../../img/key_budget_window_1_dark.png')} alt="Budget Windows section in the key form" />
-
-Click **+ Add Budget Window** to add a row, choose the period from the dropdown, and enter the spend cap.
-
-<Image img={require('../../img/key_budget_window_2.png')} dark={require('../../img/key_budget_window_2_dark.png')} alt="A budget window row with a period and spend cap" />
-
-Add a second row for a different time period (e.g. monthly $100 on top of a daily $10).
-
-<Image img={require('../../img/key_budget_window_3.png')} dark={require('../../img/key_budget_window_3_dark.png')} alt="Two budget windows with different periods" />
-
-Each window shows the reset schedule below the input so it's always clear when spend resets.
-
-<Image img={require('../../img/key_budget_window_4.png')} dark={require('../../img/key_budget_window_4_dark.png')} alt="Reset schedule shown below each budget window" />
-
+`budget_limits` puts several caps on one key at once, such as $10 a day and $100 a month, each tracked and reset on its own schedule. See [Multiple budget windows](./budget_windows.md).
 
 ### Virtual Key (Model Specific) {#-virtual-key-model-specific}
 
-Set a separate budget for each model available to a virtual key. For example, one key can have a $0.0000001 daily budget for `{{openai_large}}` and a $10 budget every 30 days for `{{openai_small}}`.
+`model_max_budget` on a key sets a separate budget for each model the key can call, for example a small daily cap on `{{openai_large}}` and a larger monthly one on `{{openai_small}}`. See [Per-model budgets](./per_model_budgets.md#virtual-key), and [Budget fallbacks](./budget_fallbacks.md) to reroute instead of rejecting.
 
-<EnterpriseFeature />
+### Internal User (Model Specific) {#internal-user-model-specific}
 
-Each `model_max_budget` entry uses the [per-model budget entry](#genericbudgetinfo) shape.
-
-```bash
-curl 'http://0.0.0.0:4000/key/generate' \
---header 'Authorization: Bearer <your-master-key>' \
---header 'Content-Type: application/json' \
---data-raw '{
-  "model_max_budget": {"{{openai_large}}": {"budget_limit": "0.0000001", "time_period": "1d"}}
-}'
-```
-
-**Via Dashboard**
-
-To add a per-model budget to a new key, go to **Virtual Keys → Create New Key → Optional Settings → Per-Model Budgets**. To update an existing key, open the key's edit page and use the same section.
-
-![Per-Model Budgets on the key form](https://raw.githubusercontent.com/yassin-berriai/litellm-pr-media/main/lit-5894/key-per-model-budget-empty.png)
-
-Select **+ Add Model Budget**, choose a model, set the spending limit, and select the budget period. Each model has its own tracking and reset schedule. For example, a daily limit on one model does not affect a monthly limit on another. Limits can be less than $0.01.
-
-![A per-model budget filled in](https://raw.githubusercontent.com/yassin-berriai/litellm-pr-media/main/lit-5894/key-per-model-budget-filled.png)
-
-#### How LiteLLM matches model names
-
-LiteLLM matches a budget against the model name in the request and its provider-prefixed form. For example, a budget for `claude-opus-4-8` applies to requests that use any of these names: `claude-opus-4-8`, `anthropic/claude-opus-4-8`, `bedrock/anthropic.claude-opus-4-8`, and `us.anthropic.claude-opus-4-8`.
-
-Set the budget using the name configured in `model_list`. If you route the same model under multiple names, use the unprefixed model family name so that one budget applies to all supported variants.
-
-#### View current usage
-
-`/key/info` returns `model_max_budget_usage` together with `model_max_budget`. For each budgeted model, it reports the amount spent during the current budget period. LiteLLM uses the same usage value to enforce the budget, so the reported usage is consistent with enforcement. `/user/info` and `/team/info` return the same block for per-model budgets set on a user or a team.
-
-```bash
-curl -X GET 'http://0.0.0.0:4000/key/info?key=sk-...' \
---header 'Authorization: Bearer <your-master-key>'
-```
-
-```json
-{
-  "info": {
-    "model_max_budget": {"{{openai_large}}": {"budget_limit": 0.0001, "time_period": "30d"}},
-    "model_max_budget_usage": {
-      "{{openai_large}}": {
-        "current_spend": 0.0002,
-        "budget_limit": 0.0001,
-        "time_period": "30d",
-        "budget_reset_at": "2026-11-14T09:30:12.418093+00:00"
-      }
-    }
-  }
-}
-```
-
-<SinceVersion v="1.107.0" /> Each entry also has `budget_reset_at`, first in `v1.107.0-rc.1`. It is the time the model's current budget window ends and its `current_spend` goes back to 0. A model that is over this limit accepts requests again at this time, unless another budget still blocks it, such as a per-model budget on the key, user, team, team member, or end user, or an overall budget like the key's `max_budget`. The value is an ISO 8601 timestamp in UTC. It is not the `budget_reset_at` at the top level of the same response, which belongs to the overall budget set with `budget_duration`.
-
-A window opens when the first successful request on the model finishes, even one that costs $0, such as a cache hit or a request to a model priced at $0, and lasts for `time_period` from that moment, not from a calendar boundary. Later requests in the same window do not move `budget_reset_at`. For example, a `1d` window ends 24 hours after it opens. A `1mo` window ends at the same time on the same day of the next month in UTC, or on the last day of that month when it is shorter.
-
-`budget_reset_at` is `null` when no window is open, which is the case before the first request on the model and after a window ends, until the next request opens a new one.
-
-Before v1.109.0, without Redis, each proxy instance and each worker keeps its own windows. The same entry can then read `null` on one and a timestamp on another, or two different timestamps, depending on which one answers. <SinceVersion v="1.109.0" /> They share each key, user, and team window through the database. One that did not serve the request that opened the window reads `null` until the window has spend in the database, which usually takes up to about 20 seconds after a request that costs more than $0 with the default `proxy_batch_write_at` of 10 seconds. It takes longer with a larger `proxy_batch_write_at`, or when a [read replica](./db_read_replica) lags behind the primary database.
-
-On `/team/info`, when a key has its own `budget_limit` for the model a request uses, that request is neither limited by nor charged to the team's entry under that model's name, with both names matched to the request's model name as described in [How LiteLLM matches model names](#how-litellm-matches-model-names). That entry's window then opens only with a request from a key that has no such budget.
-
-If a model's `time_period` is missing or invalid, the model is omitted from `model_max_budget_usage` instead of being reported with zero usage.
-
-#### Test the budget
-
-With the small `{{openai_large}}` budget shown above, the first request should succeed. The second request should be rejected after the key exceeds the limit.
-
-**[LangChain and OpenAI SDK usage examples](../proxy/user_keys#request-format)**
-
-<Tabs>
-<TabItem label="Successful call" value="allowed">
-
-```shell
-curl --location 'http://0.0.0.0:4000/chat/completions' \
---header 'Content-Type: application/json' \
---header 'Authorization: Bearer <sk-generated-key>' \
---data ' {
-      "model": "{{openai_large}}",
-      "messages": [
-        {
-          "role": "user",
-          "content": "testing request"
-        }
-      ]
-    }
-'
-```
-
-</TabItem>
-<TabItem label="Rejected call" value="not-allowed">
-
-Send the same request again. LiteLLM rejects it after the key exceeds its `{{openai_large}}` budget.
-
-```shell
-curl --location 'http://0.0.0.0:4000/chat/completions' \
---header 'Content-Type: application/json' \
---header 'Authorization: Bearer <sk-generated-key>' \
---data ' {
-      "model": "{{openai_large}}",
-      "messages": [
-        {
-          "role": "user",
-          "content": "testing request"
-        }
-      ]
-    }
-'
-```
-
-Expected response:
-
-```json
-{
-    "error": {
-        "message": "LiteLLM Virtual Key: 9769f3f6768a199f76cc29xxxx, key_alias: None, exceeded budget for model={{openai_large}}",
-        "type": "budget_exceeded",
-        "param": null,
-        "code": "422"
-    }
-}
-```
-
-</TabItem>
-</Tabs>
-
-By default, LiteLLM returns a `budget_exceeded` error when a per-model budget is exceeded. To route the request to another model instead, see [Budget Fallbacks](./budget_fallbacks).
-
-### Internal User (Model Specific)
-
-Use an internal-user per-model budget to apply one limit across all keys owned by that user. This prevents a user from bypassing the limit by creating another key. For example, use this scope to give each engineer a $200 monthly Opus budget when engineers have multiple keys.
-
-<EnterpriseFeature />
-
-`model_max_budget` uses the same [per-model budget entry](#genericbudgetinfo) shape as the key-level setting. You can configure it with either `/user/new` or `/user/update`.
-
-```bash
-curl 'http://0.0.0.0:4000/user/new' \
---header 'Authorization: Bearer <your-master-key>' \
---header 'Content-Type: application/json' \
---data-raw '{
-  "user_id": "engineer-1",
-  "model_max_budget": {"{{anthropic_large}}": {"budget_limit": 200, "time_period": "1mo"}}
-}'
-```
-
-Use `1mo` for a monthly budget. <SinceVersion v="1.107.0" /> The window opens with the user's first request on the model and resets one calendar month later in UTC, first in `v1.107.0-rc.1`, as described in [View current usage](#view-current-usage). After the user exceeds the limit, LiteLLM rejects requests made with any of the user's keys:
-
-```json
-{
-    "error": {
-        "message": "LiteLLM User: engineer-1, exceeded budget for model={{anthropic_large}}",
-        "type": "budget_exceeded",
-        "param": null,
-        "code": "422"
-    }
-}
-```
-
-`/user/info` returns each model's spend for the current budget period in `model_max_budget_usage`, using the same format as `/key/info`, including when each window resets in `budget_reset_at`.
-
-**Via Dashboard**
-
-Go to **Internal Users**, select the user, and then open **Details → Edit → Per-Model Budgets**. For each existing budget, the dashboard shows the amount spent during the current period.
-
-![Per-Model Budgets on an internal user](https://raw.githubusercontent.com/yassin-berriai/litellm-pr-media/main/lit-5894/user-per-model-budget.png)
-
-User-level and key-level budgets are tracked independently. If a key has its own per-model budget, each request counts toward both the key budget and the owner's user budget. LiteLLM rejects the request when either limit is exceeded.
+`model_max_budget` on `/user/new` or `/user/update` caps what one person spends on each model. See [Per-model budgets](./per_model_budgets.md#internal-user-model-specific).
 
 ### Agents
 
@@ -799,27 +581,7 @@ Budgets for your application's customers live on [Customers](./customers.md), an
 
 ## Reset Budgets
 
-Budgets on internal users, keys, teams, and team members reset at the end of their `budget_duration`. If it is not set, the budget never resets. See [Budget reset times and time zones](./budget_reset_and_tz.md) for when each window resets.
-
-```bash
-curl 'http://0.0.0.0:4000/key/generate' \
---header 'Authorization: Bearer <your-master-key>' \
---header 'Content-Type: application/json' \
---data-raw '{
-  "max_budget": 10,
-  "budget_duration": "30d"
-}'
-```
-
-The same `budget_duration` field works on `/user/new`, `/user/update`, `/team/new`, and `/team/update`.
-
-By default, the proxy checks for due resets about every 10 minutes to minimize DB calls. To change this, set `proxy_budget_rescheduler_min_time` and `proxy_budget_rescheduler_max_time` in seconds. For example, to check every second:
-
-```yaml
-general_settings:
-  proxy_budget_rescheduler_min_time: 1
-  proxy_budget_rescheduler_max_time: 1
-```
+Budgets on internal users, keys, teams and team members reset at the end of their `budget_duration`, and a budget without one never resets. A background job applies due resets about every 10 minutes. See [Budget reset times and timezones](./budget_reset_and_tz.md) for when each window resets and how to tune the job, and [Budget rollover](./budget_rollover.md) to carry spend or unused budget across a reset.
 
 ## Fallback to 'free' models
 
@@ -880,35 +642,4 @@ Use [batch rate limiting](../batches#how-rate-limiting-for-batches-api-works) to
 
 ## Hard budget enforcement (fail closed)
 
-Budget checks read current spend from a cross-pod counter in Redis, which keeps enforcement fast and consistent across workers and replicas. The counter is the source of truth on the hot path, and the database is reconciled in the background. If Redis restarts and reloads an older snapshot, the counter can come back lower than the spend already recorded in the database; on the hot path that stale value is trusted, which can let a key keep spending past its `max_budget` until the counter is corrected.
-
-For deployments where a configured budget must be a hard ceiling even while Redis is degraded, set `fail_closed_budget_enforcement`:
-
-```yaml
-general_settings:
-  fail_closed_budget_enforcement: true
-```
-
-With it enabled, every budgeted request validates spend against the authoritative database before being admitted (covering key, team, user, organization, end-user, tag, and per-window budgets), so a stale or missing Redis counter cannot under-report spend. The database read is coalesced and cached in-process for a few seconds, so the extra load is bounded to roughly one read per budgeted entity per cache window per worker rather than one read per request. If current spend can be verified against neither Redis nor the database, the request is rejected with a `503` instead of being admitted on an unverifiable budget.
-
-Leave the setting off (the default) to keep healthy under-budget traffic entirely off the database; in the default mode the counter is still cross-checked against the database whenever it reads below the caller's last-known recorded spend, which catches the common stale-counter case without a per-request database read.
-
-## API Specification
-
-### Per-model budget entry {#genericbudgetinfo}
-
-Each value in a `model_max_budget` map sets one model's budget.
-
-| Field | Type | Meaning |
-| --- | --- | --- |
-| `budget_limit` | float | The maximum spend in USD for this model in each period. `max_budget` is accepted as the same field. |
-| `time_period` | string | How long each budget period lasts. `budget_duration` is accepted as the same field. |
-
-`time_period` takes seconds (`"30s"`), minutes (`"30m"`), hours (`"30h"`), days (`"30d"`), weeks (`"1w"`), or months (`"1mo"`).
-
-```json
-{
-  "budget_limit": 0.0001,
-  "time_period": "1d"
-}
-```
+Set `general_settings.fail_closed_budget_enforcement: true` to validate spend against the database on every budgeted request and reject with a `503` when spend cannot be verified, so a budget stays a hard ceiling while Redis is degraded. See [Fail-closed budget enforcement](./fail_closed_budgets.md).

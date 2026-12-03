@@ -65,7 +65,7 @@ curl -X PUT 'http://0.0.0.0:4000/access_group/premium/budget' \
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `max_budget` | float | No | Requests are refused once the group's shared spend reaches this |
-| `soft_budget` | float | No | Fires an alert when reached; requests still succeed |
+| `soft_budget` | float | No | Stored with the group. The group sends no alert when its spend crosses it |
 | `budget_duration` | string | No | How often the group's spend resets (`"1d"`, `"7d"`, `"30d"`, ...) |
 | `budget_id` | string | No | Link an existing budget instead of creating one |
 
@@ -108,7 +108,7 @@ Once the group's spend reaches `max_budget`, every key that can reach the group 
     "message": "Budget has been exceeded! Model access group=premium Current cost: 500.12, Max budget: 500.0",
     "type": "budget_exceeded",
     "param": null,
-    "code": "429"
+    "code": "422"
   }
 }
 ```
