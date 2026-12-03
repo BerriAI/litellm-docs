@@ -45,7 +45,7 @@ guardrails:
 
 ### MCP tool calls
 
-Set `mode` to `pre_mcp_call`, `during_mcp_call`, or `post_mcp_call` to scan MCP calls through the LiteLLM gateway. The `pre_mcp_call` and `during_mcp_call` modes send the tool name and arguments to Zscaler as inbound content. The `post_mcp_call` mode sends the tool result's text as outbound content.
+Set `mode` to `pre_mcp_call`, `during_mcp_call`, or `post_mcp_call` to scan MCP calls through the LiteLLM gateway. The `pre_mcp_call` and `during_mcp_call` modes scan the text supplied by the gateway, including string values in tool arguments. The pre mode also scans tool and parameter descriptions during discovery. The `post_mcp_call` mode scans MCP result text as outbound content. This does not send the full tool call as a serialized object.
 
 A block in `pre_mcp_call` prevents the tool from running. Use this mode for tools with side effects. The `during_mcp_call` mode scans in parallel with execution, so a block can withhold the result but cannot undo a side effect. A block in `post_mcp_call` withholds the result after execution. See [MCP Guardrails](../../mcp_guardrail.md) for configuration and error handling.
 
@@ -161,6 +161,8 @@ curl -i http://localhost:8165/v1/chat/completions \
 ```
 
 ## 8. Set Custom Zscaler AI Guard Policy on Litellm Team OR Key Metadata (Optional)
+
+The precedence below applies to model calls. The MCP pre and during modes use the key and team metadata available on the gateway's input path. For MCP, configure the policy on the guardrail when you need the same policy in all three modes. Do not rely on authenticated team or key metadata for `post_mcp_call`.
 In addition to setting `zguard_policy_id` in a request or the configuration file, you can also set it in the metadata for LiteLLM Team or Key. The `zguard_policy_id` is determined using the following order of precedence: request, Key, Team, config file. This logic is illustrated below:
 ```
 user_api_key_metadata = metadata.get("user_api_key_metadata", {}) or {}
