@@ -25,7 +25,7 @@ Forward native Tripo V3 requests through LiteLLM Proxy with separate China and g
 
 The URL prefix selects the region. LiteLLM selects credentials by provider and the hostname in `api_base`. Use the key issued for that regional endpoint. The base path must be `/v3`, with no query string or fragment, and the deployment must set `use_in_pass_through: true`.
 
-Both routes accept `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, and `OPTIONS`; the upstream endpoint determines which methods are valid. Request paths must start with `v3/` and cannot contain empty or relative path segments.
+Both routes accept `GET`, `POST`, `PUT`, `PATCH`, and `DELETE`. The upstream endpoint determines which methods are valid. Request paths must start with `v3/` and cannot contain empty or relative path segments.
 
 ## Configure the proxy
 
