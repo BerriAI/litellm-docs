@@ -887,13 +887,15 @@ Metrics ship through the exporter you already configured for traces. `OTEL_EXPOR
 
 ### How often metrics are exported
 
-<SinceVersion v="1.114.0" /> LiteLLM exports metrics every 5 seconds by default. With the default cumulative temporality, each export resends every series the proxy has recorded so far, so on a backend that bills per datapoint the cost follows the export rate rather than your traffic. Set the standard `OTEL_METRIC_EXPORT_INTERVAL` variable, in milliseconds, to export less often:
+<SinceVersion v="1.114.0" /> LiteLLM exports metrics every 5 seconds by default. With the default cumulative temporality, each export resends every series the proxy has recorded so far, so on a backend that bills per datapoint the cost grows with both the export rate and the number of series. Set the standard `OTEL_METRIC_EXPORT_INTERVAL` variable, in milliseconds, to export less often, and see [Control metric attribute cardinality](#control-metric-attribute-cardinality) to keep the number of series down:
 
 ```shell
 OTEL_METRIC_EXPORT_INTERVAL=60000
 ```
 
-A value that is not a positive, finite number keeps the 5 second default and logs a warning. A value under `1000` is used as is and also logs a warning, since `OTEL_METRIC_EXPORT_INTERVAL=60` exports every 60 milliseconds, not every minute. The same variable sets the interval for the [v1 OpenTelemetry integration](./opentelemetry_integration).
+An unset or empty value keeps the 5 second default. Any other value that is not a positive, finite number keeps it too and logs a warning. A value under `1000` is used as is and also logs a warning, since `OTEL_METRIC_EXPORT_INTERVAL=60` exports every 60 milliseconds, not every minute. The same variable sets the interval for the [v1 OpenTelemetry integration](./opentelemetry_integration).
+
+When the app already set up its own OpenTelemetry `MeterProvider`, for example under `opentelemetry-instrument`, LiteLLM reuses it. That provider's own reader then sets the interval, so the 5 second default and the fallback rules above do not apply.
 
 ### What's recorded
 
