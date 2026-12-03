@@ -680,7 +680,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | ANTHROPIC_AWS_API_KEY | API key for Claude on AWS. When it is set, requests carry the key instead of being signed with AWS SigV4
 | ANTHROPIC_AWS_BASE_URL | Base URL for Claude on AWS, read before `ANTHROPIC_AWS_API_BASE`. When neither is set the endpoint is derived from the resolved AWS region
 | ANTHROPIC_AWS_WORKSPACE_ID | Anthropic workspace ID sent with Claude on AWS requests, unless a workspace ID is passed per request. `ANTHROPIC_WORKSPACE_ID` is accepted as a fallback
-| ANTHROPIC_GOOGLE_CLOUD_BASE_URL | <SinceVersion v="1.114.0" /> Full `.../invoke` base URL for Claude on Google Cloud (Anthropic managed), used when a deployment sets no `api_base`. It replaces the URL LiteLLM builds from the project and workspace
+| ANTHROPIC_GOOGLE_CLOUD_BASE_URL | <SinceVersion v="1.114.0" /> Full `.../invoke` base URL for Claude on Google Cloud (Anthropic managed), used when a deployment sets none of `api_base`, `vertex_project` and `workspace_id`. It replaces the URL LiteLLM builds from the project and workspace
 | ANTHROPIC_GOOGLE_CLOUD_PROJECT | <SinceVersion v="1.114.0" /> Google Cloud project for Claude on Google Cloud (Anthropic managed), used when a deployment sets no `vertex_project`. Without it, the project of the credentials is used
 | ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID | <SinceVersion v="1.114.0" /> Claude workspace ID for Claude on Google Cloud (Anthropic managed), used when a deployment sets no `workspace_id`
 | ANTHROPIC_WORKSPACE_ID | Fallback for `ANTHROPIC_AWS_WORKSPACE_ID`

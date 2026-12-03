@@ -11,7 +11,7 @@ import TabItem from '@theme/TabItem';
 
 <SinceVersion v="1.114.0" />
 
-[Claude on Google Cloud, Anthropic managed](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed) is the Claude API run by Anthropic and billed through Google Cloud. Requests go to `claude.googleapis.com` and authenticate with Google credentials. Request bodies, streaming, model names and prices are the same as the Claude API. LiteLLM supports it from `v1.114.0-rc.1`, and from `v1.108.25` on the 1.108.x LTS line.
+[Claude on Google Cloud, Anthropic managed](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed) is the Claude API run by Anthropic and billed through Google Cloud. Requests go to `claude.googleapis.com` and authenticate with Google credentials. Request bodies, streaming and model names are the same as the Claude API, and LiteLLM tracks its spend at the Claude API prices.
 
 This is a different product from [Claude on Vertex AI](./vertex_partner.md), which Google runs on `aiplatform.googleapis.com`. Use the `anthropic_google_cloud/` prefix for the Anthropic-managed product and `vertex_ai/` for the Google-managed one.
 
@@ -125,7 +125,7 @@ The [advisor tool](../completion/anthropic_advisor_tool.md) is sent to Google as
 
 ## US-only inference
 
-Pass `inference_geo: "us"` to keep inference in the US. Google bills it at 1.1x the base price, and LiteLLM's cost tracking applies the same multiplier. Only Claude 4.6 and later models accept it. Older models such as Claude Haiku 4.5 answer 400.
+Pass `inference_geo: "us"` to keep inference in the US. LiteLLM's cost tracking applies the Claude API's [1.1x price for US-only inference](https://platform.claude.com/docs/en/about-claude/pricing). Only Claude 4.6 and later models accept it. Older models such as Claude Haiku 4.5 answer 400.
 
 ```yaml
 model_list:
@@ -142,7 +142,7 @@ model_list:
 | Status | Meaning |
 |---|---|
 | 400 `too many total text bytes` | The request's text is larger than 32 MB. |
-| 401 | No workspace is set. LiteLLM answers this before calling Google. |
+| 401 | No workspace is set, and LiteLLM answers before calling Google. Google also answers 401 `UNAUTHENTICATED` when the token is invalid or expired, such as an `api_key` older than one hour. |
 | 403 `has not been used in project ... or it is disabled` | The `claude.googleapis.com` API is not enabled on the project LiteLLM called, which the message names. Check `vertex_project`, `api_base` and their environment variables point at the subscribed project. |
 | 403, other messages | The identity lacks `roles/claude.user` on the project. |
 | 404 `not_found_error` | The model is not available to your Anthropic organization. |
