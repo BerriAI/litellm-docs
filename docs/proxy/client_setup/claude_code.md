@@ -3,6 +3,8 @@ title: Claude Code (CLI)
 ---
 
 import Image from '@theme/IdealImage';
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Connect Claude Code to LiteLLM
 
@@ -22,6 +24,25 @@ import Image from '@theme/IdealImage';
 
 ### 1. Point Claude Code at the gateway
 
+<Tabs>
+<TabItem value="lite" label="lite CLI" default>
+
+Install the [`lite` CLI](../management_cli.md), save your gateway URL, and start Claude Code through it:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/BerriAI/litellm/main/litellm/scripts/install-cli.sh | sh
+lite config set base_url http://localhost:4000   # or your company's gateway URL
+export LITELLM_PROXY_API_KEY="sk-<your-virtual-key>"
+lite claude
+```
+
+`lite claude` sets the gateway URL and your key for this session, then starts Claude Code. If your gateway uses SSO, run `lite login` instead of exporting a key.
+
+To keep plain `claude` on the gateway in every terminal, run `lite configure claude --api-key sk-<your-virtual-key> --model {{anthropic}}` once. `lite unconfigure claude` restores your earlier settings.
+
+</TabItem>
+<TabItem value="env" label="Environment variables">
+
 Export the base URL, your virtual key, and the model, then launch Claude Code:
 
 ```bash
@@ -34,6 +55,9 @@ claude
 ```
 
 Claude Code sends every request to LiteLLM's `/v1/messages` endpoint with your virtual key as the bearer token. To make this permanent, add the exports to your shell profile (`~/.zshrc`, `~/.bashrc`) or to the `env` block of Claude Code's `settings.json`. If `ANTHROPIC_API_KEY` is also set in your shell, unset it for this session so Claude Code does not send it instead of the virtual key.
+
+</TabItem>
+</Tabs>
 
 ### 2. Pick a model
 
