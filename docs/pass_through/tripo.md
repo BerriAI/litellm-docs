@@ -5,6 +5,8 @@ description: Use Tripo V3 through LiteLLM Proxy with separate China and global c
 
 # Tripo 3D generation
 
+<SinceVersion v="1.114.0" />
+
 Forward native Tripo V3 requests through LiteLLM Proxy with separate China and global credentials. LiteLLM returns the native response and records task cost after the task reaches a terminal status.
 
 | Feature | Support |
@@ -53,12 +55,13 @@ model_list:
       api_key: os.environ/TRIPO_GLOBAL_API_KEY
       api_base: https://openapi.tripo3d.ai/v3
       use_in_pass_through: true
+      cost_per_credit: 0.01
 
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
 ```
 
-The environment variable names are configuration choices. Set the matching `api_key` reference if you use a different name; the variable name does not select the region. Start the proxy with these variables available:
+`cost_per_credit` is optional and sets that region's USD price per Tripo credit. The environment variable names are configuration choices. Set the matching `api_key` reference if you use a different name; the variable name does not select the region. Start the proxy with these variables available:
 
 ```bash
 litellm --config config.yaml --port 4000
@@ -102,9 +105,9 @@ A successful creation POST outside `/v3/tasks` with response `code: 0` and a tas
 
 The poller stops on `success`, `failed`, `cancelled`, `canceled`, `banned`, or `expired`. LiteLLM calculates cost as terminal `credits_consumed × cost_per_credit`. Failed or cancelled tasks can have a cost when the terminal response reports consumed credits. Intermediate `queued` or `running` responses do not trigger billing.
 
-LiteLLM uses the requested model's price entry when available and falls back to `tripo/task`. The recorded USD amount uses that configured price per credit; check it against your account's billing terms. Client GET requests do not reapply generation credits, and internal polls bypass the proxy request logging route.
+LiteLLM prices credits with `cost_per_credit` from the regional deployment's `litellm_params` when you set one, and falls back to the `tripo/task` entry in the cost map otherwise. The request body's `model` is only recorded in logs. Check the recorded USD amount against your account's billing terms. Client GET requests do not reapply generation credits, and internal polls bypass the proxy request logging route.
 
-Polling errors, invalid responses, mismatched task IDs, exhausted attempts, missing credits, or missing prices leave cost unknown. Spend reports can show zero in these cases. A zero in the report alone does not confirm that Tripo charged nothing.
+A single failed poll does not stop billing. Six polling errors, invalid responses, or mismatched task IDs in a row, exhausted attempts, missing credits, or missing prices leave cost unknown. Spend reports can show zero in these cases. A zero in the report alone does not confirm that Tripo charged nothing.
 
 The poller runs in process memory and does not resume after a proxy restart. There is no durable task-ID deduplication across repeated creation responses, retries, workers, or restarts. Previously recorded zero-cost rows are not automatically backfilled after a price correction.
 
@@ -114,4 +117,4 @@ With database logging enabled, view requests at `/ui/logs` and totals at `/ui/us
 
 A `503` with a missing-deployment message means the requested region has no usable `use_in_pass_through: true` deployment. A `503` about `api_base` means the base path, query, or fragment is invalid. A `400` about the path means the request does not use a valid `v3/` path.
 
-If Tripo returns `Invalid API key`, check the regional hostname and its configured credential, then restart the proxy. For a successful task with zero spend, inspect terminal `credits_consumed`, the model's `cost_per_credit`, and the proxy's `Tripo task` billing warnings.
+If Tripo returns `Invalid API key`, check the regional hostname and its configured credential, then restart the proxy. For a successful task with zero spend, inspect terminal `credits_consumed`, the deployment's `cost_per_credit`, and the proxy's `Tripo task` billing warnings.
