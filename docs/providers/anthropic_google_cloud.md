@@ -119,7 +119,7 @@ curl http://0.0.0.0:4000/v1/responses \
 </TabItem>
 </Tabs>
 
-Streaming, tool calls and prompt caching work the same way as on the [Anthropic provider](./anthropic.md). `/v1/messages/count_tokens` answers with LiteLLM's local token estimate on this route, not Anthropic's exact count.
+Streaming, tool calls and prompt caching work the same way as on the [Anthropic provider](./anthropic.md). `/v1/messages/count_tokens` returns the exact count from Google's count endpoint, called with the same credentials as the request.
 
 The [advisor tool](../completion/anthropic_advisor_tool.md) is sent to Google as is, and Google runs it. LiteLLM sends fast mode (`speed: "fast"`) to Google for Claude Opus 5.5, Claude Fable 5.2 and Claude Mythos 5.2, the models [Anthropic lists for fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode), and tracks its cost at 2x. The 1.108.x LTS line does not bundle Claude Fable 5.2 or Claude Mythos 5.2 entries. It gets their prices and fast mode from the cost map it downloads at startup, so a proxy that sets `LITELLM_LOCAL_MODEL_COST_MAP=True` has neither. On other models LiteLLM drops `speed` when `drop_params` is set and answers 400 when it is not.
 
@@ -142,7 +142,7 @@ model_list:
 | Status | Meaning |
 |---|---|
 | 400 `too many total text bytes` | The request's text is larger than 32 MB. |
-| 401 | No workspace is set, and LiteLLM answers before calling Google. Google also answers 401 `UNAUTHENTICATED` when the token is invalid or expired, such as an `api_key` older than one hour. |
+| 401 | No workspace is set, or no project is set in `vertex_project`, `ANTHROPIC_GOOGLE_CLOUD_PROJECT` or the credentials, and LiteLLM answers before calling Google. Google also answers 401 `UNAUTHENTICATED` when the token is invalid or expired, such as an `api_key` older than one hour. |
 | 403 `has not been used in project ... or it is disabled` | The `claude.googleapis.com` API is not enabled on the project LiteLLM called, which the message names. Check `vertex_project`, `api_base` and their environment variables point at the subscribed project. |
 | 403, other messages | The identity lacks `roles/claude.user` on the project. |
 | 404 `not_found_error` | The model is not available to your Anthropic organization. |
