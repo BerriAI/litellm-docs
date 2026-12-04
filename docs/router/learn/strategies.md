@@ -140,14 +140,14 @@ cooldowns](reliability.md) for order fallbacks.
 
 ## Sub-routers
 
-The auto router, complexity router, quality router and adaptive router are
-sub-routers, not strategies. They choose which model group should serve a
+The semantic auto router, complexity router, quality router, adaptive router
+and Switchyard are sub-routers. They choose which model group should serve a
 request, before the name is resolved. Each is configured as a deployment whose
 `litellm_params.model` starts with `auto_router/`.
-`auto_router/complexity_router...`, `auto_router/quality_router...` and
-`auto_router/adaptive_router...` select those three routers, and any other name
-under `auto_router/` is the auto router. A request for that deployment's
-`model_name` runs the sub-router.
+`auto_router/complexity_router...`, `auto_router/quality_router...`,
+`auto_router/adaptive_router...` and `auto_router/switchyard...` select those
+four routers. Other names under `auto_router/` select the semantic auto router.
+A request for that deployment's `model_name` runs the sub-router.
 
 | Sub-router | Chooses by |
 | --- | --- |
@@ -155,6 +155,7 @@ under `auto_router/` is the auto router. A request for that deployment's
 | complexity router | how hard the prompt looks, sending simple prompts to a cheaper group |
 | quality router | the prompt's complexity mapped to a quality tier, then the model whose routing preferences match that tier |
 | adaptive router | the kind of request (code, writing, reasoning and so on) and a bandit that learns from past responses which model serves each kind best, weighed against cost |
+| [Switchyard](../../auto_router/optimize_classifier.md#use-nvidia-nemo-switchyard) | the agent's recent tool calls and results, with an optional judge for uncertain turns |
 
 ![A request for smart goes to the auto router, which classifies the prompt and
 returns gpt-4o-mini, and the router picks within that
