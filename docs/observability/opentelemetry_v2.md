@@ -887,15 +887,15 @@ Metrics ship through the exporter you already configured for traces. `OTEL_EXPOR
 
 ### How often metrics are exported
 
-<SinceVersion v="1.114.0" /> LiteLLM exports metrics every 5 seconds by default. With the default cumulative temporality, each export resends every series the proxy has recorded so far, so on a backend that bills per datapoint the cost grows with both the export rate and the number of series. Set the standard `OTEL_METRIC_EXPORT_INTERVAL` variable, in milliseconds, to export less often, and see [Control metric attribute cardinality](#control-metric-attribute-cardinality) to keep the number of series down:
+<SinceVersion v="1.114.0" /> LiteLLM exports metrics every 5 seconds by default. With the default cumulative temporality, each proxy worker's export resends every series that worker has recorded so far, so on a backend that bills per datapoint the cost grows with the export rate, the number of series, and the number of workers. Set the standard `OTEL_METRIC_EXPORT_INTERVAL` variable, in milliseconds, to export less often, and see [Control metric attribute cardinality](#control-metric-attribute-cardinality) to keep the number of series down:
 
 ```shell
 OTEL_METRIC_EXPORT_INTERVAL=60000
 ```
 
-An unset or empty value keeps the 5 second default. Any other value that is not a finite number of at least `1000` keeps it too and logs a warning. So `OTEL_METRIC_EXPORT_INTERVAL=60`, meant as a minute, keeps exporting every 5 seconds and warns that the value is in milliseconds. The same variable sets the interval for the [v1 OpenTelemetry integration](./opentelemetry_integration).
+An unset or empty value keeps the 5 second default. Any other value that is not a finite number of at least `1000` keeps it too and logs a warning. So `OTEL_METRIC_EXPORT_INTERVAL=60`, meant as a minute, keeps exporting every 5 seconds and warns that the value is in milliseconds. The same variable sets the interval for the [v1 OpenTelemetry integration](./opentelemetry_integration), and a value already set for other services applies to LiteLLM too.
 
-When the app already set up its own OpenTelemetry `MeterProvider`, for example under `opentelemetry-instrument`, LiteLLM reuses it. That provider's own reader then sets the interval, so the 5 second default and the fallback rules above do not apply.
+When the app already set up its own OpenTelemetry `MeterProvider`, for example under `opentelemetry-instrument`, LiteLLM reuses it. That provider's own reader then sets the interval, so the 5 second default and the fallback rules above do not apply. The reader `opentelemetry-instrument` sets up reads `OTEL_METRIC_EXPORT_INTERVAL` itself, with the OpenTelemetry SDK's 60 second default and no 1 second minimum.
 
 ### What's recorded
 
