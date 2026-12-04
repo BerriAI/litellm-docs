@@ -1488,6 +1488,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | MAX_MCP_SEMANTIC_FILTER_TOOLS_HEADER_LENGTH | Maximum header length for MCP semantic filter tools. Default is 150
 | MAX_POLICY_ESTIMATE_IMPACT_ROWS | Maximum number of rows returned when estimating the impact of a policy. Default is 1000
 | MAX_PAYLOAD_SIZE_FOR_DEBUG_LOG | Maximum payload size in bytes for full DEBUG serialization. Payloads exceeding this will be truncated in logs. Default is 102400 (100 KB)
+| MAX_RAW_REQUEST_BODY_LOG_CHARS | <SinceVersion v="1.114.0" /> Maximum length, in characters, of the request body kept in the raw request that `log_raw_request_response` logs. A longer body is left out and replaced with a `<N chars omitted, over MAX_RAW_REQUEST_BODY_LOG_CHARS=...>` note, while the URL and headers stay, since secret redaction on a multi-MB body blocks the proxy for seconds. Default is 102400
 | MIN_NON_ZERO_TEMPERATURE | Minimum non-zero temperature value. Default is 0.0001
 | MINIMUM_CUSTOM_KEY_LENGTH | Minimum length for user supplied key values on /key/generate and /key/regenerate. Default is 16
 | MINIMUM_PROMPT_CACHE_TOKEN_COUNT | Minimum token count for caching a prompt. Default is 1024
