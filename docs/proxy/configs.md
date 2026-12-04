@@ -631,7 +631,7 @@ custom_tokenizer:
       custom_tokenizer: deepseek-ai/DeepSeek-V3-Base
 ```
 
-Each worker downloads the tokenizer on its first count, up to 4 custom tokenizers at a time. When the download is still running 30 seconds after it started, or has not started 30 seconds after the first count because 4 others are still downloading, counts on that worker answer 503 with a message that the tokenizer is still loading until it finishes, and the counts after that use it. When the download fails, counts answer 503 asking you to check that the proxy can reach Hugging Face and that the repo id, revision and `auth_token` are right, and the first count 60 seconds later tries again. A value that is not a repo id or a mapping with `identifier` answers 500 naming `model_info.custom_tokenizer`
+Each worker downloads the tokenizer on its first count, up to 64 custom tokenizers at a time. When the download is still running 30 seconds after it started, counts on that worker answer 503 with a message that the tokenizer is still loading until it finishes, and the counts after that use it. When the download fails, counts answer 503 asking you to check that the proxy can reach Hugging Face and that the repo id, revision and `auth_token` are right, and the first count 5 seconds later tries again. Both 503 answers carry a `Retry-After: 5` header. A value that is not a repo id or a mapping with `identifier` answers 500 naming `model_info.custom_tokenizer`
 
 ## General Settings `general_settings` (DB Connection, etc)
 
