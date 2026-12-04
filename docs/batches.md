@@ -645,7 +645,7 @@ curl -X POST 'http://localhost:4000/key/generate' \
 
 Only a proxy admin can set or change `batch_enqueued_token_limit`. Key and team requests from other roles that try to write it are rejected with a `403`.
 
-When a key or team has an enqueued-token limit, batch submission is governed only by that allowance:
+When a key or team has an enqueued-token limit, batch submission is governed only by enqueued-token allowances, that one and any of the per-model limits below:
 
 1. When the client creates a batch, LiteLLM reserves the file's estimated tokens (the input tokens plus each record's output cap) against the allowance.
 2. If the batch does not fit, LiteLLM returns `429` naming the enqueued token limit and does not submit the batch to the provider.
@@ -689,15 +689,103 @@ How a batch is charged:
 How it combines with other limits:
 
 - When the key or team also has a `batch_enqueued_token_limit`, the batch must fit every allowance and no other batch limit applies, as described above.
-- When only the project limit applies and it caps both the model the batch routes to and every model named in its records, the per-minute batch limits (key, team, user, and end-user TPM and RPM, plus the project's per-model TPM, ITPM, and OTPM) are skipped for that batch. Daily `tpd_limit` caps still apply.
+- When no key or team-wide limit applies and the project limit caps both the model the batch routes to and every model named in its records, the per-minute batch limits (key, team, user, and end-user TPM and RPM, plus the project's per-model TPM, ITPM, and OTPM) are skipped for that batch. Daily `tpd_limit` caps still apply.
 - When any of those models has no project cap, the batch keeps the normal batch limits on top of the project reservation.
 
-Only a proxy admin can set or change `model_batch_enqueued_token_limit` on a project. Team admins who try get a `403`. Each value must be a positive integer, otherwise `/project/new` and `/project/update` return `400`.
+Only a proxy admin can set or change `model_batch_enqueued_token_limit` on a project. Team admins who try get a `403`. Each value must be a positive integer, otherwise `/project/new` and `/project/update` return `400`. They also return `400` when the projects' allocations for a model would add up past its [shared pool](#shared-pool-per-model).
 
 The limit applies to callers whose request resolves to a project:
 
 - With custom auth, set `custom_auth_run_common_checks: true` under `general_settings` so LiteLLM loads the project's metadata.
 - Native JWT auth does not assign a project, so JWT callers are not covered.
+
+#### Shared pool per model
+
+<SinceVersion v="1.114.0" />
+
+To cap the tokens all callers together can have enqueued on one model, set `batch_enqueued_token_limit` under `model_info` on its `model_list` entry. Every key, team, and project that calls the model draws from that one pool:
+
+```yaml showLineNumbers title="config.yaml"
+model_list:
+  - model_name: {{openai_large}}
+    litellm_params:
+      model: openai/{{openai_large}}
+      api_key: os.environ/OPENAI_API_KEY
+    model_info:
+      batch_enqueued_token_limit: 2000
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+  coordination_redis:
+    host: os.environ/REDIS_HOST
+    port: os.environ/REDIS_PORT
+```
+
+The pool lives in `model_info`, so LiteLLM never sends it to the provider. When several deployments of one model group set it, the smallest value wins. A model that only a wildcard route such as `openai/*` serves draws from that route's pool, unless a named `model_list` entry serves it.
+
+Upload a batch input file for the model, then create the batch:
+
+```bash
+curl http://localhost:4000/v1/files \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "x-litellm-model: {{openai_large}}" \
+  -F purpose="batch" \
+  -F file="@batch.jsonl"
+
+curl http://localhost:4000/v1/batches \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"input_file_id": "file-abc123", "endpoint": "/v1/chat/completions", "completion_window": "24h"}'
+```
+
+A batch that does not fit what is left of the pool gets a `429` naming the model, even when the caller has no other batch limit. With one team's 1224-token batch still enqueued, the same batch from a second team gets:
+
+```json
+{"error": {"message": "Batch enqueued token limit exceeded for model: {{openai_large}}. Batch requires 1224 tokens but only 776 enqueued tokens remaining out of 2000 enqueued token limit. Tokens free up as running batches complete or are cancelled.", "type": "throttling_error", "param": null, "code": "429"}}
+```
+
+Once any model sets a pool, every batch create downloads and counts its input file, even for callers with no other batch limit. `disable_batch_input_file_rate_limiting` and `skip_batch_input_file_rate_limiting_for_providers` still skip that read, so the batches they skip are not counted against any pool. Each worker logs one warning the first time an opt-out skips a batch while a pool is set.
+
+With `coordination_redis` set, every proxy instance and worker draws from one shared pool. Without Redis, or while Redis calls fail, each worker keeps its own pool, so the effective limit is the pool times the number of workers.
+
+How a batch is charged:
+
+- The model the batch routes to draws the whole batch from its pool, and each record draws its own tokens from the pool of the model that serves it. Unlike project limits, a `-latest` name or a dated snapshot is not charged to the pool of its undated name.
+- Tokens come back when LiteLLM serves a response showing the batch in a terminal state. Otherwise each reservation expires 8 days after it was made, however busy the pool stays.
+- Add pools and team allocations only once every proxy instance runs v1.114.0 or later, and keep that in mind before a rollback. An older instance that serves a batch's terminal state skips its pool and team allocation tokens, which stay held for 8 days.
+
+How it combines with other limits:
+
+- The pool never lifts the per-minute (TPM and RPM) or daily batch limits, because every caller shares it.
+- A key or team-wide `batch_enqueued_token_limit`, or a project limit that covers the batch, still lifts the limits described above, and the batch must also fit the pool.
+
+#### Per-model allocations on a team
+
+<SinceVersion v="1.114.0" />
+
+To split a pool between teams, cap the tokens each team can have enqueued per model with `model_batch_enqueued_token_limit` in the team metadata. It takes the same map of model name to positive integer that projects use:
+
+```bash
+curl -X POST 'http://localhost:4000/team/update' \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"team_id": "<team-b-id>", "metadata": {"model_batch_enqueued_token_limit": {"{{openai_large}}": 800}}}'
+```
+
+An allocation caps the team and reserves no capacity, so team B's 800 holds nothing back from other teams. A team batch that does not fit its allocation gets a `429` naming `team_model: <team_id>:{{openai_large}}`, the way a project limit names `project_model:`. The batch is charged the same way as for a [project limit](#per-model-limits-on-a-project), and its tokens come back the same way as the pool's.
+
+When the model has a pool, `/team/new` and `/team/update` answer `400` and save nothing if the teams' allocations for it would add up past the pool. If team A already holds 1500, the request above gets:
+
+```json
+{"error": {"message": "Team allocations in model_batch_enqueued_token_limit for model {{openai_large}} would add up to 2300 enqueued tokens, over the model's model_info.batch_enqueued_token_limit pool of 2000. Lower this team's allocation or another team's first.", "type": "invalid_request_error", "param": null, "code": "400"}}
+```
+
+Team and project allocations are summed separately, and a project's allocation is not checked against its team's. Only allocations a request adds or raises are checked, so lowering one always works. Allocations on models that share one wildcard pool add up together. Adding or lowering a pool does not recheck saved allocations, but every batch create still has to fit the pool.
+
+A team allocation only caps the team's batches. It never lifts the per-minute or daily batch limits the way a team-wide `batch_enqueued_token_limit` does, so the team's other batch limits still apply.
+
+Only a proxy admin can set or change `model_batch_enqueued_token_limit` on a team. Other roles get a `403`. Each value must be a positive integer, otherwise `/team/new` and `/team/update` return `400`. Before v1.114.0 any team admin could save this key and LiteLLM ignored it on teams. A value saved then now caps that team's batches and is never checked against a pool, so review team metadata for it before you upgrade.
 
 ### Operational behavior
 
