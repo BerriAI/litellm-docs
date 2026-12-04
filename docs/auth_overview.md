@@ -24,7 +24,7 @@ Both surfaces accept the same LiteLLM Virtual Key headers and the same identific
 | `x-litellm-end-user-id` | End-user identification. Layers per-end-user budgets, MCP access intersection, and audit log entries on top of the key. `x-litellm-customer-id` is an accepted alias. | ✓ | ✓ |
 | `x-litellm-trace-id` | Cross-request correlation ID. Falls back to `x-litellm-session-id` or any matching `x-<vendor>-session-id` header. | ✓ | ✓ |
 | `x-litellm-session-id` | Session grouping. Same parse path as trace-id, lower priority. | ✓ | ✓ |
-| `x-litellm-tags` | Comma-separated tags for spend-log labeling and tag-based routing. Merged with the body field `tags` when both are sent <SinceVersion v="1.114.0" />. On earlier versions body `tags` could replace it. | — (not parsed on MCP ASGI) | ✓ |
+| `x-litellm-tags` | Comma-separated tags for spend-log labeling and tag-based routing. Merged with the body field `tags` when both are sent <SinceVersion v="1.114.0" />, and on 1.108.x from the first patch after v1.108.25. On earlier versions body `tags` could replace it. | — (not parsed on MCP ASGI) | ✓ |
 | `x-litellm-mcp-debug: true` | Returns masked diagnostic response headers (`x-mcp-debug-*`). See [MCP OAuth — Debugging](./mcp_oauth#debugging-oauth). | ✓ | — |
 | `x-mcp-servers` | Scope a request to specific MCP servers (comma-separated). | ✓ | — |
 
