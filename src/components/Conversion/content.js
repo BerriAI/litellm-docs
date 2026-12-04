@@ -234,7 +234,7 @@ const TIERS = [
     plus: 'Everything in the SDK, plus',
     items: [
       ['Virtual keys', '/docs/proxy/virtual_keys'],
-      ['Budgets and rate limits', '/docs/proxy/users'],
+      ['Budgets and rate limits', '/docs/proxy/budgets'],
       ['Spend tracking', '/docs/proxy/cost_tracking'],
       ['Admin UI', '/docs/proxy/ui'],
       ['Load balancing', '/docs/proxy/load_balancing'],

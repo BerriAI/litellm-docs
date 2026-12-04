@@ -37,6 +37,7 @@ jobs:
       - run: npm run test:social-cards
       - run: npm run test:optimize-images
       - run: npm run test:llms
+      - run: npm run test:preview-links
       - run: npm run test:lens
       # Supported Endpoints page: warn only for now, never fail the job.
       - name: Check src/data/endpoints.js against the sidebar (warning only)

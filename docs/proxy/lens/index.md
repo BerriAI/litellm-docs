@@ -12,7 +12,7 @@ import {ReportScreenshot as LensScreenshot} from '@site/src/components/LensRepor
 LiteLLM Lens records your agent’s conversations, model calls, and tool calls. Generate a report to [find out why a developer request was slow](./reports.mdx#trace-a-slow-developer-request) or look for patterns across runs.
 
 :::info Beta
-Lens is in [Beta](../../development_stages.md#beta). [Join the early access list](https://forms.gle/3GC1Ner4vjthGWi18).
+Lens is in [Beta](../../development_stages.md#beta).
 :::
 
 <LensScreenshot src="/img/lens/lens_hero_labeled.gif" alt="Agent swarms flow through the LiteLLM gateway into one trace per run, and LiteLLM Lens feeds improvements back." maxWidth="min(90%, 720px)" />

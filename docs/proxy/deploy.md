@@ -11,6 +11,7 @@ Deploy LiteLLM with Helm on Kubernetes or Terraform on AWS and GCP. These guides
 
 | Topic | Pages |
 | --- | --- |
+| [Docker](./docker_quick_start.md) | [Non-root images](./docker_quick_start.md#non-root-docker-image): `litellm-non_root` where available before v1.111.0; standard `litellm` from v1.111.0 |
 | [Helm](./deploy/helm.md) | Kubernetes deployment with `values.yaml` |
 | [Terraform](./deploy/terraform.md) | [AWS](./deploy/terraform.md#aws), [GCP](./deploy/terraform.md#gcp) |
 | [Sizing & Scaling](./deploy/sizing.md) | [Autoscaling](./deploy/autoscaling.md), [PostgreSQL](./db_sizing.md), [Redis](./redis_sizing.md), [Server Tuning](./server_tuning.md) |

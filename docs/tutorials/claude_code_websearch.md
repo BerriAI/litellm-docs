@@ -2,7 +2,7 @@ import Image from '@theme/IdealImage';
 
 # Claude Code - WebSearch Across All Providers
 
-Enable Claude Code's web search tool to work with any provider (Bedrock, Azure, Vertex etc). LiteLLM will automatically intercept the web search requests and run them on the server side.
+Enable Claude Code's web search tool to work with any provider (Bedrock, Azure, Vertex etc). LiteLLM will automatically intercept the web search requests and run them server side.
 
 <Image img={require('../../img/claude_code_websearch.png')} />
 
@@ -161,6 +161,7 @@ Any search provider LiteLLM supports can run Claude Code's web searches. Set its
 | [**Grounding with Bing**](../search/bing_grounding.md) | `bing_grounding` | `BING_GROUNDING_PROJECT_ENDPOINT`, `BING_GROUNDING_MODEL`, Azure credentials or `BING_GROUNDING_TOKEN` |
 | [**DeepSeek**](../search/deepseek.md) | `deepseek` | `DEEPSEEK_API_KEY` |
 | [**xAI X Search**](https://docs.x.ai/developers/tools/x-search) (from v1.109.0) | `xai` | `XAI_API_KEY` |
+| [**Seltz**](../search/seltz.md) | `seltz` | `SELTZ_API_KEY` |
 
 See [all supported search providers](../search/index.md) for full setup instructions and provider specific parameters.
 
@@ -171,7 +172,7 @@ See [all supported search providers](../search/index.md) for full setup instruct
 | Parameter | Type | Required | Description | Example |
 |-----------|------|----------|-------------|---------|
 | `enabled_providers` | List[String] | No | Providers to intercept web search for. Omit to intercept Bedrock only. From v1.114.0 `[]` also means Bedrock only and `["*"]` intercepts all providers (Anthropic included) ([details](../integrations/websearch_interception.md#intercept-every-provider)). Prior to v1.114.0, setting either one in `config.yaml` intercepts nothing. | `[bedrock, azure, vertex_ai]` |
-| `search_tool_name` | String | No | Specific search tool from `search_tools` config.  The first available search tool is used if not set. | `perplexity-search` |
+| `search_tool_name` | String | No | Specific search tool from `search_tools` config. If not set then the first available search tool will be used. | `perplexity-search` |
 
 ### Supported Provider Values
 
