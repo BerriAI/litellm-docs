@@ -378,6 +378,10 @@ curl http://localhost:4000/v1/chat/completions \
   }'
 ```
 
+Gnani allows 10 searches per user a day, reset at midnight IST, and answers `429` once they run out, so send a search only on requests that need fresh information.
+
+Gnani can't search while a request forces a function. When `tool_choice` is `required` with function tools in the request or names a function, or a function is named `search` or `web_search`, LiteLLM returns a 400. With `drop_params`, LiteLLM drops the search and sends the rest of the request. Forcing the search itself works, with `tool_choice` naming the `web_search` tool or `required` with no other tools.
+
 ### Settings Gnani rejects
 
 Gnani rejects `audio` and any `modalities` value other than `["text"]`, so LiteLLM returns a 400 that names the setting before the request reaches Gnani. With [`drop_params`](/docs/completion/drop_params), LiteLLM drops those settings and sends the rest of the request.
