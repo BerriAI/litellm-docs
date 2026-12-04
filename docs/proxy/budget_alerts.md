@@ -45,7 +45,7 @@ A soft budget never slows or stops traffic. To cap spend, set a `max_budget` as 
 | Customer | Yes | Customer Management only. Its `soft_budget` and `max_budget` send `soft_budget_crossed` and `budget_crossed` to the `customer_budget_webhook` callback. A `soft_budget` on `/customer/new` for legacy end users sends nothing. |
 | Tag | No | `/tag/new` stores a `soft_budget` but nothing checks it, and an exhausted tag budget sends no alert. |
 | Model access group | No | The group's `soft_budget` is stored but nothing checks it, and an exhausted group budget sends no alert. |
-| AI tool | Yes | Slack and webhook alerts at 80% and at the limit of a budget set with `PUT /team/{team_id}/ai_tool_budgets`. See [AI tool budgets](./ai_tool_budgets.md). No soft budget. |
+| AI tool | Yes | Slack and webhook alerts at 80% and at the limit of a budget set with `PUT /team/{team_id}/ai_tool_budgets`. No soft budget. |
 | Agent session | No | A session that reaches `max_budget_per_session` gets a 429 and no alert is sent. |
 
 ## How to use it

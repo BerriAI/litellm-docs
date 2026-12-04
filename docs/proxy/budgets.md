@@ -19,7 +19,6 @@ A budget caps LiteLLM spend at one of these scopes:
 - [Customer](#customer-budgets): what one customer of your application spends, identified by the `user` field or a customer header, across every key that sends their ID.
 - [Tag](./tag_budgets.md): what every request carrying the tag spends, across all keys and teams.
 - [Model access group](./model_access_group_budgets.md): what requests to the models in the group spend, across all callers.
-- [AI tool](./ai_tool_budgets.md): what one coding tool, such as Claude Code or Cursor, spends inside a team or for one of its members.
 - [Agent session](../a2a_iteration_budgets.md): what one session of an agent spends, capped by the agent's `max_budget_per_session`.
 
 [Per-model budgets](./per_model_budgets.md) can narrow a key, internal user, team, team member or customer budget to a single model. Budgets are in USD, and an optional `budget_duration` such as `1d`, `30d` or `1mo` resets spend on a schedule.
@@ -46,7 +45,6 @@ To create, view or delete the keys themselves, see [Virtual keys](./virtual_keys
 | Customer | Customer Management, or `/customer/new` for legacy end users |
 | Tag | `/tag/new` or `/tag/update` |
 | Model access group | `PUT /access_group/{access_group}/budget` |
-| AI tool | `PUT /team/{team_id}/ai_tool_budgets` |
 | Agent session | `max_budget_per_session` in the agent's `litellm_params` |
 
 ### Shared budgets and inline fields

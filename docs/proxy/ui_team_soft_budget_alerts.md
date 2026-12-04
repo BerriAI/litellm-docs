@@ -60,7 +60,7 @@ For a team with a `max_budget`, prefer [team budget percentage thresholds](./ema
 | Customer | No | Customer Management sends its own [budget webhooks](./customer_management/track-customer-spend.md#1-set-up-budget-webhooks). |
 | Tag | No | A tag's `soft_budget` sends no alert. |
 | Model access group | No | A group's `soft_budget` sends no alert. |
-| AI tool | No | AI tool budgets send their own alerts. See [AI tool budgets](./ai_tool_budgets.md). |
+| AI tool | No | AI tool budgets send their own alerts. |
 | Agent session | No | - |
 
 ## How to use it

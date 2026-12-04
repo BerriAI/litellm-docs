@@ -123,7 +123,7 @@ In [Customer Management](./customers.md), a new member without a template takes 
 
 ### AI tools
 
-On a team's **Per AI tool limits**, **Default per member (USD)** sets `default_member_max_budget` for a tool. Every member without their own limit for that tool gets it. See [Per AI tool limits](./ai_tool_budgets.md).
+On a team's **Per AI tool limits**, **Default per member (USD)** sets `default_member_max_budget` for a tool. Every member without their own limit for that tool gets it.
 
 ## Limits
 

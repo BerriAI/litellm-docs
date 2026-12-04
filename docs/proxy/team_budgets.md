@@ -34,7 +34,7 @@ LiteLLM records the cost of each response against the team and compares the team
 
 Give each department, product or environment its own allowance, so one group's traffic cannot use up spend meant for another. A team budget is the shared pool, so pair it with [team member budgets](./team_member_budgets.md) when one person should not be able to spend the whole pool, and with [project budgets](./project_management.md) to split it between applications.
 
-For a cap on one model inside the team, use a [per-model budget](./per_model_budgets.md#team). For one coding tool such as Claude Code or Cursor, use [AI tool budgets](./ai_tool_budgets.md). For an allowance several teams share, use an [organization budget](./organization_budgets.md).
+For a cap on one model inside the team, use a [per-model budget](./per_model_budgets.md#team). For an allowance several teams share, use an [organization budget](./organization_budgets.md).
 
 ## Set a budget {#add-budgets-to-teams}
 
