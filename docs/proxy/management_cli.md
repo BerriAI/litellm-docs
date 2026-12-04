@@ -58,7 +58,7 @@ Codex, OpenCode) with their LLM traffic routed through the proxy.
 
    ```bash
    export LITELLM_PROXY_URL=http://localhost:4000
-   export LITELLM_PROXY_API_KEY=sk-1234   # your master key or a virtual key
+   export LITELLM_PROXY_API_KEY=sk-<your-litellm-api-key>   # your master key or a virtual key
    ```
 
    No gateway yet? Start one with the [Docker quick start](./docker_quick_start).
