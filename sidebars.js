@@ -396,7 +396,7 @@ const sidebars = {
       className: "sidebar-rail",
       items: [
         { type: "doc", id: "proxy/docker_quick_start", label: "Quickstart (Docker)" },
-        { type: "doc", id: "proxy/quick_start", label: "Quickstart (without Docker)" },
+        { type: "doc", id: "proxy/quick_start", label: "Quickstart (litellm CLI)" },
         { type: "doc", id: "proxy/sync_models_github", label: "Auto Sync New Models" },
         { type: "doc", id: "benchmarks", label: "Benchmarks" },
         { type: "html", value: "Set up", className: "sidebar-group-label", defaultStyle: true },

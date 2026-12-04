@@ -7,7 +7,7 @@ import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import NavigationCards from '@site/src/components/NavigationCards';
 
-# Run the proxy without Docker
+# Run the proxy with litellm CLI
 
 Install LiteLLM as a Python package and start the proxy with the `litellm` command. To run it in a container instead, see [Quickstart (Docker)](./docker_quick_start).
 

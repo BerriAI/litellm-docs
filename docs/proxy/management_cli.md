@@ -27,7 +27,7 @@ Codex, OpenCode) with their LLM traffic routed through the proxy.
 | [HTTP Requests](#general-http-requests) | Make custom HTTP requests to the proxy server | `lite http request` |
 | [Encryption Migration](#encryption-migration) | Re-encrypt at-rest credentials to AES-256-GCM | `lite encryption migrate --check` |
 
-`lite` connects to a gateway that is already running. It does not start one. To start a gateway, see [Quickstart (Docker)](./docker_quick_start) or [Quickstart (without Docker)](./quick_start).
+`lite` connects to a gateway that is already running. It does not start one. To start a gateway, see [Quickstart (Docker)](./docker_quick_start) or [Quickstart (litellm CLI)](./quick_start).
 
 ## Quick Start
 
