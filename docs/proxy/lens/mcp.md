@@ -42,13 +42,15 @@ The direct `/lens/mcp` endpoint also accepts LiteLLM keys through a connected ga
 
 ## Use Lens through the LiteLLM MCP Gateway
 
-On LiteLLM versions with the built-in Lens MCP integration, a connected Lens instance appears as the `lens` server without manual registration. Set your MCP client's Streamable HTTP URL to `https://gateway.example.com/mcp` and send your own LiteLLM key as the bearer credential. Keys and teams need the same MCP server grants they use for other servers. LiteLLM forwards requests to Lens with the authenticated caller's identity, and Lens applies that caller's trace scope and administrator role. No shared MCP credential or named Lens connection is needed.
+On LiteLLM versions with the built-in Lens MCP integration, a connected Lens instance appears as the `lens` server without manual registration. Set your MCP client's Streamable HTTP URL to `https://gateway.example.com/mcp` and send your own LiteLLM key as the bearer credential. Keys and teams need the same MCP server grants they use for other servers. For a regular user, assign the key to that user with `user_id`, even when the team supplies the server grant. LiteLLM forwards requests to Lens with the authenticated caller's identity, and Lens applies that caller's trace scope and administrator role. No shared MCP credential or named Lens connection is needed.
 
 If you already registered a server named `lens`, LiteLLM leaves that registration in place. To use the built-in server, rename the existing entry and restart the gateway.
 
 On older LiteLLM versions, you can use the direct `/lens/mcp` endpoint or manually register a [remote Streamable HTTP server](/docs/mcp). For manual registration, the upstream request needs a credential Lens accepts at that URL. You can register a separate named Lens URL per user and use that user's credential. Do not configure a shared administrator credential for those entries; Lens evaluates the credential it receives.
 
 ## Tools
+
+Use `tools/list` to see what your Lens version and credential support. If your Lens version provides only the five trace tools, they still work through the built-in gateway. Upgrade Lens to add the analysis tools for administrators.
 
 | Tool | What it returns | Required access |
 | --- | --- | --- |
@@ -59,7 +61,7 @@ On older LiteLLM versions, you can use the direct `/lens/mcp` endpoint or manual
 | `get_span` | A span's full input, output, and attributes for the given `trace_id` and `span_id`. | Trace read |
 | `list_findings` | Finding summaries with IDs, titles, priorities, and statuses. Optionally filter by `investigation_id`. | Admin read |
 | `get_finding` | A finding with evidence, given its `investigation_id` and `finding_id`. | Admin read |
-| `get_trace_signals` | Stored signal flags and classification status for a `trace_id`. This does not run signal evaluation. | Admin read |
+| `get_trace_signals` | Stored signal flags and classification status for a `trace_id`. Pass the `trace_ref` from `list_traces` when present to read the classification for that run. This tool does not run signal evaluation. | Admin read |
 | `list_reports` | Saved Lens report summaries, newest first. | Admin read |
 | `get_report` | A saved report and its available results and citations, given its `report_id`. | Admin read |
 
