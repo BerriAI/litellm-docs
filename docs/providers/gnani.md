@@ -361,9 +361,26 @@ Evon reasons by default, so a short `max_tokens` without `reasoning_effort` can 
 
 Gnani's pay-as-you-go plan caps output at 16,384 tokens and returns a 400 for a larger `max_tokens`. Claude Code asks for 32,000 output tokens by default on `/v1/messages`, so set `CLAUDE_CODE_MAX_OUTPUT_TOKENS=16384` before you point it at Evon.
 
+### Web search
+
+Evon can search the web. Send OpenAI's `web_search_options` to `/chat/completions`, a `{"type": "web_search"}` tool to `/v1/responses`, or Anthropic's `web_search_20250305` tool to `/v1/messages`, and LiteLLM sends Gnani its `{"type": "web_search"}` tool next to any function tools in the request. Gnani's tool takes no settings, so LiteLLM drops `search_context_size` and `user_location`. Gnani bills the search results it reads as input tokens, so a request that searches reports far more `prompt_tokens` than its question.
+
+```bash
+curl http://localhost:4000/v1/chat/completions \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "evon",
+    "messages": [{"role": "user", "content": "What is the weather in Mumbai right now?"}],
+    "web_search_options": {},
+    "reasoning_effort": "none",
+    "max_tokens": 300
+  }'
+```
+
 ### Settings Gnani rejects
 
-Gnani rejects `web_search_options`, `audio`, and any `modalities` value other than `["text"]`, so LiteLLM returns a 400 that names the setting before the request reaches Gnani. With [`drop_params`](/docs/completion/drop_params), LiteLLM drops those settings and sends the rest of the request.
+Gnani rejects `audio` and any `modalities` value other than `["text"]`, so LiteLLM returns a 400 that names the setting before the request reaches Gnani. With [`drop_params`](/docs/completion/drop_params), LiteLLM drops those settings and sends the rest of the request.
 
 ```yaml
 model_list:
