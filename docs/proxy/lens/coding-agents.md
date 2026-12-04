@@ -11,14 +11,14 @@ Record [Claude Code](#claude-code), [Codex](#codex), or [OpenCode](#opencode) se
 
 You need a running Lens installation. If you are starting from scratch, follow the [Lens deployment guide](./deployment/local.md).
 
-Open **Agents > Connect agent**. Choose the address and key for your setup.
+In company usage, go straight to the instructions for [Claude Code](#claude-code), [Codex](#codex), or [OpenCode](#opencode). Choose the address and key for your setup.
 
 | How the agent connects | Address the plugin uses | Key the plugin uses |
 | --- | --- | --- |
 | **Through the LiteLLM gateway**: the agent's model calls already go through a gateway [connected to Lens](./deployment/litellm.md) | Your gateway address, such as `http://localhost:4000` | The LiteLLM key the agent already uses for model calls |
 | **Standalone Lens**: the agent does not use LiteLLM | Your Lens address, such as `http://localhost:4318` | A dedicated Lens tracing key |
 
-Choose your coding agent and copy its setup instructions. Paste them into the agent to configure tracing and run a task. On the standalone path, **Copy instructions with new key** creates the tracing key for you. To install a plugin by hand, follow the section for your agent.
+In agent development, open **Agents > Connect agent**, choose your coding agent, and copy its setup instructions. Paste them into the agent to configure tracing and run a task. On the standalone path, **Copy instructions with new key** creates the tracing key for you. To install a plugin by hand, follow the section for your agent.
 
 Through a gateway, the gateway stamps each trace with the key's user and team and forwards it to Lens. A tracing key uploads telemetry. It does not call models or read traces. Keep it private. Replace the example addresses with your own and keep any `/lens-ingest` prefix.
 
