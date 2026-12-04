@@ -363,7 +363,7 @@ Gnani's pay-as-you-go plan caps output at 16,384 tokens and returns a 400 for a 
 
 ### Web search
 
-Evon can search the web. Send OpenAI's `web_search_options` to `/chat/completions`, a `{"type": "web_search"}` tool to `/v1/responses`, or Anthropic's `web_search_20250305` tool to `/v1/messages`, and LiteLLM sends Gnani its `{"type": "web_search"}` tool next to any function tools in the request. Gnani's tool takes no settings, so LiteLLM drops `search_context_size` and `user_location`. Gnani bills the search results it reads as input tokens, so a request that searches reports far more `prompt_tokens` than its question.
+Evon can search the web. Send OpenAI's `web_search_options` to `/chat/completions`, a `{"type": "web_search"}` tool to `/v1/responses`, or Anthropic's `web_search_20250305` tool to `/v1/messages`, and LiteLLM sends Gnani its `{"type": "web_search"}` tool next to any function tools in the request. Gnani's tool takes no settings, so LiteLLM drops `search_context_size` and `user_location`, and domain limits such as `allowed_domains` and `max_uses` don't reach Gnani either. Gnani bills the search results it reads as input tokens, so a request that searches reports far more `prompt_tokens` than its question.
 
 ```bash
 curl http://localhost:4000/v1/chat/completions \
@@ -377,6 +377,8 @@ curl http://localhost:4000/v1/chat/completions \
     "max_tokens": 300
   }'
 ```
+
+Gnani numbers its sources and cites them in the answer as `[1]` or `[1](url)`. On `/chat/completions` and `/v1/responses`, LiteLLM returns each cited source as a `url_citation` annotation whose `start_index` and `end_index` cover that citation, and the full source list, with snippets, stays under `provider_specific_fields.web_search` on `/chat/completions`. Streamed responses and `/v1/messages` don't get these annotations.
 
 Gnani allows 10 searches per user a day, reset at midnight IST, and answers `429` once they run out, so send a search only on requests that need fresh information.
 
