@@ -1,26 +1,26 @@
 ---
-title: "Gnani Speech to Text with LiteLLM"
+title: "Gnani Evon Chat and Prisma Speech to Text with LiteLLM"
 sidebar_label: "Gnani"
-description: "Transcribe audio with Gnani Prisma v3.0 and v2.5 using litellm.transcription(), the OpenAI-compatible /audio/transcriptions endpoint, or live over the /v1/realtime WebSocket on the LiteLLM AI Gateway."
+description: "Chat with Gnani Evon v3.5 on /chat/completions, /v1/messages and /v1/responses, and transcribe audio with Gnani Prisma v3.0 and v2.5 through litellm.transcription(), /audio/transcriptions, or the /v1/realtime WebSocket on the LiteLLM AI Gateway."
 ---
 
 # Gnani
 
 <SinceVersion v="1.112.0" />
 
-LiteLLM supports Gnani's Prisma REST speech-to-text API for a single recording of up to 30 seconds, and the proxy will stream the live audio to Gnani via the OpenAI-compatible `/v1/realtime` WebSocket ([see below](#realtime-transcription)).
+LiteLLM supports Gnani's Evon v3.5 chat model on `/chat/completions`, `/v1/messages` and `/v1/responses` ([see below](#evon-chat)). It also supports Gnani's Prisma REST speech-to-text API for a single recording of up to 30 seconds, and the proxy will stream the live audio to Gnani via the OpenAI-compatible `/v1/realtime` WebSocket ([see below](#realtime-transcription)).
 
 | Property | Details |
 |-------|-------|
-| Description | Gnani's Prisma models transcribe Indic and English speech, including mixed-language audio. |
+| Description | Gnani's Evon v3.5 is a chat model with reasoning and tool calls. Gnani's Prisma models transcribe Indic and English speech, including mixed-language audio. |
 | Provider Route on LiteLLM | `gnani/` |
-| Supported Models | `gnani/prisma-v3.0`, `gnani/prisma-v2.5` |
-| Provider Doc | [Gnani REST reference ↗](https://docs.gnani.ai/api/STT/speech-to-text) |
-| Supported OpenAI Endpoints | `/audio/transcriptions`, `/realtime` (transcription only, proxy) |
+| Supported Models | `gnani/evon-v3.5` (chat), `gnani/prisma-v3.0` and `gnani/prisma-v2.5` (speech-to-text) |
+| Provider Doc | [Evon chat reference](https://docs.gnani.ai/api/LLM/chat-completions), [Prisma REST reference](https://docs.gnani.ai/api/STT/speech-to-text) |
+| Supported Endpoints | `/chat/completions`, `/v1/messages` and `/v1/responses` for Evon. `/audio/transcriptions` and `/realtime` (transcription only, proxy) for Prisma. |
 
 Gnani accepts WAV, MP3, OGG, FLAC, AAC and M4A. Keep the correct extension on the upload because Gnani selects its decoder from the filename. For in-memory compressed audio, pass a tuple such as `("clip.mp3", audio_bytes)`.
 
-Set `GNANI_API_KEY` to your Gnani key or pass `api_key`. To use a different provider host, set `GNANI_API_BASE` or pass `api_base`. LiteLLM appends `/stt/v3` to it, and the default host is `https://api.vachana.ai`.
+Set `GNANI_API_KEY` to your Gnani key or pass `api_key`. To use a different provider host, set `GNANI_API_BASE` or pass `api_base`. LiteLLM appends `/stt/v3` to it for Prisma, and the default host is `https://api.vachana.ai`.
 
 ## Quick Start
 
@@ -203,7 +203,7 @@ general_settings:
 
 `api_key` falls back to `GNANI_API_KEY`. `api_base` falls back to `GNANI_API_BASE` and then to `https://api.vachana.ai`. It has to be an `https://` or `wss://` URL (LiteLLM puts the key in the WebSocket handshake). LiteLLM connects over `wss://` and appends `/stt/v3/stream` to the path. Set the Gnani connection options (e.g. `format`, `x-idle-timeout-sec`) in the deployment's `extra_headers`.
 
-The cost map has no Gnani price so set your contracted rate as `input_cost_per_second` to track spend and enforce both key and team budgets.
+The cost map has no Prisma price so set your contracted rate as `input_cost_per_second` to track spend and enforce both key and team budgets.
 
 ```bash showLineNumbers title="Start LiteLLM Proxy"
 litellm --config config.yaml
@@ -296,3 +296,88 @@ model_list:
 A session on `gnani-prisma` will remain open for up to 5 minutes without any speech.
 
 On Python 3.13 and above the resampler requires the `audioop-lts` package, which is installed by `pip install 'litellm[proxy]'`. {/* keep-python-version */}
+
+## Evon Chat
+
+<SinceVersion v="1.114.0" />
+
+Gnani's Evon v3.5 chat model runs as `gnani/evon-v3.5` on `/chat/completions`. The proxy also serves it on `/v1/messages` and `/v1/responses` by turning those requests into chat completions. Streaming, tool calls, `reasoning_effort` and `response_format` with a `json_schema` all work, and Gnani returns the model's reasoning as `reasoning_content`.
+
+Evon uses the same `GNANI_API_KEY` as Prisma and Gnani's Timbre text-to-speech models. The default host is `https://api.vachana.ai`. `GNANI_API_BASE` and `api_base` take the bare host, the same value Prisma uses, and LiteLLM adds `/v1` for Evon only. A base that already ends in `/v1` gets no second `/v1`. A full URL that ends in `/chat/completions` is used as given, which is how you point Evon at a gateway path.
+
+### SDK
+
+```python
+import os
+
+import litellm
+
+os.environ["GNANI_API_KEY"] = ""
+
+response = litellm.completion(
+    model="gnani/evon-v3.5",
+    messages=[{"role": "user", "content": "Explain UPI payments in two sentences."}],
+    reasoning_effort="low",
+    max_tokens=2048,
+)
+print(response.choices[0].message.reasoning_content)
+print(response.choices[0].message.content)
+```
+
+### Proxy
+
+Save this as `config.yaml`, set `GNANI_API_KEY` and `LITELLM_MASTER_KEY`, and start the proxy with `litellm --config config.yaml`.
+
+```yaml
+model_list:
+  - model_name: evon
+    litellm_params:
+      model: gnani/evon-v3.5
+      api_key: os.environ/GNANI_API_KEY
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+```
+
+Send a chat request with a LiteLLM key.
+
+```bash
+curl http://localhost:4000/v1/chat/completions \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "evon",
+    "messages": [{"role": "user", "content": "Reply with only the capital of Karnataka."}],
+    "reasoning_effort": "none",
+    "max_tokens": 64
+  }'
+```
+
+Evon's answer comes back in `choices[0].message.content`. Anthropic and Responses API clients can send the same `model` to `/v1/messages` or `/v1/responses`.
+
+### Reasoning and output limits
+
+Evon reasons by default, so a short `max_tokens` without `reasoning_effort` can be spent entirely on reasoning and return no answer text. Pass `reasoning_effort: "none"` to turn reasoning off, or give `max_tokens` more room. Evon accepts `none`, `minimal`, `low`, `medium` and `high`.
+
+Gnani's pay-as-you-go plan caps output at 16,384 tokens and returns a 400 for a larger `max_tokens`. Claude Code asks for 32,000 output tokens by default on `/v1/messages`, so set `CLAUDE_CODE_MAX_OUTPUT_TOKENS=16384` before you point it at Evon.
+
+### Settings Gnani rejects
+
+Gnani rejects `web_search_options`, `audio`, and any `modalities` value other than `["text"]`, so LiteLLM returns a 400 that names the setting before the request reaches Gnani. With [`drop_params`](/docs/completion/drop_params), LiteLLM drops those settings and sends the rest of the request.
+
+```yaml
+model_list:
+  - model_name: evon
+    litellm_params:
+      model: gnani/evon-v3.5
+      api_key: os.environ/GNANI_API_KEY
+
+litellm_settings:
+  drop_params: true
+```
+
+With this config, a request to `evon` that sets `"modalities": ["text", "audio"]` gets Evon's text reply instead of a 400. In the SDK, pass `drop_params=True` to `litellm.completion`.
+
+### Pricing
+
+Gnani bills in INR. LiteLLM's USD prices for Evon are converted from [Gnani's prices](https://app.gnani.ai/voice/pricing) of INR 14 per million input tokens, INR 4 per million cached input tokens and INR 55 per million output tokens, so the spend LiteLLM tracks can drift from your Gnani bill as the rupee moves.
