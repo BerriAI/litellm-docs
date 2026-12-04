@@ -174,7 +174,7 @@ curl -X POST 'http://0.0.0.0:4000/model/new' \
 
 The `x-litellm-model-id` response header names the deployment that served a request, so a call with one of the team's keys returns the team deployment's id and a call with any other key returns the proxy-wide deployment's id.
 
-To give a matching proxy-wide wildcard priority, set `model_info.wildcard_order` on its deployment. Lower numbers have higher priority. A route with an explicit number takes precedence over one with no number. If the numbers are equal, or both routes omit the field, the team's route wins.
+To give a matching proxy-wide wildcard priority, set `model_info.wildcard_order` on its deployment. Lower numbers have higher priority. A route with an explicit number takes precedence over one with no number. If the numbers are equal, or both routes omit the field, the team's route wins. When several deployments serve one matching pattern, LiteLLM compares the lowest explicit rank among the deployments eligible for that route. The deployment `order` setting still controls priority within the selected group.
 
 For example, a team has an `openrouter/*` deployment with its own provider key and no `wildcard_order`. The proxy admin adds this deployment:
 
