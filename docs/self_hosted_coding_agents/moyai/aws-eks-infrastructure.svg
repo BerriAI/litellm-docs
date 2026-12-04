@@ -16,8 +16,8 @@
   <rect width="1120" height="880" rx="16" fill="#fff"/>
   <g font-family="Arial, Helvetica, sans-serif" fill="#292337">
     <text x="32" y="34" class="eks-heading">MOYAI / EKS / AWS-ONLY TARGET</text>
-    <rect x="40" y="60" width="280" height="60" rx="10" class="eks-box"/>
-    <text x="180" y="97" text-anchor="middle" class="eks-label">Browser / optional Slack</text>
+    <rect x="40" y="60" width="312" height="60" rx="10" class="eks-box"/>
+    <text x="196" y="97" text-anchor="middle" class="eks-label">Browser / optional Slack</text>
     <text x="374" y="90" class="eks-small">Slack and other enabled integrations remain external</text>
     <rect x="24" y="144" width="1072" height="662" rx="14" fill="#faf9fc" stroke="#c7c4d2" stroke-width="1.5"/>
     <text x="48" y="178" class="eks-heading">AWS ACCOUNT / TARGET RUNTIME</text>
@@ -25,7 +25,7 @@
     <text x="72" y="234" class="eks-heading">EKS CLUSTER</text>
     <rect x="72" y="254" width="596" height="60" rx="9" class="eks-box"/>
     <text x="370" y="292" text-anchor="middle" class="eks-label">Authenticated HTTPS ingress</text>
-    <path d="M180 120V254" class="eks-wire"/>
+    <path d="M196 120V132H620V254" class="eks-wire"/>
     <rect x="72" y="350" width="596" height="114" rx="9" class="eks-box"/>
     <text x="96" y="379" class="eks-heading">TRUSTED APPLICATION NAMESPACE</text>
     <text x="370" y="412" text-anchor="middle" class="eks-label">One Moyai application Pod</text>
