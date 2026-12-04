@@ -645,7 +645,7 @@ curl -X POST 'http://localhost:4000/key/generate' \
 
 Only a proxy admin can set or change `batch_enqueued_token_limit`. Key and team requests from other roles that try to write it are rejected with a `403`.
 
-When a key or team has an enqueued-token limit, batch submission is governed only by enqueued-token allowances, that one and any of the per-model limits below:
+When a key or team sets `batch_enqueued_token_limit`, batch submission is governed only by enqueued-token allowances, that one and any of the per-model limits below:
 
 1. When the client creates a batch, LiteLLM reserves the file's estimated tokens (the input tokens plus each record's output cap) against the allowance.
 2. If the batch does not fit, LiteLLM returns `429` naming the enqueued token limit and does not submit the batch to the provider.
@@ -656,7 +656,7 @@ Real-time traffic such as chat completions is unaffected: it consumes the key's 
 
 Two details to plan around:
 
-- `disable_batch_input_file_rate_limiting` and `skip_batch_input_file_rate_limiting_for_providers` take precedence. When they apply, LiteLLM performs no enqueued-token accounting.
+- `disable_batch_input_file_rate_limiting` and `skip_batch_input_file_rate_limiting_for_providers` take precedence. When they apply, LiteLLM performs no enqueued-token accounting. They never apply to API keys with a model allowlist.
 - Reservations for batches whose terminal state LiteLLM never observes (for example, a batch only ever polled directly against the provider) expire after 8 days.
 
 #### Per-model limits on a project
@@ -745,9 +745,9 @@ A batch that does not fit what is left of the pool gets a `429` naming the model
 {"error": {"message": "Batch enqueued token limit exceeded for model: {{openai_large}}. Batch requires 1224 tokens but only 776 enqueued tokens remaining out of 2000 enqueued token limit. Tokens free up as running batches complete or are cancelled.", "type": "throttling_error", "param": null, "code": "429"}}
 ```
 
-Once any model sets a pool, every batch create downloads and counts its input file, even for callers with no other batch limit. `disable_batch_input_file_rate_limiting` and `skip_batch_input_file_rate_limiting_for_providers` still skip that read, so the batches they skip are not counted against any pool. Each worker logs one warning the first time an opt-out skips a batch while a pool is set.
+Once any model sets a pool, every batch create downloads and counts its input file, even for callers with no other batch limit. `disable_batch_input_file_rate_limiting` and `skip_batch_input_file_rate_limiting_for_providers` still skip that read, so the batches they skip are not counted against any pool. They never skip it for API keys with a model allowlist, whose batches always count against the pool. Each worker logs one warning the first time an opt-out skips a batch while a pool is set.
 
-With `coordination_redis` set, every proxy instance and worker draws from one shared pool. Without Redis, or while Redis calls fail, each worker keeps its own pool, so the effective limit is the pool times the number of workers.
+The pool is shared through the Redis that coordinates rate limits, `general_settings.coordination_redis` or a Redis `cache` under `litellm_settings` (see [What Needs Redis](./proxy/redis_requirements.md)). With either one, every proxy instance and worker draws from one shared pool. A Redis set only under `router_settings` does not share it. Without Redis, or while Redis calls fail, each worker keeps its own pool, so the effective limit is the pool times the number of workers.
 
 How a batch is charged:
 
@@ -781,18 +781,18 @@ When the model has a pool, `/team/new` and `/team/update` answer `400` and save 
 {"error": {"message": "Team allocations in model_batch_enqueued_token_limit for model {{openai_large}} would add up to 2300 enqueued tokens, over the model's model_info.batch_enqueued_token_limit pool of 2000. Lower this team's allocation or another team's first.", "type": "invalid_request_error", "param": null, "code": "400"}}
 ```
 
-Team and project allocations are summed separately, and a project's allocation is not checked against its team's. Only allocations a request adds or raises are checked, so lowering one always works. Allocations on models that share one wildcard pool add up together. Adding or lowering a pool does not recheck saved allocations, but every batch create still has to fit the pool.
+Team and project allocations are summed separately, and a project's allocation is not checked against its team's. Only allocations a request adds or raises are checked, so lowering one always works, even while the total is past the pool. Two requests saved at the same moment are each checked against the allocations saved before them, so together they can go past the pool. Allocations on models that share one wildcard pool add up together. Adding or lowering a pool does not recheck saved allocations, but every batch create still has to fit the pool.
 
 A team allocation only caps the team's batches. It never lifts the per-minute or daily batch limits the way a team-wide `batch_enqueued_token_limit` does, so the team's other batch limits still apply.
 
-Only a proxy admin can set or change `model_batch_enqueued_token_limit` on a team. Other roles get a `403`. Each value must be a positive integer, otherwise `/team/new` and `/team/update` return `400`. Before v1.114.0 any team admin could save this key and LiteLLM ignored it on teams. A value saved then now caps that team's batches and is never checked against a pool, so review team metadata for it before you upgrade.
+Only a proxy admin can set or change `model_batch_enqueued_token_limit` on a team. Other roles get a `403`. Each value must be a positive integer, otherwise `/team/new` and `/team/update` return `400`. Before v1.114.0 any team admin could save this key and LiteLLM ignored it on teams. A value saved then now caps that team's batches and counts toward the total when another team's allocation is added or raised, so review team metadata for it before you upgrade.
 
 ### Operational behavior
 
 | Behavior | Operational impact |
 | --- | --- |
 | Accounting is based on the submitted file | Batch TPM and RPM counters are not reconciled against the provider's final usage. Final cost tracking is separate. |
-| The complete file cannot be downloaded or evaluated | LiteLLM logs the error and submits the batch without charging it to TPM or RPM. Monitor these errors if your deployment requires strict rate-limit enforcement. |
+| The complete file cannot be downloaded or evaluated | LiteLLM logs the error and submits the batch without charging it to TPM, RPM, or any enqueued-token limit or pool. Monitor these errors if your deployment requires strict rate-limit enforcement. |
 | No applicable rate limit is configured | LiteLLM submits the batch without downloading it for rate-limit accounting. |
 | The API key has a model allowlist | LiteLLM reads the file and validates every `body.model` before submission. |
 
@@ -812,7 +812,7 @@ general_settings:
 
 The provider-specific option uses the provider configured on the selected route. It does not use a `custom_llm_provider` value supplied by the client.
 
-For API keys with a model allowlist, LiteLLM must still read the file to validate each `body.model` value. In this case, the settings above skip the TPM and RPM counter update, but not the file download or model validation.
+For API keys with a model allowlist, LiteLLM must still read the file to validate each `body.model` value, so the settings above have no effect. Those batches are still charged to TPM, RPM, enqueued-token limits, and pools.
 
 The following options are not supported:
 
