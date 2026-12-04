@@ -5,6 +5,8 @@ description: Track Google Antigravity requests, tokens, and estimated spend in L
 
 # Antigravity subscription usage
 
+<SinceVersion v="1.114.0" />
+
 Route Antigravity requests through LiteLLM AI Gateway while Google Code Assist serves the requests under the developer’s Google subscription. LiteLLM records requests and token usage alongside other AI tools. This integration is planned for an upcoming LiteLLM release.
 
 ## Enable the relay
