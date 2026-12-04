@@ -129,7 +129,7 @@ curl -L -X POST 'http://0.0.0.0:4000/v1/chat/completions' \
 ```
 
 :::info
-When a request sends both the `x-litellm-tags` header and a body `tags` list, routing uses the tags from both <SinceVersion v="1.114.0" />. On the 1.108.x LTS line this starts with the first patch release after v1.108.25. With the default `tag_filtering_match_any: true`, a deployment with any of those tags can serve the request, so traffic can move to the header tag's deployment. With `tag_filtering_match_any: false`, a deployment needs every one of those tags, or a `tag_regex` match. When none qualifies, the request goes to the `default` deployment only if no deployment in the group has any of those tags. Otherwise it gets a 401 "Not allowed to access model due to tags configuration", unless the group sets `allow_fail_open: true`, which falls back instead. To keep body tags in charge, leave out the header on those requests. See [Request Tags](./request_tags) for how the two lists merge.
+When a request sends both the `x-litellm-tags` header and a body `tags` list, routing uses the tags from both <SinceVersion v="1.114.0" />. On the 1.108.x LTS line this starts with the first patch release after v1.108.25. With the default `tag_filtering_match_any: true`, a deployment with any of those tags can serve the request, so traffic can move to the header tag's deployment. With `tag_filtering_match_any: false`, a deployment needs every one of those tags. Only a deployment with no `tags` of its own can match through its `tag_regex` instead. When none qualifies, the request goes to the `default` deployment only if no deployment in the group has any of those tags. Otherwise it gets a 401 "Not allowed to access model due to tags configuration", unless the group sets `allow_fail_open: true`, which falls back instead. To keep body tags in charge, leave out the header on those requests. See [Request Tags](./request_tags) for how the two lists merge.
 :::
 
 ## Setting Default Tags
@@ -445,7 +445,7 @@ This protection requires the proxy layer. A direct SDK `Router` call that bypass
 |----------|--------|
 | Location | `model_info.allow_fail_open`, not `litellm_params`. Set it on every deployment sharing the model group for consistent behavior; the router checks any one member |
 | Default | Unset (`false`). Existing `!` negation behavior is unchanged unless a group opts in |
-| Scope | Only gates exhaustion caused by `!` or `&`. Plain-tag exhaustion keeps its existing behavior: fall back to the default pool if one exists, otherwise raise |
+| Scope | Gates every case where tag routing would otherwise fail the request: `!` or `&` tags eliminating every deployment, plain tags that match no deployment when the group has no `default` deployment, and plain tags that match no deployment while some deployment in the group carries one of them. Any other plain-tag miss goes to the `default` deployment |
 | Fallback pool | The same default-tagged pool used for untagged and ban-only requests, without re-applying the request's own `!`/`&` constraints |
 | Inherited-tag protection | Discarding is based on tag provenance (`metadata.inherited_tags`, populated by the proxy from key/team policy), not on subtracting the caller's own tags from the total — a key/team-inherited constraint stays protected even if the caller separately submits the identical value |
 
