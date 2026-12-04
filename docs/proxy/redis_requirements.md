@@ -30,7 +30,7 @@ litellm_settings:
     password: os.environ/REDIS_PASSWORD
 ```
 
-Setting `REDIS_HOST` and `REDIS_PORT` in the environment is not enough on its own: the proxy reads them only when the config points at Redis, as above. The `router_settings` block covers router state (cooldowns, usage and latency based routing), and the cache block covers response caching and everything coordinated proxy-wide (rate limits, budgets, cache invalidation, the pod lock). Configure both. For cluster and sentinel deployments, and for pointing coordination at a different Redis than your response cache with `general_settings.coordination_redis`, see [Redis and Valkey](./caching_redis.md).
+With no Redis in the config, the proxy still builds the Redis that shares rate limits and batch token pools across workers from `REDIS_HOST` and `REDIS_PORT` or `REDIS_URL`, as long as that Redis answers at startup. Router state and response caching use Redis only when the config points at it, as above. The `router_settings` block covers router state (cooldowns, usage and latency based routing), and the cache block covers response caching and everything coordinated proxy-wide (rate limits, budgets, cache invalidation, the pod lock). Configure both. For cluster and sentinel deployments, and for pointing coordination at a different Redis than your response cache with `general_settings.coordination_redis`, see [Redis and Valkey](./caching_redis.md).
 
 ## What breaks without Redis
 
@@ -52,3 +52,4 @@ Setting `REDIS_HOST` and `REDIS_PORT` in the environment is not enough on its ow
 | SSO and `litellm login` from the CLI | The login flow can fail when the browser redirect lands on a different worker than the one that started it. |
 | [MCP](../mcp_oauth.md) outbound OAuth credentials | Tokens are cached per worker, so each worker refreshes independently; a provider that rotates refresh tokens on use can invalidate the others. |
 | Background responses and polling | A polled response is readable only on the worker that produced it. |
+| [Per-model batch token pools](../batches.md#shared-pool-per-model) | Each worker keeps its own pool, so the effective limit is the pool times the number of workers. A batch whose end another worker serves stays charged until its reservation expires after 8 days. |
