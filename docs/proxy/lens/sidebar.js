@@ -5,8 +5,10 @@ module.exports = {
   label: 'LiteLLM Lens (Beta)',
   link: {type: 'doc', id: 'proxy/lens/index'},
   items: [
-    {type: 'html', value: 'Workspaces', className: 'sidebar-group-label', defaultStyle: true},
+    {type: 'html', value: 'Use Lens', className: 'sidebar-group-label', defaultStyle: true},
     'proxy/lens/company-usage',
+    'proxy/lens/traces',
+    'proxy/lens/signal-to-guardrail',
     {
       type: 'category',
       label: 'Agent development',
@@ -46,14 +48,14 @@ module.exports = {
         },
       ],
     },
-    {type: 'html', value: 'Get started', className: 'sidebar-group-label', defaultStyle: true},
+    {type: 'html', value: 'Connect your data', className: 'sidebar-group-label', defaultStyle: true},
     {
       type: 'category',
       label: 'Set up Lens',
       link: {type: 'doc', id: 'proxy/lens/deployment'},
       items: [
+        {type: 'doc', id: 'proxy/lens/deployment/litellm', label: 'Connect your gateway'},
         'proxy/lens/deployment/local',
-        'proxy/lens/deployment/litellm',
         'proxy/lens/deployment/kubernetes',
         'proxy/lens/deployment/server',
         'proxy/lens/deployment/storage',
@@ -89,7 +91,6 @@ module.exports = {
       ],
     },
     {type: 'html', value: 'Reference', className: 'sidebar-group-label', defaultStyle: true},
-    'proxy/lens/traces',
     {
       type: 'category',
       label: 'Admin & API',
