@@ -6,6 +6,8 @@ description: Call Lyceum's serverless open models through LiteLLM with the Pytho
 
 # Lyceum
 
+<SinceVersion v="1.114.0" />
+
 [Lyceum](https://lyceum.technology) is a European GPU cloud with serverless inference for open models through an OpenAI-compatible API. Use the `lyceum/` prefix with a model ID from Lyceum's model list.
 
 Provider support was added in [PR #55796](https://github.com/BerriAI/litellm/pull/55796). Use a release or build that includes it.
