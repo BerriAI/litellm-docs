@@ -11,9 +11,9 @@ When you send a request to `/v1/messages` (or via `litellm.anthropic.messages.*`
 
 | Routing path | How context_management is applied |
 |---|---|
-| **Anthropic API**, and Claude on Bedrock Invoke, Vertex AI, Azure AI, and Databricks | Passed through to the provider, which applies edits natively. On Azure AI, LiteLLM drops the `compact-2026-01-12` beta header, so Azure answers `compact_20260112` with a 400 |
+| **Anthropic API**, and Claude on Bedrock Invoke, Vertex AI, Azure AI, and Databricks | Passed through to the provider, which applies edits natively. On Azure AI, LiteLLM drops the `compact-2026-01-12` beta header, so Azure answers `compact_20260112` with a 400. On Bedrock Invoke, LiteLLM sends only `clear_tool_uses_20250919` and `compact_20260112` edits and removes the rest |
 | **OpenAI Responses API** (`openai/*` models, and a few Responses-only deployments of other providers, such as `perplexity/perplexity/sonar`) | `compact_20260112` becomes the Responses API's native compaction. Every other edit, such as `clear_tool_uses_20250919`, runs in the **in-gateway polyfill** |
-| **Other providers that LiteLLM calls through their own `/v1/messages` endpoint** (DeepSeek, Tencent, MiniMax, BigModel, EdenAI, DashScope's Anthropic endpoint, Claude on GitHub Copilot and Bedrock Mantle, …) | Passed through as sent. LiteLLM runs no polyfill and does not check the edits, so the provider decides what to do with them |
+| **Other providers that LiteLLM calls through their own `/v1/messages` endpoint** (DeepSeek, Tencent, MiniMax, BigModel, EdenAI, DashScope's Anthropic endpoint, Claude on GitHub Copilot and Bedrock Mantle, …) | Passed through as sent. LiteLLM runs no polyfill and does not check the edits, so the provider decides what to do with them. The exception is a `clear_thinking_20251015` edit on a request that LiteLLM sends without thinking, [below](#clear_thinking_20251015-without-thinking) |
 | **Any other provider** (OpenAI chat completions, xAI, Gemini, Azure, Bedrock Converse, Bedrock non-Anthropic, …) | **In-gateway polyfill** - LiteLLM applies the edits to the message array before forwarding |
 
 Claude on Databricks <SinceVersion v="1.109.0" /> is passed through for endpoint names that start with `databricks-claude-` or `system.ai.claude-`. Any other Databricks endpoint name runs the polyfill. DashScope's Anthropic endpoint <SinceVersion v="1.109.0" /> is passed through when the deployment's `api_base` points at it. A deployment whose `model_info.supported_endpoints` lists `/v1/messages` is passed through as sent, whatever its provider.
@@ -29,7 +29,7 @@ Where the polyfill runs, you write your Claude Code tool loop once and pass `con
 | Edit type | Status | What it does |
 |---|---|---|
 | `clear_tool_uses_20250919` | ✅ **Supported** | Clears old `tool_result` content from conversation history when a trigger threshold is met, keeping only the most recent `N` tool results intact |
-| `clear_thinking_20251015` | ❌ Coming soon | Clears extended-thinking blocks from history |
+| `clear_thinking_20251015` | ❌ Coming soon | Clears extended-thinking blocks from history. The polyfill skips it with a warning. See [how LiteLLM handles it on other routes](#clear_thinking_20251015-without-thinking) |
 | `compact_20260112` | ✅ **Supported** | Summarisation edit - LiteLLM calls a configured summary model, injects the summary as a system prefix, and returns a `compaction` block in the response. On the OpenAI Responses API path, OpenAI compacts instead |
 
 ## How It Works
@@ -431,7 +431,7 @@ import litellm
 litellm.completion(..., additional_drop_params=["context_management"])
 ```
 
-`drop_params: true` does not disable the polyfill. `context_management` is a LiteLLM-supported parameter (passed through on native `/v1/messages` endpoints, polyfilled elsewhere), so `drop_params` keeps it, except a `clear_thinking_20251015` edit on a request without thinking, [below](#clear_thinking_20251015-without-thinking). Inside a `clear_tool_uses_20250919` edit that the polyfill runs, `drop_params` drops only the malformed fields, such as a `trigger` or `keep` that is not an object, and the edit runs with their defaults. On pass-through routes the edit goes to the provider as sent, so Anthropic still answers a malformed field with its own 400.
+`drop_params: true` does not disable the polyfill. `context_management` is a LiteLLM-supported parameter (passed through on native `/v1/messages` endpoints, polyfilled elsewhere), so `drop_params` keeps it. The one exception is a `clear_thinking_20251015` edit on a request whose thinking the client turned off <SinceVersion v="1.114.0" />, [below](#clear_thinking_20251015-without-thinking). Inside a `clear_tool_uses_20250919` edit that the polyfill runs, `drop_params` drops only the malformed fields, such as a `trigger` or `keep` that is not an object, and the edit runs with their defaults. On pass-through routes the edit goes to the provider as sent, so Anthropic still answers a malformed field with its own 400.
 
 Requests from Claude Code and Codex, found by their user agent, get `drop_params: true` by default. A request that sets `drop_params` itself, or `litellm_settings.drop_params: false` in the proxy config, turns that off. So Claude Code and Codex get the drop behavior on this page where other clients get a 400. See [Claude Code and Codex on the proxy](/docs/completion/drop_params#claude-code-and-codex-on-the-proxy).
 
@@ -441,15 +441,21 @@ A `tool_result` text part whose `text` is not a string gets an HTTP 400 <SinceVe
 
 Claude answers a `clear_thinking_20251015` edit with a 400 when the request has thinking off. When a request to Claude goes out without thinking, LiteLLM removes that edit and keeps the other edits <SinceVersion v="1.114.0" /> in these cases:
 
-- LiteLLM turns off the thinking the client asked for, for example adaptive thinking on a model that cannot take it, or a thinking budget that does not fit in `max_tokens`.
+- LiteLLM turns off the thinking the client asked for, for example adaptive thinking on a model that cannot take it, or, on `/v1/messages`, a thinking budget that does not fit in `max_tokens`. On chat completions, a `reasoning_effort` budget that does not fit in `max_tokens` still fails on the budget.
 - A deployment pins `reasoning_effort: none` on a request that asks for thinking, as Claude Code's requests do. A request without thinking follows the `drop_params` case below, since LiteLLM cannot tell the pin from the client's own effort.
-- A complexity router tier pins `reasoning_effort: none`, whatever thinking the client sent. LiteLLM decides for each deployment it picks, so a model that keeps thinking under the pin, such as Fable 5, keeps the edit, and a fallback that sets another effort keeps it too.
+- A complexity router tier pins `reasoning_effort: none`, whatever thinking the client sent. LiteLLM decides for each deployment it picks, so a model that always thinks, such as Claude Fable 5.2, keeps the edit, and a fallback that sets another effort keeps it too. On a model that always thinks, the pin itself needs `drop_params`, since LiteLLM rejects `reasoning_effort: none` there without it.
 - The client turns thinking off itself, with `reasoning_effort: none` or `thinking: {"type": "disabled"}`, and `drop_params` is on. Without `drop_params`, Claude's 400 comes back, so the client learns that the edit did nothing.
 - A deployment's `additional_drop_params: ["thinking"]` removes the client's thinking.
 
-LiteLLM logs one warning for each request it removes the edit from. On `/v1/messages`, Bedrock Invoke keeps the edit and turns thinking back on instead, except behind a router tier pinned to `reasoning_effort: none`.
+A request that sends the edit with no thinking and no effort at all, to a model that does not think by default, still gets Claude's 400, with or without `drop_params`, except behind a router tier pinned to `reasoning_effort: none`.
 
-When Claude rejects a thinking signature from another model, LiteLLM retries without the thinking blocks. A request with a `clear_thinking_20251015` edit keeps thinking on in that retry, since Claude rejects the edit without thinking.
+Other providers that LiteLLM calls through their own `/v1/messages` endpoint, such as DeepSeek and MiniMax, get the same removal when a router tier pins `reasoning_effort: none` or a deployment drops `thinking`.
+
+LiteLLM logs one warning for each request it removes the edit from. When the request goes out with neither thinking nor an effort, as after a deployment drops `thinking`, the warning suggests `model_info.thinking_on_by_default: true`. Set it on a deployment whose model thinks when the request leaves thinking out, and LiteLLM keeps the edit.
+
+Bedrock works differently on `/v1/messages`. Bedrock Invoke does not accept this edit, so LiteLLM never sends it there. When a request to Bedrock Invoke carries it, LiteLLM turns thinking on instead for a model that can think there, even under a deployment's `reasoning_effort: none` pin. Bedrock Mantle also turns thinking on, and sends the edit with it. When Mantle cannot turn thinking on, because the model does not think on Bedrock or `max_tokens` has no room for a thinking budget, LiteLLM removes the edit as in the cases above. Behind a router tier pinned to `reasoning_effort: none`, or with `additional_drop_params: ["thinking"]`, both keep thinking off and LiteLLM removes the edit.
+
+When Claude rejects a thinking signature from another model, LiteLLM retries without the thinking blocks. A request with a `clear_thinking_20251015` edit keeps thinking on in that retry <SinceVersion v="1.114.0" />, since Claude rejects the edit without thinking.
 
 ## Provider Support Matrix
 
