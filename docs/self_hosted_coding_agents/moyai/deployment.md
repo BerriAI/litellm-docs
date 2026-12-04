@@ -9,10 +9,10 @@ description: Choose Docker Compose, Helm, or the AWS Terraform deployment for a 
 | If you have… | Use… | Where commands run |
 | --- | --- | --- |
 | A server with Docker Compose | [Docker release bundle](#docker-compose) | Modal by default, or AWS Lambda MicroVMs |
-| A Kubernetes cluster | [Moyai Helm chart](#kubernetes) | Modal by default. The chart runs the Moyai services in your cluster. |
-| An AWS account with Lambda MicroVM and Bedrock access | [AWS Terraform deployment](./aws.md) | Lambda MicroVMs in your AWS account |
+| A Kubernetes cluster | [Moyai Helm chart](#kubernetes) | Modal by default; the [signed EKS preset](./aws.md#eks-with-kubernetes-computers) selects isolated Kubernetes Jobs on a qualifying EKS cluster |
+| An AWS account with Lambda MicroVM and Bedrock access | [AWS Terraform deployment](./aws.md#ec2-with-lambda-microvm-computers) | Lambda MicroVMs in your AWS account |
 
-The Docker and Helm examples below use the published [Moyai v0.1.6 release](https://github.com/BerriAI/moyai/releases/tag/v0.1.6). Both packages pin an application image from the same revision.
+The Docker and Helm examples below use the older [Moyai v0.1.6 release](https://github.com/BerriAI/moyai/releases/tag/v0.1.6). Both packages pin an application image from the same revision. For the signed EKS release, use the [AWS installation guide](./aws.md#install-the-signed-chart).
 
 ## Docker Compose
 
@@ -50,7 +50,7 @@ helm install moyai oci://ghcr.io/berriai/charts/moyai \
 kubectl get pods --namespace moyai
 ```
 
-When the pod is ready, open the configured origin and [run the file task](./setup.md#check-the-model-connection). To run the **sandboxes themselves on EKS**, follow the separate [EKS sandbox build and installation guide](https://github.com/BerriAI/moyai/blob/main/docs/kubernetes-sandboxes.md). That path requires a matching source chart, application and workspace images, and EKS sandbox support.
+When the pod is ready, open the configured origin and [run the file task](./setup.md#check-the-model-connection). To run the **sandboxes themselves on EKS**, use the newer [signed Helm chart and EKS preset](./aws.md#eks-with-kubernetes-computers), which pin the application and workspace images. That path requires EKS 1.36+, Auto Mode and enforced network policy. The older install command above does not select it.
 
 ## Backups and upgrades
 
