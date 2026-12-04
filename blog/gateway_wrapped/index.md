@@ -22,9 +22,9 @@ Wrapped is merged and has not shipped in a stable release yet. It will be in the
 
 The card covers the whole gateway for the calendar year. It shows total requests and tokens, your top model and provider mix, your busiest day, a daily activity heatmap, and cache savings. Top agents and top clients, such as Claude Code or Cursor, appear when your gateway has data for them. Spend is hidden until you turn it on, so the card is safe to share by default.
 
-![LiteLLM Wrapped card for a demo gateway, with requests, tokens, top models, top agents, and a daily heatmap.](./card.png)
+![LiteLLM Wrapped opened in the Admin UI, with the recap card next to the Download PNG button and the Hide spend toggle.](./wrapped_open.png)
 
-The numbers above come from a demo gateway.
+This is Wrapped opened in the Admin UI for a demo gateway, with spend turned on.
 
 ## Where to find it
 
