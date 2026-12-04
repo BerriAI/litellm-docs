@@ -442,7 +442,8 @@ A `tool_result` text part whose `text` is not a string gets an HTTP 400 <SinceVe
 Claude answers a `clear_thinking_20251015` edit with a 400 when the request has thinking off. When a request to Claude goes out without thinking, LiteLLM removes that edit and keeps the other edits <SinceVersion v="1.114.0" /> in these cases:
 
 - LiteLLM turns off the thinking the client asked for, for example adaptive thinking on a model that cannot take it, or a thinking budget that does not fit in `max_tokens`.
-- A deployment or a complexity router tier pins `reasoning_effort: none`. On a router tier LiteLLM decides for each deployment it picks, so a model that keeps thinking under the pin, such as Fable 5, keeps the edit, and a fallback that sets another effort keeps it too.
+- A deployment pins `reasoning_effort: none` on a request that asks for thinking, as Claude Code's requests do. A request without thinking follows the `drop_params` case below, since LiteLLM cannot tell the pin from the client's own effort.
+- A complexity router tier pins `reasoning_effort: none`, whatever thinking the client sent. LiteLLM decides for each deployment it picks, so a model that keeps thinking under the pin, such as Fable 5, keeps the edit, and a fallback that sets another effort keeps it too.
 - The client turns thinking off itself, with `reasoning_effort: none` or `thinking: {"type": "disabled"}`, and `drop_params` is on. Without `drop_params`, Claude's 400 comes back, so the client learns that the edit did nothing.
 - A deployment's `additional_drop_params: ["thinking"]` removes the client's thinking.
 
