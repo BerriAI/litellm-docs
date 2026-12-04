@@ -784,6 +784,7 @@ export const PASS_THROUGH = [
   {label: 'Gemini Enterprise Agent Platform Live API', doc: 'pass_through/vertex_ai_live_websocket', route: '/vertex_ai/live'},
   {label: 'Gemini Enterprise Agent Platform Search', doc: 'pass_through/vertex_ai_search_datastores', route: '/vertex_ai/discovery'},
   {label: 'vLLM', doc: 'pass_through/vllm', route: '/vllm'},
+  {label: 'IBM watsonx.ai', doc: 'pass_through/watsonx', route: '/watsonx'},
   {label: 'Custom pass-through routes', doc: 'proxy/pass_through'},
   {label: 'Cost tracking', doc: 'proxy/pass_through_cost_tracking'},
   {label: 'Guardrails', doc: 'proxy/pass_through_guardrails'},
