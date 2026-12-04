@@ -747,7 +747,7 @@ A batch that does not fit what is left of the pool gets a `429` naming the model
 
 Once any model sets a pool, every batch create downloads and counts its input file, even for callers with no other batch limit. `disable_batch_input_file_rate_limiting` and `skip_batch_input_file_rate_limiting_for_providers` still skip that read, so the batches they skip are not counted against any pool. They never skip it for API keys with a model allowlist, whose batches always count against the pool. Each worker logs one warning the first time an opt-out skips a batch while a pool is set.
 
-The pool is shared through the Redis that coordinates rate limits, `general_settings.coordination_redis` or a Redis `cache` under `litellm_settings` (see [What Needs Redis](./proxy/redis_requirements.md)). With either one, every proxy instance and worker draws from one shared pool. A Redis set only under `router_settings` does not share it. Without Redis, or while Redis calls fail, each worker keeps its own pool, so the effective limit is the pool times the number of workers.
+The pool is shared through the Redis that coordinates rate limits. That is `general_settings.coordination_redis`, from the config or saved in the Admin UI, else a Redis `cache` under `litellm_settings`, else the Redis that the `REDIS_HOST` and `REDIS_PORT` or `REDIS_URL` environment variables name (see [Redis and Valkey Cache](./proxy/caching_redis.md)). With one of these, every proxy instance and worker draws from one shared pool. A Redis host written only into `router_settings` does not share it. Without Redis, or while Redis calls fail, each worker keeps its own pool, so the effective limit is the pool times the number of workers. Only the worker that reserved a batch can return its tokens, so a batch whose end another worker serves stays charged until its reservation expires after 8 days, and a restart forgets every reservation while those batches still run.
 
 How a batch is charged:
 
@@ -767,15 +767,17 @@ How it combines with other limits:
 To split a pool between teams, cap the tokens each team can have enqueued per model with `model_batch_enqueued_token_limit` in the team metadata. It takes the same map of model name to positive integer that projects use:
 
 ```bash
-curl -X POST 'http://localhost:4000/team/update' \
+curl -X PATCH 'http://localhost:4000/team/<team-b-id>' \
   -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
   -H 'Content-Type: application/json' \
-  -d '{"team_id": "<team-b-id>", "metadata": {"model_batch_enqueued_token_limit": {"{{openai_large}}": 800}}}'
+  -d '{"metadata": {"model_batch_enqueued_token_limit": {"{{openai_large}}": 800}}}'
 ```
+
+`PATCH /team/{team_id}` merges the map into the team's other metadata. `POST /team/update` replaces the whole `metadata` object, so when you use it, send every metadata key the team should keep, a team-wide `batch_enqueued_token_limit` included.
 
 An allocation caps the team and reserves no capacity, so team B's 800 holds nothing back from other teams. A team batch that does not fit its allocation gets a `429` naming `team_model: <team_id>:{{openai_large}}`, the way a project limit names `project_model:`. The batch is charged the same way as for a [project limit](#per-model-limits-on-a-project), and its tokens come back the same way as the pool's.
 
-When the model has a pool, `/team/new` and `/team/update` answer `400` and save nothing if the teams' allocations for it would add up past the pool. If team A already holds 1500, the request above gets:
+When the model has a pool, `/team/new`, `/team/update`, and `PATCH /team/{team_id}` answer `400` and save nothing if the teams' allocations for it would add up past the pool. If team A already holds 1500, the request above gets:
 
 ```json
 {"error": {"message": "Team allocations in model_batch_enqueued_token_limit for model {{openai_large}} would add up to 2300 enqueued tokens, over the model's model_info.batch_enqueued_token_limit pool of 2000. Lower this team's allocation or another team's first.", "type": "invalid_request_error", "param": null, "code": "400"}}
@@ -785,7 +787,7 @@ Team and project allocations are summed separately, and a project's allocation i
 
 A team allocation only caps the team's batches. It never lifts the per-minute or daily batch limits the way a team-wide `batch_enqueued_token_limit` does, so the team's other batch limits still apply.
 
-Only a proxy admin can set or change `model_batch_enqueued_token_limit` on a team. Other roles get a `403`. Each value must be a positive integer, otherwise `/team/new` and `/team/update` return `400`. Before v1.114.0 any team admin could save this key and LiteLLM ignored it on teams. A value saved then now caps that team's batches and counts toward the total when another team's allocation is added or raised, so review team metadata for it before you upgrade.
+Only a proxy admin can set or change `model_batch_enqueued_token_limit` on a team. Other roles get a `403`. Each value must be a positive integer, otherwise `/team/new` and `/team/update` return `400`. Before v1.114.0 LiteLLM ignored this key on teams, and org admins, or team admins allowed to edit team metadata, could save it. A value saved then now caps that team's batches and counts toward the total when another team's allocation is added or raised, so review team metadata for it before you upgrade.
 
 ### Operational behavior
 
