@@ -497,6 +497,7 @@ MCP clients get the same search as a virtual tool. A key with `mcp_tool_search_e
 ```console title="agent_search over /mcp-rest" showLineNumbers
 $ curl -s -X POST http://localhost:4000/mcp-rest/tools/call \
     -H "Authorization: Bearer $KEY" \
+    -H "Content-Type: application/json" \
     -d '{"name":"agent_search","arguments":{"query":"check how many units are left in stock","top_k":1}}' \
   | jq -r '.content[0].text | fromjson'
 [
