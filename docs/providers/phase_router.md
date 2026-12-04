@@ -14,7 +14,7 @@ import TabItem from '@theme/TabItem';
 
 | Property | Details |
 |-------|-------|
-| Description | Phase Router is an OpenAI-compatible model router with about 400 models: open models such as Llama, Qwen, DeepSeek, gpt-oss, Kimi and GLM, plus closed models through your own provider keys (BYOK). The `auto` model lets the router pick a model per request. |
+| Description | Phase Router is an OpenAI-compatible model router with 350+ models: open models such as Llama, Qwen, DeepSeek, gpt-oss, Kimi and GLM, plus closed models through your own provider keys (BYOK). The `auto` model lets the router pick a model per request. |
 | Provider Route on LiteLLM | `phase_router/` |
 | Link to Provider Doc | [Phase Router docs ↗](https://router.phase.xyz/docs) |
 | Model list | [router.phase.xyz/models ↗](https://router.phase.xyz/models), or `GET https://router.phase.xyz/v1/models` (public, no key needed) |
