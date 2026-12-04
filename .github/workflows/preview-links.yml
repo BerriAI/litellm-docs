@@ -1,27 +1,25 @@
 name: Preview links
 
-# Run by hand from the Actions tab once Vercel has posted its preview. Comments
-# on the PR with a link to every page the PR changed on that preview, and
-# edits the same comment on later runs.
-on:
-  workflow_dispatch:
-    inputs:
-      pr:
-        description: PR number
-        required: true
-        type: number
+# Runs when Vercel marks a PR preview ready, right after vercel[bot] comments.
+# Comments on the PR with a link to every page the PR changed on that preview,
+# and edits the same comment on later pushes.
+on: deployment_status
+
+permissions:
+  contents: read
+  pull-requests: write
 
 jobs:
-  # Loads the PR's own Docusaurus content with read-only access, so code from
-  # the PR never runs next to a token that can write to the repo.
-  routes:
+  comment:
+    if: >-
+      github.event.deployment_status.state == 'success' &&
+      github.event.deployment.creator.login == 'vercel[bot]' &&
+      startsWith(github.event.deployment.environment, 'Preview')
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: refs/pull/${{ inputs.pr }}/head
+          ref: ${{ github.event.deployment.sha }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -29,56 +27,29 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: node scripts/preview-links.cjs > routes.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: routes
-          path: routes.json
-
-  comment:
-    needs: routes
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      deployments: read
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: scripts/preview-links.cjs
-          sparse-checkout-cone-mode: false
-      - uses: actions/download-artifact@v4
-        with:
-          name: routes
       - uses: actions/github-script@v7
         env:
-          PR: ${{ inputs.pr }}
+          PREVIEW_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
+          SHA: ${{ github.event.deployment.sha }}
         with:
           script: |
             const fs = require('fs');
             const {MARKER, changedPages, commentBody} = require('./scripts/preview-links.cjs');
             const {owner, repo} = context.repo;
-            const pull_number = Number(process.env.PR);
+            const {PREVIEW_URL: previewUrl, SHA: sha} = process.env;
 
-            const {data: pr} = await github.rest.pulls.get({owner, repo, pull_number});
-            const sha = pr.head.sha;
-
-            const deployments = await github.paginate(github.rest.repos.listDeployments, {owner, repo, sha, per_page: 100});
-            let previewUrl;
-            for (const d of deployments.filter((d) => d.creator.login === 'vercel[bot]' && d.environment.startsWith('Preview'))) {
-              const {data: statuses} = await github.rest.repos.listDeploymentStatuses({owner, repo, deployment_id: d.id, per_page: 1});
-              if (statuses[0]?.state === 'success') {
-                previewUrl = statuses[0].environment_url || statuses[0].target_url;
-                break;
-              }
-            }
-            if (!previewUrl) return core.setFailed(`No ready Vercel preview for ${sha.slice(0, 7)} yet. Run again once Vercel comments.`);
+            const {data: prs} = await github.rest.repos.listPullRequestsAssociatedWithCommit({owner, repo, commit_sha: sha});
+            const pr = prs.find((p) => p.state === 'open' && p.head.sha === sha);
+            if (!pr) return core.info(`No open PR has ${sha.slice(0, 7)} as its head`);
 
             const routes = JSON.parse(fs.readFileSync('routes.json', 'utf8'));
-            const files = await github.paginate(github.rest.pulls.listFiles, {owner, repo, pull_number, per_page: 100});
-            const body = commentBody({pages: changedPages(files, routes), previewUrl, sha});
+            const files = await github.paginate(github.rest.pulls.listFiles, {owner, repo, pull_number: pr.number, per_page: 100});
+            const pages = changedPages(files, routes);
 
-            const comments = await github.paginate(github.rest.issues.listComments, {owner, repo, issue_number: pull_number, per_page: 100});
+            const comments = await github.paginate(github.rest.issues.listComments, {owner, repo, issue_number: pr.number, per_page: 100});
             const existing = comments.find((c) => c.user.login === 'github-actions[bot]' && c.body.startsWith(MARKER));
+            if (!pages.length && !existing) return core.info('No rendered pages changed');
+
+            const body = commentBody({pages, previewUrl, sha});
             if (existing) await github.rest.issues.updateComment({owner, repo, comment_id: existing.id, body});
-            else await github.rest.issues.createComment({owner, repo, issue_number: pull_number, body});
-            core.summary.addRaw(body).write();
+            else await github.rest.issues.createComment({owner, repo, issue_number: pr.number, body});
