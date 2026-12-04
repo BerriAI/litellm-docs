@@ -1,6 +1,17 @@
 [
   {
     "folders": [
+      "v1.108.25"
+    ],
+    "title": "LiteLLM v1.108.25 (LTS) fixes streamed SDK cost and GitHub Copilot logins",
+    "points": [
+      "Streamed SDK calls report their `response_cost` again after the stream ends, instead of 0.0.",
+      "GitHub Copilot logins work with a custom GitHub App and on GHE.com tenants.",
+      "`/v1beta/agents` now answers 400 when a request sets `api_base`, so set `GEMINI_API_BASE` on the proxy instead."
+    ]
+  },
+  {
+    "folders": [
       "v1.112.1"
     ],
     "title": "LiteLLM v1.112.1 fixes MCP OAuth users getting stuck after token refresh failures",
