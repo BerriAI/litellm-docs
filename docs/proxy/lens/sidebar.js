@@ -5,6 +5,47 @@ module.exports = {
   label: 'LiteLLM Lens (Beta)',
   link: {type: 'doc', id: 'proxy/lens/index'},
   items: [
+    {type: 'html', value: 'Workspaces', className: 'sidebar-group-label', defaultStyle: true},
+    'proxy/lens/company-usage',
+    {
+      type: 'category',
+      label: 'Agent development',
+      link: {type: 'doc', id: 'proxy/lens/agent-development'},
+      items: [
+        {type: 'doc', id: 'proxy/lens/reports', label: 'Generate Reports'},
+        {
+          type: 'category',
+          label: 'Monitor agents',
+          items: [
+            'proxy/lens/findings',
+            'proxy/lens/investigations',
+            'proxy/lens/alerts',
+            {
+              type: 'category',
+              label: 'Profiles',
+              link: {type: 'doc', id: 'proxy/lens/profiles'},
+              items: ['proxy/lens/token-flow'],
+            },
+            'proxy/lens/slack',
+          ],
+        },
+        {
+          type: 'category',
+          label: 'Evaluate & optimize',
+          items: [
+            'proxy/lens/datasets',
+            'proxy/lens/evals',
+            {type: 'doc', id: 'proxy/lens/cli', label: 'Evaluate with the CLI'},
+            {
+              type: 'category',
+              label: 'Model optimizations',
+              link: {type: 'doc', id: 'proxy/lens/model-optimizations'},
+              items: ['proxy/lens/model-optimizations-demo'],
+            },
+          ],
+        },
+      ],
+    },
     {type: 'html', value: 'Get started', className: 'sidebar-group-label', defaultStyle: true},
     {
       type: 'category',
@@ -47,41 +88,8 @@ module.exports = {
         },
       ],
     },
-    {type: 'html', value: 'Use Lens', className: 'sidebar-group-label', defaultStyle: true},
-    {type: 'doc', id: 'proxy/lens/reports', label: 'Generate Reports'},
-    'proxy/lens/traces',
-    {
-      type: 'category',
-      label: 'Monitor agents',
-      items: [
-        'proxy/lens/findings',
-        'proxy/lens/investigations',
-        'proxy/lens/alerts',
-        {
-          type: 'category',
-          label: 'Profiles',
-          link: {type: 'doc', id: 'proxy/lens/profiles'},
-          items: ['proxy/lens/token-flow'],
-        },
-        'proxy/lens/slack',
-      ],
-    },
-    {
-      type: 'category',
-      label: 'Evaluate & optimize',
-      items: [
-        'proxy/lens/datasets',
-        'proxy/lens/evals',
-        {type: 'doc', id: 'proxy/lens/cli', label: 'Evaluate with the CLI'},
-        {
-          type: 'category',
-          label: 'Model optimizations',
-          link: {type: 'doc', id: 'proxy/lens/model-optimizations'},
-          items: ['proxy/lens/model-optimizations-demo'],
-        },
-      ],
-    },
     {type: 'html', value: 'Reference', className: 'sidebar-group-label', defaultStyle: true},
+    'proxy/lens/traces',
     {
       type: 'category',
       label: 'Admin & API',

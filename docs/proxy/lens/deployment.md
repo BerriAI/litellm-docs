@@ -6,7 +6,7 @@ slug: "/proxy/lens/deployment"
 
 # Set up Lens
 
-Lens lets you inspect agent traces, investigate failures, and save useful runs as datasets. You can open it inside your LiteLLM dashboard or use it as a separate application.
+One Lens installation supports both [company usage](./company-usage.md) and [agent development](./agent-development.md). Open it inside your LiteLLM dashboard or use it as a separate application.
 
 In both cases, Lens runs as its own service and stores its data in ClickHouse. Your agent can keep its existing model provider.
 
