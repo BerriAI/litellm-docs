@@ -129,7 +129,7 @@ curl -L -X POST 'http://0.0.0.0:4000/v1/chat/completions' \
 ```
 
 :::info
-When a request sends both the `x-litellm-tags` header and a body `tags` list, routing uses the tags from both <SinceVersion v="1.114.0" />. With `tag_filtering_match_any: false`, the chosen deployment needs every one of those tags, or the request gets a 401 "Not allowed to access model due to tags configuration". See [Request Tags](./request_tags) for how the two lists merge.
+When a request sends both the `x-litellm-tags` header and a body `tags` list, routing uses the tags from both <SinceVersion v="1.114.0" />. With `tag_filtering_match_any: false`, a deployment needs every one of those tags to serve the request. When none has them all, the request goes to the `default` deployment only if no deployment in the group has any of those tags, and otherwise gets a 401 "Not allowed to access model due to tags configuration". With no `default` deployment in the group, that request always gets the 401. See [Request Tags](./request_tags) for how the two lists merge.
 :::
 
 ## Setting Default Tags
