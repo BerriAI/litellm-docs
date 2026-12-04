@@ -149,7 +149,7 @@ curl http://localhost:4000/v1/chat/completions \
 
 ## [PROXY-Only] Team-scoped and proxy-wide wildcards
 
-A team can [add its own wildcard deployment](/docs/proxy/team_model_add) with its own credentials, so that team's keys use the team's provider account. When a request from one of the team's keys matches both a team wildcard and a proxy-wide wildcard, the more specific pattern serves it, and on a tie the team's deployment wins. So with the same pattern in both scopes, the team's deployment serves that team's keys and the proxy-wide deployment serves every other key. The two are never load balanced together, and a team without a matching wildcard of its own falls through to the proxy-wide one.
+A team can [add its own wildcard deployment](/docs/proxy/team_model_add) with its own credentials, so that team's keys use the team's provider account. When a request matches both a team wildcard and a proxy-wide wildcard, the team's deployment serves the request by default. A key without a matching team wildcard uses the proxy-wide deployment.
 
 ```yaml
 model_list:
@@ -174,8 +174,20 @@ curl -X POST 'http://0.0.0.0:4000/model/new' \
 
 The `x-litellm-model-id` response header names the deployment that served a request, so a call with one of the team's keys returns the team deployment's id and a call with any other key returns the proxy-wide deployment's id.
 
-A narrower proxy-wide pattern wins over a broader team pattern. If the team above has `openrouter/*` and the proxy adds a proxy-wide `openrouter/google/*`, the team's keys send `openrouter/google/...` requests to the proxy-wide deployment and its credentials, while `openrouter/openai/...` still goes to the team's deployment. To keep those requests on the team's own key, add a team-scoped `openrouter/google/*` deployment as well, since a tie goes to the team.
+To give a matching proxy-wide wildcard priority, set `model_info.wildcard_order` on its deployment. Lower numbers have higher priority. A route with an explicit number takes precedence over one with no number. If the numbers are equal, or both routes omit the field, the team's route wins.
 
-When every proxy-wide deployment for the winning pattern is unavailable to the request, for example because an access window reserves it or it does not support the endpoint being called, the team's matching wildcard serves the request instead.
+For example, a team has an `openrouter/*` deployment with its own provider key and no `wildcard_order`. The proxy admin adds this deployment:
+
+```yaml
+model_list:
+  - model_name: openrouter/google/*
+    litellm_params:
+      model: openrouter/google/*
+      api_key: os.environ/OPENROUTER_API_KEY
+    model_info:
+      wildcard_order: 1
+```
+
+A team key calling `openrouter/google/...` now uses the shared provider key. Requests for `openrouter/openai/...` still use the team's key. Removing `wildcard_order` restores team-first routing for Google models.
 
 ## [[PROXY-Only] Control Wildcard Model Access](/docs/proxy/model_access#advanced-model-access-groups)
