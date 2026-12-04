@@ -449,7 +449,7 @@ Claude answers a `clear_thinking_20251015` edit with a 400 when the request has 
 
 A request that sends the edit with no thinking and no effort at all, to a model that does not think by default, still gets Claude's 400, with or without `drop_params`, except behind a router tier pinned to `reasoning_effort: none`.
 
-Other providers that LiteLLM calls through their own `/v1/messages` endpoint, such as DeepSeek and MiniMax, get the same removal when a router tier pins `reasoning_effort: none` or a deployment drops `thinking`.
+Other providers that LiteLLM calls through their own `/v1/messages` endpoint, such as DeepSeek and MiniMax, get the same removal when a router tier pins `reasoning_effort: none`, a deployment drops `thinking`, or the client sends `thinking: {"type": "disabled"}` with `drop_params` on. MiniMax also follows the `reasoning_effort: none` cases above, while DeepSeek passes that effort on and keeps the edit.
 
 LiteLLM logs one warning for each request it removes the edit from. When the request goes out with neither thinking nor an effort, as after a deployment drops `thinking`, the warning suggests `model_info.thinking_on_by_default: true`. Set it on a deployment whose model thinks when the request leaves thinking out, and LiteLLM keeps the edit.
 
