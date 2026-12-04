@@ -214,6 +214,282 @@ curl 'http://litellm:4000/v1/chat/completions' \
 
 To track individual ServiceAccounts as users as well, add `user_id_jwt_field: "sub"` and `user_id_upsert: true`. The ServiceAccount subject has the form `system:serviceaccount:my-app:llm-client`.
 
+## Authenticate AWS IAM workloads {#aws-iam-workload-authentication}
+
+In this tutorial, you will call LiteLLM with a short-lived JWT issued by real AWS STS. You will trust your AWS account's issuer, map an IAM role to a Virtual Key, and send a chat completion using that role. The workload needs no static LiteLLM key: the mapped Virtual Key stays on the proxy and supplies its model permissions, budget, and spend tracking.
+
+This works with credentials from an EC2 instance role, ECS task role, Lambda execution role, or a local AWS profile. AWS calls this [outbound identity federation](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_outbound.html).
+
+### Before you begin
+
+Use a running LiteLLM Enterprise proxy with JWT authentication available, a PostgreSQL database, and a model named `my-model`. Replace that name below if your proxy uses a different model. You need the proxy's master key for the administrator steps, AWS administrator access to enable federation and grant the workload permission, and AWS CLI v2, Python 3, and `jq` on your machine. Update the CLI if it does not recognize `get-web-identity-token`.
+
+The examples use `http://localhost:4000` for a local proxy. Use your proxy's HTTPS URL when calling it over a network. Keep the master key in the administrator terminal; the workload only needs its AWS credentials and the proxy URL.
+
+In your administrator terminal, set your AWS profile and the proxy connection:
+
+```bash
+export AWS_ADMIN_PROFILE="your-admin-profile"
+export AWS_REGION="us-west-1"
+export LITELLM_PROXY_URL="http://localhost:4000"
+export LITELLM_MASTER_KEY="<your-proxy-master-key>"
+
+# For an IAM Identity Center profile, sign in first.
+aws sso login --profile "$AWS_ADMIN_PROFILE"
+aws sts get-caller-identity --profile "$AWS_ADMIN_PROFILE"
+```
+
+### 1. Find your AWS account's issuer
+
+Check whether outbound identity federation is already enabled:
+
+```bash
+aws iam get-outbound-web-identity-federation-info \
+  --profile "$AWS_ADMIN_PROFILE"
+```
+
+If AWS returns `FeatureDisabled`, enable it once for this account, then repeat the check:
+
+```bash
+aws iam enable-outbound-web-identity-federation \
+  --profile "$AWS_ADMIN_PROFILE"
+```
+
+An enabled account returns an issuer and `JwtVendingEnabled: true`:
+
+```json
+{
+  "IssuerIdentifier": "https://<id>.tokens.sts.global.api.aws",
+  "JwtVendingEnabled": true
+}
+```
+
+Save the issuer for the remaining steps. Do not disable and re-enable federation to repeat the tutorial; that replaces the account's signing keys.
+
+```bash
+export AWS_ISSUER="$(aws iam get-outbound-web-identity-federation-info \
+  --profile "$AWS_ADMIN_PROFILE" \
+  --query IssuerIdentifier --output text)"
+```
+
+### 2. Allow your workload to request tokens
+
+Save this policy as `litellm-token-policy.json`. It grants token issuance only when every requested audience is `litellm-proxy`.
+
+```json title="litellm-token-policy.json"
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "sts:GetWebIdentityToken",
+      "Resource": "*",
+      "Condition": {
+        "ForAllValues:StringEquals": { "sts:IdentityTokenAudience": "litellm-proxy" },
+        "Null": { "sts:IdentityTokenAudience": "false" }
+      }
+    }
+  ]
+}
+```
+
+Attach it to your existing workload role. `AWS_WORKLOAD_ROLE` is the role's name, not its ARN or an instance profile name.
+
+```bash
+export AWS_WORKLOAD_ROLE="data-pipeline"
+
+aws iam put-role-policy \
+  --profile "$AWS_ADMIN_PROFILE" \
+  --role-name "$AWS_WORKLOAD_ROLE" \
+  --policy-name LiteLLMGetWebIdentityToken \
+  --policy-document file://litellm-token-policy.json
+```
+
+For a local trial, you can use an existing role profile that already permits `sts:GetWebIdentityToken` and skip the attachment. For an IAM Identity Center role, manage permissions through its permission set. This policy restricts the access it grants; another policy with a broader allow can still permit other audiences. LiteLLM will also check the audience independently.
+
+### 3. Configure LiteLLM to trust the issuer
+
+Merge this into your proxy's `config.yaml`, keeping its existing `model_list`. Replace the issuer placeholder with the `AWS_ISSUER` value from step 1, then restart the proxy with its existing database, master key, and license environment variables.
+
+```yaml title="config.yaml"
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+  enable_jwt_auth: true
+  litellm_jwtauth:
+    public_key_ttl: 600
+    issuers:
+      - issuer: https://<id>.tokens.sts.global.api.aws
+        audience: litellm-proxy
+        virtual_key_claim_field: sub
+        unregistered_jwt_client_behavior: reject
+```
+
+LiteLLM reads the issuer's OIDC discovery document and fetches its public signing keys, so `jwks_url` is optional. The proxy needs outbound HTTPS access to that issuer. With `reject`, LiteLLM denies a valid AWS token if it cannot find a Virtual Key mapping for its subject. It checks the issuer-scoped mapping first, then falls back to a global mapping. Use [issuer-scoped mappings](./jwt_key_mapping.md#multiple-identity-providers) to keep access separate across identity providers.
+
+For a proxy that trusts only these issuer entries, leave the global `JWT_PUBLIC_KEY_URL` environment variable and `litellm_jwtauth.public_key_url` unset. Unmatched issuers otherwise fall back to that global configuration; `issuers` alone is not an allowlist.
+
+### 4. Request a real AWS token and inspect its subject
+
+Open a second terminal for the workload commands. For a local test, select its profile with `export AWS_PROFILE="your-workload-profile"` and sign in if it uses SSO. On EC2, ECS, or Lambda, use the role credentials supplied to the workload instead of setting a local profile.
+
+```bash
+export AWS_REGION="us-west-1"
+export LITELLM_PROXY_URL="http://localhost:4000"
+aws sts get-caller-identity
+
+get_litellm_token() {
+  aws sts get-web-identity-token \
+    --region "$AWS_REGION" \
+    --endpoint-url "https://sts.${AWS_REGION}.amazonaws.com" \
+    --audience litellm-proxy \
+    --signing-algorithm ES384 \
+    --duration-seconds 300 \
+    --query WebIdentityToken --output text
+}
+
+export AWS_JWT="$(get_litellm_token)"
+```
+
+`GetWebIdentityToken` requires a Regional STS endpoint. AWS supports `ES384` and `RS256`; both work with LiteLLM. The endpoint above is for standard AWS Regions; use your partition's Regional STS endpoint in AWS China.
+
+Decode only the claims needed for setup:
+
+```bash
+python3 - <<'PY'
+import base64
+import json
+import os
+
+payload = os.environ["AWS_JWT"].split(".")[1]
+claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+print(json.dumps({name: claims[name] for name in ("iss", "aud", "sub")}, indent=2))
+PY
+```
+
+Expect your account's issuer, the `litellm-proxy` audience, and an IAM role ARN in `sub`. This decode is for inspection only; LiteLLM verifies the signature in the request below. With the default AWS subject mode, the role ARN includes its path and differs from the `arn:aws:sts::...:assumed-role/...` session ARN returned by `get-caller-identity`. Copy the token's exact `sub`; do not construct it from the session ARN. See [AWS token claims](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_outbound_token_claims.html).
+
+Before creating the mapping, try the token against LiteLLM:
+
+```bash
+curl -sS -w '\nHTTP %{http_code}\n' \
+  "$LITELLM_PROXY_URL/v1/chat/completions" \
+  -H "Authorization: Bearer $AWS_JWT" \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"my-model","messages":[{"role":"user","content":"Hello"}]}'
+```
+
+Use a role with no existing issuer-scoped or global mapping for its `sub` value. Expect `HTTP 403` and `JWT Key Mapping: No registered mapping for sub=...`. This confirms that a valid AWS identity needs explicit LiteLLM access.
+
+### 5. Create a Virtual Key and map the role
+
+Back in the administrator terminal, set `AWS_SUBJECT` to the exact `sub` from step 4. Create a Virtual Key that can use `my-model` with a $5 budget:
+
+```bash
+export AWS_SUBJECT="arn:aws:iam::123456789012:role/data-pipeline"
+
+VIRTUAL_KEY="$(curl --fail-with-body -sS \
+  "$LITELLM_PROXY_URL/key/generate" \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"models":["my-model"],"max_budget":5,"key_alias":"aws-workload"}' \
+  | jq -er '.key')"
+
+jq -n \
+  --arg issuer "$AWS_ISSUER" \
+  --arg subject "$AWS_SUBJECT" \
+  --arg key "$VIRTUAL_KEY" \
+  '{jwt_issuer:$issuer, jwt_claim_name:"sub", jwt_claim_value:$subject, key:$key}' \
+  | curl --fail-with-body -sS \
+      "$LITELLM_PROXY_URL/jwt/key/mapping/new" \
+      -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+      -H 'Content-Type: application/json' \
+      --data-binary @-
+```
+
+The mapping response identifies the registered subject and issuer. Keep the Virtual Key in the administrator terminal; do not copy it to the workload. All sessions of this IAM role use the same mapping and share that key's permissions and budget.
+
+### 6. Call LiteLLM using the AWS token
+
+Return to the workload terminal and request a fresh token; the first one expires after five minutes. Repeat the chat completion:
+
+```bash
+export AWS_JWT="$(get_litellm_token)"
+
+curl --fail-with-body -sS -w '\nHTTP %{http_code}\n' \
+  "$LITELLM_PROXY_URL/v1/chat/completions" \
+  -H "Authorization: Bearer $AWS_JWT" \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"my-model","messages":[{"role":"user","content":"Hello"}]}'
+```
+
+Expect `HTTP 200` and a chat completion in `choices`. The same AWS role that received `403` before mapping now uses the mapped key's access. In the administrator terminal, inspect that key's budget and usage after the proxy flushes its spend updates:
+
+```bash
+curl --fail-with-body -sS --get "$LITELLM_PROXY_URL/key/info" \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  --data-urlencode "key=$VIRTUAL_KEY" \
+  | jq '.info | {models, max_budget, spend}'
+```
+
+### 7. Use the OpenAI SDK from your workload
+
+Install current `boto3` and `openai` packages in your application's Python environment. The boto3 version must expose `get_web_identity_token`.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install --upgrade boto3 openai
+```
+
+Save this as `call_litellm.py` and run `python3 call_litellm.py` with the workload credentials. It obtains a new token for this invocation and sends it as the OpenAI client's API key.
+
+```python title="call_litellm.py"
+import os
+
+import boto3
+from openai import OpenAI
+
+region = os.environ.get("AWS_REGION", "us-west-1")
+sts = boto3.client(
+    "sts",
+    region_name=region,
+    endpoint_url=f"https://sts.{region}.amazonaws.com",
+)
+token = sts.get_web_identity_token(
+    Audience=["litellm-proxy"],
+    SigningAlgorithm="ES384",
+    DurationSeconds=300,
+)["WebIdentityToken"]
+
+with OpenAI(
+    base_url=f"{os.environ['LITELLM_PROXY_URL'].rstrip('/')}/v1",
+    api_key=token,
+) as client:
+    response = client.chat.completions.create(
+        model="my-model",
+        messages=[{"role": "user", "content": "Hello"}],
+    )
+    print(response.choices[0].message.content)
+```
+
+For a long-running application, refresh the token before its `Expiration` and update the client's API key. Reusing the client above does not refresh its JWT automatically.
+
+### Troubleshooting and key rotation
+
+| Result | What to check |
+| --- | --- |
+| AWS `FeatureEnabled` during setup | Federation is already enabled. Retrieve its issuer with `get-outbound-web-identity-federation-info`. |
+| AWS `AccessDenied` when requesting a token | Check the workload's `sts:GetWebIdentityToken` permission, audience condition, and any permissions boundary or organization policy. |
+| AWS rejects the endpoint or duration | Use Regional STS. The requested token lifetime must not outlast the AWS session; refresh SSO credentials if needed. |
+| LiteLLM `403` with no registered mapping | Set `jwt_claim_value` to the exact `sub` (including the IAM role path) and `jwt_issuer` to the exact `iss`. |
+| LiteLLM `401` for audience, signature, or expiry | Use `litellm-proxy`, mint a fresh token, and check access to the trusted issuer's JWKS. |
+| Authentication succeeds but model access fails | Use a model that exists on the proxy and is allowed by the mapped key; check its budget. |
+
+A token minted for another audience is rejected by LiteLLM with `401`. Under the scoped IAM policy above, AWS rejects that token request before it reaches LiteLLM unless another policy grants broader access.
+
+AWS publishes new signing keys before using them during automatic rotation. Disabling and re-enabling federation replaces the signing keys. LiteLLM caches discovery and JWKS responses for `public_key_ttl` and does not refresh early for an unknown `kid`. If a newly signed token fails after rotation or re-enablement, allow the configured cache TTL to expire and retry with a fresh token. See [key caching](#caching-public-keys) and [AWS rotation guidance](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_outbound.html#verification-key-rotation).
+
 ## Bind JWTs to registered agents
 
 Set `agent_id_jwt_field` to identify a [registered agent](../a2a.md#adding-your-agent) from a verified claim. LiteLLM looks up the value first as `agent_id`, then as `agent_name`.
