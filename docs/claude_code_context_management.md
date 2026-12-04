@@ -431,11 +431,24 @@ import litellm
 litellm.completion(..., additional_drop_params=["context_management"])
 ```
 
-`drop_params: true` does not disable the polyfill. `context_management` is a LiteLLM-supported parameter (passed through on native `/v1/messages` endpoints, polyfilled elsewhere), so `drop_params` keeps it. Inside a `clear_tool_uses_20250919` edit that the polyfill runs, `drop_params` drops only the malformed fields, such as a `trigger` or `keep` that is not an object, and the edit runs with their defaults. On pass-through routes the edit goes to the provider as sent, so Anthropic still answers a malformed field with its own 400.
+`drop_params: true` does not disable the polyfill. `context_management` is a LiteLLM-supported parameter (passed through on native `/v1/messages` endpoints, polyfilled elsewhere), so `drop_params` keeps it, except a `clear_thinking_20251015` edit on a request without thinking, [below](#clear_thinking_20251015-without-thinking). Inside a `clear_tool_uses_20250919` edit that the polyfill runs, `drop_params` drops only the malformed fields, such as a `trigger` or `keep` that is not an object, and the edit runs with their defaults. On pass-through routes the edit goes to the provider as sent, so Anthropic still answers a malformed field with its own 400.
 
 Requests from Claude Code and Codex, found by their user agent, get `drop_params: true` by default. A request that sets `drop_params` itself, or `litellm_settings.drop_params: false` in the proxy config, turns that off. So Claude Code and Codex get the drop behavior on this page where other clients get a 400. See [Claude Code and Codex on the proxy](/docs/completion/drop_params#claude-code-and-codex-on-the-proxy).
 
 A `tool_result` text part whose `text` is not a string gets an HTTP 400 <SinceVersion v="1.109.0" />, with or without an edit, on a `/v1/messages` request that runs the polyfill and on every `/v1/messages/count_tokens` request. Where LiteLLM sends the count to Claude, as on Vertex AI and Azure AI, the 400 comes from Claude. With `drop_params: true`, LiteLLM drops that text part instead, before any edit runs.
+
+## `clear_thinking_20251015` without thinking
+
+Claude answers a `clear_thinking_20251015` edit with a 400 when the request has thinking off. When a request to Claude goes out without thinking, LiteLLM removes that edit and keeps the other edits <SinceVersion v="1.114.0" /> in these cases:
+
+- LiteLLM turns off the thinking the client asked for, for example adaptive thinking on a model that cannot take it, or a thinking budget that does not fit in `max_tokens`.
+- A deployment or a complexity router tier pins `reasoning_effort: none`. On a router tier LiteLLM decides for each deployment it picks, so a model that keeps thinking under the pin, such as Fable 5, keeps the edit, and a fallback that sets another effort keeps it too.
+- The client turns thinking off itself, with `reasoning_effort: none` or `thinking: {"type": "disabled"}`, and `drop_params` is on. Without `drop_params`, Claude's 400 comes back, so the client learns that the edit did nothing.
+- A deployment's `additional_drop_params: ["thinking"]` removes the client's thinking.
+
+LiteLLM logs one warning for each request it removes the edit from. On `/v1/messages`, Bedrock Invoke keeps the edit and turns thinking back on instead, except behind a router tier pinned to `reasoning_effort: none`.
+
+When Claude rejects a thinking signature from another model, LiteLLM retries without the thinking blocks. A request with a `clear_thinking_20251015` edit keeps thinking on in that retry, since Claude rejects the edit without thinking.
 
 ## Provider Support Matrix
 
