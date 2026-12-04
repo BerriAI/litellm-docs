@@ -49,11 +49,22 @@ litellm_settings:
 
 ### Claude Code and Codex on the proxy
 
-Requests from Claude Code and Codex, found by their user agent, drop unsupported params by default even when `drop_params` is unset, so their client-specific params do not fail on other providers. Set `drop_params: false` in `litellm_settings` to raise for them too. A `drop_params: false` on a single model in `model_list` does not turn this default off.
+Requests from Claude Code and Codex, found by their user agent, drop unsupported params by default even when `drop_params` is unset, so their client-specific params do not fail on other providers. Set `drop_params: false` in `litellm_settings` to raise for them too.
 
 ```yaml
 litellm_settings:
     drop_params: false
+```
+
+From v1.114.0, a `drop_params` set on a model in `model_list` also wins over this default for that model. With the config below, a Claude Code or Codex request to `gpt-4.1-strict` that sends a param `gpt-4.1` does not support gets a 400, while models without their own `drop_params` keep dropping it. Before v1.114.0, a model's `drop_params: false` does not turn the default off.
+
+```yaml
+model_list:
+  - model_name: gpt-4.1-strict
+    litellm_params:
+      model: openai/gpt-4.1
+      api_key: os.environ/OPENAI_API_KEY
+      drop_params: false
 ```
 
 On v1.103.0 to v1.108.x a bug makes these requests ignore `drop_params: false` in `litellm_settings`, and v1.109.0 fixes it.
