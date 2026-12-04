@@ -43,7 +43,7 @@ response = completion(
     temperature = 0.2,
     top_p = 0.9,
     user = "user",
-    api_key = "your-api-key" # Optional if set through the enviromnent variable.
+    api_key = "your-api-key" # Optional if set through the environment variable.
 )
 
 print(response)
@@ -70,7 +70,7 @@ response = completion(
     temperature = 0.2,
     top_p = 0.9,
     user = "user",
-    api_key = "your-api-key", # Optional if set through the enviromnent variable
+    api_key = "your-api-key", # Optional if set through the environment variable
     stream = True
 )
 
@@ -95,7 +95,7 @@ def print_message(role, content, is_tool_call=False, function_name=None):
         print(f"User: {content}")
     elif role == "assistant":
         if is_tool_call:
-            print(f"Assistant: I will call the function '{function_name}' to get some informations.")
+            print(f"Assistant: I will call the function '{function_name}' to get some information.")
         else:
             print(f"Assistant: {content}")
     elif role == "tool":
