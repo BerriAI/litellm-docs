@@ -777,9 +777,9 @@ Size for the total number of waiting requests across deployments and workers. Te
 | BEDROCK_REALTIME_CLOSE_TIMEOUT_SECONDS | Timeout in seconds for the Bedrock Nova Sonic realtime input-stream close sequence after a client disconnects. Default is 5.0
 | BFL_API_BASE | Base URL for Black Forest Labs image generation and editing
 | BLACK_FOREST_LABS_API_KEY | API key for Black Forest Labs, read after `BFL_API_KEY`
-| BL_API_KEY | API key for the Blaxel sandbox provider
-| BL_WORKSPACE | Blaxel workspace that sandboxes are created in
-| BOAT_API_KEY | API key for the Boat sandbox provider
+| BL_API_KEY | <SinceVersion v="1.114.0" /> API key for the Blaxel sandbox provider
+| BL_WORKSPACE | <SinceVersion v="1.114.0" /> Blaxel workspace that sandboxes are created in
+| BOAT_API_KEY | <SinceVersion v="1.114.0" /> API key for the Boat sandbox provider
 | BRAINTRUST_API_KEY | API key for Braintrust integration
 | BRAINTRUST_API_BASE | Base URL for Braintrust API. Default is https://api.braintrustdata.com/v1
 | BRAINTRUST_MOCK | Enable mock mode for Braintrust integration testing. When set to true, intercepts Braintrust API calls and returns mock responses without making actual network calls. Default is false
@@ -915,7 +915,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | MARITALK_API_KEY | API key for MariTalk
 | MISTRAL_AZURE_API_BASE | Base URL for Mistral models served through Azure AI
 | MISTRAL_AZURE_API_KEY | API key for Mistral models served through Azure AI
-| MODAL_APP_NAME | Modal app that sandboxes are created under. Default is litellm-sandbox
+| MODAL_APP_NAME | <SinceVersion v="1.114.0" /> Modal app that sandboxes are created under. Default is litellm-sandbox
 | MODELSCOPE_API_BASE | Base URL for ModelScope
 | MODELSCOPE_API_KEY | API key for ModelScope
 | MORPH_API_BASE | Base URL for Morph. Default is https://api.morphllm.com/v1
@@ -972,7 +972,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | STRANDS_DECIDER_API_BASE | Base URL of a Strands Decider server, without `/v1/systemone`, for `strands_decider/*` [decision models](/docs/providers/strands_decider). There is no default host, so a deployment needs this or its own `api_base`
 | STRANDS_DECIDER_API_KEY | Optional bearer token sent to the Strands Decider server for a `strands_decider/*` deployment that sets no `api_key`. `strands-decider serve` has no authentication, so set it only when something in front of the server checks it
 | TAVILY_API_BASE | Base URL for the Tavily search provider
-| TENSORLAKE_API_KEY | API key for the Tensorlake sandbox provider
+| TENSORLAKE_API_KEY | <SinceVersion v="1.114.0" /> API key for the Tensorlake sandbox provider
 | TINYFISH_AGENT_API_BASE | Base URL for the TinyFish Agent pass-through. Default is https://agent.tinyfish.ai
 | TINYFISH_ALLOW_AUTHENTICATED_RUNS | Set to `true` to let TinyFish Agent pass-through requests use vault and browser-profile fields
 | TINYFISH_API_BASE | Base URL for the TinyFish search provider
