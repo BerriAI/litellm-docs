@@ -1,0 +1,449 @@
+{
+  "schema_version": "1",
+  "generated_at": "2026-12-05T01:48:28.984535+00:00",
+  "litellm_version": "9cc1be4bd2f00b97f82b3fb3a7410e9981c4c6f8",
+  "codex_version": "0.166.0",
+  "providers": [
+    "bedrock_mantle",
+    "bedrock_runtime",
+    "azure_openai",
+    "openai",
+    "claude_bedrock",
+    "vertex_ai",
+    "claude_azure_ai"
+  ],
+  "features": [
+    {
+      "id": "auto_compaction",
+      "name": "Auto compaction",
+      "providers": {
+        "bedrock_mantle": {
+          "status": "pass"
+        },
+        "bedrock_runtime": {
+          "status": "not_tested",
+          "reason": "Stage IAM lacks bedrock:InvokeModel on the default Bedrock Runtime project"
+        },
+        "azure_openai": {
+          "status": "pass"
+        },
+        "openai": {
+          "status": "pass"
+        },
+        "claude_bedrock": {
+          "status": "pass"
+        },
+        "vertex_ai": {
+          "status": "pass"
+        },
+        "claude_azure_ai": {
+          "status": "pass"
+        }
+      }
+    },
+    {
+      "id": "command_round_trip",
+      "name": "Command round trip",
+      "providers": {
+        "bedrock_mantle": {
+          "status": "pass"
+        },
+        "bedrock_runtime": {
+          "status": "not_tested",
+          "reason": "Stage IAM lacks bedrock:InvokeModel on the default Bedrock Runtime project"
+        },
+        "azure_openai": {
+          "status": "pass"
+        },
+        "openai": {
+          "status": "pass"
+        },
+        "claude_bedrock": {
+          "status": "pass"
+        },
+        "vertex_ai": {
+          "status": "pass"
+        },
+        "claude_azure_ai": {
+          "status": "pass"
+        }
+      }
+    },
+    {
+      "id": "fast_mode",
+      "name": "Fast mode",
+      "providers": {
+        "bedrock_mantle": {
+          "status": "pass"
+        },
+        "bedrock_runtime": {
+          "status": "not_tested",
+          "reason": "Stage IAM lacks bedrock:InvokeModel on the default Bedrock Runtime project"
+        },
+        "azure_openai": {
+          "status": "pass"
+        },
+        "openai": {
+          "status": "pass"
+        },
+        "claude_bedrock": {
+          "status": "pass"
+        },
+        "vertex_ai": {
+          "status": "pass"
+        },
+        "claude_azure_ai": {
+          "status": "pass"
+        }
+      }
+    },
+    {
+      "id": "file_edit",
+      "name": "File edit",
+      "providers": {
+        "bedrock_mantle": {
+          "status": "pass"
+        },
+        "bedrock_runtime": {
+          "status": "not_tested",
+          "reason": "Stage IAM lacks bedrock:InvokeModel on the default Bedrock Runtime project"
+        },
+        "azure_openai": {
+          "status": "pass"
+        },
+        "openai": {
+          "status": "pass"
+        },
+        "claude_bedrock": {
+          "status": "pass"
+        },
+        "vertex_ai": {
+          "status": "pass"
+        },
+        "claude_azure_ai": {
+          "status": "pass",
+          "first_attempt_error": "AssertionError: CodexRun(exit_code=1, thread_id='01a243a2-f303-7333-a722-91220bd00b2c', commands=(Command(command=\"/bin/sh -lc 'cat -A config.txt | head -50; grep -c placeholder config.txt'\", output='name = placeholder$"
+        }
+      }
+    },
+    {
+      "id": "heartbeat",
+      "name": "Heartbeat with no call id",
+      "providers": {
+        "bedrock_mantle": {
+          "status": "pass"
+        },
+        "bedrock_runtime": {
+          "status": "not_tested",
+          "reason": "Stage IAM lacks bedrock:InvokeModel on the default Bedrock Runtime project"
+        },
+        "azure_openai": {
+          "status": "pass"
+        },
+        "openai": {
+          "status": "pass"
+        },
+        "claude_bedrock": {
+          "status": "pass"
+        },
+        "vertex_ai": {
+          "status": "pass"
+        },
+        "claude_azure_ai": {
+          "status": "pass"
+        }
+      }
+    },
+    {
+      "id": "long_mcp_tool_name",
+      "name": "Long mcp tool name",
+      "providers": {
+        "bedrock_mantle": {
+          "status": "pass"
+        },
+        "bedrock_runtime": {
+          "status": "not_tested",
+          "reason": "Stage IAM lacks bedrock:InvokeModel on the default Bedrock Runtime project"
+        },
+        "azure_openai": {
+          "status": "pass"
+        },
+        "openai": {
+          "status": "pass"
+        },
+        "claude_bedrock": {
+          "status": "pass"
+        },
+        "vertex_ai": {
+          "status": "pass"
+        },
+        "claude_azure_ai": {
+          "status": "pass"
+        }
+      }
+    },
+    {
+      "id": "long_session",
+      "name": "Long session",
+      "providers": {
+        "bedrock_mantle": {
+          "status": "pass"
+        },
+        "bedrock_runtime": {
+          "status": "not_tested",
+          "reason": "Stage IAM lacks bedrock:InvokeModel on the default Bedrock Runtime project"
+        },
+        "azure_openai": {
+          "status": "pass"
+        },
+        "openai": {
+          "status": "pass"
+        },
+        "claude_bedrock": {
+          "status": "pass"
+        },
+        "vertex_ai": {
+          "status": "pass"
+        },
+        "claude_azure_ai": {
+          "status": "pass",
+          "first_attempt_error": "AssertionError: CodexRun(exit_code=1, thread_id='01a243a2-a24a-7a92-98db-d8239a78fb6d', commands=(Command(command=\"/bin/sh -lc 'cat start.txt'\", output='code 39f0c2d86589"
+        }
+      }
+    },
+    {
+      "id": "mcp_tool",
+      "name": "MCP tool",
+      "providers": {
+        "bedrock_mantle": {
+          "status": "pass"
+        },
+        "bedrock_runtime": {
+          "status": "not_tested",
+          "reason": "Stage IAM lacks bedrock:InvokeModel on the default Bedrock Runtime project"
+        },
+        "azure_openai": {
+          "status": "pass"
+        },
+        "openai": {
+          "status": "pass"
+        },
+        "claude_bedrock": {
+          "status": "pass"
+        },
+        "vertex_ai": {
+          "status": "pass"
+        },
+        "claude_azure_ai": {
+          "status": "pass",
+          "first_attempt_error": "AssertionError: CodexRun(exit_code=1, thread_id='01a243a3-591d-7e10-ace2-c6a9626317f1', commands=(), patched_files=(), mcp_calls=(), answer='', usage=None, errors=(CodexError(message='exceeded retry limit, last status: 429 Too Many Requests', status_code=429), CodexError(message='exceeded retry limit, last status: 429 Too Many Requests', status_code=429)), stderr='WARNING: proceeding, even though we could not create PATH aliases: Refusing to create helper binaries under temporary dir \"/tmp\" (..."
+        }
+      }
+    },
+    {
+      "id": "prompt_caching",
+      "name": "Prompt caching",
+      "providers": {
+        "bedrock_mantle": {
+          "status": "pass"
+        },
+        "bedrock_runtime": {
+          "status": "not_tested",
+          "reason": "Stage IAM lacks bedrock:InvokeModel on the default Bedrock Runtime project"
+        },
+        "azure_openai": {
+          "status": "pass"
+        },
+        "openai": {
+          "status": "pass"
+        },
+        "claude_bedrock": {
+          "status": "known_gap",
+          "reason": "Codex sends no cache breakpoints, and LiteLLM adds no Bedrock cachePoint for Claude unless the deployment sets cache_control_injection_points."
+        },
+        "vertex_ai": {
+          "status": "pass"
+        },
+        "claude_azure_ai": {
+          "status": "known_gap",
+          "reason": "Codex sends no cache breakpoints, and LiteLLM adds no cache_control for Claude on Azure AI Foundry unless prompt caching is turned on for the key or deployment.",
+          "first_attempt_error": "AssertionError: CodexRun(exit_code=1, thread_id='01a243a3-cb8f-7f50-a3c1-ecb665795348', commands=(), patched_files=(), mcp_calls=(), answer='', usage=None, errors=(CodexError(message='exceeded retry limit, last status: 429 Too Many Requests', status_code=429), CodexError(message='exceeded retry limit, last status: 429 Too Many Requests', status_code=429)), stderr='WARNING: proceeding, even though we could not create PATH aliases: Refusing to create helper binaries under temporary dir \"/tmp\" (..."
+        }
+      }
+    },
+    {
+      "id": "reasoning_effort",
+      "name": "Reasoning effort",
+      "providers": {
+        "bedrock_mantle": {
+          "status": "pass"
+        },
+        "bedrock_runtime": {
+          "status": "not_tested",
+          "reason": "Stage IAM lacks bedrock:InvokeModel on the default Bedrock Runtime project"
+        },
+        "azure_openai": {
+          "status": "pass"
+        },
+        "openai": {
+          "status": "pass"
+        },
+        "claude_bedrock": {
+          "status": "pass"
+        },
+        "vertex_ai": {
+          "status": "pass"
+        },
+        "claude_azure_ai": {
+          "status": "pass"
+        }
+      }
+    },
+    {
+      "id": "structured_output",
+      "name": "Structured output",
+      "providers": {
+        "bedrock_mantle": {
+          "status": "pass"
+        },
+        "bedrock_runtime": {
+          "status": "not_tested",
+          "reason": "Stage IAM lacks bedrock:InvokeModel on the default Bedrock Runtime project"
+        },
+        "azure_openai": {
+          "status": "pass"
+        },
+        "openai": {
+          "status": "pass"
+        },
+        "claude_bedrock": {
+          "status": "pass"
+        },
+        "vertex_ai": {
+          "status": "pass"
+        },
+        "claude_azure_ai": {
+          "status": "pass",
+          "first_attempt_error": "AssertionError: CodexRun(exit_code=1, thread_id='01a243a3-cfcb-7273-9dab-8f95e5d889b5', commands=(Command(command=\"/bin/sh -lc 'cat marker.txt number.txt'\", output='5eee8da660c3"
+        }
+      }
+    },
+    {
+      "id": "subagent",
+      "name": "Subagent",
+      "providers": {
+        "bedrock_mantle": {
+          "status": "pass"
+        },
+        "bedrock_runtime": {
+          "status": "not_tested",
+          "reason": "Stage IAM lacks bedrock:InvokeModel on the default Bedrock Runtime project"
+        },
+        "azure_openai": {
+          "status": "pass"
+        },
+        "openai": {
+          "status": "pass"
+        },
+        "claude_bedrock": {
+          "status": "pass"
+        },
+        "vertex_ai": {
+          "status": "pass"
+        },
+        "claude_azure_ai": {
+          "status": "pass",
+          "first_attempt_error": "AssertionError: CodexRun(exit_code=1, thread_id='01a243a4-1923-78f0-9db1-44406dd806a4', commands=(), patched_files=(), mcp_calls=(), answer='', usage=None, errors=(CodexError(message='exceeded retry limit, last status: 429 Too Many Requests', status_code=429), CodexError(message='exceeded retry limit, last status: 429 Too Many Requests', status_code=429)), stderr='WARNING: proceeding, even though we could not create PATH aliases: Refusing to create helper binaries under temporary dir \"/tmp\" (..."
+        }
+      }
+    },
+    {
+      "id": "real_model_name",
+      "name": "Under the real model name",
+      "providers": {
+        "bedrock_mantle": {
+          "status": "pass"
+        },
+        "bedrock_runtime": {
+          "status": "not_tested",
+          "reason": "Stage IAM lacks bedrock:InvokeModel on the default Bedrock Runtime project"
+        },
+        "azure_openai": {
+          "status": "pass"
+        },
+        "openai": {
+          "status": "pass"
+        },
+        "claude_bedrock": {
+          "status": "pass"
+        },
+        "vertex_ai": {
+          "status": "pass"
+        },
+        "claude_azure_ai": {
+          "status": "pass"
+        }
+      }
+    },
+    {
+      "id": "vision",
+      "name": "Vision",
+      "providers": {
+        "bedrock_mantle": {
+          "status": "pass"
+        },
+        "bedrock_runtime": {
+          "status": "not_tested",
+          "reason": "Stage IAM lacks bedrock:InvokeModel on the default Bedrock Runtime project"
+        },
+        "azure_openai": {
+          "status": "pass"
+        },
+        "openai": {
+          "status": "pass"
+        },
+        "claude_bedrock": {
+          "status": "pass"
+        },
+        "vertex_ai": {
+          "status": "pass"
+        },
+        "claude_azure_ai": {
+          "status": "pass"
+        }
+      }
+    },
+    {
+      "id": "web_search",
+      "name": "Web search",
+      "providers": {
+        "bedrock_mantle": {
+          "status": "not_tested",
+          "reason": "The gateway's AWS identity lacks the bedrock-websearch:InvokeSearch permission."
+        },
+        "bedrock_runtime": {
+          "status": "not_tested",
+          "reason": "Stage IAM lacks bedrock:InvokeModel on the default Bedrock Runtime project"
+        },
+        "azure_openai": {
+          "status": "known_gap",
+          "reason": "Codex's bundled entry for this GPT model, which LiteLLM's model list serves, turns on use_responses_lite, and in that mode Codex sends no web search tool."
+        },
+        "openai": {
+          "status": "known_gap",
+          "reason": "Codex's bundled entry for this GPT model, which LiteLLM's model list serves, turns on use_responses_lite, and in that mode Codex sends no web search tool."
+        },
+        "claude_bedrock": {
+          "status": "known_gap",
+          "reason": "LiteLLM's Responses to chat bridge drops web search for Bedrock Converse, which supports it only on Nova."
+        },
+        "vertex_ai": {
+          "status": "pass"
+        },
+        "claude_azure_ai": {
+          "status": "pass"
+        }
+      }
+    }
+  ]
+}
