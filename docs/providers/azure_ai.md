@@ -441,7 +441,7 @@ litellm --config /path/to/config.yaml
 ```bash
 curl --location 'http://0.0.0.0:4000/chat/completions' \
   --header 'Content-Type: application/json' \
-  --header 'Authorization: Bearer $LITELLM_KEY' \
+  --header "Authorization: Bearer $LITELLM_KEY" \
   --data '{
     "model": "claude-4-azure",
     "messages": [
