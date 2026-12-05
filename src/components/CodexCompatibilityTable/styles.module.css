@@ -34,6 +34,11 @@
   font-size: 0.95rem;
 }
 
+.wrapper .table thead th {
+  white-space: normal;
+  text-align: center;
+}
+
 .featureCol {
   text-align: left !important;
   white-space: nowrap;
