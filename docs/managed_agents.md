@@ -48,6 +48,8 @@ litellm --config proxy_config.yaml
 
 If `GEMINI_API_KEY` is not set, all managed-agent calls will fail with an auth error from Google.
 
+The proxy uses its own `GEMINI_API_KEY` only for requests made with the master key or another proxy admin key. Other virtual keys must send their own Gemini key in `litellm_params_template`, as shown in [Authentication](#authentication), or the proxy answers `401`.
+
 </TabItem>
 <TabItem value="sdk" label="SDK">
 
@@ -303,6 +305,33 @@ versions = litellm.interactions.agents.list_versions(
 | **Proxy** | Set `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) in the proxy's environment. Virtual keys (`sk-...`) authenticate users *to the proxy*; the proxy uses your Gemini key to talk to Google. |
 | **SDK** | Set `GEMINI_API_KEY` in the environment, or pass `api_key="AIzaSy..."` to each call. |
 
+On the proxy, the `GEMINI_API_KEY` / `GOOGLE_API_KEY` fallback applies only to proxy admins (the master key or a key with the `proxy_admin` role). Any other virtual key gets a `401` unless the request carries its own Gemini key in `litellm_params_template`. On `POST /v1beta/agents`, put it in the JSON body:
+
+```bash
+curl -X POST "http://localhost:4000/v1beta/agents" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "my-custom-slides-agent",
+    "base_agent": "antigravity-preview-05-2026",
+    "litellm_params_template": {"api_key": "'"$GEMINI_API_KEY"'"}
+}'
+```
+
+On the `GET` and `DELETE` routes, send the same object as a URL-encoded JSON `litellm_params_template` query parameter. Don't send `api_key` as a plain query parameter, since query strings end up in access logs.
+
+```bash
+curl -G "http://localhost:4000/v1beta/agents" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  --data-urlencode 'litellm_params_template={"api_key": "'"$GEMINI_API_KEY"'"}'
+```
+
+### Custom Gemini endpoint
+
+<SinceVersion v="1.112.2" />
+
+To send managed-agent calls to an endpoint other than `https://generativelanguage.googleapis.com`, set `GEMINI_API_BASE` in the proxy's environment. The proxy now answers `400` when a request to any `/v1beta/agents` route sets `api_base`, `base_url`, `vertex_project` or another endpoint or credential-routing parameter in the body or in `litellm_params_template`. This applies to every caller, including proxy admins, and even when `allow_client_side_credentials` is on; `api_key` stays allowed. Earlier versions accepted a per-request `api_base` together with an explicit `api_key`. See [PR #56311](https://github.com/BerriAI/litellm/pull/56311).
+
 There is no way to use managed agents with any provider other than Google AI Studio. Other providers are not supported by this API.
 
 
@@ -311,7 +340,7 @@ There is no way to use managed agents with any provider other than Google AI Stu
 - `base_agent` only accepts `"antigravity-preview-05-2026"` (Google's current restriction).
 - Agents are stored on Google's side only. LiteLLM does not persist them in its database. If you delete an agent via Google's API directly, the proxy will not know.
 - Custom agents created through `/v1beta/agents` live on Google AI Studio (`gemini`) only. The Interactions API `agent` param works on both `gemini` and `vertex_ai`, for example Google's Deep Research agent on Vertex AI, see [Deep Research on Vertex AI](./interactions.md#deep-research-on-vertex-ai). Use the `model` param to call other providers' models.
-- `GEMINI_API_KEY` / `GOOGLE_API_KEY` must be present in the proxy environment. Passing the key per-request via `api_key` is supported in the SDK but not currently via the proxy endpoint.
+- On the proxy, only proxy admins can use the `GEMINI_API_KEY` / `GOOGLE_API_KEY` from the proxy environment. Other virtual keys pass their own key in `litellm_params_template`, see [Authentication](#authentication).
 
 ## Tags
 
