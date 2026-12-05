@@ -1,6 +1,5 @@
 ---
 title: Codex Compatibility
-sidebar_label: Codex Compatibility
 description: Which OpenAI Codex CLI features work through LiteLLM on each provider, from runs of the real Codex CLI against a live LiteLLM proxy and real providers.
 ---
 
@@ -10,7 +9,9 @@ import CodexCompatibilityTable from '@site/src/components/CodexCompatibilityTabl
 
 {/* keep-version-note */}
 
-Each cell comes from running the real [Codex CLI](https://github.com/openai/codex) (`codex exec --json`) against a live LiteLLM proxy that calls the real provider. A row is one Codex feature, and a column is one model on one provider. A cell can cover several tests and fails when any of them fails. A failed test runs again, and the cell keeps its last attempt, so a cell that needed a rerun gets a numbered note with the first error. The line above the table names the LiteLLM commit the run tested, which can be newer than the latest LiteLLM release, and the Codex release it used.
+Each cell comes from running the real [Codex CLI](https://github.com/openai/codex) (`codex exec --json`) against a live LiteLLM proxy that calls the real provider. The heartbeat row is the one exception, since only the Codex desktop app sends heartbeats, so its test sends a request shaped like the app's heartbeat by hand. A row is one Codex feature, and a column is one model on one provider. A cell can cover several tests and fails when any of them fails. A failed test runs again, and the cell keeps its last try however many tries it took, so a cell that passed only on a retry gets a numbered note with the first error. The line above the table names the LiteLLM commit the run tested, which can be newer than the latest LiteLLM release, and the Codex release it used.
+
+Fast mode means Codex sends the `priority` service tier for a model that LiteLLM's Codex model list offers it on. LiteLLM offers it for the GPT models Codex ships its own entry for, and for any other model only when its deployment sets `model_info.service_tiers`, which the Claude and Gemini deployments in this run don't. On those columns the Fast mode cell checks that a turn with Fast mode turned on still works and sends no priority tier.
 
 <CodexCompatibilityTable />
 

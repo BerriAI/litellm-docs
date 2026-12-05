@@ -77,16 +77,16 @@ export function cellKey(featureId: string, provider: string): string {
 }
 
 function cellDetail(cell: Cell): string | undefined {
-  const firstAttempt = cell.first_attempt_error && `its first attempt failed (${cell.first_attempt_error}).`;
+  const firstTry = cell.first_attempt_error && `its first try failed (${cell.first_attempt_error}).`;
   switch (cell.status) {
     case 'fail':
       return cell.error;
     case 'known_gap':
-      return [cell.reason, firstAttempt && `A test here ran again because ${firstAttempt}`].filter(Boolean).join(' ') || undefined;
+      return [cell.reason, firstTry && `A test here ran again because ${firstTry}`].filter(Boolean).join(' ') || undefined;
     case 'not_tested':
       return cell.reason;
     case 'pass':
-      return firstAttempt && `A test here passed when it ran again, after ${firstAttempt}`;
+      return firstTry && `A test here passed on a later try, after ${firstTry}`;
   }
 }
 
