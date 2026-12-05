@@ -1,8 +1,13 @@
+---
+title: AWS SigV4
+description: Sign LiteLLM requests to AWS Bedrock AgentCore MCP servers with AWS Signature Version 4.
+---
+
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import Image from '@theme/IdealImage';
 
-# MCP - AWS SigV4 Auth
+# AWS SigV4 {#mcp---aws-sigv4-auth}
 
 Use AWS SigV4 to connect the LiteLLM MCP Gateway to an MCP endpoint that accepts AWS-signed requests. Clients authenticate to LiteLLM with a virtual key. LiteLLM uses its AWS credentials to sign each request to the upstream MCP server.
 
