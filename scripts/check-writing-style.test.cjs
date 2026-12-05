@@ -112,3 +112,18 @@ test("credential check cannot be bypassed with allow-next-line pragma", () => {
   assert.equal(errors.length, 1);
   assert.match(errors[0].message, /credential-shaped literal/);
 });
+
+test("catches shorter Basic auth credentials and redacts all diagnostics on secret-bearing lines", () => {
+  const shortBasic = "Authorization: Basic " + Buffer.from(["admin", "123"].join(":")).toString("base64");
+  const basicRes = checkContent(shortBasic, "short-basic.md");
+  assert.equal(basicRes.errors.length, 1);
+  assert.match(basicRes.errors[0].message, /Basic auth header/);
+
+  const openAiKey = ["sk", "proj", "9xK2mN4pQ7rS1tU5vW8yZ3aB"].join("-");
+  const mixedLine = `Of course, utilize API_KEY=${openAiKey} here.`;
+  const mixedRes = checkContent(mixedLine, "mixed.md");
+  assert.equal(mixedRes.errors.length, 2);
+  assert.equal(mixedRes.warnings.length, 1);
+  assert.ok(mixedRes.errors.every((e) => e.redactLine === true));
+  assert.ok(mixedRes.warnings.every((w) => w.redactLine === true));
+});

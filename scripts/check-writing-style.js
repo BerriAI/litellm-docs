@@ -110,7 +110,7 @@ const JWT_PATTERN = /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]
 const BEARER_PATTERN = /\bBearer\s+([A-Za-z0-9._~+/-]{26,})/g;
 const BEARER_PLACEHOLDER =
   /(?:^os\.environ\/|\.\.\.|[*<${}]|(?:^|[-_/.])(?:your|placeholder|example|token|key|secret|credential|replace|litellm|xxx)(?:$|[-_/.]))/i;
-const BASIC_PATTERN = /\bBasic\s+([A-Za-z0-9+/]{16,}={0,2})(?![A-Za-z0-9+/=])/g;
+const BASIC_PATTERN = /\bBasic\s+([A-Za-z0-9+/]{8,}={0,2})(?![A-Za-z0-9+/=])/g;
 const CONN_STRING_PATTERN =
   /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|rediss?|amqps?|mssql):\/\/([^\s:@/]+):([^\s@/]+)@([^\s/]+)/gi;
 const PLACEHOLDER_PASSWORD =
@@ -160,13 +160,14 @@ function isExemptDashLine(line) {
   return count === 1 && LIST_LABEL.test(trimmed);
 }
 
-function isPlaceholderBasicAuth(encoded) {
+function isLiteralBasicAuth(encoded) {
+  if (encoded.length % 4 === 1) return false;
   try {
     const decoded = Buffer.from(encoded, "base64").toString("utf8");
+    if (!/^[\x21-\x7e]+:[\x21-\x7e]+$/.test(decoded)) return false;
     const colon = decoded.indexOf(":");
-    if (colon <= 0) return false;
     const pass = decoded.slice(colon + 1);
-    return PLACEHOLDER_PASSWORD.test(pass);
+    return !PLACEHOLDER_PASSWORD.test(pass);
   } catch {
     return false;
   }
@@ -202,7 +203,7 @@ function findSecretErrorOnLine(line) {
   BASIC_PATTERN.lastIndex = 0;
   let basicMatch;
   while ((basicMatch = BASIC_PATTERN.exec(line)) !== null) {
-    if (!isPlaceholderBasicAuth(basicMatch[1])) {
+    if (isLiteralBasicAuth(basicMatch[1])) {
       return "credential-shaped literal (Basic auth header): replace with a placeholder like Basic <BASE64_CREDENTIALS> or an env var";
     }
   }
@@ -245,6 +246,7 @@ function checkContent(content, file = "<input>") {
     const lineNo = idx + 1;
 
     const secretMessage = findSecretErrorOnLine(line);
+    const hasSecret = Boolean(secretMessage);
     if (secretMessage) {
       errors.push({ file, lineNo, line, redactLine: true, message: secretMessage });
     }
@@ -262,7 +264,13 @@ function checkContent(content, file = "<input>") {
     const prevLine = (lines[idx - 1] || "").trim();
     const allowedEmDash = ALLOW_EM_DASH.test(prevLine);
     if (line.includes(EM_DASH) && !isExemptDashLine(line) && !allowedEmDash) {
-      errors.push({ file, lineNo, line, message: "em dash in prose: use a comma, colon, semicolon, or two sentences" });
+      errors.push({
+        file,
+        lineNo,
+        line,
+        redactLine: hasSecret,
+        message: "em dash in prose: use a comma, colon, semicolon, or two sentences",
+      });
     }
 
     const prose = line.replace(/`[^`]*`/g, "").replace(/\]\([^)]*\)/g, "]");
@@ -272,7 +280,7 @@ function checkContent(content, file = "<input>") {
       for (const [pattern, hint] of SANCTIMONIOUS_PATTERNS) {
         const match = prose.match(pattern);
         if (match) {
-          errors.push({ file, lineNo, line, message: `"${match[0]}": ${hint}` });
+          errors.push({ file, lineNo, line, redactLine: hasSecret, message: `"${match[0]}": ${hint}` });
           break;
         }
       }
@@ -281,7 +289,7 @@ function checkContent(content, file = "<input>") {
     for (const [pattern, hint] of WORD_PATTERNS) {
       const match = prose.match(pattern);
       if (match) {
-        warnings.push({ file, lineNo, line, message: `"${match[0]}": ${hint}` });
+        warnings.push({ file, lineNo, line, redactLine: hasSecret, message: `"${match[0]}": ${hint}` });
         break;
       }
     }
