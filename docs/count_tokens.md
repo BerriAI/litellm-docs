@@ -264,8 +264,9 @@ Some hosts add a different hidden prompt when a request has tools, or when it go
 | `token_count_non_thinking_framing` | A request with thinking off, in place of `token_count_framing` |
 | `token_count_thinking_framing` | A request with thinking on, in place of `token_count_framing` |
 | `token_count_thinking_on_by_default` | A request that does not turn thinking on or off |
+| `token_count_thinking_switches` | The request fields that turn thinking on or off |
 
-The last three keys are the thinking keys. Refer to [Framing for thinking](#framing-for-thinking).
+The last four keys are the thinking keys. Refer to [Framing for thinking](#framing-for-thinking).
 
 The proxy adds one framing value to each local estimate. A count from the count API of the provider gets no framing, and neither does a `/utils/token_counter` request with only a `prompt`. A narrower key replaces `token_count_framing` and is not added to it. For example, with `token_count_framing: 149` and `token_count_tool_framing: 302`, a request with one function tool adds 302 tokens, not 451.
 
@@ -330,15 +331,18 @@ The proxy loads the cost map from GitHub when it starts and on `/reload/model_co
 
 #### Framing for thinking
 
-Some hosts add a different hidden prompt when the model thinks. Three more `model_info` keys set the framing for these hosts. <SinceVersion v="1.114.0" />
+Some hosts add a different hidden prompt when the model thinks. Four more `model_info` keys set the framing for these hosts. <SinceVersion v="1.114.0" />
 
 | Key | Meaning | Default |
 |-----|---------|---------|
 | `token_count_non_thinking_framing` | Tokens added with thinking off | 0 |
 | `token_count_thinking_framing` | Tokens added with thinking on | The non-thinking value |
 | `token_count_thinking_on_by_default` | The model thinks when the request does not say | `false` |
+| `token_count_thinking_switches` | The request fields that the host reads to turn thinking on or off | All six fields |
 
-The proxy decides from the request whether the model thinks. A request turns thinking on or off with the reasoning keys that it sends, such as `reasoning_effort`, `thinking`, `reasoning`, `chat_template_kwargs`, and the same keys in `extra_body`. On `/v1/messages/count_tokens`, `output_config` counts too. A native Responses request uses only `reasoning`. When the request does not set a key, the proxy uses the value in `litellm_params` of the deployment. The proxy maps these values the same way as for a call to the provider, so a value that the provider does not get, for example because of `drop_params`, does not count.
+The proxy decides from the request whether the model thinks. A request turns thinking on or off with the reasoning keys that it sends, such as `reasoning_effort`, `thinking`, `reasoning`, `chat_template_kwargs`, and the same keys in `extra_body`. On `/v1/messages/count_tokens`, `output_config` counts too. A native Responses request uses only `reasoning`. When the request does not set a key, the proxy uses the value in `litellm_params` of the deployment. The proxy maps these values the same way as for a call to the provider, so a value that the provider does not get, for example because of `drop_params`, does not count. When the request and its `extra_body` set the same key, the `extra_body` value wins, as it does in the call to the provider.
+
+Some hosts ignore some of these fields. `token_count_thinking_switches` lists the fields that the host reads, from `reasoning_effort`, `thinking`, `reasoning.effort`, `reasoning.enabled`, `chat_template_kwargs.thinking`, and `chat_template_kwargs.enable_thinking`. The proxy ignores a field that is not in the list. For example, Fireworks AI ignores the `reasoning` object, so its entries leave out `reasoning.effort` and `reasoning.enabled`, and a request with `reasoning: {"enabled": false}` counts with thinking on, the way Fireworks AI bills it. When neither `model_info` nor the cost map entry sets the key, the proxy reads all six fields. A `model_info` value replaces the value from the cost map.
 
 Thinking is off when a value turns it off, such as `reasoning_effort: "none"`, `thinking: {"type": "disabled"}`, or `chat_template_kwargs: {"thinking": false}`. Thinking is on when a value sets an effort level or turns it on, such as `reasoning_effort: "high"`, `thinking: {"type": "enabled"}`, or `chat_template_kwargs: {"enable_thinking": true}`. A value that turns thinking off wins over one that turns it on. When no value decides, the proxy uses `token_count_thinking_on_by_default`. The proxy ignores a value with a shape that it cannot map, for example an `extra_body` that is not an object, as if the request did not send it.
 
@@ -370,10 +374,10 @@ The cost map has measured thinking values for DeepSeek V4.1 Flash on several hos
 |----------------|------------------|---------------|
 | `baseten/deepseek-ai/DeepSeek-V4.1-Flash` | 24 | Yes |
 | `together_ai/deepseek-ai/DeepSeek-V4.1-Flash` | 23 | Yes |
-| `fireworks_ai/deepseek-v4p1-flash` | 23 | Yes |
+| `fireworks_ai/accounts/fireworks/models/deepseek-v4p1-flash-1017` | 23 | Yes |
 | `vertex_ai/deepseek-ai/deepseek-v4.1-flash-maas` | 23 | No |
 
-Releases before v1.114.0 do not read the thinking keys.
+Releases before v1.114.0 do not read the thinking keys. For these releases, the Baseten and Together AI entries also set `token_count_framing` to the thinking value, so the releases add it to every request and count a request with thinking off about 24 tokens over. From v1.114.0, the proxy ignores `token_count_framing` of a cost map entry that sets `token_count_thinking_framing` or `token_count_non_thinking_framing`.
 
 ## Proxy Configuration
 
