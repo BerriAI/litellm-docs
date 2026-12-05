@@ -1784,6 +1784,7 @@ const sidebars = {
             "projects/Agent Lightning",
             "projects/Harbor",
             "projects/CompatCanary",
+            "projects/ModelStill",
             "projects/GraphRAG",
             "projects/Docq.AI",
             "projects/PDL",
