@@ -57,9 +57,19 @@ This is provider-side prompt caching, a different feature from [LiteLLM response
 
 ## Automatic checkpoints for Claude models
 
-<SinceVersion v="1.94.0" />
+LiteLLM can add default cache checkpoints for supported Claude models on a single virtual key or across the proxy. Both settings default to off.
 
-Everything below asks you to decide *where* the checkpoints go. If all you want is the common case for Claude, one flag does it for you.
+### Enable it for a virtual key
+
+<SinceVersion v="1.98.0" />
+
+In the Admin UI, turn on **Enable Prompt Caching** under **Optional Settings** when you create a virtual key, or turn it on when you edit a key. With the API, send `"enable_prompt_caching": true` to `/key/generate` or `/key/update`.
+
+If you enable automatic checkpoints proxy-wide, they also apply to eligible requests from keys whose switch is off.
+
+### Enable it proxy-wide
+
+<SinceVersion v="1.94.0" />
 
 ```yaml title="config.yaml"
 litellm_settings:
@@ -78,8 +88,7 @@ It is also a switch on the Admin UI, on the General tab under Router Settings.
 
 It adds the same `cache_control_injection_points` you would have written by hand, one checkpoint on the system prompt and one on the trailing turn, so the stable prefix stays cached while the checkpoint advances with the conversation. That is what a client like Claude Code needs, since it never sets `cache_control` itself.
 
-- **Off by default.** Upgrading changes nothing until you enable it.
-- **Claude only.** `anthropic/` and `bedrock/` models the cost map marks as supporting prompt caching. Claude on `vertex_ai/` and `azure_ai/` is not covered; use `cache_control_injection_points` for those.
+- **Claude only.** Claude models that support prompt caching on Anthropic, Amazon Bedrock, Vertex AI, and Azure AI.
 - **Never double-injects.** If the request already carries its own `cache_control`, LiteLLM stands down and the client's checkpoints win.
 - **Explicit config wins.** The flag only fills in when no `cache_control_injection_points` are set.
 - **Respects the 4 block provider limit**, counting client-supplied blocks toward it.
@@ -462,6 +471,4 @@ With the deployment pointing at `openai/gpt-5.6` instead, the same configuration
 ## Related Documentation
 
 - [Manual Prompt Caching](../completion/prompt_caching.md) - Learn how to manually add `cache_control` directives to your messages
-
-
 
