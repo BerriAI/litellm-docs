@@ -27,6 +27,7 @@ const sidebars = {
       },
       items: [
         { type: "ref", id: "subscriptions", className: "sidebar-xlink" },
+        "integrations/antigravity_subscription",
         {
           type: "doc",
           id: "tutorials/openweb_ui",
