@@ -163,7 +163,7 @@ For MCP servers hosted on [AWS Bedrock AgentCore](https://docs.aws.amazon.com/be
 
 Fill in your AWS region, service name (defaults to `bedrock-agentcore`), and optionally your AWS access key and secret. If credentials are omitted, LiteLLM falls back to the boto3 credential chain (IAM roles, environment variables, etc.).
 
-[**See full SigV4 setup guide**](./mcp_aws_sigv4.md)
+[SigV4 setup and troubleshooting](./mcp_aws_sigv4.md) · [Add GPU-backed tools to the LiteLLM MCP Gateway](./mcp_aws_sigv4.md#gpu-backed-tools)
 
 <br/>
 

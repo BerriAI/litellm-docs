@@ -4,7 +4,7 @@ import Image from '@theme/IdealImage';
 
 # MCP - AWS SigV4 Auth
 
-LiteLLM can sign requests to an MCP server on Amazon Bedrock AgentCore Runtime or to an AgentCore Gateway that exposes tools backed by Lambda. MCP clients authenticate to LiteLLM with a LiteLLM key. LiteLLM signs the upstream request with its AWS credentials.
+Use AWS SigV4 to connect the LiteLLM MCP Gateway to an MCP endpoint that accepts AWS-signed requests. Clients authenticate to LiteLLM with a virtual key. LiteLLM uses its AWS credentials to sign each request to the upstream MCP server.
 
 ## Why SigV4?
 
@@ -14,7 +14,7 @@ LiteLLM's `aws_sigv4` auth type handles this automatically: every outgoing MCP r
 
 ## Quick Start
 
-The configuration below uses an AgentCore Runtime invocation URL. If your function is a Lambda target behind AgentCore Gateway, follow [Call a GPU-backed Lambda tool from Moyai](#gpu-backed-lambda-tool) for the gateway URL and IAM permissions.
+The example below connects to an MCP server on Amazon Bedrock AgentCore Runtime. To register an existing GPU tool endpoint or expose a GPU-backed Lambda function, see [Add GPU-backed tools to the LiteLLM MCP Gateway](#gpu-backed-tools).
 
 <Tabs>
 <TabItem value="ui" label="LiteLLM UI">
@@ -123,68 +123,72 @@ curl http://localhost:4000/mcp-rest/tools/call \
 
 See [MCP REST API](./mcp_rest_api.md) for tool naming, `server_id` formats, and common mistakes.
 
-## Call a GPU-backed Lambda tool from Moyai {#gpu-backed-lambda-tool}
+## Add GPU-backed tools to the LiteLLM MCP Gateway {#gpu-backed-tools}
 
-The Moyai agent can run on a CPU Lambda MicroVM while a separate Lambda function runs the GPU workload. If your team already exposes the tool through an IAM-authorized AgentCore Gateway, start at step 2.
+Register the MCP server that exposes your GPU workload. LiteLLM discovers its tools, checks each caller's access, and signs requests to the server. The upstream handler runs the GPU operation.
 
-### 1. Expose the Lambda function as an MCP tool
+### Register the MCP endpoint
 
-Deploy a [GPU-accelerated Event Function on Lambda Managed Instances](https://docs.aws.amazon.com/lambda/latest/dg/lambda-managed-instances-gpu-getting-started.html). Create an AgentCore Gateway with IAM inbound authorization (`AWS_IAM`). Add the function as a Lambda target with a tool name, description, and input schema that matches the handler. The handler receives the tool arguments and returns a JSON result. [Lambda target setup and example tool schemas](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-add-target-lambda.html)
+You need the server's Streamable HTTP URL, its AWS signing Region and service name, and an AWS identity that can invoke the endpoint. If you have a GPU Lambda function and still need an MCP endpoint, follow the [AgentCore Gateway example](#gpu-lambda-endpoint).
 
-| AWS identity | Required permission |
-| --- | --- |
-| IAM role LiteLLM uses to sign requests | `bedrock-agentcore:InvokeGateway` on this gateway ARN. [Gateway caller policy](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-inbound-auth.html) |
-| AgentCore Gateway service role | `lambda:InvokeFunction` on the target function ARN. For a cross-account function, also grant this role access in the function's resource policy. [Lambda target permissions](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-prerequisites-permissions.html) |
+In **MCP Servers → Add New MCP Server**, name the server `gpu_tools`, paste its endpoint URL, and select **Streamable HTTP** and **AWS SigV4**. Enter the signing Region and service name. For AgentCore, the service name is `bedrock-agentcore`.
 
-### 2. Register the gateway in LiteLLM
-
-Get the exact MCP endpoint with the AWS CLI. Set `AWS_REGION` and `GATEWAY_ID` to the Region and ID of your AgentCore Gateway. [AWS CLI `get-gateway`](https://docs.aws.amazon.com/cli/latest/reference/bedrock-agentcore-control/get-gateway.html)
-
-```bash
-aws bedrock-agentcore-control get-gateway \
-  --region "$AWS_REGION" --gateway-identifier "$GATEWAY_ID" \
-  --query gatewayUrl --output text
-```
-
-In **MCP Servers → Add New MCP Server**, name the server `gpu_tools`, paste the returned URL (including `/mcp`), choose **Streamable HTTP** and **AWS SigV4**, and enter the gateway's Region. The equivalent `config.yaml` entry below uses the proxy's AWS credential chain. Replace the sample URL and Region with yours.
+For a file-based deployment, set `GPU_MCP_URL`, `GPU_MCP_REGION`, and `GPU_MCP_SIGNING_SERVICE` in the proxy environment, add this entry to `config.yaml`, and restart the proxy. LiteLLM uses the proxy's AWS credential chain to sign requests.
 
 ```yaml
 mcp_servers:
   gpu_tools:
-    url: "https://<gateway-id>.gateway.bedrock-agentcore.us-east-1.amazonaws.com/mcp"
+    url: os.environ/GPU_MCP_URL
     transport: "http"
     auth_type: "aws_sigv4"
-    aws_region_name: "us-east-1"
-    aws_service_name: "bedrock-agentcore"
+    aws_region_name: os.environ/GPU_MCP_REGION
+    aws_service_name: os.environ/GPU_MCP_SIGNING_SERVICE
 ```
 
-### 3. Verify the user's key, then call the tool from Moyai
+### Grant access and call a tool
 
-[Grant the server and tool to the user's LiteLLM virtual key or team](./mcp_grant_access.md). With that user's key in `LITELLM_API_KEY` and the proxy's base URL in `LITELLM_URL` (for example, `https://litellm.example.com`), list the tools the user can call.
+[Grant the server and tool to a virtual key or team](./mcp_grant_access.md). Set `LITELLM_API_KEY` to the caller's key and `LITELLM_URL` to the proxy's base URL (for example, `https://litellm.example.com`). List the tools visible to that key.
 
 ```bash
 curl --fail-with-body "$LITELLM_URL/mcp-rest/tools/list?server_id=gpu_tools" \
   -H "Authorization: Bearer $LITELLM_API_KEY"
 ```
 
-Copy the tool's `name` from the response. AgentCore includes the target name in it. For example, a target named `textures` with a tool named `histogram` can expose `textures___histogram`. If its schema accepts `asset_id`, test it with an asset the handler can read. Substitute the name and arguments from your own tool.
+Copy the tool's `name` from the list and supply arguments that match its `inputSchema`. For example, if the list includes `histogram` with a required `asset_id`, call it with an asset the handler can read.
 
 ```bash
 curl --fail-with-body "$LITELLM_URL/mcp-rest/tools/call" \
   -H "Authorization: Bearer $LITELLM_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"server_id":"gpu_tools","name":"textures___histogram","arguments":{"asset_id":"sample"}}'
+  -d '{"server_id":"gpu_tools","name":"histogram","arguments":{"asset_id":"sample"}}'
 ```
 
-In Moyai, open **Settings → Connections** and connect the LiteLLM proxy URL with that same virtual key. For an existing connection, click **Refresh capabilities**. Select the connection in a private chat and ask, for example, “Use the histogram tool on asset `sample` and return its result.” If the tool lacks the MCP `readOnlyHint` annotation or sets it to `false`, turn off **Read only** for the connection and review the approval before the call. [Moyai gateway connections](https://github.com/BerriAI/moyai/blob/main/docs/litellm-gateway.md)
+The response contains the upstream tool's result. To use the tool from an MCP client, connect to `$LITELLM_URL/mcp` over Streamable HTTP with the header `x-litellm-api-key: Bearer <virtual-key>`. The client can discover and call the same tool. [MCP client configuration](./mcp_config_reference.md)
 
-If discovery fails, check the LiteLLM grant, the value of `gatewayUrl`, the signing Region, and the caller role's `InvokeGateway` permission. If the tool appears but the call fails, check the Gateway service role's permission to invoke the Lambda target, the arguments against the tool schema, and the function logs.
+### Expose a GPU Lambda function through AgentCore Gateway {#gpu-lambda-endpoint}
+
+For a [GPU-accelerated Event Function on Lambda Managed Instances](https://docs.aws.amazon.com/lambda/latest/dg/lambda-managed-instances-gpu-getting-started.html), create an AgentCore Gateway with IAM inbound authorization (`AWS_IAM`). Add the function as a Lambda target with a tool name, description, and input schema that matches the handler. AgentCore prefixes each tool name with its target name, so `histogram` on the `textures` target appears as `textures___histogram`. [Lambda target setup and tool schemas](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-add-target-lambda.html)
+
+| AWS identity | Permission |
+| --- | --- |
+| LiteLLM's signing role | `bedrock-agentcore:InvokeGateway` on the gateway ARN. [Gateway caller policy](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-inbound-auth.html) |
+| AgentCore Gateway service role | `lambda:InvokeFunction` on the target function ARN. For a cross-account function, also grant this role access in the function's resource policy. [Lambda target permissions](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-prerequisites-permissions.html) |
+
+Set `GPU_MCP_REGION` and `GATEWAY_ID` to the Region and ID of your AgentCore Gateway. Use the returned `gatewayUrl`, including `/mcp`, as the server URL when you register it in LiteLLM. [AWS CLI `get-gateway`](https://docs.aws.amazon.com/cli/latest/reference/bedrock-agentcore-control/get-gateway.html)
+
+```bash
+export GPU_MCP_SIGNING_SERVICE=bedrock-agentcore
+GPU_MCP_URL=$(aws bedrock-agentcore-control get-gateway \
+  --region "$GPU_MCP_REGION" --gateway-identifier "$GATEWAY_ID" \
+  --query gatewayUrl --output text)
+export GPU_MCP_URL
+```
 
 ## Config Reference
 
 | Field | Required | Description |
 |-------|----------|-------------|
-| `url` | Yes | AgentCore Runtime invocation URL (with URL-encoded runtime ARN), or the `gatewayUrl` returned by AgentCore Gateway (ends in `/mcp`) |
+| `url` | Yes | The SigV4-protected MCP endpoint. For AgentCore Runtime, use the invocation URL with the URL-encoded runtime ARN. For AgentCore Gateway, use the returned `gatewayUrl`, including `/mcp`. |
 | `transport` | Yes | Must be `"http"` |
 | `auth_type` | Yes | Must be `"aws_sigv4"` |
 | `aws_access_key_id` | No | AWS access key. Supports `os.environ/VAR_NAME`. Falls back to boto3 credential chain if omitted |
