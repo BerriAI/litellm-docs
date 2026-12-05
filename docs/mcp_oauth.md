@@ -560,7 +560,7 @@ The response includes these headers (all sensitive values are masked):
 | `x-mcp-debug-inbound-auth` | Which inbound auth headers were present. |
 | `x-mcp-debug-oauth2-token` | The OAuth2 token (masked). Shows `SAME_AS_LITELLM_KEY` if the LiteLLM key is leaking. |
 | `x-mcp-debug-auth-resolution` | Which auth method was used: `oauth2-passthrough`, `m2m-client-credentials`, `per-request-header`, `static-token`, or `no-auth`. |
-| `x-mcp-debug-outbound-url` | The upstream MCP server URL. |
+| `x-mcp-debug-outbound-url` | The origin (scheme, host, port) of the upstream MCP server URL. The path and query are not shown. |
 | `x-mcp-debug-server-auth-type` | The `auth_type` configured on the server. |
 
 **Example, healthy OAuth2 passthrough:**
@@ -569,7 +569,7 @@ The response includes these headers (all sensitive values are masked):
 x-mcp-debug-inbound-auth: x-litellm-api-key=Bearer****1234; authorization=Bearer****ef01
 x-mcp-debug-oauth2-token: Bearer****ef01
 x-mcp-debug-auth-resolution: oauth2-passthrough
-x-mcp-debug-outbound-url: https://mcp.atlassian.com/v1/mcp
+x-mcp-debug-outbound-url: https://mcp.atlassian.com
 x-mcp-debug-server-auth-type: oauth2
 ```
 
@@ -579,7 +579,7 @@ x-mcp-debug-server-auth-type: oauth2
 x-mcp-debug-inbound-auth: authorization=Bearer****1234
 x-mcp-debug-oauth2-token: Bearer****1234 (SAME_AS_LITELLM_KEY - likely misconfigured)
 x-mcp-debug-auth-resolution: oauth2-passthrough
-x-mcp-debug-outbound-url: https://mcp.atlassian.com/v1/mcp
+x-mcp-debug-outbound-url: https://mcp.atlassian.com
 x-mcp-debug-server-auth-type: oauth2
 ```
 
