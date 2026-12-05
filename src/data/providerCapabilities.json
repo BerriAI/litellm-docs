@@ -952,6 +952,14 @@
       "rerank"
     ]
   },
+  "providers/wavespeed": {
+    "prefix": "wavespeed",
+    "capabilities": [
+      "chat",
+      "images",
+      "video"
+    ]
+  },
   "providers/xiaomi_mimo": {
     "prefix": "xiaomi_mimo",
     "capabilities": [
