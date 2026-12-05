@@ -8,6 +8,7 @@ import {
   columnLabel,
   commitUrl,
   numberNotes,
+  supportedMatrix,
   type Matrix,
 } from './matrix';
 import styles from './styles.module.css';
@@ -25,7 +26,7 @@ function LitellmVersion({version}: {version: string}): JSX.Element {
 }
 
 export default function CodexCompatibilityTable(): JSX.Element {
-  const m = matrix as Matrix;
+  const m = supportedMatrix(matrix as Matrix);
   const {notes, cellNotes} = numberNotes(m);
   return (
     <div className={styles.wrapper}>

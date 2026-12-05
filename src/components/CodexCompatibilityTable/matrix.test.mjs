@@ -96,3 +96,9 @@ test('the markdown copy carries the versions, every cell with its note number, a
     ].join('\n'),
   );
 });
+
+test('a matrix in another schema version or with a status the table does not know fails instead of rendering', () => {
+  assert.throws(() => matrixMarkdown({...matrix, schema_version: '2'}), /schema_version 1, and the matrix has 2/);
+  const flaky = {...matrix, features: [{id: 'vision', name: 'Vision', providers: {openai: {status: 'flaky'}}}]};
+  assert.throws(() => matrixMarkdown(flaky), /no glyph for the cell status flaky/);
+});

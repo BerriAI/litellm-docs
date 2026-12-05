@@ -57,8 +57,22 @@ export const STATUS_LABEL: Record<CellStatus, string> = {
   not_tested: 'Not tested',
 };
 
+const SCHEMA_VERSION = '1';
 const COMMIT_RE = /^[0-9a-f]{7,40}$/;
 const NOT_TESTED: Cell = {status: 'not_tested'};
+
+export function supportedMatrix(matrix: Matrix): Matrix {
+  if (matrix.schema_version !== SCHEMA_VERSION) {
+    throw new Error(`The Codex table reads schema_version ${SCHEMA_VERSION}, and the matrix has ${matrix.schema_version}`);
+  }
+  const unknown = matrix.features
+    .flatMap(feature => Object.values(feature.providers))
+    .find(cell => !(cell.status in STATUS_GLYPH));
+  if (unknown) {
+    throw new Error(`The Codex table has no glyph for the cell status ${unknown.status}`);
+  }
+  return matrix;
+}
 
 export function commitUrl(version: string): string | undefined {
   return COMMIT_RE.test(version) ? `https://github.com/BerriAI/litellm/commit/${version}` : undefined;
@@ -115,7 +129,8 @@ function tableRow(cells: string[]): string {
   return `| ${cells.map(cell => cell.replace(/[\\|]/g, '\\$&')).join(' | ')} |`;
 }
 
-export function matrixMarkdown(matrix: Matrix): string {
+export function matrixMarkdown(unchecked: Matrix): string {
+  const matrix = supportedMatrix(unchecked);
   const {notes, cellNotes} = numberNotes(matrix);
   const url = commitUrl(matrix.litellm_version);
   const commit = url
