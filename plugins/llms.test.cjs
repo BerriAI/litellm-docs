@@ -241,3 +241,50 @@ test('unlisted docs retain direct markdown exports without entering discovery in
     }
   }
 });
+
+test('the Codex table expands into its page\'s markdown export, and a matrix that cannot be read fails the build', async (t) => {
+  const fs = require('node:fs/promises');
+  const os = require('node:os');
+  const path = require('node:path');
+  const siteDir = await fs.mkdtemp(path.join(os.tmpdir(), 'litellm-codex-table-'));
+  t.after(() => fs.rm(siteDir, {recursive: true, force: true}));
+  const offline = process.env.LITELLM_DOCS_OFFLINE;
+  process.env.LITELLM_DOCS_OFFLINE = '1';
+  t.after(() => {
+    if (offline === undefined) delete process.env.LITELLM_DOCS_OFFLINE;
+    else process.env.LITELLM_DOCS_OFFLINE = offline;
+  });
+  const component = path.join(siteDir, 'src/components/CodexCompatibilityTable');
+  await fs.mkdir(component, {recursive: true});
+  await fs.mkdir(path.join(siteDir, 'src/data'), {recursive: true});
+  await fs.copyFile(path.join(__dirname, '../src/components/CodexCompatibilityTable/matrix.ts'), path.join(component, 'matrix.ts'));
+  await fs.writeFile(path.join(siteDir, 'src/data/endpoints.js'), 'exports.CATEGORIES = []; exports.ENDPOINTS = []; exports.PASS_THROUGH = [];');
+  const matrixPath = path.join(siteDir, 'src/data/codex-compatibility-matrix.json');
+  await fs.writeFile(matrixPath, JSON.stringify({
+    schema_version: '1',
+    generated_at: '2026-12-05T01:48:28Z',
+    litellm_version: '9cc1be4bd2f0',
+    codex_version: '0.166.0',
+    providers: ['openai'],
+    features: [{id: 'vision', name: 'Vision', providers: {openai: {status: 'fail', error: 'no image'}}}],
+  }));
+  const docs = [{id: 'codex', title: 'Codex', source: '@site/codex.md', permalink: '/docs/codex'}];
+  await fs.writeFile(path.join(siteDir, 'codex.md'), '# Codex\n\n<CodexCompatibilityTable />\n');
+  const content = {'docusaurus-plugin-content-docs': {default: {loadedVersions: [{
+    docs,
+    sidebars: {tutorialSidebar: [{type: 'doc', id: 'codex'}]},
+  }]}}};
+
+  const outDir = path.join(siteDir, 'build');
+  const plugin = require('./llms')({siteDir});
+  await plugin.allContentLoaded({allContent: content});
+  await plugin.postBuild({outDir});
+  const md = await fs.readFile(path.join(outDir, 'docs/codex.md'), 'utf8');
+  assert.match(md, /^\| Vision \| ❌ \(note 1\) \|$/m);
+  assert.match(md, /^1\. \*\*Fails\.\*\* no image$/m);
+
+  await fs.writeFile(matrixPath, '{');
+  const broken = require('./llms')({siteDir});
+  await broken.allContentLoaded({allContent: content});
+  await assert.rejects(broken.postBuild({outDir: path.join(siteDir, 'build-broken')}), SyntaxError);
+});

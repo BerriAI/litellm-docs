@@ -650,14 +650,14 @@ module.exports = function llmsPlugin(context) {
         endpointIndex = '';
         passThroughIndex = '';
       }
-      const {matrixMarkdown} = await import(
-        pathToFileURL(path.join(context.siteDir, 'src/components/CodexCompatibilityTable/matrix.ts')).href
-      );
-      codexCompatibility = matrixMarkdown(
-        JSON.parse(
-          await fs.promises.readFile(path.join(context.siteDir, 'src/data/codex-compatibility-matrix.json'), 'utf8'),
-        ),
-      );
+      const codexTable = path.join(context.siteDir, 'src/components/CodexCompatibilityTable/matrix.ts');
+      codexCompatibility = fs.existsSync(codexTable)
+        ? (await import(pathToFileURL(codexTable).href)).matrixMarkdown(
+            JSON.parse(
+              await fs.promises.readFile(path.join(context.siteDir, 'src/data/codex-compatibility-matrix.json'), 'utf8'),
+            ),
+          )
+        : '';
 
       const updated = lastUpdatedDates(context.siteDir);
       // Keep unlisted references available by URL without adding them to
