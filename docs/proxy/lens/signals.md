@@ -22,4 +22,4 @@ Select **Save signal**. After Lens analyzes the sessions, open a few matches. To
 
 ## Use a signal as a guardrail
 
-A saved decision signal can also screen new gateway requests. Start with a question you can answer from an incoming message. [Build a guardrail from a signal](./signal-to-guardrail.md)
+To screen new gateway requests, start with a behavior you can recognize in an incoming message. You can write a Yes/No question yourself or have Lens fit one to traces you label. [Build a guardrail from a signal](./signal-to-guardrail.md)
