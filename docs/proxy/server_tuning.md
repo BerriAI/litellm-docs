@@ -260,24 +260,11 @@ docker run docker.litellm.ai/berriai/litellm:latest \
 
 Or set `KEEPALIVE_TIMEOUT=95` as an env var.
 
-## Reset pipelined requests
+## Pipelined requests
 
-Uvicorn answers the requests on one connection in the order they arrived. If a load balancer gives up on a request, returns a `502` to that client, and then sends another client's request down the same keep-alive connection, the next response LiteLLM writes on it is the one for the first request, and the load balancer hands it to the second client. This was reported behind an AWS Application Load Balancer.
+To log a warning and allow pipelined requests to go through, enable [`--log_pipelined_requests`](./cli#--log_pipelined_requests). To reset the connection if requests overlap on it, enable [`--reset_pipelined_requests`](./cli#--reset_pipelined_requests). Both of these are off by default. If both are enabled then the proxy will reset the connection.
 
-Set [`--reset_pipelined_requests`](./cli#--reset_pipelined_requests) or `RESET_PIPELINED_REQUESTS=True` to have LiteLLM reset the connection when a new request arrives on it before the previous response has finished. The second client then gets a connection error it can retry, and the proxy logs a warning with the peer address each time:
-
-```
-Resetting connection from ('10.0.1.23', 51544) because a new request arrived before the previous response finished.
-```
-
-```shell
-docker run docker.litellm.ai/berriai/litellm:latest \
-    --reset_pipelined_requests
-```
-
-Requests sent one after another on a keep-alive connection, each after the previous response has finished, are unaffected. The flag is off by default because a client that pipelines requests on purpose would get resets.
-
-It applies to the default Uvicorn server with either parser (h11 or httptools) and to `--run_gunicorn`, including together with `--max_requests_before_restart`. Under `--run_hypercorn` and `--run_granian` it is not applied, the proxy prints a warning at startup, and a request that arrives before the previous response has finished is still answered in order.
+Both options work with Uvicorn (h11 or httptools) and `--run_gunicorn`, including with `--max_requests_before_restart`. With `--run_hypercorn` or `--run_granian` the proxy just ignores either option and will issue a startup warning if you turn either one on.
 
 ## Load config.yaml from S3 or GCS
 

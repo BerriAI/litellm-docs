@@ -80,20 +80,15 @@ This page documents all command-line interface (CLI) arguments available for the
     litellm
     ```
 
+### --log_pipelined_requests
+
+This boolean is off by default. Set `--log_pipelined_requests` or `LOG_PIPELINED_REQUESTS=True` to log a warning when a new HTTP/1.1 request arrives on a connection prior to the previous response having finished. The proxy will keep the connection open and process the requests in order. If you enable both logging and resetting, [`--reset_pipelined_requests`](#--reset_pipelined_requests) takes precedence.
+
 ### --reset_pipelined_requests
-   - **Default:** `False`
-   - **Type:** `bool` (Flag)
-   - Reset the connection when a new request arrives on it before the previous response has finished. A load balancer that reuses a connection after giving up on a request would otherwise receive the previous request's response and hand it to the wrong client. With this on, that client gets a connection error to retry instead, see [Reset pipelined requests](./server_tuning.md#reset-pipelined-requests).
-   - Applies to uvicorn and `--run_gunicorn`. Under `--run_hypercorn` and `--run_granian` it is not applied and the proxy prints a warning at startup.
-   - **Usage:** 
-     ```shell
-     litellm --reset_pipelined_requests
-     ```
-  - **Usage - set Environment Variable:** `RESET_PIPELINED_REQUESTS`
-    ```shell
-    export RESET_PIPELINED_REQUESTS=True
-    litellm
-    ```
+
+This boolean is off by default. `--reset_pipelined_requests` or `RESET_PIPELINED_REQUESTS=True` can be set to reset the connection when a new request comes in prior to the previous response having finished. The proxy will log a warning with the peer address for each such reset. Clients that are intentionally pipelining their requests will also get resets. Clients can of course still reuse the connection after each response has finished.
+
+See [Pipelined requests](./server_tuning.md#pipelined-requests) for supported servers.
 
 ### --max_request_header_size
 
