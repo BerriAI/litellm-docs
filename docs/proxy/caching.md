@@ -22,7 +22,7 @@ calling the LLM API again.
 
 | Cache | `cache_params.type` | Setup |
 | --- | --- | --- |
-| Redis, Valkey, ElastiCache, Memorystore | `redis` | [Redis and Valkey](./caching_redis.md) |
+| Redis, Valkey, Dragonfly, ElastiCache, Memorystore | `redis` | [Redis and Valkey](./caching_redis.md) |
 | Redis semantic | `redis-semantic` | [Semantic caching](./caching_semantic.md) |
 | Valkey semantic | `valkey-semantic` | [Semantic caching](./caching_semantic.md) |
 | Qdrant semantic | `qdrant-semantic` | [Semantic caching](./caching_semantic.md) |
