@@ -222,7 +222,7 @@ This change does not apply to providers with no count API, such as Groq. They co
 
 To get a local estimate for a model that the provider cannot count, set `token_count_framing` in the `model_info` of the deployment. The value is a number of tokens. The proxy adds this number to the local estimate for the chat template tokens that the local tokenizer does not see. The proxy also adds it to each local estimate for providers that have no count API. For a request that a narrower framing key covers, the proxy adds the value of that key in its place.
 
-A framing key changes only a 400 or a 404 from the provider into a local estimate. The framing keys are `token_count_framing` and the three keys in [Framing for tool requests and the Responses API](#framing-for-tool-requests-and-the-responses-api). Any one of them turns on the local estimate for every request to the deployment, also for a request that the key does not apply to. On v1.107.0 to v1.109.x, only `token_count_framing` turns it on. For example, from v1.110.0, with only `token_count_tool_framing` set, a chat request with no function tool gets a local estimate with the `token_count_framing` value of the cost map entry, or with no framing when the entry has none. So set `token_count_framing` too. For a 401, 403, 429, or 5xx error, the proxy returns the error. Set the framing keys on each deployment of the model group. A deployment without them continues to return the 400.
+A framing key changes only a 400 or a 404 from the provider into a local estimate. The framing keys are `token_count_framing` and the three keys in [Framing for tool requests and the Responses API](#framing-for-tool-requests-and-the-responses-api). The [thinking keys](#framing-for-thinking) are not framing keys for this purpose. Any one of the framing keys turns on the local estimate for every request to the deployment, also for a request that the key does not apply to. On v1.107.0 to v1.109.x, only `token_count_framing` turns it on. For example, from v1.110.0, with only `token_count_tool_framing` set, a chat request with no function tool gets a local estimate with the `token_count_framing` value of the cost map entry, or with no framing when the entry has none. So set `token_count_framing` too. For a 401, 403, 429, or 5xx error, the proxy returns the error. Set the framing keys on each deployment of the model group. A deployment without them continues to return the 400.
 
 As an alternative, set `token_count_model` to count with a different model that the provider can count. Use the keys `model` and `region`. The key `region` is optional. If you set `token_count_model`, a 400 or a 404 from the provider gets a count with that model in place of a local estimate. If the count with `token_count_model` fails, the proxy returns the error. Each local estimate still adds the framing keys, for example for a provider with no count API, or a `/utils/token_counter` request without `call_endpoint=true`.
 
@@ -261,6 +261,11 @@ Some hosts add a different hidden prompt when a request has tools, or when it go
 | `token_count_tool_framing` | A request with a function tool |
 | `token_count_responses_framing` | A native Responses request |
 | `token_count_responses_tool_framing` | A native Responses request with a function tool |
+| `token_count_non_thinking_framing` | A request with thinking off, in place of `token_count_framing` |
+| `token_count_thinking_framing` | A request with thinking on, in place of `token_count_framing` |
+| `token_count_thinking_on_by_default` | A request that does not turn thinking on or off |
+
+The last three keys are the thinking keys. Refer to [Framing for thinking](#framing-for-thinking).
 
 The proxy adds one framing value to each local estimate. A count from the count API of the provider gets no framing, and neither does a `/utils/token_counter` request with only a `prompt`. A narrower key replaces `token_count_framing` and is not added to it. For example, with `token_count_framing: 149` and `token_count_tool_framing: 302`, a request with one function tool adds 302 tokens, not 451.
 
@@ -322,6 +327,53 @@ The cost map has measured framing values for these entries and for others:
 | `fireworks_ai/accounts/fireworks/models/deepseek-v4p1-flash` | `token_count_framing` |
 
 The proxy loads the cost map from GitHub when it starts and on `/reload/model_cost_map`, so these values also reach older proxies. v1.107.0 to v1.109.x and the patch releases from v1.104.4, v1.105.2, and v1.106.1 add the `token_count_framing` value of the entry to every local estimate, tool requests included, and do not read the three newer keys. To use a different value there, set `token_count_framing` in `model_info`, which replaces the built-in value. Older releases do not read any framing key. [`LITELLM_LOCAL_MODEL_COST_MAP=True`](./proxy/config_settings.md) keeps the cost map of the installed version, but it also keeps the model prices of that version.
+
+#### Framing for thinking
+
+Some hosts add a different hidden prompt when the model thinks. Three more `model_info` keys set the framing for these hosts. <SinceVersion v="1.114.0" />
+
+| Key | Meaning | Default |
+|-----|---------|---------|
+| `token_count_non_thinking_framing` | Tokens added with thinking off | 0 |
+| `token_count_thinking_framing` | Tokens added with thinking on | The non-thinking value |
+| `token_count_thinking_on_by_default` | The model thinks when the request does not say | `false` |
+
+The proxy decides from the request whether the model thinks. A request turns thinking on or off with the reasoning keys that it sends, such as `reasoning_effort`, `thinking`, `reasoning`, `chat_template_kwargs`, and the same keys in `extra_body`. On `/v1/messages/count_tokens`, `output_config` counts too. A native Responses request uses only `reasoning`. When the request does not set a key, the proxy uses the value in `litellm_params` of the deployment. The proxy maps these values the same way as for a call to the provider, so a value that the provider does not get, for example because of `drop_params`, does not count.
+
+Thinking is off when a value turns it off, such as `reasoning_effort: "none"`, `thinking: {"type": "disabled"}`, or `chat_template_kwargs: {"thinking": false}`. Thinking is on when a value sets an effort level or turns it on, such as `reasoning_effort: "high"`, `thinking: {"type": "enabled"}`, or `chat_template_kwargs: {"enable_thinking": true}`. A value that turns thinking off wins over one that turns it on. When no value decides, the proxy uses `token_count_thinking_on_by_default`. The proxy ignores a value with a shape that it cannot map, for example an `extra_body` that is not an object, as if the request did not send it.
+
+The thinking keys work with the tool and Responses keys. `token_count_non_thinking_framing` takes the place of `token_count_framing` in the key lists above. When thinking is on, the proxy adds the difference between `token_count_thinking_framing` and `token_count_non_thinking_framing` to the framing for the request. The total is never less than 0. For example, with these keys in `model_info`:
+
+```yaml
+model_info:
+  token_count_non_thinking_framing: 10
+  token_count_thinking_framing: 30
+  token_count_tool_framing: 300
+```
+
+| Request | Thinking | Framing added |
+|---------|----------|---------------|
+| Chat, no function tool | Off | 10 |
+| Chat, no function tool | On | 30 |
+| Chat, function tool | Off | 300 |
+| Chat, function tool | On | 320 |
+
+If `model_info` sets one or more thinking keys, the proxy takes each thinking key from `model_info`, and from the cost map when `model_info` does not set it. The defaults in the table apply when neither sets the key. If neither sets `token_count_non_thinking_framing` or `token_count_thinking_framing`, the proxy adds no thinking framing. For example, `token_count_non_thinking_framing: 10` alone on `together_ai/deepseek-ai/DeepSeek-V4.1-Flash` adds 10 tokens with thinking off and 23 tokens, the value from the cost map, with thinking on.
+
+If `model_info` sets no thinking key but sets one of the other four framing keys, the proxy does not use the thinking keys from the cost map. So the key in `model_info` still replaces the built-in values, as in releases before v1.114.0. For example, `token_count_tool_framing: 50` alone on `baseten/deepseek-ai/DeepSeek-V4.1-Flash` adds 50 tokens to a request with a function tool and no tokens to other requests, whether the model thinks or not. If `model_info` sets no framing key, the proxy uses the keys from the cost map.
+
+The thinking keys do not turn on the local estimate in place of a 400 or a 404 from the provider. Only `token_count_framing` and the tool and Responses keys do. A framing value must be a whole number of tokens, zero or more. `token_count_thinking_on_by_default` accepts `true`, `false`, `1`, `0`, and the strings `"true"`, `"false"`, `"yes"`, `"no"`, `"on"`, `"off"`, `"1"`, and `"0"`. The proxy ignores any other value.
+
+The cost map has measured thinking values for DeepSeek V4.1 Flash on several hosts, for example:
+
+| Cost map entry | Thinking framing | On by default |
+|----------------|------------------|---------------|
+| `baseten/deepseek-ai/DeepSeek-V4.1-Flash` | 24 | Yes |
+| `together_ai/deepseek-ai/DeepSeek-V4.1-Flash` | 23 | Yes |
+| `fireworks_ai/deepseek-v4p1-flash` | 23 | Yes |
+| `vertex_ai/deepseek-ai/deepseek-v4.1-flash-maas` | 23 | No |
+
+Releases before v1.114.0 do not read the thinking keys.
 
 ## Proxy Configuration
 
