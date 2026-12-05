@@ -76,6 +76,98 @@ Management routes (`/key/*`, `/user/*`, `/team/*`) follow the owner's [role](./a
 
 [Access inheritance](./access_management/inheritance.md) covers how the key, its team, its owner and the organization combine for models, MCP servers and agents, and its [budgets section](./access_management/inheritance.md#budgets) covers every cap that can apply to a request.
 
+## Create a key for every team member
+
+<SinceVersion v="1.113.0" />
+
+`POST /team/key/bulk_generate` creates one key for each member of a team in a single call. Each key belongs to its own member, so spend, budgets and rate limits are still tracked per person. Use it when a team is already populated, for example a class or a new department, and every member needs their own key.
+
+### From the Admin UI
+
+Open **Teams**, select the team, and go to the **Members** tab. Click **Create keys for members**.
+
+<Image
+  img={require('../../img/team_bulk_keys_members_tab.png')}
+  style={{width: '90%', display: 'block', margin: '0 0 2rem 0'}}
+/>
+
+The form takes an optional key alias pattern, expiry, max budget, TPM limit and RPM limit, which apply to every key it creates. The alias pattern must contain `{user_id}` so each key gets a different alias, and it can also contain `{team_id}`. Leave the expiry empty to use the proxy's [default key duration](#default-keygenerate-params), or no expiry if none is set.
+
+Check **Email each member their key** to send every member their own key. Before anything is created, the form lists members who have no email address. Click **Cancel**, add their email on the **Internal Users** page, and open the form again, or continue and hand those keys over yourself.
+
+Click **Create keys**. The result lists each new key with its email status. The keys are shown only once, so copy each one or click **Download CSV** before you close the window. The CSV holds the usable keys, so store it like any other secret.
+
+<Image
+  img={require('../../img/team_bulk_keys_result.png')}
+  style={{width: '90%', display: 'block', margin: '0 0 2rem 0'}}
+/>
+
+Members who already have an active key in the team are skipped, so you can run the action again after you add members. The button is shown to proxy admins and to admins of the team. View-only admins do not see it.
+
+### From the API
+
+Pass `team_id` and either `all_members_without_key: true` or a list of `user_ids`. `key_fields` is applied to every key and accepts `duration`, `models`, `max_budget`, `budget_duration`, `tpm_limit`, `rpm_limit`, `max_parallel_requests`, `tags` and `metadata`.
+
+```shell
+curl 'http://0.0.0.0:4000/team/key/bulk_generate' \
+--header 'Authorization: Bearer <your-master-key>' \
+--header 'Content-Type: application/json' \
+--data '{
+    "team_id": "my-team",
+    "all_members_without_key": true,
+    "key_fields": {"duration": "90d", "rpm_limit": 100},
+    "key_alias_template": "my-team-{user_id}",
+    "send_invite_email": true
+}'
+```
+
+```json
+{
+  "total_requested": 3,
+  "created_keys": [
+    {
+      "user_id": "maya",
+      "key": "sk-...",
+      "token_id": "...",
+      "key_alias": "my-team-maya",
+      "expires": "2027-03-01T18:51:00.097156Z",
+      "email_status": "sent",
+      "email_not_sent_reason": null
+    },
+    {
+      "user_id": "river",
+      "key": "sk-...",
+      "token_id": "...",
+      "key_alias": "my-team-river",
+      "expires": "2027-03-01T18:51:00.193351Z",
+      "email_status": "not_sent",
+      "email_not_sent_reason": "Sending the email failed: User email not found for user_id: river. User email is required to send email."
+    }
+  ],
+  "skipped_members": [
+    {"user_id": "sage", "reason": "..."}
+  ],
+  "failed_members": [],
+  "members_remaining": 0
+}
+```
+
+The response returns the usable key for each member, the same as `/key/generate`, and this is the only time the proxy returns it. `email_status` is `sent`, `not_sent` or `not_requested`. A key is created and returned even when its email cannot be sent, and `email_not_sent_reason` says why. See [Email Notifications](./email.md#2-proxy-api-key-created-for-user) for the email setup.
+
+Every member goes through the same checks as `/key/generate`, and one member failing does not stop the others. A failed member is listed under `failed_members` with a `failed_reason`. A member who was added to the team by email only and has no `user_id` is reported there too, with their `user_email`.
+
+### What to know before you run it
+
+A member who already owns a key in the team that is neither blocked nor expired is skipped. This makes a repeat call safe once the previous call has finished. Two calls that overlap can each create a key for the same member, so wait for one call to return before you send the next.
+
+A blocked or expired key does not count, so that member gets a new key. When `key_alias_template` gives the new key the same alias, the old key gives up its alias.
+
+One call handles at most 500 members. With `all_members_without_key: true` on a larger team, `members_remaining` says how many are left, and calling again continues with them. A list of `user_ids` longer than 500 returns a 400.
+
+Keys are created one member at a time in the same request, and an SMTP email waits for the mail server's answer. A large team with email turned on can take a while, so give the client a long timeout. If the request times out on the client, the keys that were already created still exist, but their secrets are lost. Delete those keys or block them, then run the call again.
+
+Proxy admins can call the route. Team admins can call it for their own team when a proxy admin has added `create_member_keys` to [`team_admin_editable_team_fields`](./access_control.md#team-admin---team-level-access).
+
 ## Spend Tracking 
 
 Get spend per:
