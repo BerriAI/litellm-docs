@@ -23,6 +23,7 @@ Choose how the token identifies the caller:
 | Identify users and teams from token claims | [Map identities to users and teams](./jwt_user_team_auth.md) |
 | Resolve a JWT caller to a Virtual Key | [Map identities to Virtual Keys](./jwt_key_mapping.md) |
 | Authenticate pods with Kubernetes ServiceAccount tokens | [Authenticate Kubernetes workloads](./jwt_auth_reference.md#kubernetes-serviceaccount-authentication) |
+| Authenticate EC2, ECS, Lambda, and other AWS workloads with their IAM role | [Authenticate AWS IAM workloads](./jwt_auth_reference.md#aws-iam-workload-authentication) |
 
 Complete the provider setup below before following a claim-mapping flow. Configure the mapped identity's permissions in [Access Management](./access_management/overview.md).
 
