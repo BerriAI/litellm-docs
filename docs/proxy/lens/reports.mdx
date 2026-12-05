@@ -37,11 +37,12 @@ Open **Reports** and select **Generate report** (if you have no reports yet, Len
 
 <TemplateGrid />
 
-### Trace a slow developer request
+### Example: Trace a slow developer request {#trace-a-slow-developer-request}
 
-In **Reports → Generate report**, select **Write your own question**. Use the developer’s trace ID if you have it, or describe the agent, time, and request.
+For example, to investigate a single slow request, open **Reports → Generate report** and select **Write your own question**. Use the developer’s trace ID if you have it, or describe the agent, time, and request.
 
 <PromptExample
+  title="Example prompt"
   question={"Why was the request with trace ID <trace ID> slow?"}
   criteria="Identify the step the response waited for and give its duration. Was it a tool call, gateway overhead, or the provider round trip? Cite the trace. If the timings cannot separate these, say what is missing."
 />

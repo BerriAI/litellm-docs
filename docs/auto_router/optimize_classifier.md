@@ -1,13 +1,13 @@
 ---
 title: Customize your classifier
 sidebar_label: Customize your classifier
-description: Tune Auto Router classification with heuristic v1 and v2, heuristic-first and hybrid LLM chains, self-hosted classifiers, custom prompts, context, and calibrated forecasts. UI screenshots and matching YAML examples.
+description: Tune Auto Router classification with heuristics, LLM judges, self-hosted classifiers, and calibrated forecasts, or route by tool history with NVIDIA NeMo Switchyard.
 ---
 
 import NavigationCards from '@site/src/components/NavigationCards';
 import { SlidersHorizontal, Gauge, BrainCircuit, GitBranch, Split, Target, Combine, Server, Braces } from 'lucide-react';
 
-An Auto Router's classifier decides which tier should handle a request.
+Auto Routers choose which model should handle a request. Most classifiers assign a tier; Switchyard picks between two models based on the agent's tool history.
 
 ## Choose a classifier
 
@@ -24,6 +24,7 @@ items={[
   { title: "Fuse v2", icon: <Combine size={18} />, tone: "forecast", description: "Compare two solver forecasts and choose within an acceptable quality gap.", to: "#fuse-v2" },
   { title: "Decision Model", icon: <Server size={18} />, description: "Connect to self-hosted Laya or Bespoke Nimble, or the hosted Jev classifier.", to: "#connect-a-self-hosted-classifier" },
   { title: "Custom classifier", icon: <Braces size={18} />, description: "Route with your own Python plugin, configured at gateway startup.", to: "#custom-classifier-startup-configuration-only" },
+  { title: "Switchyard", icon: <GitBranch size={18} />, description: "Route coding-agent turns by tool history, with an optional judge for uncertain turns.", to: "#use-nvidia-nemo-switchyard" },
 ]}
 />
 
@@ -55,7 +56,7 @@ For an LLM complexity router, **Local checks before the judge** selects the chai
 
 ## Start with a complete configuration
 
-All settings below belong inside `model_list[].litellm_params.complexity_router_config`, unless explicitly labeled otherwise. `complexity_router_default_model` is a sibling under `litellm_params`.
+The complexity-router settings in this guide belong inside `model_list[].litellm_params.complexity_router_config`, unless explicitly labeled otherwise. `complexity_router_default_model` is a sibling under `litellm_params`.
 
 This example mirrors the heuristic-first v2 screenshot: a `0.6` success threshold and a `MEDIUM` local ceiling. Those values illustrate the controls; evaluate them on your own traffic before adopting them.
 
@@ -478,6 +479,118 @@ classifier_llm_config:
 ```
 
 Use an authentication value your server accepts, and verify its structured-output support. The same alias can be used in a heuristic-first/hybrid chain. Self-hosting the judge does not change where the selected completion models run.
+
+## Use NVIDIA NeMo Switchyard
+
+<SinceVersion v="1.110.0" />
+
+Switchyard's Stage Router looks at the agent's tool trajectory, including recent tool calls and their results. It can send routine turns to the efficient model, escalate to the capable model on signals such as repeated failures, and step back down after recovery. An optional LLM judge or decision model makes the routing decision when the tool signals are inconclusive. The selected solver answers the request. Switchyard supports Chat Completions, Anthropic Messages, and Responses.
+
+Switchyard is a separate Auto Router strategy. Use `model: auto_router/switchyard` and `switchyard_router_config` under `litellm_params`, outside `complexity_router_config`. For a pip-based proxy installation, include the optional dependency with `pip install 'litellm[proxy,switchyard]'`.
+
+In the dashboard, a proxy admin can open **Models + Endpoints > Auto-Routers > Add Auto Router**, choose **Switchyard**, and select the capable and efficient model groups. Enable **Classifier** only if you want to select a judge.
+
+### Minimal configuration
+
+```yaml title="config.yaml" keep-model-ids
+model_list:
+  - model_name: claude-haiku
+    litellm_params:
+      model: anthropic/claude-haiku-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+  - model_name: claude-opus
+    litellm_params:
+      model: anthropic/claude-opus-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+  - model_name: switchyard-route
+    litellm_params:
+      model: auto_router/switchyard
+      switchyard_router_config:
+        models:
+          capable: claude-opus
+          efficient: claude-haiku
+```
+
+Set `ANTHROPIC_API_KEY` on the gateway, start `litellm --config config.yaml`, and send requests with `model: switchyard-route`. With no judge configured, a low-confidence turn uses the picker's default model.
+
+### Full configuration with an LLM judge
+
+This example uses the efficient model group as the judge as well.
+
+```yaml title="config.yaml" keep-model-ids
+model_list:
+  - model_name: claude-haiku
+    litellm_params:
+      model: anthropic/claude-haiku-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+  - model_name: claude-opus
+    litellm_params:
+      model: anthropic/claude-opus-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+  - model_name: switchyard-route
+    litellm_params:
+      model: auto_router/switchyard
+      switchyard_router_config:
+        algorithm: stage_router
+        models:
+          capable: claude-opus
+          efficient: claude-haiku
+          judge: claude-haiku
+        options:
+          picker: efficient_first
+          confidence_threshold: 0.7
+          recent_window: 8
+          tool_semantics:
+            observe: [project_read_file]
+            mutate: [project_edit_file]
+          only_on_wrong_signal_escalation: true
+        classifier:
+          kind: llm
+          base_threshold: 0.5
+          threshold_step: 0.0
+          recent_turn_window: 4
+          max_output_tokens: 4096
+          response_format_type: json_schema
+          prompt: null
+```
+
+To use a [decision model](/docs/decisions#proxy-setup) such as TypeSafe Jev, add its deployment and set `models.judge` to its model group. Replace the entire LLM `classifier` block with:
+
+```yaml title="Decision model classifier"
+classifier:
+  kind: decision
+  cutoff: 0.6
+  instructions: null
+  evidence: {}
+```
+
+### Configuration options
+
+All keys are relative to `switchyard_router_config`. Supply both `models.judge` and `classifier` to enable a judge, or omit both. Use concrete model groups for the three model fields. The router cannot target itself, and the capable and efficient groups must differ.
+
+| Key | Default | Purpose and accepted values |
+| --- | --- | --- |
+| `algorithm` | `stage_router` | Stage Router is the only supported algorithm. |
+| `models.capable` | Required | Model group for escalated turns. |
+| `models.efficient` | Required | Model group for routine turns. |
+| `models.judge` | None | Model group for inconclusive turns. Use a chat-completion model for `llm` or a decision model for `decision`. |
+| `options.picker` | `efficient_first` | Sets the bias and the default target. Use `efficient_first` for cost-first or `capable_first` for experimental quality-first routing. |
+| `options.confidence_threshold` | `0.5` without a judge, `0.7` with one | From `0` to `1`. Below this confidence, use the judge or the picker's default. Critical errors can still select the capable model. |
+| `options.recent_window` | `3` in the bundled Switchyard library | Positive integer that sets how many trailing tool results the Stage Router scores. |
+| `options.tool_semantics` | None | Map `observe`, `mutate`, `plan`, or `new` to lists of custom tool names. You cannot reclassify built-in tool names. |
+| `options.only_on_wrong_signal_escalation` | `true` | Limits Switchyard's optional escalation note to signal-driven escalations. LiteLLM does not configure the note, so changing this setting has no effect. |
+| `classifier.kind` | `llm` if the block is present | Choose `llm` or `decision`. Omit the block to disable judging. |
+| `classifier.base_threshold` | `0.5` | LLM only. Base threshold for the judge's estimate that the efficient model can solve the task. Accepts `0` to `1`. |
+| `classifier.threshold_step` | `0.0` | LLM only. Step for the judge's capability boundaries. Accepts `0` to `1`; `base_threshold + 2 * threshold_step` must be at most `1`. |
+| `classifier.recent_turn_window` | None | LLM only. Positive integer that limits recent turns passed to the judge. |
+| `classifier.max_output_tokens` | `4096` | LLM only. Positive integer that caps the judge's output. |
+| `classifier.response_format_type` | `json_schema` | LLM only. Use `json_schema` or `json_object`, depending on what the judge supports. |
+| `classifier.prompt` | Switchyard's built-in prompt | LLM only. String that overrides the judge's prompt. |
+| `classifier.cutoff` | `0.6` | Decision model only. Accepts `0` to `1`. The capable model wins when its advantage probability exceeds this cutoff. |
+| `classifier.instructions` | Switchyard's built-in instructions | Decision model only. Custom instructions as a string or mapping. |
+| `classifier.evidence` | Empty mapping | Decision model only. Evidence mapping passed to the classifier. |
+
+If the judge fails, Switchyard uses the picker's default. If LiteLLM cannot translate the request for Switchyard or Switchyard cannot return a valid routing target, LiteLLM uses the capable group.
 
 ## Forecast solver success
 

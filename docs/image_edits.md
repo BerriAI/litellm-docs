@@ -4,7 +4,7 @@ import TabItem from '@theme/TabItem';
 
 # /images/edits
 
-LiteLLM provides image editing functionality that maps to OpenAI's `/images/edits` API endpoint. Now supports both single and multiple image editing.
+LiteLLM offers image editing functionality which maps to the OpenAI `/images/edits` API endpoint. Now supports both single and multiple image editing.
 
 | Feature | Supported | Notes |
 |---------|-----------|--------|
@@ -16,7 +16,7 @@ LiteLLM provides image editing functionality that maps to OpenAI's `/images/edit
 | Supported operations | Create image edits | Single and multiple images supported |
 | Supported LiteLLM SDK Versions | <SinceVersion v="1.63.8" /> | Gemini support <SinceVersion v="1.79.3" /> |
 | Supported LiteLLM Proxy Versions | <SinceVersion v="1.71.1" /> | Gemini support <SinceVersion v="1.79.3" /> |
-| Supported LLM providers | **OpenAI**, **Gemini (Google AI Studio)**, **Vertex AI**, **OpenRouter**, **Stability AI**, **AWS Bedrock (Stability)**, **Black Forest Labs**, **Azure AI (FLUX)**, **Hosted vLLM (vLLM-Omni)** | Gemini supports the new `gemini-2.5-flash-image` family. Vertex AI supports both Gemini and Imagen models. OpenRouter routes image edits through chat completions. Stability AI and Bedrock Stability support various image editing operations. Black Forest Labs supports FLUX Kontext models. Hosted vLLM routes to a vLLM-Omni server's OpenAI-compatible `/v1/images/edits`. |
+| Supported LLM providers | **OpenAI**, **Gemini (Google AI Studio)**, **Vertex AI**, **OpenRouter**, **Stability AI**, **AWS Bedrock (Stability)**, **Black Forest Labs**, **Azure AI (FLUX)**, **Hosted vLLM (vLLM-Omni)** | Gemini now supports the new `gemini-2.5-flash-image` family. Vertex AI supports the Gemini image models. OpenRouter routes image edits via chat completions. Stability AI and Bedrock Stability both support a range of image editing operations. Black Forest Labs supports FLUX Kontext models. Hosted vLLM routes to a vLLM-Omni server's OpenAI compatible `/v1/images/edits`. |
 
  #### See all supported models and providers at [models.litellm.ai](https://models.litellm.ai/)
 
@@ -278,29 +278,6 @@ response = litellm.image_edit(
 print(response)
 ```
 
-#### Image Edit with Imagen (Supports Masks)
-```python showLineNumbers title="Vertex AI Imagen Image Edit"
-import os
-import litellm
-
-# Set Vertex AI credentials
-os.environ["VERTEXAI_PROJECT"] = "your-gcp-project-id"
-os.environ["VERTEXAI_LOCATION"] = "us-central1"
-os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = "/path/to/service-account.json"
-
-# Imagen supports mask for inpainting
-response = litellm.image_edit(
-    model="vertex_ai/imagen-3.0-capability-001",
-    image=open("original_image.png", "rb"),
-    mask=open("mask_image.png", "rb"),  # Optional: for inpainting
-    prompt="Turn this into watercolor style scenery",
-    n=2,  # Number of variations
-    size="1024x1024",
-)
-
-print(response)
-```
-
 </TabItem>
 
 <TabItem value="openrouter" label="OpenRouter">
@@ -508,13 +485,6 @@ model_list:
       vertex_project: os.environ/VERTEXAI_PROJECT
       vertex_location: os.environ/VERTEXAI_LOCATION
       vertex_credentials: os.environ/GOOGLE_APPLICATION_CREDENTIALS
-
-  - model_name: vertex-imagen-image-edit
-    litellm_params:
-      model: vertex_ai/imagen-3.0-capability-001
-      vertex_project: os.environ/VERTEXAI_PROJECT
-      vertex_location: os.environ/VERTEXAI_LOCATION
-      vertex_credentials: os.environ/GOOGLE_APPLICATION_CREDENTIALS
 ```
 
 2. Start the LiteLLM proxy server:
@@ -529,18 +499,6 @@ curl -X POST "http://0.0.0.0:4000/v1/images/edits" \
   -F "model=vertex-gemini-image-edit" \
   -F "image=@original_image.png" \
   -F "prompt=Add neon lights in the background" \
-  -F "size=1024x1024"
-```
-
-4. Imagen image edit with mask:
-```bash showLineNumbers title="Vertex AI Imagen Proxy Image Edit with Mask"
-curl -X POST "http://0.0.0.0:4000/v1/images/edits" \
-  -H "Authorization: Bearer <YOUR-LITELLM-KEY>" \
-  -F "model=vertex-imagen-image-edit" \
-  -F "image=@original_image.png" \
-  -F "mask=@mask_image.png" \
-  -F "prompt=Turn this into watercolor style scenery" \
-  -F "n=2" \
   -F "size=1024x1024"
 ```
 
@@ -607,13 +565,13 @@ curl -X POST "http://0.0.0.0:4000/v1/images/edits" \
 
 | Parameter | Type | Description | Required |
 |-----------|------|-------------|----------|
-| `image` | `FileTypes` | The image to edit. Must be a valid PNG file, less than 4MB, and square. | ✅ |
+| `image` | `FileTypes` | Image to edit. Must be a valid PNG file, less than 4MB and square. | ✅ |
 | `prompt` | `str` | A text description of the desired image edit. | ✅ |
 | `model` | `str` | The model to use for image editing | Optional (defaults to `dall-e-2`) |
-| `mask` | `str` | An additional image whose fully transparent areas indicate where the original image should be edited. Must be a valid PNG file, less than 4MB, and have the same dimensions as `image`. | Optional |
-| `n` | `int` | The number of images to generate. Must be between 1 and 10. | Optional (defaults to 1) |
-| `size` | `str` | The size of the generated images. Must be one of `256x256`, `512x512`, or `1024x1024`. | Optional (defaults to `1024x1024`) |
-| `response_format` | `str` | The format in which the generated images are returned. Must be one of `url` or `b64_json`. | Optional (defaults to `url`) |
+| `mask` | `str` | An additional image whose fully transparent areas show where the original image should be edited. Must be a valid PNG file, under 4MB and of the same dimensions as `image`. | Optional |
+| `n` | `int` | Number of images to generate. Must be between 1 and 10. | Optional (defaults to 1) |
+| `size` | `str` | Size of the generated images. Must be one of `256x256`, `512x512` or `1024x1024`. | Optional (defaults to `1024x1024`) |
+| `response_format` | `str` | The format in which the generated images are returned. Must be either `url` or `b64_json`. | Optional (default is `url`) |
 | `user` | `str` | A unique identifier representing your end-user. | Optional |
 
 

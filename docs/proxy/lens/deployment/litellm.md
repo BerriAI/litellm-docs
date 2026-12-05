@@ -1,5 +1,5 @@
 ---
-title: "Add Lens to LiteLLM"
+title: "Connect Lens to your gateway"
 description: "Connect a running Lens service to your gateway and open it from the LiteLLM sidebar."
 slug: "/proxy/lens/deployment/litellm"
 ---
@@ -7,13 +7,11 @@ slug: "/proxy/lens/deployment/litellm"
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# Add Lens to LiteLLM
+# Connect Lens to your gateway {#add-lens-to-litellm}
 
-Traffic you send through the gateway shows up in Lens as traces with cost when your app or agent has the OpenTelemetry (OTel) environment variables set. Follow the [app tracing](../first-trace.md) or [coding-agent setup](../coding-agents.md). Lens also opens from the LiteLLM sidebar with your LiteLLM login.
+Connect Lens once so people can open it from the LiteLLM sidebar with their existing login and team permissions. When their apps or coding agents send traces through the gateway, Lens attributes sessions to the user and team on the key and matches model calls to gateway spend records. [Gateway permissions](../rbac.md#gateway-permissions)
 
-The users, teams, SSO and permissions you already set up in LiteLLM apply in Lens as soon as the two are connected. You do not set up permissions again. See [what carries over](../rbac.md#gateway-permissions).
-
-You need a running Lens service and access to both deployments’ settings. Gateway admins become Lens admins. To open the Lens 0.8.0 UI inside the dashboard with your gateway session, use a gateway build with embedded-session support, such as [LiteLLM v1.113.0-dev.2](https://github.com/BerriAI/litellm/releases/tag/v1.113.0-dev.2). LiteLLM v1.111.1 bundles an older Lens UI. You can open the standalone Lens address to use the features in your installed Lens release. {/* keep-version-note: The gateway and Lens builds differ in their embedded authentication support. */}
+You need a running Lens service and access to both deployments’ settings. Gateway admins become Lens admins. For the company usage workspace in the dashboard, Lens 0.10.0 works with [LiteLLM v1.114.0-dev.1](https://github.com/BerriAI/litellm/releases/tag/v1.114.0-dev.1). LiteLLM v1.111.1 bundles an older Lens UI. You can open the standalone Lens address to use the features in your installed Lens release. {/* keep-version-note: The gateway and Lens builds differ in their embedded authentication support. */}
 
 ## 1. Get the Lens address
 
@@ -203,9 +201,9 @@ Keep your usual Compose file and project flags. This restarts the selected servi
 
 ## 5. Open Lens in the gateway
 
-Sign in to your LiteLLM dashboard as a gateway administrator and select **Lens** in the sidebar. The connected Lens workspace opens on **Traces**. You should not be asked for the standalone Lens admin token.
+Sign in to your LiteLLM dashboard as a gateway administrator and select **Lens** in the sidebar. Your gateway session opens Lens. In a new workspace, select **I want to understand how my company uses AI.** to open **Overview**, or choose [agent development](../agent-development.md) to inspect your own agents.
 
-If the service is connected but has no traces, select **Agents > Connect agent** in Lens and follow [Send your first trace](../first-trace.md) from there. Creating the tracing key here applies the gateway user's access scope. Existing standalone traces are not reassigned to a different user or team when you connect the gateway.
+To see your first session, [connect a coding agent](../coding-agents.md) and run one task with its gateway key. Open **Traces** with **Demo data** off. The gateway attributes new traces to the key’s user and team. Existing standalone traces keep their original attribution.
 
 ### Offer Log in with LiteLLM on the Lens sign-in page {#log-in-with-litellm}
 

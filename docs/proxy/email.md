@@ -344,9 +344,25 @@ LiteLLM allows you to customize various aspects of your email notifications. Bel
 | Invitation Subject | `EMAIL_SUBJECT_INVITATION` | string | "LiteLLM: New User Invitation" | `"Welcome to Your Company!"` | Subject line for invitation emails |
 | Key Creation Subject | `EMAIL_SUBJECT_KEY_CREATED` | string | "LiteLLM: API Key Created" | `"Your New API Key is Ready"` | Subject line for key creation emails |
 | Key Rotation Subject | `EMAIL_SUBJECT_KEY_ROTATED` | string | "LiteLLM: API Key Rotated" | `"Your API Key Has Been Rotated"` | Subject line for key rotation emails |
+| Invitation message | `EMAIL_MESSAGE_INVITATION` | plain text | Built-in message | | Opening paragraph |
+| Invitation instructions | `EMAIL_INSTRUCTIONS_INVITATION` | plain text | Built-in instructions | | Steps for the recipient |
+| Key creation message | `EMAIL_MESSAGE_KEY_CREATED` | plain text | Built-in message | | Opening paragraph |
+| Key creation instructions | `EMAIL_INSTRUCTIONS_KEY_CREATED` | plain text | Built-in instructions | | Steps for the recipient |
+| Key rotation message | `EMAIL_MESSAGE_KEY_ROTATED` | plain text | Built-in message | | Opening paragraph |
+| Key rotation instructions | `EMAIL_INSTRUCTIONS_KEY_ROTATED` | plain text | Built-in instructions | | Steps for the recipient |
 | Include API Key | `EMAIL_INCLUDE_API_KEY` | boolean | true | `"false"` | Whether to include the actual API key in emails (set to false for enhanced security) |
 | Proxy Base URL | `PROXY_BASE_URL` | string | http://0.0.0.0:4000 | `"https://proxy.your-company.com"` | Base URL for the LiteLLM Proxy (used in email links) |
 
+Set the message and instructions independently for each event. An unset, empty, or whitespace-only value uses the built-in copy. Custom instructions replace the stock guide and documentation links. The invitation button, key visibility setting, and rotation warning still apply.
+
+For example, a proxy administrator can configure the key creation email with:
+
+```dotenv
+EMAIL_MESSAGE_KEY_CREATED="Your internal platform key is ready."
+EMAIL_INSTRUCTIONS_KEY_CREATED="Follow the setup steps at https://docs.example.com/platform/keys"
+```
+
+These Enterprise settings accept literal text, including line breaks and URLs. HTML and braces are displayed as text. Email clients determine whether a plain-text URL is clickable.
 
 ## HTML Support in Email Signature
 

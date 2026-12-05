@@ -458,7 +458,7 @@ curl -L -X POST 'http://0.0.0.0:4000/v1/messages' \
 
 Anthropic [message threads](https://platform.claude.com/docs/en/build-with-claude/message-threads) keep the conversation on Anthropic's servers between turns. The first request creates the thread with the full prompt, and each later request sends only the new messages plus the `id` of the previous response, so the model starts answering sooner and you stop paying to resend history. <SinceVersion v="1.111.0" />
 
-LiteLLM forwards the `thread` body field on native Anthropic deployments (`anthropic/`, Microsoft Foundry `azure_ai/` Claude deployments, and Claude Platform on AWS `bedrock/claude_platform/` deployments), adds the `message-threads-2026-08-12` beta header for you, and returns the response `id` unchanged, so the id a client gets from the proxy is the one it continues from. Streaming works the same way.
+LiteLLM forwards the `thread` body field on native Anthropic deployments (`anthropic/`, Microsoft Foundry `azure_ai/` Claude deployments, and Claude Platform on AWS `bedrock/claude_platform/` deployments), adds the `message-threads-2026-08-12` beta header for you, and returns the response `id` unchanged, so the id a client gets from the proxy is the one it continues from. Streaming works the same way. Claude on Google Cloud `anthropic_google_cloud/` deployments forward it the same way. <SinceVersion v="1.114.0" />
 
 Create the thread with the full prompt:
 

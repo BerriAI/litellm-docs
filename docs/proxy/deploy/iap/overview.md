@@ -13,7 +13,7 @@ import { IngressArchitecture } from '@site/src/components/IngressArchitecture';
 
 An identity-aware proxy authenticates the caller before forwarding the request to LiteLLM. It sends the verified identity in a signed token or trusted headers. LiteLLM reads that identity and applies user and team permissions.
 
-These examples use LiteLLM Enterprise and an existing database. Configure your users, teams, and model access through [Access Management](../../access_management/overview.md).
+These examples use LiteLLM Enterprise and an existing database. Configure your users, teams, and model access through [Access Management](../../access_management/inheritance.md).
 
 For general setup, see [Authentication](../../authentication.md).
 

@@ -57,7 +57,7 @@ curl -X POST 'http://0.0.0.0:4000/tag/new' \
 | `models` | list[string] | No | Restrict tag to specific models |
 | `max_budget` | float | No | Maximum budget in USD |
 | `budget_duration` | string | No | How often budget resets (e.g., "30d", "1d") |
-| `soft_budget` | float | No | Soft budget limit for warnings |
+| `soft_budget` | float | No | Stored with the tag. A tag sends no alert when its spend crosses it |
 | `rpm_limit` | int | No | Max requests per minute allowed for the tag across all keys and teams |
 | `tpm_limit` | int | No | Max tokens per minute allowed for the tag across all keys and teams |
 

@@ -21,9 +21,17 @@ Why use a service account key?
 | `service_account_id` in metadata | Not set | Immutable once set |
 | `team_member_key_duration` | Inherits | Does not inherit |
 
+:::info Service accounts cannot hold admin roles
+
+A service-account key has no owning user, so its `user_id` is always `null`. LiteLLM takes a key's proxy role from the user who owns it, so this key never acts as a proxy admin. In its own team it acts with the `user` team role. It can create or update keys in that team where the team's [member permissions](./access_control.md#team-member-permissions) allow it, and it never acts as a team admin.
+
+For admin automation, create a dedicated internal user, give it the `proxy_admin` role for proxy-wide changes, `proxy_admin_viewer` for read-only jobs, or the team `admin` role for changes to one team, and generate a key owned by that user. Deleting a user also deletes its keys, so keep this account separate from any person's account. See [service accounts](./multi_tenant_architecture.md#service-accounts) for how this identity compares with the others.
+
+:::
+
 ## Budgets & Limits
 
-Service account keys use the team's limits and can have limits of their own. See [Identities and budgets](./identities_and_budgets.md) for how those caps combine and why a service-account key does not inherit the proxy admin role.
+Service account keys use the team's limits and can have limits of their own. See [budget precedence](./access_management/inheritance.md#budgets) for how those caps combine.
 
 - Set `max_budget`, `tpm_limit`, or `rpm_limit` on the key to add a key-specific limit.
 - `team_member_key_duration` (an enterprise feature that controls how long team-member keys last) does **not** apply to service account keys.

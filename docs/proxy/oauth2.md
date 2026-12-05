@@ -20,7 +20,7 @@ Provider validation applies to LLM API, info, and Lens routes. It does not repla
 
 Use a working proxy with a configured model; the test below uses `my-model`. Obtain a token-info or introspection endpoint that the proxy can reach. For introspection, also obtain client credentials that allow LiteLLM to call that endpoint.
 
-Choose how the provider's response maps to LiteLLM users and teams. Configure their resource permissions through [Access Management](./access_management/overview.md).
+Choose how the provider's response maps to LiteLLM users and teams. Configure their resource permissions through [Access Management](./access_management/inheritance.md).
 
 ## Setup {#usage}
 
@@ -155,4 +155,4 @@ For additional diagnostics, start the proxy with [`--detailed_debug`](./cli.md#-
 
 ## Related guides
 
-Use [Identity provider setup](./token_auth.md) for JWT verification with signing keys. Configure browser sign-in with [OpenID Connect](./admin_ui_sso.md) or [SAML](./saml_sso.md), and resource permissions through [Access Management](./access_management/overview.md).
+Use [Identity provider setup](./token_auth.md) for JWT verification with signing keys. Configure browser sign-in with [OpenID Connect](./admin_ui_sso.md) or [SAML](./saml_sso.md), and resource permissions through [Access Management](./access_management/inheritance.md).

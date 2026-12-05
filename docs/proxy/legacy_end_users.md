@@ -19,6 +19,12 @@ Use [Customer Management](./customers.md), available from v1.111, to track custo
 
 Keep this reference for `/customer/*`, legacy identity fields, budgets, model restrictions, and object permissions. For the existing dashboard, see [Legacy customer usage](./customer_usage.md).
 
+:::info Customers and internal users
+
+The `user` field and the `x-litellm-customer-id` and `x-litellm-end-user-id` headers name a customer your application serves. An internal user's ID sent in any of them does not authenticate the request as that LiteLLM user or apply their personal budget. The credential on the request decides the internal user and team, and the customer's cap is checked alongside the caps that apply to that credential. See [customers and end users](./multi_tenant_architecture.md#customers) and [which caps apply to a request](./access_management/inheritance.md#budgets). For a default customer budget, use [`max_end_user_budget_id`](#default-budget-for-all-customers); the float `max_end_user_budget` setting does nothing.
+
+:::
+
 ## Tracking Customer Spend + Permissions
 
 ### 1. Make LLM API call w/ Customer ID

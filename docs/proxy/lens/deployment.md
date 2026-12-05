@@ -1,14 +1,14 @@
 ---
 title: "Set up Lens"
-description: "Use Lens in your LiteLLM dashboard or deploy it as a separate application."
+description: "Connect Lens to your existing LiteLLM gateway, or try Lens locally with Docker."
 slug: "/proxy/lens/deployment"
 ---
 
 # Set up Lens
 
-Lens lets you inspect agent traces, investigate failures, and save useful runs as datasets. You can open it inside your LiteLLM dashboard or use it as a separate application.
+Start by [connecting Lens to your gateway](./deployment/litellm.md). Your team can then [explore AI usage and efficiency](./company-usage.md) or [improve an agent](./agent-development.md) from the LiteLLM dashboard with their existing permissions
 
-In both cases, Lens runs as its own service and stores its data in ClickHouse. Your agent can keep its existing model provider.
+Lens runs as its own service and stores its data in ClickHouse. Your agent can keep its existing model provider.
 
 ## How the pieces connect {#architecture}
 
@@ -30,10 +30,10 @@ Agents can send traces directly to Lens with a tracing key or through a connecte
 
 | Your starting point | Follow this guide |
 | --- | --- |
+| Use Lens with your LiteLLM gateway | [Connect Lens to your gateway](./deployment/litellm.md) |
 | Try Lens locally with Docker | [Download one Compose file and run it](./deployment/local.md) |
 | Docker on a server | [Deploy with Docker Compose and HTTPS](./deployment/server.md) |
 | Kubernetes | [Install the Helm chart](./deployment/kubernetes.md) |
-| Add to an existing LiteLLM gateway | [Connect Lens to LiteLLM](./deployment/litellm.md) |
 
 The Docker and Helm installs include ClickHouse. To use ClickHouse Cloud for storage, follow [Managed ClickHouse](./deployment/managed-clickhouse.md).
 
@@ -43,7 +43,7 @@ Already set up? [Send your first trace](./first-trace.md).
 
 ## Record coding agent sessions
 
-Open **Agents > Connect agent** and choose [Claude Code, Codex, or OpenCode](./coding-agents.md). Run a task, then open **Traces** to see the conversation and tool calls.
+Follow the setup for [Claude Code, Codex, or OpenCode](./coding-agents.md) using the gateway address and the key the agent uses for model calls. Run a task, then open **Traces** to see the conversation and tool calls.
 
 ## Use Lens inside LiteLLM {#configure-an-existing-proxy}
 

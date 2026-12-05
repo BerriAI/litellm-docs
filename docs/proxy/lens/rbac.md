@@ -87,7 +87,27 @@ Open **Virtual Keys**, select the key, and open **Lens**. **On** enables tracing
 
 ![The key's Lens tab shows tracing On, a custom setting, Use team setting and Open Lens.](/img/lens/rbac/key-lens-enabled.png)
 
-A key's explicit On or Off setting takes precedence over its team. Without a key override, the team setting applies. If neither sets a value, tracing defaults to On when Lens is configured. This controls future collection: it does not grant read access or delete traces already stored. After enabling Lens, verify trace delivery.
+A key's explicit On or Off setting takes precedence over its team unless the key's owner has opted out or a proxy admin has excluded them. Without a user restriction or key override, the team setting applies. If neither sets a value, collection defaults to On when Lens is configured. After enabling Lens, verify trace delivery.
+
+## Manage user collection privacy {#user-collection-privacy}
+
+On gateway versions with Lens user privacy controls, an opt-out or admin exclusion stops new collection through the gateway for all keys assigned to that user, including keys created later. Either restriction takes precedence over a key explicitly set to **On**. When neither restriction applies, the order is explicit key setting, team default, then **On** when Lens is configured.
+
+Gateways with export-time privacy caching remember each user's collection setting for 60 seconds by default. Each worker stores Lens decisions in a separate memory cache, so filling it leaves cached API keys, users, and teams in place. To change that window, set `general_settings.user_api_key_cache_ttl` in seconds. A worker clears the cached setting when it saves a change and broadcasts the update when cache invalidation is configured. With `litellm_settings.enable_redis_auth_cache: true` and a configured Redis connection, workers also share cached decisions through Redis. A worker that reads a decision from Redis keeps a local copy for the configured interval, starting at the time of that read.
+
+A worker that misses the update can still send telemetry after an opt-out, or keep dropping it after an opt-in, until its cached entry expires. If Redis still holds the old decision because eviction failed, another worker can copy it just before Redis expires it. In that case the old decision can last nearly two cache intervals, or about two minutes at the default. This can also happen during a rolling upgrade if an older worker saves a preference without clearing the shared entry.
+
+Proxy admins can turn on **Allow users to opt out of Lens collection** under **Admin Settings > UI Settings**. It is off by default. When it is on, users can open their account menu and switch on **Opt out of Lens collection**. Turning off self-service hides the switch but keeps existing opt-outs.
+
+Under **Admin Settings > Lens Settings**, a proxy admin can enter a **User ID** and choose **Add exclusion**, or choose **Remove** next to an excluded user. **Excluded by an admin** appears separately from the user's preference in the account menu. Removing the exclusion does not clear the user's own opt-out.
+
+These controls do not change trace access or hide or delete existing traces, logs, findings, or investigations. They do not apply to telemetry sent directly to Lens.
+
+### Route a collector through the gateway
+
+Connect [Lens to LiteLLM](./deployment/litellm.md), then configure the collector to forward OTLP traces to the gateway's `/v1/traces` and logs to `/v1/logs`. Preserve the originating user's LiteLLM virtual key in the authorization header when forwarding each export. Assign each key to its actual user in LiteLLM. If the collector replaces user keys with a shared key, the gateway applies that shared key's policy instead.
+
+Verify that a test user's traces and logs arrive in Lens. With the same collector setup, opt the user out or exclude them, allow two cache intervals if you are testing missed evictions, and send fresh exports with their existing and newly created keys. Check that neither key's new telemetry appears and that another user's exports still arrive. The gateway acknowledges dropped OTLP exports successfully, so the collector's response status alone does not prove delivery. If you require the policy on all telemetry, route Lens-bound traffic through the gateway and remove or restrict any direct-to-Lens ingest route.
 
 ## Segment traffic in Lens
 
