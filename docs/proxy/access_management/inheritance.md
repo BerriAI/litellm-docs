@@ -3,6 +3,8 @@ title: Access inheritance and budget precedence
 description: Understand how organization, team, user, and Virtual Key permissions combine in LiteLLM, and which budgets can block a request.
 ---
 
+import BudgetCheckpoints from '@site/src/components/IdentityBudgets/BudgetCheckpoints';
+
 # Access inheritance and budget precedence
 
 {/* keep-version-note */}
@@ -98,6 +100,10 @@ A `soft_budget` on a key, team, or project only sends an [alert](../budget_alert
 | Application key that sends a customer ID | Every cap that already applies to the key, plus the customer's cap. |
 
 Tag, model access group, per-model, and proxy caps can apply to any row. See [identities](../multi_tenant_architecture.md#identities) for what each identity means.
+
+Select a type of request to see the caps that LiteLLM checks. Select **Fill one cap** to see a request that LiteLLM stops.
+
+<BudgetCheckpoints />
 
 ### Team member override and team default {#team-member-budget-precedence}
 

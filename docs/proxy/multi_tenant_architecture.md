@@ -4,6 +4,8 @@ description: Learn which identity a LiteLLM request runs as and how organization
 keywords: [multi-tenant, multi-tenancy, tenancy, identities, organizations, teams, team members, internal users, virtual keys, service accounts, customers, end users, user management hierarchy]
 ---
 
+import IdentityMap from '@site/src/components/IdentityBudgets/IdentityMap';
+
 # Identities and tenancy
 
 One LiteLLM proxy can serve many tenants inside your company, such as business units, teams and environments, while keeping their model access, spend and administration separate. Every request runs as one credential, and that credential decides which models the request can reach, which budgets can block it and where its spend lands.
@@ -12,20 +14,9 @@ This page defines each identity and how they nest. For the budgets that apply to
 
 ## Identities {#identities}
 
-```mermaid
-flowchart TB
-  accTitle: LiteLLM identities and how they nest
-  accDescr: An organization contains teams. An internal user joins a team as a team member. A key belongs to an internal user, a team, or both. A service account key belongs to a team and has no user owner. A request can also name a customer, which is an external identity and never an internal user.
-  ORG["Organization<br/>(Enterprise)"] -->|contains| TEAM["Team"]
-  USER["Internal user<br/>(proxy role)"] -->|joins as| MEMBER["Team member<br/>(team role admin or user)"]
-  MEMBER -->|belongs to| TEAM
-  USER -->|owns| PKEY["Personal key<br/>user, no team"]
-  MEMBER -->|owns| TKEY["Team key<br/>user and team"]
-  TEAM -->|owns| SAKEY["Service account key<br/>team, no user"]
-  PKEY & TKEY & SAKEY -->|authenticate| REQ["LLM request"]
-  REQ -.->|"names, through the user field or a customer header"| CUST["Customer or end user<br/>(external)"]
-  classDef default fill:#ffffff,stroke:#9ca3af,color:#111827;
-```
+Select an identity to see what it is and when to use it.
+
+<IdentityMap />
 
 | Identity | What it is | When to use it |
 | --- | --- | --- |
