@@ -1,7 +1,7 @@
 {
   "schema_version": "1",
-  "generated_at": "2026-12-04T22:57:50.770952+00:00",
-  "litellm_version": "40b7396a3052c6c5c03ecf43cea6de076808b46f",
+  "generated_at": "2026-12-05T00:53:14.164602+00:00",
+  "litellm_version": "9cc1be4bd2f00b97f82b3fb3a7410e9981c4c6f8",
   "codex_version": "0.166.0",
   "providers": [
     "bedrock_mantle",
@@ -9,7 +9,8 @@
     "azure_openai",
     "openai",
     "claude_bedrock",
-    "vertex_ai"
+    "vertex_ai",
+    "claude_azure_ai"
   ],
   "features": [
     {
@@ -33,6 +34,9 @@
           "status": "pass"
         },
         "vertex_ai": {
+          "status": "pass"
+        },
+        "claude_azure_ai": {
           "status": "pass"
         }
       }
@@ -59,6 +63,9 @@
         },
         "vertex_ai": {
           "status": "pass"
+        },
+        "claude_azure_ai": {
+          "status": "pass"
         }
       }
     },
@@ -83,6 +90,9 @@
           "status": "pass"
         },
         "vertex_ai": {
+          "status": "pass"
+        },
+        "claude_azure_ai": {
           "status": "pass"
         }
       }
@@ -109,6 +119,38 @@
         },
         "vertex_ai": {
           "status": "pass"
+        },
+        "claude_azure_ai": {
+          "status": "fail",
+          "error": "AssertionError: CodexRun(exit_code=1, thread_id='01a243a4-ace5-7be0-92bf-52030eed2617', commands=(), patched_files=(), mcp_calls=(), answer='', usage=None, errors=(CodexError(message='exceeded retry limit, last status: 429 Too Many Requests', status_code=429), CodexError(message='exceeded retry limit, last status: 429 Too Many Requests', status_code=429)), stderr='WARNING: proceeding, even though we could not create PATH aliases: Refusing to create helper binaries under temporary dir \"/tmp\" (..."
+        }
+      }
+    },
+    {
+      "id": "heartbeat",
+      "name": "Heartbeat with no call id",
+      "providers": {
+        "bedrock_mantle": {
+          "status": "pass"
+        },
+        "bedrock_runtime": {
+          "status": "not_tested",
+          "reason": "Stage IAM lacks bedrock:InvokeModel on the default Bedrock Runtime project"
+        },
+        "azure_openai": {
+          "status": "pass"
+        },
+        "openai": {
+          "status": "pass"
+        },
+        "claude_bedrock": {
+          "status": "pass"
+        },
+        "vertex_ai": {
+          "status": "pass"
+        },
+        "claude_azure_ai": {
+          "status": "pass"
         }
       }
     },
@@ -133,6 +175,9 @@
           "status": "pass"
         },
         "vertex_ai": {
+          "status": "pass"
+        },
+        "claude_azure_ai": {
           "status": "pass"
         }
       }
@@ -159,6 +204,10 @@
         },
         "vertex_ai": {
           "status": "pass"
+        },
+        "claude_azure_ai": {
+          "status": "fail",
+          "error": "AssertionError: CodexRun(exit_code=1, thread_id='01a243a4-f1de-71f3-a2ad-a9a86ba16a55', commands=(Command(command=\"/bin/sh -lc 'cat start.txt'\", output='code 3c8abe9774c8"
         }
       }
     },
@@ -184,6 +233,10 @@
         },
         "vertex_ai": {
           "status": "pass"
+        },
+        "claude_azure_ai": {
+          "status": "fail",
+          "error": "AssertionError: CodexRun(exit_code=1, thread_id='01a243a4-b2b7-7421-a717-2512715b3c6e', commands=(), patched_files=(), mcp_calls=(), answer='', usage=None, errors=(CodexError(message='exceeded retry limit, last status: 429 Too Many Requests', status_code=429), CodexError(message='exceeded retry limit, last status: 429 Too Many Requests', status_code=429)), stderr='WARNING: proceeding, even though we could not create PATH aliases: Refusing to create helper binaries under temporary dir \"/tmp\" (..."
         }
       }
     },
@@ -210,6 +263,10 @@
         },
         "vertex_ai": {
           "status": "pass"
+        },
+        "claude_azure_ai": {
+          "status": "fail",
+          "error": "AssertionError: CodexRun(exit_code=1, thread_id='01a243a5-006c-7b13-8e23-47bcb6881ed2', commands=(), patched_files=(), mcp_calls=(), answer='', usage=None, errors=(CodexError(message='exceeded retry limit, last status: 429 Too Many Requests', status_code=429), CodexError(message='exceeded retry limit, last status: 429 Too Many Requests', status_code=429)), stderr='WARNING: proceeding, even though we could not create PATH aliases: Refusing to create helper binaries under temporary dir \"/tmp\" (..."
         }
       }
     },
@@ -234,6 +291,9 @@
           "status": "pass"
         },
         "vertex_ai": {
+          "status": "pass"
+        },
+        "claude_azure_ai": {
           "status": "pass"
         }
       }
@@ -260,6 +320,9 @@
         },
         "vertex_ai": {
           "status": "pass"
+        },
+        "claude_azure_ai": {
+          "status": "pass"
         }
       }
     },
@@ -285,6 +348,10 @@
         },
         "vertex_ai": {
           "status": "pass"
+        },
+        "claude_azure_ai": {
+          "status": "fail",
+          "error": "AssertionError: CodexRun(exit_code=1, thread_id='01a243a4-f0eb-74d2-8021-7a0ed7bfc884', commands=(Command(command=\"/bin/sh -lc 'cat marker.txt number.txt'\", output='69b2a4c8e3c0"
         }
       }
     },
@@ -310,6 +377,10 @@
         },
         "vertex_ai": {
           "status": "pass"
+        },
+        "claude_azure_ai": {
+          "status": "fail",
+          "error": "AssertionError: CodexRun(exit_code=1, thread_id='01a243a4-814a-7373-96c1-841ba3a13035', commands=(), patched_files=(), mcp_calls=(), answer='', usage=None, errors=(CodexError(message='exceeded retry limit, last status: 429 Too Many Requests', status_code=429), CodexError(message='exceeded retry limit, last status: 429 Too Many Requests', status_code=429)), stderr='WARNING: proceeding, even though we could not create PATH aliases: Refusing to create helper binaries under temporary dir \"/tmp\" (..."
         }
       }
     },
@@ -334,6 +405,9 @@
           "status": "pass"
         },
         "vertex_ai": {
+          "status": "pass"
+        },
+        "claude_azure_ai": {
           "status": "pass"
         }
       }
@@ -363,6 +437,9 @@
           "reason": "LiteLLM's Responses to chat bridge drops web search for Bedrock Converse, which supports it only on Nova."
         },
         "vertex_ai": {
+          "status": "pass"
+        },
+        "claude_azure_ai": {
           "status": "pass"
         }
       }
