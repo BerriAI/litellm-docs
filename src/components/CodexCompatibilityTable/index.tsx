@@ -1,47 +1,24 @@
 import React from 'react';
 import matrix from '@site/src/data/codex-compatibility-matrix.json';
-import {cellAt, cellKey, numberNotes, type Cell, type CellStatus, type Matrix} from './notes';
+import {
+  STATUS_GLYPH,
+  STATUS_LABEL,
+  cellAt,
+  cellKey,
+  columnLabel,
+  commitUrl,
+  numberNotes,
+  type Matrix,
+} from './matrix';
 import styles from './styles.module.css';
 
-const COLUMN_LABELS: Record<string, string> = {
-  bedrock_mantle: 'Bedrock Mantle (GPT)',
-  bedrock_runtime: 'Bedrock Runtime (GPT)',
-  azure_openai: 'Azure OpenAI (GPT)',
-  openai: 'OpenAI (GPT)',
-  claude_bedrock: 'Bedrock (Claude)',
-  vertex_ai: 'Vertex AI (Gemini)',
-  claude_azure_ai: 'Azure AI Foundry (Claude)',
-};
-
-const STATUS_GLYPH: Record<CellStatus, string> = {
-  pass: '✅',
-  fail: '❌',
-  known_gap: '⚠️',
-  not_tested: '—',
-};
-
-const STATUS_LABEL: Record<CellStatus, string> = {
-  pass: 'Passes',
-  fail: 'Fails',
-  known_gap: 'Known gap',
-  not_tested: 'Not tested',
-};
-
-const COMMIT_RE = /^[0-9a-f]{7,40}$/;
-
-function cellTitle(cell: Cell): string {
-  if (cell.status === 'pass' && cell.first_attempt_error) {
-    return `passed on a rerun; the first attempt failed with ${cell.first_attempt_error}`;
-  }
-  return STATUS_LABEL[cell.status];
-}
-
 function LitellmVersion({version}: {version: string}): JSX.Element {
-  if (!COMMIT_RE.test(version)) {
+  const url = commitUrl(version);
+  if (!url) {
     return <code>{version}</code>;
   }
   return (
-    <a href={`https://github.com/BerriAI/litellm/commit/${version}`}>
+    <a href={url}>
       <code>{version.slice(0, 12)}</code>
     </a>
   );
@@ -69,7 +46,7 @@ export default function CodexCompatibilityTable(): JSX.Element {
             <tr>
               <th className={styles.featureCol}>Feature</th>
               {m.providers.map(provider => (
-                <th key={provider}>{COLUMN_LABELS[provider] ?? provider}</th>
+                <th key={provider}>{columnLabel(provider)}</th>
               ))}
             </tr>
           </thead>
@@ -83,7 +60,7 @@ export default function CodexCompatibilityTable(): JSX.Element {
                   const cell = cellAt(feature, provider);
                   const note = cellNotes.get(cellKey(feature.id, provider));
                   return (
-                    <td key={provider} className={styles[`status_${cell.status}`]} title={cellTitle(cell)}>
+                    <td key={provider} className={styles[`status_${cell.status}`]} title={STATUS_LABEL[cell.status]}>
                       {STATUS_GLYPH[cell.status]}
                       {note && (
                         <sup>

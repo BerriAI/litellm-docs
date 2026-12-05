@@ -304,6 +304,7 @@ function providerIndexMarkdown(items, byId) {
 // dynamic import and passes it in.
 let endpointIndex = '';
 let passThroughIndex = '';
+let codexCompatibility = '';
 
 function endpointIndexMarkdown({CATEGORIES, ENDPOINTS}, byId) {
   const link = (label, id) => {
@@ -343,6 +344,7 @@ function expandComponent(tag) {
   if (/^<EndpointCatalog\b/.test(tag)) return endpointIndex;
   if (/^<EndpointPaths\b/.test(tag)) return ENDPOINT_FLOW_TEXT;
   if (/^<PassThroughList\b/.test(tag)) return passThroughIndex;
+  if (/^<CodexCompatibilityTable\b/.test(tag)) return codexCompatibility;
   let m = /^<AgentPrompt\b[^>]*\bid="([^"]+)"[^>]*\/>$/.exec(tag);
   if (m && PROMPTS[m[1]]) {
     const p = PROMPTS[m[1]];
@@ -647,6 +649,18 @@ module.exports = function llmsPlugin(context) {
         console.warn(`[llms] endpoint catalog not exported: ${err.message}`);
         endpointIndex = '';
         passThroughIndex = '';
+      }
+      try {
+        const {matrixMarkdown} = await import(
+          pathToFileURL(path.join(context.siteDir, 'src/components/CodexCompatibilityTable/matrix.ts')).href
+        );
+        const matrix = JSON.parse(
+          await fs.promises.readFile(path.join(context.siteDir, 'src/data/codex-compatibility-matrix.json'), 'utf8'),
+        );
+        codexCompatibility = matrixMarkdown(matrix);
+      } catch (err) {
+        console.warn(`[llms] Codex compatibility table not exported: ${err.message}`);
+        codexCompatibility = '';
       }
 
       const updated = lastUpdatedDates(context.siteDir);
