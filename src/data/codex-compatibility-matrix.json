@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "generated_at": "2026-12-05T00:53:14.164602+00:00",
+  "generated_at": "2026-12-05T01:48:28.984535+00:00",
   "litellm_version": "9cc1be4bd2f00b97f82b3fb3a7410e9981c4c6f8",
   "codex_version": "0.166.0",
   "providers": [
@@ -121,8 +121,8 @@
           "status": "pass"
         },
         "claude_azure_ai": {
-          "status": "fail",
-          "error": "AssertionError: CodexRun(exit_code=1, thread_id='01a243a4-ace5-7be0-92bf-52030eed2617', commands=(), patched_files=(), mcp_calls=(), answer='', usage=None, errors=(CodexError(message='exceeded retry limit, last status: 429 Too Many Requests', status_code=429), CodexError(message='exceeded retry limit, last status: 429 Too Many Requests', status_code=429)), stderr='WARNING: proceeding, even though we could not create PATH aliases: Refusing to create helper binaries under temporary dir \"/tmp\" (..."
+          "status": "pass",
+          "first_attempt_error": "AssertionError: CodexRun(exit_code=1, thread_id='01a243a2-f303-7333-a722-91220bd00b2c', commands=(Command(command=\"/bin/sh -lc 'cat -A config.txt | head -50; grep -c placeholder config.txt'\", output='name = placeholder$"
         }
       }
     },
@@ -206,8 +206,8 @@
           "status": "pass"
         },
         "claude_azure_ai": {
-          "status": "fail",
-          "error": "AssertionError: CodexRun(exit_code=1, thread_id='01a243a4-f1de-71f3-a2ad-a9a86ba16a55', commands=(Command(command=\"/bin/sh -lc 'cat start.txt'\", output='code 3c8abe9774c8"
+          "status": "pass",
+          "first_attempt_error": "AssertionError: CodexRun(exit_code=1, thread_id='01a243a2-a24a-7a92-98db-d8239a78fb6d', commands=(Command(command=\"/bin/sh -lc 'cat start.txt'\", output='code 39f0c2d86589"
         }
       }
     },
@@ -235,8 +235,8 @@
           "status": "pass"
         },
         "claude_azure_ai": {
-          "status": "fail",
-          "error": "AssertionError: CodexRun(exit_code=1, thread_id='01a243a4-b2b7-7421-a717-2512715b3c6e', commands=(), patched_files=(), mcp_calls=(), answer='', usage=None, errors=(CodexError(message='exceeded retry limit, last status: 429 Too Many Requests', status_code=429), CodexError(message='exceeded retry limit, last status: 429 Too Many Requests', status_code=429)), stderr='WARNING: proceeding, even though we could not create PATH aliases: Refusing to create helper binaries under temporary dir \"/tmp\" (..."
+          "status": "pass",
+          "first_attempt_error": "AssertionError: CodexRun(exit_code=1, thread_id='01a243a3-591d-7e10-ace2-c6a9626317f1', commands=(), patched_files=(), mcp_calls=(), answer='', usage=None, errors=(CodexError(message='exceeded retry limit, last status: 429 Too Many Requests', status_code=429), CodexError(message='exceeded retry limit, last status: 429 Too Many Requests', status_code=429)), stderr='WARNING: proceeding, even though we could not create PATH aliases: Refusing to create helper binaries under temporary dir \"/tmp\" (..."
         }
       }
     },
@@ -265,36 +265,9 @@
           "status": "pass"
         },
         "claude_azure_ai": {
-          "status": "fail",
-          "error": "AssertionError: CodexRun(exit_code=1, thread_id='01a243a5-006c-7b13-8e23-47bcb6881ed2', commands=(), patched_files=(), mcp_calls=(), answer='', usage=None, errors=(CodexError(message='exceeded retry limit, last status: 429 Too Many Requests', status_code=429), CodexError(message='exceeded retry limit, last status: 429 Too Many Requests', status_code=429)), stderr='WARNING: proceeding, even though we could not create PATH aliases: Refusing to create helper binaries under temporary dir \"/tmp\" (..."
-        }
-      }
-    },
-    {
-      "id": "real_model_name",
-      "name": "Under the real model name",
-      "providers": {
-        "bedrock_mantle": {
-          "status": "pass"
-        },
-        "bedrock_runtime": {
-          "status": "not_tested",
-          "reason": "Stage IAM lacks bedrock:InvokeModel on the default Bedrock Runtime project"
-        },
-        "azure_openai": {
-          "status": "pass"
-        },
-        "openai": {
-          "status": "pass"
-        },
-        "claude_bedrock": {
-          "status": "pass"
-        },
-        "vertex_ai": {
-          "status": "pass"
-        },
-        "claude_azure_ai": {
-          "status": "pass"
+          "status": "known_gap",
+          "reason": "Codex sends no cache breakpoints, and LiteLLM adds no cache_control for Claude on Azure AI Foundry unless prompt caching is turned on for the key or deployment.",
+          "first_attempt_error": "AssertionError: CodexRun(exit_code=1, thread_id='01a243a3-cb8f-7f50-a3c1-ecb665795348', commands=(), patched_files=(), mcp_calls=(), answer='', usage=None, errors=(CodexError(message='exceeded retry limit, last status: 429 Too Many Requests', status_code=429), CodexError(message='exceeded retry limit, last status: 429 Too Many Requests', status_code=429)), stderr='WARNING: proceeding, even though we could not create PATH aliases: Refusing to create helper binaries under temporary dir \"/tmp\" (..."
         }
       }
     },
@@ -350,8 +323,8 @@
           "status": "pass"
         },
         "claude_azure_ai": {
-          "status": "fail",
-          "error": "AssertionError: CodexRun(exit_code=1, thread_id='01a243a4-f0eb-74d2-8021-7a0ed7bfc884', commands=(Command(command=\"/bin/sh -lc 'cat marker.txt number.txt'\", output='69b2a4c8e3c0"
+          "status": "pass",
+          "first_attempt_error": "AssertionError: CodexRun(exit_code=1, thread_id='01a243a3-cfcb-7273-9dab-8f95e5d889b5', commands=(Command(command=\"/bin/sh -lc 'cat marker.txt number.txt'\", output='5eee8da660c3"
         }
       }
     },
@@ -379,8 +352,36 @@
           "status": "pass"
         },
         "claude_azure_ai": {
-          "status": "fail",
-          "error": "AssertionError: CodexRun(exit_code=1, thread_id='01a243a4-814a-7373-96c1-841ba3a13035', commands=(), patched_files=(), mcp_calls=(), answer='', usage=None, errors=(CodexError(message='exceeded retry limit, last status: 429 Too Many Requests', status_code=429), CodexError(message='exceeded retry limit, last status: 429 Too Many Requests', status_code=429)), stderr='WARNING: proceeding, even though we could not create PATH aliases: Refusing to create helper binaries under temporary dir \"/tmp\" (..."
+          "status": "pass",
+          "first_attempt_error": "AssertionError: CodexRun(exit_code=1, thread_id='01a243a4-1923-78f0-9db1-44406dd806a4', commands=(), patched_files=(), mcp_calls=(), answer='', usage=None, errors=(CodexError(message='exceeded retry limit, last status: 429 Too Many Requests', status_code=429), CodexError(message='exceeded retry limit, last status: 429 Too Many Requests', status_code=429)), stderr='WARNING: proceeding, even though we could not create PATH aliases: Refusing to create helper binaries under temporary dir \"/tmp\" (..."
+        }
+      }
+    },
+    {
+      "id": "real_model_name",
+      "name": "Under the real model name",
+      "providers": {
+        "bedrock_mantle": {
+          "status": "pass"
+        },
+        "bedrock_runtime": {
+          "status": "not_tested",
+          "reason": "Stage IAM lacks bedrock:InvokeModel on the default Bedrock Runtime project"
+        },
+        "azure_openai": {
+          "status": "pass"
+        },
+        "openai": {
+          "status": "pass"
+        },
+        "claude_bedrock": {
+          "status": "pass"
+        },
+        "vertex_ai": {
+          "status": "pass"
+        },
+        "claude_azure_ai": {
+          "status": "pass"
         }
       }
     },

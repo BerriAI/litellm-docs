@@ -54,12 +54,10 @@
 
 .status_fail {
   background: rgba(248, 81, 73, 0.12);
-  cursor: help;
 }
 
 .status_known_gap {
   background: rgba(210, 153, 34, 0.12);
-  cursor: help;
 }
 
 .status_not_tested {

@@ -34,7 +34,7 @@ test('every cell with a reason or a rerun error gets a note, numbered in table o
   const {notes, cellNotes} = numberNotes(matrix);
 
   assert.deepEqual(notes, [
-    {number: 1, status: 'pass', text: 'A test here failed its first attempt with flaky and passed when it ran again.'},
+    {number: 1, status: 'pass', text: 'A test here passed when it ran again, after its first attempt failed (flaky).'},
     {number: 2, status: 'not_tested', text: 'no IAM grant'},
     {number: 3, status: 'fail', text: 'no image'},
     {number: 4, status: 'known_gap', text: 'no image'},
@@ -59,7 +59,7 @@ test('a known gap that needed a rerun keeps its reason and adds the first error'
   });
 
   assert.deepEqual(notes, [
-    {number: 1, status: 'known_gap', text: 'no image. A test here failed its first attempt with 429 and ran again.'},
+    {number: 1, status: 'known_gap', text: 'no image. A test here ran again because its first attempt failed (429).'},
   ]);
 });
 

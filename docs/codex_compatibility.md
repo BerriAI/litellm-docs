@@ -10,7 +10,7 @@ import CodexCompatibilityTable from '@site/src/components/CodexCompatibilityTabl
 
 {/* keep-version-note */}
 
-Each cell comes from running the real [Codex CLI](https://github.com/openai/codex) (`codex exec --json`) against a live LiteLLM proxy that calls the real provider. A row is one Codex feature, and a column is one model on one provider. A cell can cover several tests and fails when any of them fails. A test that fails an assertion runs again, and the cell keeps the last attempt, so a cell that needed a rerun gets a numbered note with the first error. The line above the table names the LiteLLM commit the run tested, which can be newer than the latest LiteLLM release, and the Codex release it used.
+Each cell comes from running the real [Codex CLI](https://github.com/openai/codex) (`codex exec --json`) against a live LiteLLM proxy that calls the real provider. A row is one Codex feature, and a column is one model on one provider. A cell can cover several tests and fails when any of them fails. A failed test runs again, and the cell keeps its last attempt, so a cell that needed a rerun gets a numbered note with the first error. The line above the table names the LiteLLM commit the run tested, which can be newer than the latest LiteLLM release, and the Codex release it used.
 
 <CodexCompatibilityTable />
 

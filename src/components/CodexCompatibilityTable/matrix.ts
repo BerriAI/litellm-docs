@@ -77,16 +77,16 @@ export function cellKey(featureId: string, provider: string): string {
 }
 
 function cellDetail(cell: Cell): string | undefined {
-  const rerun = cell.first_attempt_error && `A test here failed its first attempt with ${cell.first_attempt_error}`;
+  const firstAttempt = cell.first_attempt_error && `its first attempt failed (${cell.first_attempt_error}).`;
   switch (cell.status) {
     case 'fail':
       return cell.error;
     case 'known_gap':
-      return [cell.reason, rerun && `${rerun} and ran again.`].filter(Boolean).join(' ') || undefined;
+      return [cell.reason, firstAttempt && `A test here ran again because ${firstAttempt}`].filter(Boolean).join(' ') || undefined;
     case 'not_tested':
       return cell.reason;
     case 'pass':
-      return rerun && `${rerun} and passed when it ran again.`;
+      return firstAttempt && `A test here passed when it ran again, after ${firstAttempt}`;
   }
 }
 
