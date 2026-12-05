@@ -329,11 +329,11 @@ curl -X POST http://localhost:4000/a2a/my-agentcore-runtime/message/send \
 
 Each AgentCore runtime session is its own microVM: reusing the same `X-Amzn-Bedrock-AgentCore-Runtime-Session-Id` keeps conversation context, and mixing two callers into one session leaks context between them. LiteLLM picks that session id in this order:
 
-1. **`params.message.contextId`** in the A2A request, scoped to the calling API key so two keys can never collide on the same `contextId`. This is the recommended way to isolate sessions per conversation.
+1. **`params.message.contextId`** in the A2A request, scoped to the calling API key. When `custom_auth` returns a verified `user_id`, LiteLLM also scopes the session to that user. This isolates sessions for different users behind a shared gateway key.
 2. **`runtimeSessionId`** in the agent's `litellm_params` (see [Available Parameters](#available-parameters)), used only when the request carries no `contextId`. Every caller that omits `contextId` shares this one session.
 3. A freshly generated id, when neither of the above is set. Every request gets its own session, so multi-turn context is not preserved.
 
-To keep a conversation going across turns, send the same `contextId` on every `message/send` or `message/stream` call for that conversation, and a different `contextId` for each new conversation or end user:
+To keep a conversation going across turns, send the same `contextId` on every `message/send` or `message/stream` call for that conversation, and a different `contextId` for each new conversation:
 
 ```bash showLineNumbers
 curl -X POST http://localhost:4000/a2a/my-agentcore-runtime/message/send \
@@ -354,7 +354,9 @@ curl -X POST http://localhost:4000/a2a/my-agentcore-runtime/message/send \
   }'
 ```
 
-AWS requires the runtime session id to be 33-256 characters. LiteLLM prefixes `contextId` with a 16-character hash of the calling key before checking this, so `contextId` itself needs to be at least 16 characters; a UUID (36 characters) comfortably clears it. A `contextId` (or a configured `runtimeSessionId`) outside that range is rejected with HTTP 400 and a JSON-RPC `-32602` error before any request reaches AWS, rather than silently falling back to a shared session.
+AWS requires the runtime session id to be 33-256 characters. For a key-scoped session, LiteLLM adds a 16-character hash and a separator before checking the length. Use a `contextId` of 16–239 characters. For custom auth that returns a verified user ID without an API key, LiteLLM accepts `contextId` values of 33–256 characters and uses a hash to keep the runtime session ID within the AWS limit. A UUID fits both ranges. A `contextId` (or a configured `runtimeSessionId`) outside that range is rejected with HTTP 400 and a JSON-RPC `-32602` error before any request reaches AWS, rather than silently falling back to a shared session.
+
+Upgrading to user-scoped AgentCore sessions starts a new runtime session for existing context-bearing conversations authenticated by `custom_auth` with a verified user ID.
 
 ### Authentication {#a2a-gateway-authentication}
 
