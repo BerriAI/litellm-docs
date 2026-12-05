@@ -600,7 +600,7 @@ $ litellm --config /path/to/config.yaml
 
 ### Set custom tokenizer 
 
-If you're using the [`/utils/token_counter` endpoint](https://docs.litellm.ai/api-reference/#tag/llm~20utils/token_counter_utils_token_counter_post), and want to set a custom huggingface tokenizer for a model, you can do so in the `config.yaml`
+To count tokens for a model with a Hugging Face tokenizer, set `custom_tokenizer` in the `model_info` of the deployment. `/v1/messages/count_tokens`, `/v1/responses/input_tokens` and [`/utils/token_counter`](https://docs.litellm.ai/api-reference/#tag/llm~20utils/token_counter_utils_token_counter_post) use it when they count locally
 
 ```yaml
 model_list:
@@ -619,10 +619,19 @@ model_list:
 **Spec**
 ```
 custom_tokenizer: 
-  identifier: str # huggingface model identifier
-  revision: str # huggingface model revision (usually 'main')
-  auth_token: Optional[str] # huggingface auth token 
+  identifier: str # huggingface repo id, such as deepseek-ai/DeepSeek-V3-Base
+  revision: Optional[str] # huggingface model revision (default 'main')
+  auth_token: Optional[str] # huggingface auth token, only needed for a private or gated repo
 ```
+
+`revision` and `auth_token` can be left out or set to null, and for a public repo on its `main` revision the repo id alone works <SinceVersion v="1.114.0" />
+
+```yaml
+    model_info:
+      custom_tokenizer: deepseek-ai/DeepSeek-V3-Base
+```
+
+Each worker downloads the tokenizer on its first count, up to 64 custom tokenizers at a time. When the download is still running 30 seconds after it started, counts on that worker answer 503 with a message that the tokenizer is still loading until it finishes, and the counts after that use it. When the download fails, counts answer 503 asking you to check that the proxy can reach Hugging Face and that the repo id, revision and `auth_token` are right, and the first count 5 seconds later tries again. Both 503 answers carry a `Retry-After: 5` header. A value that is not a repo id or a mapping with `identifier` answers 500 naming `model_info.custom_tokenizer`
 
 ## General Settings `general_settings` (DB Connection, etc)
 
