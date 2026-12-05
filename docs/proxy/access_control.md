@@ -1,3 +1,5 @@
+import { TenancyDiagram } from '@site/src/components/CloudArchitecture';
+
 # Role-based Access Controls (RBAC)
 
 Role-based access control (RBAC) is based on Organizations, Teams and Internal User Roles
@@ -6,7 +8,29 @@ Role-based access control (RBAC) is based on Organizations, Teams and Internal U
 
 <iframe width="100%" height="415" src="https://www.loom.com/embed/a980e25027ad4ecc9e8db1af2777b2a2" frameBorder="0" allowFullScreen></iframe>
 
-Roles apply to the organizations, teams, internal users and virtual keys described in [Identities](./multi_tenant_architecture.md#identities), which also covers which kind of key to use. [Access inheritance](./access_management/inheritance.md) explains how team, user and key permissions combine. Removing a user from a team deletes the keys they hold in that team, and those keys appear in [Deleted Keys](./deleted_keys_teams.md). Deleting a user deletes all of their keys. [Service account keys](./service_accounts.md) belong to the team and survive both.
+<TenancyDiagram />
+
+
+- `Organizations` are the top-level entities that contain Teams.
+- `Team` - A Team is a collection of multiple `Internal Users`
+- `Internal Users` - users that can create keys, make LLM API calls, view usage on LiteLLM. Users can be on multiple teams.
+- `Virtual Keys` - Keys are used for authentication to the LiteLLM API. Each key can optionally be associated with a `user_id`, a `team_id`, or both:
+  - **User-only key**: Has a `user_id` but no `team_id`. Tracked individually, deleted when the user is deleted.
+  - **Team key (Service Account)**: Has a `team_id` but no `user_id`. Shared by the team, not deleted when users are removed. [Learn more about service account keys](https://docs.litellm.ai/docs/proxy/virtual_keys#service-account-keys).
+  - **User + Team key**: Has both `user_id` and `team_id`. Belongs to a specific user within a team context. Deleted when the user is removed from that team or when the user is deleted. Removed keys appear in the [Deleted Keys](./deleted_keys_teams.md) audit log.
+
+### When to Use Each Key Type
+
+| Key Type | Use Case | Spend Tracking | Lifecycle |
+|----------|----------|----------------|-----------|
+| **User-only** | Personal API keys for individual developers | Tracked to the user | Deleted when user is deleted |
+| **Team (Service Account)** | Production apps, CI/CD pipelines, shared services | Tracked to the team only | Persists even when team members leave |
+| **User + Team** | User working within a team context | Tracked to both user and team | Deleted when the user is removed from the team or deleted |
+
+**Example scenarios:**
+- Use **user-only keys** for developers testing locally
+- Use **team service account keys** for your production application that shouldn't break when employees leave
+- Use **user + team keys** when you want individual accountability within a team budget
 
 ---
 
@@ -172,11 +196,11 @@ A team admin manages a specific team. They're like a team lead who can add peopl
 
 **What they cannot do:**
 - Create new teams
-- Raise the team's `max_budget` unless a proxy admin enabled `raise_max_budget`, or remove the budget cap (`max_budget: null`), which only a proxy admin, or an org admin for a team in their organization, can do
+- Raise the team's `max_budget` unless a proxy admin enabled `raise_max_budget`, or remove the budget cap (`max_budget: null`), which only a proxy admin can do
 - Add/remove global proxy models to their team
 
 :::info[Team budget raises]
-On `/team/update`, a team admin can only change the fields a proxy admin enabled under [team admin editable fields](#choosing-what-team-admins-can-edit). With `max_budget` enabled they may keep or lower it; raising it also needs the `raise_max_budget` entry and is capped by the organization's `max_budget` on org-scoped teams. Clearing the cap stays with proxy admins, and with org admins for teams in their organization.
+On `/team/update`, a team admin can only change the fields a proxy admin enabled under [team admin editable fields](#choosing-what-team-admins-can-edit). With `max_budget` enabled they may keep or lower it; raising it also needs the `raise_max_budget` entry and is capped by the organization's `max_budget` on org-scoped teams. Clearing the cap stays with proxy admins.
 :::
 
 **Who should be a team admin:** Team leads who need to manage their team's API access without bothering IT.
@@ -212,7 +236,7 @@ Read the current value back with `GET /get/ui_settings`.
 | `tpm_limit` | Change the team's tokens-per-minute limit on `/team/update` |
 | `rpm_limit` | Change the team's requests-per-minute limit on `/team/update` |
 | `max_budget` | Keep or lower the team's `max_budget` on `/team/update`. Raising or removing it still returns 403 |
-| `raise_max_budget` | Also raise `max_budget`. Only valid together with `max_budget`: the API returns 400 if it is enabled alone, and the UI checkbox sits under Max Budget and stays disabled until Max Budget is checked. Removing the budget (`max_budget: null`) always stays with proxy admins, and with org admins for teams in their organization |
+| `raise_max_budget` | Also raise `max_budget`. Only valid together with `max_budget`: the API returns 400 if it is enabled alone, and the UI checkbox sits under Max Budget and stays disabled until Max Budget is checked. Removing the budget (`max_budget: null`) always stays with proxy admins |
 | `soft_budget` | Change or clear the team's `soft_budget` on `/team/update`. It must stay below the team's `max_budget`, the same rule proxy admins follow |
 | `projects` | Create and update projects for those teams (`/project/new`, `/project/update`) |
 | `member_key_budgets` | Update budget fields on keys owned by other members of those teams (`/key/update`) |
@@ -335,16 +359,16 @@ Here's the quick version:
 
 | Action | Proxy Admin | Proxy Admin Viewer | Internal User | Internal User Viewer (Deprecated) |
 |--------|-------------|-------------------|---------------|-------------------------------------|
-| Create organizations | Yes | No | No | No |
-| Create teams | Yes | No | No | No |
-| Manage all teams | Yes | No | No | No |
-| Create/delete any keys | Yes | No | No | No |
-| Create/delete own keys | Yes | No | Yes | No |
-| View all platform spend | Yes | Yes | No | No |
-| View own spend | Yes | Yes | Yes | Yes |
-| View all keys | Yes | Yes | No | No |
-| View own keys | Yes | Yes | Yes | Yes |
-| Add/remove users | Yes | No | No | No |
+| Create organizations | ✅ | ❌ | ❌ | ❌ |
+| Create teams | ✅ | ❌ | ❌ | ❌ |
+| Manage all teams | ✅ | ❌ | ❌ | ❌ |
+| Create/delete any keys | ✅ | ❌ | ❌ | ❌ |
+| Create/delete own keys | ✅ | ❌ | ✅ | ❌ |
+| View all platform spend | ✅ | ✅ | ❌ | ❌ |
+| View own spend | ✅ | ✅ | ✅ | ✅ |
+| View all keys | ✅ | ✅ | ❌ | ❌ |
+| View own keys | ✅ | ✅ | ✅ | ✅ |
+| Add/remove users | ✅ | ❌ | ❌ | ❌ |
 
 > **Note:** The `internal_user_viewer` role is deprecated. Use team/org specific roles for better granular access control.
 
@@ -352,18 +376,18 @@ Here's the quick version:
 
 | Action | Org Admin | Team Admin |
 |--------|-----------|------------|
-| Create teams (in their org) | Yes | No |
-| Manage teams in their org | Yes | No |
-| Manage their specific team | Yes | Yes |
-| Add/remove team members | Yes (in their org) | Yes (their team only) |
-| Keep / lower team `max_budget` | Yes (in their org) | Yes (their team only, when `max_budget` is [enabled](#choosing-what-team-admins-can-edit)) |
-| Raise team `max_budget` | Yes, within org limits (org-scoped); proxy admin for standalone | Yes (their team only, when `raise_max_budget` is enabled; capped by the org budget) |
-| Update team rate limits | Yes (in their org) | Yes (their team only, when `tpm_limit` / `rpm_limit` are enabled) |
-| Create keys for team members | Yes (in their org) | Yes (their team only) |
-| View organization spend | Yes (their org) | No |
-| View team spend | Yes (in their org) | Yes (their team) |
-| Create organizations | No | No |
-| View all platform spend | No | No |
+| Create teams (in their org) | ✅ | ❌ |
+| Manage teams in their org | ✅ | ❌ |
+| Manage their specific team | ✅ | ✅ |
+| Add/remove team members | ✅ (in their org) | ✅ (their team only) |
+| Keep / lower team `max_budget` | ✅ (in their org) | ✅ (their team only, when `max_budget` is [enabled](#choosing-what-team-admins-can-edit)) |
+| Raise team `max_budget` | ✅ within org limits (org-scoped); proxy admin for standalone | ✅ (their team only, when `raise_max_budget` is enabled; capped by the org budget) |
+| Update team rate limits | ✅ (in their org) | ✅ (their team only, when `tpm_limit` / `rpm_limit` are enabled) |
+| Create keys for team members | ✅ (in their org) | ✅ (their team only) |
+| View organization spend | ✅ (their org) | ❌ |
+| View team spend | ✅ (in their org) | ✅ (their team) |
+| Create organizations | ❌ | ❌ |
+| View all platform spend | ❌ | ❌ |
 
 ## Onboarding Organizations 
 

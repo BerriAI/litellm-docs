@@ -21,12 +21,6 @@ Send your customer's identity with each request using your existing application 
 
 These customer records are separate from LiteLLM's internal organizations, teams, and users. If you use `user`, `x-litellm-customer-id`, `x-litellm-end-user-id`, or `/customer/*`, see [moving from legacy end-user tracking](#moving-from-legacy-end-user-tracking). Those APIs remain supported.
 
-:::info Customers and internal users
-
-A customer is someone your application serves. An internal user is a LiteLLM account that signs in, owns keys, and belongs to teams, and the credential on each request decides which internal user and team the request runs as. The `user` request field always names a customer. An internal user's ID sent there does not authenticate the request as that user or apply their personal budget. See [customers and end users](./multi_tenant_architecture.md#customers) and [which caps apply to a request](./access_management/inheritance.md#budgets). For a default budget across legacy end users, use `max_end_user_budget_id`; the float `max_end_user_budget` setting does nothing.
-
-:::
-
 ## Before you start
 
 Use a [LiteLLM Gateway](./docker_quick_start.md) on v1.111 or later with PostgreSQL and its database migrations applied. You need an application key that can call your chosen model, and proxy admin access to view Customer Management or read its management APIs.

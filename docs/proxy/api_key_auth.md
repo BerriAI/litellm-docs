@@ -10,7 +10,7 @@ LiteLLM looks up the Virtual Key in each request's `Authorization` header to ide
 
 ## Prerequisites
 
-Get a Virtual Key, the gateway URL, and an available model name from your administrator. Administrators can [create and manage Virtual Keys](./virtual_keys.md) and configure their permissions in [Access Management](./access_management/inheritance.md).
+Get a Virtual Key, the gateway URL, and an available model name from your administrator. Administrators can [create and manage Virtual Keys](./virtual_keys.md) and configure their permissions in [Access Management](./access_management/overview.md).
 
 ## Setup
 
