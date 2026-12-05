@@ -624,6 +624,19 @@ custom_tokenizer:
   auth_token: Optional[str] # huggingface auth token 
 ```
 
+<SinceVersion v="1.114.0" />
+
+```
+custom_tokenizer: str # huggingface model identifier, loaded at revision 'main' with no auth token
+```
+
+```
+custom_tokenizer:
+  identifier: str # huggingface model identifier
+  revision: Optional[str] # huggingface model revision, defaults to 'main'
+  auth_token: Optional[str] # huggingface auth token, defaults to none
+```
+
 ## General Settings `general_settings` (DB Connection, etc)
 
 ### Configure DB Pool Limits + Connection Timeouts 
