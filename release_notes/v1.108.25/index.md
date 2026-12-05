@@ -2,7 +2,7 @@
 title: "LiteLLM v1.108.25 (LTS) fixes streamed SDK cost and GitHub Copilot logins"
 description: "Streamed SDK calls report their cost again, GitHub Copilot custom-app and GHE.com logins work, and /v1beta/agents now rejects a per-request Gemini endpoint."
 slug: "v1-108-25"
-date: 2026-12-04T22:08:19
+date: 2026-12-04T22:07:05
 authors:
   - name: Krrish Dholakia
     title: CEO, LiteLLM
