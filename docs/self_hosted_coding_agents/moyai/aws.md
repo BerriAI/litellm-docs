@@ -84,6 +84,8 @@ Checkpoint recovery preserves saved files and installed software, not live proce
 
 This Terraform deployment runs Moyai, Temporal, and a LiteLLM gateway on one private EC2 host. The worker calls Bedrock through LiteLLM using the host's IAM role. It sends shell and file operations to Lambda MicroVMs. This is a single-host installation with no automatic application failover.
 
+To give an agent on a CPU MicroVM access to a GPU, expose a separate GPU-backed Lambda function as an MCP tool. LiteLLM uses AWS SigV4 to call AgentCore Gateway. The user selects their LiteLLM connection in a private Moyai chat. [Set up and verify a GPU-backed tool](../../mcp_aws_sigv4.md#gpu-backed-lambda-tool)
+
 ### Infrastructure
 
 ![EC2 and Lambda deployment showing HTTPS ingress to EC2, Bedrock inference through LiteLLM, Lambda MicroVMs for tools, RDS for application data, S3 for files and checkpoints, and EBS for installation keys and Temporal.](./aws-infrastructure.svg)
