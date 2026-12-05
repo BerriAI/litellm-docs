@@ -93,6 +93,10 @@ A key's explicit On or Off setting takes precedence over its team unless the key
 
 On gateway versions with Lens user privacy controls, an opt-out or admin exclusion stops new collection through the gateway for all keys assigned to that user, including keys created later. Either restriction takes precedence over a key explicitly set to **On**. When neither restriction applies, the order is explicit key setting, team default, then **On** when Lens is configured.
 
+Gateways with export-time privacy caching remember each user's collection setting for 60 seconds by default. To change that window, set `general_settings.user_api_key_cache_ttl` in seconds. A worker clears the cached setting when it saves a change and broadcasts the update when cache invalidation is configured. With `litellm_settings.enable_redis_auth_cache: true` and a configured Redis connection, workers also share cached decisions through Redis.
+
+A worker that misses the update can still send telemetry after an opt-out, or keep dropping it after an opt-in, until its cached entry expires. During a rolling upgrade, a worker on the earlier version can save a preference without notifying workers running the newer version.
+
 Proxy admins can turn on **Allow users to opt out of Lens collection** under **Admin Settings > UI Settings**. It is off by default. When it is on, users can open their account menu and switch on **Opt out of Lens collection**. Turning off self-service hides the switch but keeps existing opt-outs.
 
 Under **Admin Settings > Lens Settings**, a proxy admin can enter a **User ID** and choose **Add exclusion**, or choose **Remove** next to an excluded user. **Excluded by an admin** appears separately from the user's preference in the account menu. Removing the exclusion does not clear the user's own opt-out.
@@ -103,7 +107,7 @@ These controls do not change trace access or hide or delete existing traces, log
 
 Connect [Lens to LiteLLM](./deployment/litellm.md), then configure the collector to forward OTLP traces to the gateway's `/v1/traces` and logs to `/v1/logs`. Preserve the originating user's LiteLLM virtual key in the authorization header when forwarding each export. Assign each key to its actual user in LiteLLM. If the collector replaces user keys with a shared key, the gateway applies that shared key's policy instead.
 
-Verify that a test user's traces and logs arrive in Lens. With the same collector setup, opt the user out or exclude them, then send new exports with their existing and newly created keys. Check that neither key's new telemetry appears and that another user's exports still arrive. The gateway acknowledges dropped OTLP exports successfully, so the collector's response status alone does not prove delivery. If you require the policy on all telemetry, route Lens-bound traffic through the gateway and remove or restrict any direct-to-Lens ingest route.
+Verify that a test user's traces and logs arrive in Lens. With the same collector setup, opt the user out or exclude them, wait for the cache window to expire, and send fresh exports with their existing and newly created keys. Check that neither key's new telemetry appears and that another user's exports still arrive. The gateway acknowledges dropped OTLP exports successfully, so the collector's response status alone does not prove delivery. If you require the policy on all telemetry, route Lens-bound traffic through the gateway and remove or restrict any direct-to-Lens ingest route.
 
 ## Segment traffic in Lens
 
