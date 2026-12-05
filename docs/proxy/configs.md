@@ -391,7 +391,7 @@ Confirm this via
 
 ```bash
 curl --location 'http://0.0.0.0:4000/v1/model/info' \
---header 'Authorization: Bearer ${LITELLM_KEY}' \
+--header "Authorization: Bearer ${LITELLM_KEY}" \
 --data ''
 ```
 
