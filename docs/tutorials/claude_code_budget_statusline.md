@@ -9,7 +9,7 @@ If the user does not have a `max_budget`, the script prints nothing.
 ## Prerequisites
 
 - Claude Code is configured to use LiteLLM
-- The Claude Code virtual key belongs to a user with a [`max_budget`](../proxy/internal_user_budgets.md)
+- The Claude Code virtual key belongs to a user with a [`max_budget`](../proxy/users.md#internal-user)
 - `curl` and `jq` are installed
 
 Use a user virtual key rather than the proxy master key. Calling `/user/info` without a `user_id` returns the user associated with the authenticated key.

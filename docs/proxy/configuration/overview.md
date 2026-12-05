@@ -63,4 +63,4 @@ You can keep deployment settings in YAML and manage resources through the UI, Ma
 
 From v1.103.0, YAML settings take priority over database values. The UI cannot change those settings. Models follow a different rule. The gateway serves models from the UI or API alongside YAML models. See [YAML and database settings](../configs.md#configyaml-vs-database-settings) for the affected sections, refresh behavior, and earlier versions.
 
-For permissions, see [Access Management](../access_management/inheritance.md). For credentials and network controls, see [Security](../security/overview.md).
+For permissions, see [Access Management](../access_management/overview.md). For credentials and network controls, see [Security](../security/overview.md).

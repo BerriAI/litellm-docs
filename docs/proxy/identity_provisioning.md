@@ -43,7 +43,7 @@ sequenceDiagram
 
 ## Prerequisites
 
-You need a LiteLLM proxy backed by a database (both SCIM and `auto_register` write to it), an enterprise license (SCIM and JWT auth are both enterprise features), your proxy `master_key`, and an identity provider that supports OIDC for the JWTs and SCIM 2.0 for provisioning (Okta, Entra ID, OneLogin, Keycloak, Auth0, Google Workspace). If your identity provider cannot reach the proxy to push SCIM, skip Step 2 and see [Private network or no SCIM](#no-scim).
+You need a LiteLLM proxy backed by a database (both SCIM and `auto_register` write to it), an enterprise license (SCIM and JWT auth are both enterprise features), your proxy `master_key`, and an identity provider that supports OIDC for the JWTs and SCIM 2.0 for provisioning (Okta, Entra ID, OneLogin, Keycloak, Auth0, Google Workspace).
 
 ---
 
@@ -162,78 +162,6 @@ In the Admin UI, the auto-registered key appears under the user with `auto_regis
 To associate an auto-registered key with the correct SCIM-provisioned user, configure a consistent identity value across SCIM and JWT claims. LiteLLM stores SCIM `userName` as `user_id` and `emails[0].value` as `user_email`. The `externalId` attribute is stored as `sso_user_id` for `PUT` and `PATCH` requests, but not during the initial `POST`; therefore, `sso_user_id` may remain empty until the user is updated. See the [attribute mapping table](../tutorials/scim_litellm.md#user-attribute-mapping).
 
 Configure `user_id_jwt_field` to reference the JWT claim that contains the same value provided as the SCIM `userName`. LiteLLM can also match an existing user by email when `emails[0].value` matches the JWT claim configured by `user_email_jwt_field`. Set `virtual_key_claim_field` to a globally unique value, such as an email address or stable subject identifier, to prevent multiple users from sharing the same key mapping.
-
----
-
-## Private network or no SCIM {#no-scim}
-
-<EnterpriseFeature feature="JWT auth" />
-
-SCIM needs your identity provider to reach the proxy's `/scim/v2` endpoint. When the proxy sits on a private network the identity provider cannot reach, or the identity provider has no SCIM connector, provision from the token instead. LiteLLM creates the user and their team membership on the user's first request, from the claims in that request's JWT.
-
-```yaml title="config.yaml"
-general_settings:
-  master_key: os.environ/LITELLM_MASTER_KEY
-  enable_jwt_auth: True
-  litellm_jwtauth:
-    user_id_jwt_field: "sub"
-    user_email_jwt_field: "email"
-    team_ids_jwt_field: "groups"
-    user_id_upsert: true
-```
-
-`user_id_upsert: true` creates the LiteLLM user the first time a token carries a user id the proxy has not stored. The new user takes its starting values, including `max_budget`, `budget_duration` and `user_role`, from `litellm_settings.default_internal_user_params`. Without `user_id_upsert` and without SCIM, a request whose token carries a user id the proxy has not stored fails with `User doesn't exist in db`.
-
-`team_ids_jwt_field` names the claim that lists the user's teams, as an array or a single string. LiteLLM matches each value against a team's `team_id` and skips values with no matching team, so a `groups` claim can also carry groups that have nothing to do with LiteLLM. If no value matches any team, a model request is rejected unless `team_claim_fallback` is on in `litellm_jwtauth`, which falls back to the user's only team. When more than one value matches, the request acts for the first matching team, in team ID order, that can call the requested model. A client can pick one of the token's teams with the `x-litellm-team-id` header. Microsoft Entra ID sends group object IDs in its `groups` claim once group claims are turned on for the app registration, so create each LiteLLM team with its `team_id` set to the group's object ID. That is also the ID the [Entra group sync](../tutorials/msft_sso.md#2-sync-entra-id-team-memberships) gives the teams it creates.
-
-When the user from the token resolves to a team they are not yet a member of, LiteLLM adds them to it as a `user` member once the token passes JWT authorization, before budget checks run. The add works like `/team/member_add` and links the member to the team's default member budget. It needs a stored user, so it relies on `user_id_upsert` or on a user created some other way.
-
-Per-client virtual keys are optional on this path. The budgets below attach to the user and to their team membership, so they work with the JWT alone. To also give each client its own key, add `virtual_key_claim_field` and `unregistered_jwt_client_behavior: "auto_register"` as in [Step 3](#step-3-turn-on-virtual-key-auto-registration). `auto_register` is one of the values of `unregistered_jwt_client_behavior`, so it goes under that key.
-
-### Tiered SSO budgets {#tiered-sso-budgets}
-
-Say most people get $120 a month and heavier users get $240 or $1,000. There are two ways to set this up, and the right one depends on whether requests carry a team. How users, teams and team members relate is covered in [Identities](./multi_tenant_architecture.md#identities). Every applicable cap still has to pass, so raising someone's allowance never lets them past an exhausted team cap; see [budget precedence](./access_management/inheritance.md#budgets).
-
-**Map identity provider groups to tier teams.** Use this pattern when requests carry a team, from `team_ids_jwt_field` or from the team a user picks at sign-in. Create one team per tier and give it a default member budget:
-
-```bash
-curl -X POST 'https://your-litellm-proxy:4000/team/new' \
-  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "team_id": "<entra-group-object-id>",
-    "team_alias": "llm-tier-120",
-    "team_member_budget": 120,
-    "team_member_budget_duration": "1mo"
-  }'
-```
-
-Repeat it for the $240 and $1,000 groups. Members join through the JWT team claim on their first request, or through the [Entra group sync](../tutorials/msft_sso.md#2-sync-entra-id-team-memberships) when they sign in to the Admin UI, and both paths link them to the team's default member budget. Because members share that default, changing `team_member_budget` with `/team/update` reaches every member who has no budget of their own. For a one-off exception inside a tier, set `max_budget_in_team` with `/team/member_update`, which gives that member their own budget; see [team member budgets](./team_member_budgets.md). Set a team `max_budget` only if the tier also needs an aggregate cap. Put each user in one tier group, because a token that matches several tier teams acts for the first one in team ID order. Team-scoped requests skip the user's personal `max_budget` unless `general_settings.apply_user_budget_to_team_keys` is `true`.
-
-**Set a per-user budget.** Use this pattern when the OIDC client does not pass a team scope, so requests run as the user with no team and the user's personal `max_budget` is the cap that applies. Set the default once for new users:
-
-```yaml title="config.yaml"
-litellm_settings:
-  default_internal_user_params:
-    user_role: internal_user
-    max_budget: 120
-    budget_duration: "1mo"
-```
-
-`default_internal_user_params` seeds new users on the paths that create them, including `/user/new` for non-admin roles, SSO sign-in, SCIM, adding a new user to a team, and JWT `user_id_upsert`. `max_internal_user_budget` and `internal_user_budget_duration` in `litellm_settings` also set a starting budget for internal users that `/user/new` or an Admin UI or `lite login` sign-in creates, but users that JWT auth creates with `user_id_upsert` read only `default_internal_user_params`. When both are set, the value in `default_internal_user_params` wins. Keep `user_role: internal_user` if your identity provider does not send a role, since SSO sign-in otherwise creates the account as `internal_user_viewer`. These defaults apply only when LiteLLM creates an account, so update existing users yourself.
-
-Set exceptions with `/user/update` or `/user/bulk_update`, or on the Internal Users page of the Admin UI:
-
-```bash
-curl -X POST 'https://your-litellm-proxy:4000/user/update' \
-  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
-  -H 'Content-Type: application/json' \
-  -d '{"user_id": "<user-id>", "max_budget": 240, "budget_duration": "1mo"}'
-```
-
-A personal budget takes a dollar amount, because a user has no `budget_id` that could point at a shared budget row. A request without a team claim still becomes team-scoped when the user belongs to exactly one LiteLLM team, or to any team when `fallback_to_db_teams` is on, and then the team and member caps apply in place of the personal one.
-
-[Native Claude Code SSO](../tutorials/claude_code_gateway.md#gateway-setup) signs the user in with a session token and creates no virtual key. The session has no team when the user has none and uses their only team when they have one. Members of several teams pick one at sign-in <SinceVersion v="1.109.0" />, first in `v1.109.0-rc.1`; older releases use the first team the proxy finds. Check which team a session carries before you choose between a personal allowance and a team member allowance.
 
 ---
 

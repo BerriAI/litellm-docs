@@ -24,7 +24,7 @@ Choose how the token identifies the caller:
 | Resolve a JWT caller to a Virtual Key | [Map identities to Virtual Keys](./jwt_key_mapping.md) |
 | Authenticate pods with Kubernetes ServiceAccount tokens | [Authenticate Kubernetes workloads](./jwt_auth_reference.md#kubernetes-serviceaccount-authentication) |
 
-Complete the provider setup below before following a claim-mapping flow. Configure the mapped identity's permissions in [Access Management](./access_management/inheritance.md).
+Complete the provider setup below before following a claim-mapping flow. Configure the mapped identity's permissions in [Access Management](./access_management/overview.md).
 
 <a id="connect-your-identity-provider"></a>
 
@@ -72,7 +72,7 @@ general_settings:
 
 ### 3. Map the identity
 
-Configure [user and team claims](./jwt_user_team_auth.md) or a [Virtual Key mapping](./jwt_key_mapping.md). Complete the mapped identity's [access setup](./access_management/inheritance.md) before testing.
+Configure [user and team claims](./jwt_user_team_auth.md) or a [Virtual Key mapping](./jwt_key_mapping.md). Complete the mapped identity's [access setup](./access_management/overview.md) before testing.
 
 <a id="3-send-the-access-token"></a>
 

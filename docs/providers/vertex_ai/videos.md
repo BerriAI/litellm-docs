@@ -299,7 +299,7 @@ For models priced per resolution, `usage` also carries `video_resolution` (`720p
 
 ## Rate Limits
 
-On the proxy, creating a Veo video, each edit, each status check and each content download count as one request against RPM limits, and TPM limits do not block Veo because video calls report 0 tokens. See [Rate limits for video generation](../../proxy/rate_limits.md#rate-limits-for-video-generation).
+On the proxy, creating a Veo video, each edit, each status check and each content download count as one request against RPM limits, and TPM limits do not block Veo because video calls report 0 tokens. See [Rate limits for video generation](../../proxy/users.md#rate-limits-for-video-generation).
 
 ## Troubleshooting
 

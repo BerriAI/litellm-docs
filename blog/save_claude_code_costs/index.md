@@ -57,7 +57,7 @@ curl -X POST http://localhost:4000/key/generate \
 
 Once the developer burns $20 of Opus in a day, subsequent Opus requests silently reroute to Sonnet; if Sonnet is also tapped out, Haiku picks up. Fallback models without a `model_max_budget` entry are treated as unlimited.
 
-**→ Learn more:** [Budget Windows](../../docs/proxy/budget_windows) · [Budget Fallbacks](../../docs/proxy/budget_fallbacks)
+**→ Learn more:** [Budget Windows](../../docs/proxy/users#set-multiple-budget-windows-on-a-key) · [Budget Fallbacks](../../docs/proxy/budget_fallbacks)
 
 ## 2. Automatic Prompt Caching 
 

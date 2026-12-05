@@ -140,7 +140,7 @@ The stable tag includes these release-line additions, including changes after rc
 | `/team/spend/by_user` | GET | Per-user spend within a team, JWT traffic included, with a CSV download on the Team Usage page | [Team Budgets](../../docs/proxy/team_budgets) |
 | `/public/autorouter_presets` | GET | Serves the auto-router preset catalog at runtime so preset updates need no dashboard rebuild | [Auto Router](../../docs/proxy/auto_routing) |
 | `/scim/v2/placeholders` and `/scim/v2/placeholders/{id}/merge` | GET, POST | Lists SCIM placeholder users that shadow a real account and merges one onto it | [SCIM](../../docs/tutorials/scim_litellm) |
-| `/v2/organization/{organization_id}` | PATCH | Merge-patch organization update (null clears, omitted leaves untouched), now published in `/openapi.json` | [Organizations](../../docs/proxy/budgets) |
+| `/v2/organization/{organization_id}` | PATCH | Merge-patch organization update (null clears, omitted leaves untouched), now published in `/openapi.json` | [Organizations](../../docs/proxy/users) |
 | `/gigachat/{endpoint}` | ANY | Native GigaChat API passthrough with spend logging | [GigaChat](../../docs/providers/gigachat) |
 
 ## New Models / Updated Models
@@ -588,7 +588,7 @@ The maintenance pass touched 306 existing entries, concentrated in OpenRouter (4
 
 ## Spend Tracking, Budgets and Rate Limiting
 
-- **[Budgets and Rate Limiting](../../docs/proxy/budgets)**
+- **[Budgets and Rate Limiting](../../docs/proxy/users)**
     - Show per-window budget usage on `/key/info` and `/v2/key/info`: a new `budget_limits_usage` field reports `current_spend` for each `budget_duration` in `budget_limits`, read from the same counter enforcement uses - [PR #37044](https://github.com/BerriAI/litellm/pull/37044)
     - Reject a request up front under `fail_closed_budget_enforcement: true` when its worst-case estimate exceeds the key's remaining budget, returning 429 with the persisted spend and estimated cost instead of shrinking the reservation and letting spend land over `max_budget` - [PR #39214](https://github.com/BerriAI/litellm/pull/39214)
     - Enforce per-model budgets (`model_max_budget`) across replicas by moving their counters onto the Redis-backed spend counter cache, so a capped key gets 429 on every replica and `/key/info` reports the shared `current_spend` without `enable_redis_auth_cache` - [PR #39375](https://github.com/BerriAI/litellm/pull/39375)
