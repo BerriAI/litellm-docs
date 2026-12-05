@@ -46,7 +46,7 @@ Pin an exact version or image digest, and [verify the image signature](../proxy/
 
 ### 6. Set budgets before you invite the teams
 
-Set a budget on each team, and set soft budget alerts so that teams get an email before they reach the limit. Refer to [Budgets and rate limits](../proxy/users.md), [Team budgets](../proxy/team_budgets.md), and [Soft budget alerts](../proxy/ui_team_soft_budget_alerts.md).
+Set a budget on each team, and set soft budget alerts so that teams get an email before they reach the limit. Refer to [Budgets and rate limits](../proxy/budgets.md), [Team budgets](../proxy/team_budgets.md), and [Soft budget alerts](../proxy/ui_team_soft_budget_alerts.md).
 
 ## Next steps
 

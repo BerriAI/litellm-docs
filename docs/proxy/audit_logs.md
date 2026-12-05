@@ -11,11 +11,11 @@ import Image from '@theme/IdealImage';
 />
 
 
-As a Proxy Admin, you can check if and when a entity (key, team, user, model) was created, updated, deleted, or regenerated, along with who performed the action. This is useful for auditing and compliance.
+As a Proxy Admin, you can check if and when a entity (key, team, user, model, guardrail) was created, updated, deleted, or regenerated, along with who performed the action. This is useful for auditing and compliance.
 
 LiteLLM tracks changes to the following entities and actions:
 
-- **Entities:** Keys, Teams, Users, Models
+- **Entities:** Keys, Teams, Users, Models, Guardrails
 - **Actions:** Create, Update, Delete, Regenerate
 
 <EnterpriseFeature />
@@ -23,7 +23,7 @@ LiteLLM tracks changes to the following entities and actions:
 ## Usage
 
 ### 1. Switch on audit Logs 
-With an enterprise license, audit logs are on by default, so there is nothing to configure. On other plans, or if you want to be explicit, add `store_audit_logs` to your litellm config.yaml and then start the proxy
+With an enterprise license, audit logs are on by default, so there is nothing to configure. If you want to be explicit, add `store_audit_logs` to your litellm config.yaml and then start the proxy. Without an enterprise license the proxy writes no audit logs, whatever this setting says
 ```shell
 litellm_settings:
   store_audit_logs: true
@@ -59,6 +59,20 @@ On the LiteLLM UI, navigate to Logs -> Audit Logs. You should see the audit log 
 />
 
 
+## When an Audit Log Write Fails <SinceVersion v="1.113.0" />
+
+A change to a key/team/user/model or other audited object will still succeed even if the database fails to save its audit log. The proxy will log a warning and then retry the write in the background for up to 30 seconds. If it still can't save the entry then that is logged as an error with the name of the object and is counted on `litellm_callback_logging_failures_metric` with `callback_name="audit_log_database"` so you can alert on lost audit entries:
+
+```yaml
+groups:
+  - name: litellm-audit
+    rules:
+      - alert: AuditLogEntriesLost
+        expr: increase(litellm_callback_logging_failures_metric_total{callback_name="audit_log_database"}[5m]) > 0
+```
+
+If the DB is down past the retry window then the rule will fire whilst any entry was lost in the last 5 minutes and the proxy logs will show `Failed Creating audit log for <action> <table> <object id>` for each of them.
+
 ## Export Audit Logs to External Storage
 
 You can export audit logs to an external storage backend (e.g. S3) in addition to storing them in the database. Logs are batched and uploaded asynchronously, so they do not block your proxy requests.
@@ -89,7 +103,7 @@ s3://<bucket>/<s3_path>/audit_logs/<YYYY-MM-DD>/<HH-MM-SS>_<audit-log-id>.json
 
 :::info
 
-`audit_log_callbacks` only fires while audit logging is enabled, which is the default on an enterprise license and otherwise needs `store_audit_logs: true`.
+`audit_log_callbacks` only fires while audit logging is enabled on an enterprise license, which is the default unless `store_audit_logs` is set to `false`, or it is unset and `LITELLM_STORE_AUDIT_LOGS` is `false`.
 
 :::
 
@@ -146,7 +160,7 @@ curl -X POST 'http://0.0.0.0:4000/key/update' \
 
 #### 2. Set `LiteLLM-Changed-By` in request headers
 
-Set the 'user_id' in request headers, when calling a management endpoint. [View Full List](https://docs.litellm.ai/api-reference/#/team%20management).
+Set the 'user_id' in request headers, when calling a management endpoint. [View Full List](https://docs.litellm.ai/api-reference/#tag/team~20management).
 
 - Update Team budget with the opted-in admin key. 
 - Attribute change to 'krrish@berri.ai'. 
@@ -211,7 +225,7 @@ curl -X POST 'http://0.0.0.0:4000/team/update' \
 
 ### `table_name`
 - **Type:** `String`
-- **Description:** This field stores the name of the table that was affected by the audited action. It can be one of the following values: `LiteLLM_TeamTable`, `LiteLLM_UserTable`, `LiteLLM_VerificationToken`
+- **Description:** This field stores the name of the table that was affected by the audited action. It can be one of the following values: `LiteLLM_TeamTable`, `LiteLLM_UserTable`, `LiteLLM_VerificationToken`, `LiteLLM_GuardrailsTable`
 
 
 ### `object_id`

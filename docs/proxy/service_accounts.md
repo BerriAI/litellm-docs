@@ -16,16 +16,24 @@ Why use a service account key?
 |---------|------------|-------------------|
 | `user_id` | Optional | Always `null` |
 | `team_id` | Optional | Required |
-| Applied limits | User + Team limits | Team limits only |
-| Key deleted when user is deleted? | Yes | No — persists |
+| Applied limits | Depend on whether the key is personal or team scoped | Key and team limits, without personal or team-member limits |
+| Key deleted when user is deleted? | Yes | No |
 | `service_account_id` in metadata | Not set | Immutable once set |
 | `team_member_key_duration` | Inherits | Does not inherit |
 
+:::info Service accounts cannot hold admin roles
+
+A service-account key has no owning user, so its `user_id` is always `null`. LiteLLM takes a key's proxy role from the user who owns it, so this key never acts as a proxy admin. In its own team it acts with the `user` team role. It can create or update keys in that team where the team's [member permissions](./access_control.md#team-member-permissions) allow it, and it never acts as a team admin.
+
+For admin automation, create a dedicated internal user, give it the `proxy_admin` role for proxy-wide changes, `proxy_admin_viewer` for read-only jobs, or the team `admin` role for changes to one team, and generate a key owned by that user. Deleting a user also deletes its keys, so keep this account separate from any person's account. See [service accounts](./multi_tenant_architecture.md#service-accounts) for how this identity compares with the others.
+
+:::
+
 ## Budgets & Limits
 
-Service account keys apply budgets and rate limits at the **team level**, not per user or per key member.
+Service account keys use the team's limits and can have limits of their own. See [budget precedence](./access_management/inheritance.md#budgets) for how those caps combine.
 
-- Set `max_budget`, `tpm_limit`, `rpm_limit` on the key itself, or inherit them from the team.
+- Set `max_budget`, `tpm_limit`, or `rpm_limit` on the key to add a key-specific limit.
 - `team_member_key_duration` (an enterprise feature that controls how long team-member keys last) does **not** apply to service account keys.
 
 ## Usage
@@ -67,6 +75,23 @@ curl -L -X POST 'http://localhost:4000/key/service-account/generate' \
 | Send `metadata: null` (would clear it) | `400` error |
 | Omit `metadata` entirely on update | Safe — existing value is preserved |
 | Resend the same value | Allowed (no-op) |
+
+## Default routes for AI API keys
+
+To let new service account keys read their own spend and key info, select **AI APIs** in the Admin UI or send `"key_type": "llm_api"` to `POST /key/service-account/generate`. Set these routes in the proxy configuration. The spend report requires an Enterprise license.
+
+```yaml
+litellm_settings:
+  default_key_generate_params:
+    allowed_routes:
+      - llm_api_routes
+      - /key/spend/report
+      - /key/info
+```
+
+The configured list must include `llm_api_routes`. The eligible extra routes are `/key/spend/report`, `/key/info`, `/key/health`, `/model/info`, `/v1/model/info`, `/v2/model/info`, and `/model_group/info`. The proxy ignores other configured entries for these keys, including management route groups and wildcards. The spend report and key info routes are scoped to the calling key, including when other keys belong to the same team.
+
+The [default routes](./virtual_keys.md#default-keygenerate-params) apply at creation. Omit `key_type` in the API to keep the service account's ordinary route behavior, including the ability to create team keys where the team grants that permission.
 
 ## Example - require `user` param for all service account requests
 

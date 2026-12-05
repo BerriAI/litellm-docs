@@ -23,7 +23,7 @@ Enterprise is a license key on the same Gateway image you may already run. Nothi
   {icon: 'audit', title: 'Every admin action is on record', text: 'Audit logs of key, team, and model changes, with retention policies your compliance team sets.', to: '/docs/proxy/audit_logs'},
   {icon: 'budget', title: 'Teams run their own keys and budgets', text: 'Team admins manage keys, models, and budgets per project, tag, and model without the master key, with alerts before anyone hits a cap.', to: '/docs/proxy/access_control'},
   {icon: 'secrets', title: 'Provider keys stay in your vault', text: 'AWS, Azure, Google, HashiCorp Vault, and CyberArk secret managers, with automatic virtual key rotation.', to: '/docs/secret_managers/overview'},
-  {icon: 'support', title: 'Engineers on call', text: 'A dedicated Slack or Teams channel with the people who build LiteLLM, and 24/7 SLAs down to one hour.', to: '/docs/enterprise/support'},
+  {icon: 'support', title: 'Engineers on call', text: 'A shared Slack Connect channel with the people who build LiteLLM, and 24/7 SLAs down to one hour.', to: '/docs/enterprise/support'},
 ]} />
 
 <SalesBand source="enterprise-page-mid" title="See it running on your own infrastructure" text="Talk to the team about your rollout and security review, and start a 30-day trial with a full license." />
@@ -53,7 +53,7 @@ Everything below is enabled by the license key. Each item links to its setup gui
 - **[Multi-tenant Architecture](./proxy/multi_tenant_architecture.md)**. Organizations, teams, projects, and keys
 - **[Project Management](./proxy/project_management.md)**. Group keys by application or use-case, with a budget, owners, rate limits, a model allowlist, and an isolated spend view. See the [UI walkthrough](./proxy/ui_project_management.md)
 - **[Tag-based Budgets](./proxy/provider_budget_routing.md)**. Budgets and spend tracking by custom tag
-- **[Model-specific Budgets per Virtual Key](./proxy/users.md)**. Different limits per model, per key
+- **[Model-specific Budgets per Virtual Key](./proxy/budgets.md)**. Different limits per model, per key
 - **[Temporary Budget Increases](./proxy/temporary_budget_increase.md)**. Time-boxed spend bumps without permanent changes
 - **[Soft Budget Email Alerts](./proxy/ui_team_soft_budget_alerts.md)**. Warn teams before they hit hard limits
 - **[Generate Spend Reports](./proxy/cost_tracking.md#-enterprise-generate-spend-reports)**. Programmatic access to spend by key, team, tag, or model
@@ -69,7 +69,6 @@ Everything below is enabled by the license key. Each item links to its setup gui
 
 ### Operations and branding {#operations--branding}
 
-- **Custom Swagger branding**. Set your own title, description, and filtered routes on the API docs page
 - **[Custom email branding](./proxy/email.md#email-customization)**. Your logo and colors on system emails
 - **Max request/response size limits**. Protect the proxy from runaway payloads
 - **[Team-managed models](./proxy/team_model_add.md)**. Let teams bring their own keys and fine-tunes
@@ -92,11 +91,11 @@ Pricing depends on your deployment size. [Get in touch](https://enterprise.litel
 
 ## Support {#professional-support}
 
-Every license includes a dedicated Slack or Teams channel with the engineering team. With the optional 24/7 SLAs, the response time is 1 hour for Sev 0 and 72 hours for security patches. See [Support and SLA](/docs/enterprise/support) for hours, the full severity table, and custom SLAs.
+Every license includes a shared Slack Connect channel with the engineering team, or support by email at [support@berri.ai](mailto:support@berri.ai). With the optional 24/7 SLAs, the response time is 1 hour for Sev 0 and 72 hours for security patches. See [Support and SLA](/docs/enterprise/support) for hours, the full severity table, and custom SLAs.
 
 ## Version support
 
-LiteLLM supports the four most recent stable minor lines, and Enterprise and open source share one image and one version number. See [Version support](/docs/enterprise/version_support).
+LiteLLM supports the four most recent stable minor lines, and Enterprise and open source share one image and one version number. See [Version support](/docs/enterprise/version_support). This policy is paused during the [LTS pilot](/docs/enterprise/lts_pilot).
 
 ## FAQ
 

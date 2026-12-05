@@ -18,10 +18,12 @@ Every check here is deterministic and fails the build:
   model-literal       a fenced block hardcodes a current/historical default or a chatgpt/ model instead of its {{role}} placeholder
   python-literal      a Python version is written out (python3.12, python:3.12-slim, python=3.12, Python 3.12+) instead of {{python_version}} or {{python_min_version}}
   model-role-unknown  a {{placeholder}} that looks like a docs-models.json role but is not one, which the build would print literally
+  sampling-param      a fenced block with an OpenAI or ChatGPT placeholder sets temperature other than 1, top_p, presence_penalty, frequency_penalty, logit_bias, stop or prediction, or imports the legacy LangChain ChatOpenAI that sends temperature 0.7 by default, which those roles' reasoning models answer with a 400
   version-note        a hand-written "available in v1.85.0" note instead of the <SinceVersion /> badge
   version-missing     with --base, a docs page or docs/proxy/config_settings.md row added since that ref without the badge
   card-missing        a blog post tagged `day 0 support` without card_title or card_summary frontmatter (the Admin UI Home cards read them from the RSS feed)
   card-too-long       card_title over 40 characters or card_summary over 120, which the Home card cannot show in full
+  author-person       a blog post or release note with no authors, an author key missing from its authors.yml, or an authors.yml entry named for a team or for LiteLLM instead of a person
 
 Usage:
   python3 scripts/check-docs.py [paths...]      defaults to docs/
@@ -337,6 +339,112 @@ def strip_inline_code(text):
 
 DAY_ZERO_TAG = "day 0 support"
 CARD_FIELD_MAX = {"card_title": 40, "card_summary": 120}
+AUTHOR_ROOTS = {"blog", "release_notes"}
+TEAM_AUTHOR_NAME_RE = re.compile(r"\bteam\b", re.IGNORECASE)
+
+
+def is_team_author_name(name):
+    stripped = name.strip()
+    return TEAM_AUTHOR_NAME_RE.search(stripped) is not None or stripped.casefold() == "litellm"
+
+
+def author_category(path, repo_root):
+    rel = os.path.relpath(os.path.abspath(path), os.path.abspath(repo_root)).replace(os.sep, "/")
+    parts = rel.split("/")
+    if len(parts) < 2 or parts[0] not in AUTHOR_ROOTS or os.path.basename(path) == "authors.yml":
+        return None
+    if len(parts) == 2 and parts[1] in ("index.md", "index.mdx"):
+        return None
+    if parts[0] == "blog" and len(parts) > 2 and not (
+        len(parts) == 3 and parts[-1] in ("index.md", "index.mdx")
+    ):
+        return None
+    return parts[0]
+
+
+def load_yaml_file(path):
+    with open(path, encoding="utf-8") as f:
+        return yaml.safe_load(f.read())
+
+
+def load_page_frontmatter(path):
+    with open(path, encoding="utf-8") as f:
+        lines = f.read().splitlines()
+    if not lines or lines[0].strip() != FRONTMATTER_DELIM:
+        return {}
+    try:
+        end = lines.index(FRONTMATTER_DELIM, 1)
+    except ValueError:
+        return {}
+    data = yaml.safe_load("\n".join(lines[1:end]))
+    return data if isinstance(data, dict) else {}
+
+
+def author_person_errors(paths, repo_root=REPO_ROOT):
+    errors = []
+    categories = {}
+    for path in paths:
+        category = author_category(path, repo_root)
+        if category:
+            categories.setdefault(category, None)
+
+    for category in sorted(categories):
+        authors_path = os.path.join(repo_root, category, "authors.yml")
+        rel_authors_path = os.path.relpath(authors_path, repo_root)
+        try:
+            authors = load_yaml_file(authors_path)
+        except (OSError, yaml.YAMLError) as exc:
+            errors.append(("author-person", rel_authors_path, 1, f"cannot read authors.yml: {summarize_yaml_error(exc)}"))
+            categories[category] = {}
+            continue
+        if not isinstance(authors, dict):
+            errors.append(("author-person", rel_authors_path, 1, "authors.yml must contain a mapping of author keys"))
+            categories[category] = {}
+            continue
+        categories[category] = authors
+        for key, author in authors.items():
+            name = author.get("name") if isinstance(author, dict) else None
+            if isinstance(name, str) and is_team_author_name(name):
+                errors.append(
+                    ("author-person", rel_authors_path, 1, f"author key `{key}` has team or company byline `{name.strip()}`")
+                )
+
+    for path in paths:
+        category = author_category(path, repo_root)
+        if not category:
+            continue
+        rel_path = os.path.relpath(path, repo_root)
+        try:
+            frontmatter = load_page_frontmatter(path)
+        except yaml.YAMLError as exc:
+            errors.append(("author-person", rel_path, 1, f"invalid YAML frontmatter: {summarize_yaml_error(exc)}"))
+            continue
+        authors = frontmatter.get("authors")
+        if not authors:
+            errors.append(("author-person", rel_path, 1, "post or release note has no authors"))
+            continue
+        if not isinstance(authors, list):
+            errors.append(("author-person", rel_path, 1, "`authors` must be a non-empty list"))
+            continue
+        registry = categories.get(category) or {}
+        for author in authors:
+            if isinstance(author, str):
+                if author not in registry:
+                    errors.append(("author-person", rel_path, 1, f"author key `{author}` is missing from `{category}/authors.yml`"))
+                    continue
+                metadata = registry[author]
+                name = metadata.get("name") if isinstance(metadata, dict) else None
+                if isinstance(name, str) and is_team_author_name(name):
+                    errors.append(
+                        ("author-person", rel_path, 1, f"author key `{author}` resolves to team or company byline `{name.strip()}`")
+                    )
+            elif isinstance(author, dict):
+                name = author.get("name")
+                if not isinstance(name, str) or not name.strip():
+                    errors.append(("author-person", rel_path, 1, "inline authors must have a non-empty `name`"))
+            else:
+                errors.append(("author-person", rel_path, 1, "author entries must be keys or inline authors with a name"))
+    return errors
 
 
 def check_launch_card(page, err):
@@ -382,6 +490,15 @@ def check_page(page, site, page_cache):
                         continue
                     seen_ids.add(m.group(0))
                     err("model-literal", start + offset + 1, model_literal_message(m.group(0)))
+        if "keep-model-ids" not in meta_tokens and any(OPENAI_ROLE_RE.search(l) for l in buf):
+            for offset, l in enumerate(buf):
+                if LEGACY_CHAT_OPENAI_RE.search(l):
+                    err("sampling-param", start + offset + 1, LEGACY_CHAT_OPENAI_MESSAGE)
+                for m in SAMPLING_PARAM_RE.finditer(l):
+                    if rejected_by_reasoning_models(m.group(1), float(m.group(2))):
+                        err("sampling-param", start + offset + 1, sampling_param_message(m.group(0)))
+                for m in UNSUPPORTED_PARAM_RE.finditer(l):
+                    err("sampling-param", start + offset + 1, sampling_param_message(m.group(1)))
         if "keep-python-version" not in meta_tokens:
             for offset, l in enumerate(buf):
                 m = PYTHON_LITERAL_RE.search(l)
@@ -536,6 +653,16 @@ CHATGPT_LITERAL_RE = re.compile(LITERAL_START + CHATGPT_LITERAL + LITERAL_END)
 MODEL_LITERAL_RE = re.compile(
     LITERAL_START + "(?:" + CHATGPT_LITERAL + "|" + "|".join(re.escape(i) for i in sorted(MODEL_ROLES, key=len, reverse=True)) + ")" + LITERAL_END
 ) if MODEL_ROLES else re.compile(r"(?!x)x")
+OPENAI_ROLE_RE = re.compile(r"\{\{\s*(?:openai_small|openai_large|chatgpt|chatgpt_small)\s*\}\}")
+SAMPLING_PARAM_RE = re.compile(
+    r"""(?<![A-Za-z0-9_])["']?(temperature|top_p|presence_penalty|frequency_penalty)["']?\s*[:= ]\s*["']?(-?(?:\d+(?:\.\d+)?|\.\d+))(?![\d.])"""
+)
+UNSUPPORTED_PARAM_RE = re.compile(r"""(?<![A-Za-z0-9_])["']?(logit_bias|stop|prediction)["']?\s*[:=]\s*[\[{"']""")
+LEGACY_CHAT_OPENAI_RE = re.compile(r"from langchain(?:_community)?\.chat_models(?:\.openai)? import .*\bChatOpenAI\b")
+LEGACY_CHAT_OPENAI_MESSAGE = (
+    "the legacy LangChain ChatOpenAI sends temperature 0.7 by default, which {{openai_small}} and {{openai_large}} "
+    "answer with a 400; import ChatOpenAI from langchain_openai instead"
+)
 # python3.12, python-3.12, python:3.12-slim, python=3.12 (conda), python@3.12 (homebrew) and Python 3.12+;
 # `python3 -m venv` and wheel tags such as cp312 are not versions.
 PYTHON_LITERAL_RE = re.compile(r"(?<![A-Za-z0-9.])[Pp]ython[-:=@_ ]?3\.\d{1,2}(?![0-9])")
@@ -546,6 +673,20 @@ def model_literal_message(model_id):
     return (
         f"hardcoded model id `{model_id}`; use a shared default such as `{example}` so docs-models.json controls it, "
         "or add keep-model-ids if the exact id is the point"
+    )
+
+
+def rejected_by_reasoning_models(param, value):
+    in_sampling_range = abs(value) <= 2
+    return in_sampling_range and not (param == "temperature" and value == 1)
+
+
+def sampling_param_message(literal):
+    return (
+        f"`{literal}` goes to an OpenAI placeholder, and {{{{openai_small}}}} and {{{{openai_large}}}} render as reasoning "
+        "models that answer 400 to a temperature other than 1 and to top_p, presence_penalty, frequency_penalty, logit_bias, "
+        "stop or prediction; "
+        "drop it, or pin a model that accepts it and add keep-model-ids"
     )
 
 
@@ -899,6 +1040,8 @@ def main(argv):
         page = page_cache.get(path) or Page(path)
         page_cache[path] = page
         all_errors.extend(e for e in check_page(page, site, page_cache) if not only or e[0] in only)
+    if not only or "author-person" in only:
+        all_errors.extend(author_person_errors(files))
     if base_ref:
         all_errors.extend(e for e in version_missing_errors(base_ref) if not only or e[0] in only)
 

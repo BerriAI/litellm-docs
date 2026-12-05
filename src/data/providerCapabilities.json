@@ -543,6 +543,12 @@
       "chat"
     ]
   },
+  "providers/gnani": {
+    "prefix": "gnani",
+    "capabilities": [
+      "audio"
+    ]
+  },
   "providers/gradient_ai": {
     "prefix": "gradient_ai",
     "capabilities": [
@@ -596,6 +602,13 @@
   },
   "providers/llamagate": {
     "prefix": "llamagate",
+    "capabilities": [
+      "chat",
+      "embeddings"
+    ]
+  },
+  "providers/lyceum": {
+    "prefix": "lyceum",
     "capabilities": [
       "chat",
       "embeddings"
@@ -786,6 +799,13 @@
       "chat"
     ]
   },
+  "providers/resetdata": {
+    "prefix": "resetdata",
+    "capabilities": [
+      "chat",
+      "audio"
+    ]
+  },
   "providers/runwayml/images": {
     "prefix": "runwayml",
     "capabilities": [
@@ -848,6 +868,12 @@
       "images"
     ]
   },
+  "providers/streamlake": {
+    "prefix": "streamlake",
+    "capabilities": [
+      "chat"
+    ]
+  },
   "providers/strands_decider": {
     "prefix": "strands_decider",
     "capabilities": []
@@ -903,6 +929,12 @@
     "capabilities": [
       "embeddings",
       "rerank"
+    ]
+  },
+  "providers/wally": {
+    "prefix": "wally",
+    "capabilities": [
+      "chat"
     ]
   },
   "providers/wandb_inference": {

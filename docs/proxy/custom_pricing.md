@@ -9,7 +9,7 @@ LiteLLM provides flexible cost tracking and pricing customization for all LLM pr
 - **Custom Pricing** - Override default model costs or set pricing for custom models
 - **Cost Per Token** - Track costs based on input/output tokens (most common)
 - **Cost Per Second** - Track costs based on runtime (e.g., Sagemaker)
-- **Zero-Cost Models** - Bypass budget checks for free/on-premises models by setting costs to 0
+- **[Zero-Cost Models](./free_model_budgets.md)** - Bypass most budget checks for free or on-premises models by setting costs to 0
 - **[Provider Discounts](./provider_discounts.md)** - Apply percentage-based discounts to specific providers
 - **[Provider Margins](./provider_margins.md)** - Add fees/margins to LLM costs for internal billing
 - **Base Model Mapping** - Ensure accurate cost tracking for Azure deployments
@@ -130,48 +130,7 @@ For providers that support multiple pricing tiers (e.g., Vertex AI PayGo, Bedroc
 
 ## Zero-Cost Models (Bypass Budget Checks)
 
-**Use Case**: You have on-premises or free models that should be accessible even when users exceed their budget limits.
-
-**Solution** ✅: Set both `input_cost_per_token` and `output_cost_per_token` to `0` (explicitly) to bypass all budget checks for that model.
-
-:::info
-
-When a model is configured with zero cost, LiteLLM will automatically skip ALL budget checks (user, team, team member, end-user, organization, and global proxy budget) for requests to that model.
-
-**Important**: Both costs must be **explicitly set to 0**. If costs are `null` or undefined, the model will be treated as having cost and budget checks will apply.
-
-:::
-
-### Configuration Example
-
-```yaml
-model_list:
-  # On-premises model - free to use
-  - model_name: on-prem-llama
-    litellm_params:
-      model: ollama/llama3
-      api_base: http://localhost:11434
-    model_info:
-      input_cost_per_token: 0   # Explicitly set to 0
-      output_cost_per_token: 0  # Explicitly set to 0
-  
-  # Paid cloud model - budget checks apply
-  - model_name: {{openai_large}}
-    litellm_params:
-      model: {{openai_large}}
-      api_key: os.environ/OPENAI_API_KEY
-    # No model_info - uses default pricing from cost map
-```
-
-### Behavior
-
-With the above configuration:
-
-- **User over budget** → Can still use `on-prem-llama` ✅, but blocked from `{{openai_large}}` ❌
-- **Team over budget** → Can still use `on-prem-llama` ✅, but blocked from `{{openai_large}}` ❌
-- **End-user over budget** → Can still use `on-prem-llama` ✅, but blocked from `{{openai_large}}` ❌
-
-This ensures your free/on-premises models remain accessible regardless of budget constraints, while paid models are still properly governed.
+Set both `input_cost_per_token` and `output_cost_per_token` explicitly to `0` on an on-premises or free model, and requests to it skip most budget checks, so callers who are over budget can still use it while paid models stay blocked. A `null` or missing price does not count. Customer Management budgets, tag budgets in `tag_budget_config` and agent session budgets still apply. See [Free models and budgets](./free_model_budgets.md) for exactly which budgets are skipped and how a model group with mixed prices is treated.
 
 ## Set 'base_model' for Cost Tracking (e.g. Azure deployments)
 
@@ -196,24 +155,17 @@ model_list:
 
 ### OpenAI Models with Dated Versions
 
-`base_model` is also useful when OpenAI returns a dated model name in the response that differs from your configured model name.
-
-**Example**: You configure custom pricing for `gpt-4o-mini-audio-preview`, but OpenAI returns `gpt-4o-mini-audio-preview-2024-12-17` in the response. Since LiteLLM uses the response model name for pricing lookup, your custom pricing won't be applied.
-
-**Solution** ✅: Set `base_model` to the key you want LiteLLM to use for pricing lookup.
+OpenAI returns a dated model name in the response, such as `gpt-5.5-2026-04-23` for `gpt-5.5`. Custom prices on the deployment still apply to those responses, since LiteLLM prices a deployment with custom pricing from its own `model_info`, not from the response's model name. You don't need `base_model` for this.
 
 ```yaml
 model_list:
-  - model_name: my-audio-model
+  - model_name: my-gpt-5.5
     litellm_params:
-      model: openai/gpt-4o-mini-audio-preview
+      model: openai/gpt-5.5
       api_key: os.environ/OPENAI_API_KEY
     model_info:
-      base_model: gpt-4o-mini-audio-preview  # Used for pricing lookup
       input_cost_per_token: 0.0000006
       output_cost_per_token: 0.0000024
-      input_cost_per_audio_token: 0.00001
-      output_cost_per_audio_token: 0.00002
 ```
 
 

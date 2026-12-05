@@ -23,6 +23,7 @@ function createDocumentationTools({index, documents, tracing, signal, onEvent = 
   const discovered = new Set(), sources = new Map(), pages = new Map(), passages = new Map();
   let passageCount = 0, linkCount = 0;
   for (const doc of documents.values()) {
+    if (!isContentUrl(doc.url)) continue;
     const path = contentPage(doc.url);
     if (!pages.has(path)) pages.set(path, []);
     pages.get(path).push(doc);
@@ -50,7 +51,7 @@ function createDocumentationTools({index, documents, tracing, signal, onEvent = 
           result = {results: args.queries.map(query => {
             const hits = search(index, query, {limit: 4, intent: args.intent});
             const passageHits = search(index, query, {limit: 100, groupPages: false, intent: args.intent});
-            return {query, matches: hits.map(hit => {
+            return {query, matches: hits.filter(hit => isContentUrl(hit.url)).map(hit => {
               const guide = pages.get(contentPage(hit.url)) || [];
               const matching = passageHits
                 .filter(match => contentPage(match.url) === contentPage(hit.url)).slice(0, 3);
@@ -82,7 +83,7 @@ function createDocumentationTools({index, documents, tracing, signal, onEvent = 
           })]);
           for (const id of selected) {
             const doc = documents.get(id);
-            if (!doc) {result.unavailable.push(id); continue;}
+            if (!doc || !isContentUrl(doc.url)) {result.unavailable.push(id); continue;}
             if (!sources.has(id)) {
               sources.set(id, {id: sources.size + 1, ...metadata(doc)}); passageCount++;
             }
