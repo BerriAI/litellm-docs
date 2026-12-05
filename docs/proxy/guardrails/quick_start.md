@@ -305,6 +305,39 @@ Need to distribute guardrail requests across multiple accounts or regions? See [
 - Weighted distribution across guardrail instances
 - Multi-region guardrail deployments
 
+### Refuse to start when a guardrail fails to load
+
+<SinceVersion v="1.114.0" />
+
+By default, when a guardrail in `config.yaml` fails its configuration checks, for example because a PANW Prisma AIRS guardrail has no API key, its `mode` is not supported, or one of its `litellm_params` has an invalid value, the proxy logs `Skipping guardrail '<name>': invalid configuration, proxy is starting WITHOUT this guardrail` and starts anyway. Traffic is then served without that guardrail, even when it is `default_on: true` or a request names it. A guardrail that fails at startup with any other kind of error already stops the proxy, with or without this setting.
+
+Set `fail_startup_on_invalid_guardrail: true` under `general_settings` to make the proxy refuse to start instead. The startup error names the guardrail and says why it failed.
+
+```yaml
+general_settings:
+  fail_startup_on_invalid_guardrail: true
+
+guardrails:
+  - guardrail_name: panw-prisma-airs
+    litellm_params:
+      guardrail: panw_prisma_airs
+      mode: pre_call
+      api_key: os.environ/PANW_PRISMA_AIRS_API_KEY
+      profile_name: my-security-profile
+      default_on: true
+```
+
+If `PANW_PRISMA_AIRS_API_KEY` is not set, the proxy stops during startup, and its log shows these lines.
+
+```text
+litellm.proxy.guardrails.init_guardrails.GuardrailInitializationError: Guardrail 'panw-prisma-airs' failed to initialize and general_settings.fail_startup_on_invalid_guardrail is true, so the proxy will not start: PANW Prisma AIRS: api_key is required. Set it via config or PANW_PRISMA_AIRS_API_KEY environment variable.
+ERROR:    Application startup failed. Exiting.
+```
+
+With `--num_workers` above 1, the parent process can exit with code 0 once its workers fail (seen with uvicorn 0.51.0), so check the log as well as the exit code.
+
+`litellm --config config.yaml --validate_config` fails with the same error, so you can catch a broken guardrail in CI before you deploy. The setting covers guardrails defined in the config file, not guardrails stored in the database. Set it in `config.yaml`, because the proxy reads it before it connects to its database. The value must read as a boolean. With an `os.environ/` reference, set the variable to `true` or `false`. An unset variable, or a value that does not read as a boolean, such as `enabled`, stops startup.
+
 ## 2. Start LiteLLM Gateway
 
 ```shell
