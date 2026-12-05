@@ -1,16 +1,16 @@
 ---
 title: "Oathbreaker API with LiteLLM: Python SDK and Gateway"
 sidebar_label: "Oathbreaker"
-description: "Call Oathbreaker's abliterated GLM-5.3, DeepSeek V4.1 Flash and Kimi K3.1 Pro models from the LiteLLM Python SDK or AI Gateway, with streaming and tool calls."
+description: "Call Oathbreaker's abliterated GLM-5.3, DeepSeek V4.1 Flash, Kimi K3.1 Pro and Qwen4 35B-A3B models from the LiteLLM Python SDK or AI Gateway, with streaming and tool calls."
 ---
 
 # Oathbreaker
 
-<SinceVersion v="1.113.0" />
+<SinceVersion v="1.114.0" />
 
 Use [Oathbreaker AI](https://oathbreaker.ai) through LiteLLM with the `oathbreaker/` model prefix. LiteLLM reads `OATHBREAKER_API_KEY` and sends Chat Completions requests to `https://oathbreaker.ai/v1`.
 
-Oathbreaker serves abliterated variants of Z.ai GLM-5.3, GLM-5.3 Flash, DeepSeek V4.1 Flash 1017 and Moonshot AI Kimi K3.1 Pro. It provides the gateway and account experience. See the [GLM-5.3](https://oathbreaker.ai/models/glm-5-3-abliterated), [Flash](https://oathbreaker.ai/models/glm-5-3-flash-abliterated), [DeepSeek](https://oathbreaker.ai/models/deepseek-v4-1-flash-abliterated) and [Kimi](https://oathbreaker.ai/models/kimi-k3-1-pro-abliterated) details for model provenance.
+Oathbreaker serves abliterated variants of Z.ai GLM-5.3, GLM-5.3 Flash, DeepSeek V4.1 Flash 1017, Moonshot AI Kimi K3.1 Pro and Qwen4-35B-A3B. It provides the gateway and account experience. See the [GLM-5.3](https://oathbreaker.ai/models/glm-5-3-abliterated), [Flash](https://oathbreaker.ai/models/glm-5-3-flash-abliterated), [DeepSeek](https://oathbreaker.ai/models/deepseek-v4-1-flash-abliterated) [Kimi](https://oathbreaker.ai/models/kimi-k3-1-pro-abliterated) and [Qwen4](https://oathbreaker.ai/models/qwen4-35b-a3b-abliterated) details for model provenance.
 
 ## Get started
 
@@ -39,19 +39,20 @@ A successful request returns an assistant reply and token usage. You do not need
 
 ## Models and pricing
 
-The [provider documentation](https://oathbreaker.ai/docs) and [pricing](https://oathbreaker.ai/pricing) publish these limits and USD prices per million tokens, checked November 21, 2026.
+The [provider documentation](https://oathbreaker.ai/docs) and [pricing](https://oathbreaker.ai/pricing) publish these limits and USD prices per million tokens, checked December 5, 2026. The context window is the `context_length` that `GET https://oathbreaker.ai/v1/models` reports, and it is the `max_input_tokens` LiteLLM records.
 
-| Model ID | Shared context budget | Max output | Input | Cached input | Output |
+| Model ID | Context window | Max output | Input | Cached input | Output |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | `oathbreaker-glm-5.3` | 131,072 | 32,768 | $3.00 | $0.30 | $4.00 |
 | `oathbreaker-glm-5.3-flash` | 131,072 | 32,768 | $0.40 | $0.05 | $1.20 |
-| `oathbreaker-deepseek-v4.1-flash` | 131,072 units | 32,768 | $0.40 | $0.05 | $1.20 |
-| `oathbreaker-deepseek-v4.1-flash-fast` | 131,072 units | 32,768 | $0.50 | $0.05 | $1.50 |
-| `oathbreaker-kimi-k3.1-pro` | 131,072 units | 24,576 | $4.50 | $0.45 | $9.00 |
+| `oathbreaker-deepseek-v4.1-flash` | 65,536 | 32,768 | $0.40 | $0.05 | $1.20 |
+| `oathbreaker-deepseek-v4.1-flash-fast` | 65,536 | 32,768 | $0.50 | $0.05 | $1.50 |
+| `oathbreaker-kimi-k3.1-pro` | 524,288 | 24,576 | $4.50 | $0.45 | $9.00 |
+| `oathbreaker-qwen4-35b-a3b` | 32,768 | 24,576 | $0.16 | $0.02 | $0.48 |
 
-Use the model ID with the `oathbreaker/` prefix, such as `oathbreaker/oathbreaker-glm-5.3-flash`, in the SDK or gateway configuration. All five models use the same API key and base URL. DeepSeek V4.1 Flash Fast is a faster serving route for the same model. Kimi K3.1 Pro uses 8,192 output tokens when a request sets no output budget.
+Use the model ID with the `oathbreaker/` prefix, such as `oathbreaker/oathbreaker-glm-5.3-flash`, in the SDK or gateway configuration. All six models use the same API key and base URL. DeepSeek V4.1 Flash Fast is a faster serving route for the same model. Qwen4 35B-A3B is the lowest-priced model, suited to background and bulk agent work. Kimi K3.1 Pro and Qwen4 35B-A3B use 8,192 output tokens when a request sets no output budget.
 
-The DeepSeek and Kimi budgets count UTF-8 input bytes, framing and requested output tokens, and a request body can be at most 262,144 bytes. LiteLLM records a conservative 32,768-token input limit for the two DeepSeek models and Kimi K3.1 Pro.
+For the DeepSeek, Kimi and Qwen4 models the provider admits a request by a larger budget that also covers framing and the requested output (`context_window` in the model list): 131,072 for DeepSeek and Qwen4, 1,048,576 for Kimi. DeepSeek and Kimi count estimated tokens. Qwen4 35B-A3B counts UTF-8 bytes (about four bytes a token of English), which is why its context window is 32,768 tokens; a large output budget leaves less room for input on that model. A request body can be at most 1 MiB on the GLM and DeepSeek models, 6 MiB on Kimi and 262,144 bytes on Qwen4.
 
 Input, safety headroom, and requested output share the context budget. Reasoning tokens count toward output. The provider supports text input and output. Image input, audio, and embeddings are not supported.
 
