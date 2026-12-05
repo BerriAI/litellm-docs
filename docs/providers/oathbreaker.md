@@ -48,11 +48,11 @@ The [provider documentation](https://oathbreaker.ai/docs) and [pricing](https://
 | `oathbreaker-deepseek-v4.1-flash` | 65,536 | 32,768 | $0.40 | $0.05 | $1.20 |
 | `oathbreaker-deepseek-v4.1-flash-fast` | 65,536 | 32,768 | $0.50 | $0.05 | $1.50 |
 | `oathbreaker-kimi-k3.1-pro` | 524,288 | 24,576 | $4.50 | $0.45 | $9.00 |
-| `oathbreaker-qwen4-35b-a3b` | 32,768 | 24,576 | $0.16 | $0.02 | $0.48 |
+| `oathbreaker-qwen4-35b-a3b` | 65,536 | 24,576 | $0.16 | $0.02 | $0.48 |
 
 Use the model ID with the `oathbreaker/` prefix, such as `oathbreaker/oathbreaker-glm-5.3-flash`, in the SDK or gateway configuration. All six models use the same API key and base URL. DeepSeek V4.1 Flash Fast is a faster serving route for the same model. Qwen4 35B-A3B is the lowest-priced model, suited to background and bulk agent work. Kimi K3.1 Pro and Qwen4 35B-A3B use 8,192 output tokens when a request sets no output budget.
 
-For the DeepSeek, Kimi and Qwen4 models the provider admits a request by a larger budget that also covers framing and the requested output (`context_window` in the model list): 131,072 for DeepSeek and Qwen4, 1,048,576 for Kimi. DeepSeek and Kimi count estimated tokens. Qwen4 35B-A3B counts UTF-8 bytes (about four bytes a token of English), which is why its context window is 32,768 tokens; a large output budget leaves less room for input on that model. A request body can be at most 1 MiB on the GLM and DeepSeek models, 6 MiB on Kimi and 262,144 bytes on Qwen4.
+For the DeepSeek, Kimi and Qwen4 models the provider admits a request by a larger budget that also covers framing and the requested output (`context_window` in the model list): 131,072 for DeepSeek and Qwen4, 1,048,576 for Kimi, counted in estimated tokens. A request body can be at most 1 MiB on the GLM, DeepSeek and Qwen4 models and 6 MiB on Kimi.
 
 Input, safety headroom, and requested output share the context budget. Reasoning tokens count toward output. The provider supports text input and output. Image input, audio, and embeddings are not supported.
 
