@@ -2,7 +2,7 @@
 title: "LiteLLM v1.113.0rc2 moves the Gemini endpoint for /v1beta/agents to proxy config"
 description: "/v1beta/agents now rejects a per-request Gemini endpoint. Set GEMINI_API_BASE on the proxy instead."
 slug: "v1-113-0-rc-2"
-date: 2026-12-05T00:44:00
+date: 2026-12-05T00:43:05
 authors:
   - name: Krrish Dholakia
     title: CEO, LiteLLM

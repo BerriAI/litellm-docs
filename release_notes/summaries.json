@@ -214,48 +214,5 @@
       "Cohere v2 chat sends `tool_choice`, `reasoning_effort` and `json_schema` `response_format` to Cohere, and streamed tool calls arrive whole.",
       "A JSON-configured deployment without an `api_key` now gets a 401, so set the provider's key env var or an `api_key` before you upgrade."
     ]
-  },
-  {
-    "folders": [
-      "v1.108.14"
-    ],
-    "title": "LiteLLM v1.108.14 (LTS) fixes Claude tool search on Responses follow-ups",
-    "points": [
-      "Claude's tool search stays on `/v1/responses` follow-up turns, also with `store: false`, so Anthropic no longer answers 400.",
-      "`/v1/decisions` accepts OpenAI `input_json` content parts, so a body that OpenAI accepts directly also works through the proxy."
-    ]
-  },
-  {
-    "folders": [
-      "v1.110.2"
-    ],
-    "title": "LiteLLM v1.110.2 and v1.111.0rc3 fix Responses stream restarts",
-    "points": [
-      "Responses streams stop retrying once output reached the client and stop restarting on a fallback after reasoning output.",
-      "GPT-6.2 caches system prompts on stored requests, and `temperature=1` works again on Claude models that removed sampling params.",
-      "On v1.111.0rc3, failed calls free large request bodies without waiting for a full GC, and SSO login works behind TLS termination."
-    ]
-  },
-  {
-    "folders": [
-      "v1.109.3",
-      "v1.106.12"
-    ],
-    "title": "LiteLLM v1.109.3 and v1.106.12 fix GPT-6.2 caching on stored requests",
-    "points": [
-      "GPT-6.2 caches system prompts on `/v1/chat/completions` and `/v1/messages` when `store` is on or unset, not only with `store: false`.",
-      "`/key/info` stops a key with no user from reading other userless keys, and both lines move to a newer Wolfi base image."
-    ]
-  },
-  {
-    "folders": [
-      "v1.108.13"
-    ],
-    "title": "LiteLLM v1.108.13 (LTS) fixes Unix-socket Postgres boot and GPT-6.2 caching",
-    "points": [
-      "Proxies on a Unix-socket Postgres such as Cloud SQL boot again, since the migration lock keeps the socket path from `?host=`.",
-      "GPT-6.2 caches system prompts on stored requests, and Claude Code's rotating billing header no longer breaks prompt caching on non-Anthropic models.",
-      "`/key/info` stops a key with no user from reading other userless keys, and JWT key mappings without `jwt_issuer` apply right away."
-    ]
   }
 ]
