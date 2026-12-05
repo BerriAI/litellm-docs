@@ -190,4 +190,6 @@ model_list:
 
 A team key calling `openrouter/google/...` now uses the shared provider key. Requests for `openrouter/openai/...` still use the team's key. Removing `wildcard_order` restores team-first routing for Google models.
 
+For a deployment managed through the API, send `{"model_info": {"wildcard_order": null}}` to `PATCH /model/{model_id}/update` to clear its saved priority. Omitting the field preserves the current priority. Sending an integer replaces it.
+
 ## [[PROXY-Only] Control Wildcard Model Access](/docs/proxy/model_access#advanced-model-access-groups)
