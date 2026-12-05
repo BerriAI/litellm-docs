@@ -182,6 +182,7 @@ const sidebars = {
             "observability/logfire_integration",
             "observability/lunary_integration",
             "observability/mlflow",
+            "observability/neomundi_integration",
             "observability/promptlayer_integration",
             "observability/qualifire_integration",
             "observability/wandb_integration",
