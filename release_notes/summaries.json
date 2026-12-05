@@ -1,6 +1,16 @@
 [
   {
     "folders": [
+      "v1.113.0rc2"
+    ],
+    "title": "LiteLLM v1.113.0rc2 moves the Gemini endpoint for /v1beta/agents to proxy config",
+    "points": [
+      "`/v1beta/agents` now answers 400 when a request sets `api_base`, so set `GEMINI_API_BASE` on the proxy instead.",
+      "It adds this one change on top of v1.113.0rc1, with no new database migrations."
+    ]
+  },
+  {
+    "folders": [
       "v1.112.2"
     ],
     "title": "LiteLLM v1.112.2 fixes key auth behind PgBouncer and startup on read-only pods",
