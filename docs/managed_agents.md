@@ -318,7 +318,7 @@ curl -X POST "http://localhost:4000/v1beta/agents" \
 }'
 ```
 
-On the `GET` and `DELETE` routes, send the same object as a URL-encoded JSON `litellm_params_template` query parameter. Don't send `api_key` as a plain query parameter, since query strings end up in access logs.
+On the `GET` and `DELETE` routes, send the same object as a URL-encoded JSON `litellm_params_template` query parameter. Don't send `api_key` as a plain query parameter. Either way the key is in the URL, and URL encoding doesn't hide it, so it shows up in any access log that records query strings, on the proxy (Uvicorn's access log does by default) and on any load balancer or reverse proxy in front of it. Turn off or redact query strings in those logs before using these routes with a caller-supplied key.
 
 ```bash
 curl -G "http://localhost:4000/v1beta/agents" \
