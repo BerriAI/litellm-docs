@@ -107,6 +107,7 @@ Every knob v2 exposes. All fields on `complexity_router_config` are optional exc
       classifier_context_budget_chars: 8000     # default 8000
       # classifier_context_per_turn_chars: 200  # optional per-turn cap; unset by default
       classifier_context_include_assistant_turns: false   # default false
+      classifier_caller_system_prompt: auto   # default auto; or omit, include
 
       # Or hand the tier decision to your own code (config file only)
       # classifier_type: custom
@@ -253,7 +254,7 @@ JEV shares the classifier context builder with the LLM classifier. `classifier_c
 
 Prior turns are sent to the configured TypeSafe endpoint by default, even if another provider serves the completion. Assistant turns are excluded unless enabled. Existing JEV routers gain this history behavior when upgrading to the [context integration](https://github.com/BerriAI/litellm/pull/41886). Set `classifier_context_window_size: 0` before upgrading to keep prior conversation out of JEV requests
 
-These bounds cover prior-turn text. The current ask and extracted system text are outside that budget, as is the numbering around quoted turns. Recognized Claude Code requests omit their harness system text. A window size of `0` disables prior-turn context, and a character budget below `120` suppresses that block. Increasing context changes what is sent to TypeSafe and can change classification cost and tier choices
+These bounds cover prior-turn text. The current ask and extracted system text are outside that budget, as is the numbering around quoted turns. Whether the caller's system text is sent at all follows [`classifier_caller_system_prompt`](#caller-system-prompt), and its default leaves Claude Code's harness system text out. A window size of `0` disables prior-turn context, and a character budget below `120` suppresses that block. Increasing context changes what is sent to TypeSafe and can change classification cost and tier choices
 
 #### Fallback and recovery
 
@@ -355,7 +356,7 @@ Extraction walks the message list newest-first and returns the first user turn t
 
 The consequence is the one an expert reader usually assumes is missing: "fix this typo" and "refactor the auth subsystem" are each scored on their own ask rather than being forced onto the same tier by the 40k-token system prefix and reminder blocks they share
 
-The stripped human ask is the only text that reaches `keyword_tier_rules`, semantic keyword matching, escalation keywords, and the heuristic scorer's reasoning-marker dimension. The system prompt is extracted separately and is **not** reminder-stripped; it feeds the heuristic scorer's code, technical, and simple dimensions, and it is quoted into the LLM classifier payload. Reasoning markers deliberately read the human ask alone, which is what stops a `You are an expert engineer. Always think step by step.` system prompt from pinning every request in the session to `REASONING`. Escalation keywords are narrower still: they read only the newest user turn's stripped text, so one escalate request does not re-fire on each of the tool turns that follow it
+The stripped human ask is the only text that reaches `keyword_tier_rules`, semantic keyword matching, escalation keywords, and the heuristic scorer's reasoning-marker dimension. The system prompt is extracted separately and is **not** reminder-stripped; it feeds the heuristic scorer's code, technical, and simple dimensions, and it is quoted into the LLM classifier payload unless [`classifier_caller_system_prompt`](#caller-system-prompt) leaves it out. Reasoning markers deliberately read the human ask alone, which is what stops a `You are an expert engineer. Always think step by step.` system prompt from pinning every request in the session to `REASONING`. Escalation keywords are narrower still: they read only the newest user turn's stripped text, so one escalate request does not re-fire on each of the tool turns that follow it
 
 The heuristic override that forces `REASONING` on two or more reasoning markers is part of the scorer, so it applies when `classifier_type` is `heuristic` and on the scorer fallback after a failed classifier call. On the LLM classifier path the tier the classifier returns is used as-is
 
@@ -391,7 +392,7 @@ user:   Caller system prompt, quoted as task context:
         now do the same for the streaming path
 ```
 
-Set `classifier_context_window_size: 0` to disable prior-turn context and the depth line. The current ask and extracted system text remain outside the prior-turn budget, except that recognized Claude Code harness system text is omitted. Raise `classifier_context_budget_chars` or an explicit per-turn cap if relevant context is clipped. These context controls also apply to JEV. Keyword matching still reads the human ask, and the heuristic scorer does not use this prior-turn window
+Set `classifier_context_window_size: 0` to disable prior-turn context and the depth line. The current ask and extracted system text remain outside the prior-turn budget, and [`classifier_caller_system_prompt`](#caller-system-prompt) decides whether that system text is sent. Raise `classifier_context_budget_chars` or an explicit per-turn cap if relevant context is clipped. These context controls also apply to JEV. Keyword matching still reads the human ask, and the heuristic scorer does not use this prior-turn window
 
 Note that `session_affinity` skips reclassification after a session's first turn, so on a router that turns it on the context window only comes into play on turn one, or on requests where no `session_id` is resolvable from metadata. It is off by default, so by default every turn is classified and the window applies throughout.
 
@@ -411,6 +412,39 @@ classifier_context_per_turn_chars: 200
 Enabling it changes what `classifier_context_window_size` counts: the last N turns of the conversation across both roles rather than the last N user turns, so budget accordingly if a chatty exchange should still carry several user asks. Turns are labeled by role in the payload only when this is on, which keeps the prompt of every existing deployment unchanged. Assistant replies share `classifier_context_per_turn_chars` with user turns, so raise it if replies truncate before the part that states the difficulty.
 
 It ships off by default for two reasons: turning it on shifts tier decisions, and therefore spend, on an already-deployed router, and assistant text becomes net-new egress to the classifier deployment, which may be a different provider than the routed model. Assistant text reaches the classifier payload and nothing else; `keyword_tier_rules`, escalation keywords, the heuristic scorer, and semantic matching still read only the human ask, so an assistant echoing an escalation keyword back cannot pick the tier.
+
+### Caller system prompt
+
+<SinceVersion v="1.114.0" />
+
+`classifier_caller_system_prompt` decides whether the LLM and JEV classifiers see the caller's system prompt. The routed model gets the full system prompt in every mode, and the classifier's conversation-size line still counts the whole request.
+
+- `auto` (default) leaves the system prompt out for Claude Code, recognized by a `claude-cli/` or `claude-code/` user agent, and quotes the system-role messages of every other client. It does not quote the top-level `system` of a `/v1/messages` request.
+- `omit` never sends it. Use it when the router fronts coding agents such as OpenCode or Codex, whose system prompt is the same long block of instructions on every request. Quoting that block tells the classifier nothing about the request, costs tens of thousands of classifier tokens per call, and can push a short ask like "ok, go ahead" to a pricier tier.
+- `include` always sends it, Claude Code included, and is the only mode that also quotes the top-level `system` of a `/v1/messages` request. Claude Code's `x-anthropic-billing-header` line is dropped first.
+
+```yaml
+model_list:
+  # plus the four deployments from the Quick start
+  - model_name: coding-router
+    litellm_params:
+      model: auto_router/complexity_router
+      complexity_router_config:
+        tiers:
+          SIMPLE:    {{openai_small}}
+          MEDIUM:    {{openai_large}}
+          COMPLEX:   {{anthropic}}
+          REASONING: {{anthropic_large}}
+        classifier_type: llm
+        classifier_llm_config:
+          model: {{openai_small}}
+        classifier_caller_system_prompt: omit
+      complexity_router_default_model: {{openai_large}}
+```
+
+With this config, OpenCode pointed at `coding-router` sends "fix the typo in README.md" with its usual system prompt. The classifier rates only that ask and the recent turns, so the request routes to `SIMPLE`, while the routed model still receives OpenCode's full system prompt.
+
+`include` sends the caller's system prompt, which for a coding agent carries file paths, environment details, and project notes, to the classifier model. That model may be a different provider than the routed one, such as TypeSafe for JEV. In the Admin UI the setting is Caller System Prompt in the classifier settings of a complexity router.
 
 ## Tier pools
 
