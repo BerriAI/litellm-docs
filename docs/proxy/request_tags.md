@@ -3,12 +3,12 @@ import TabItem from '@theme/TabItem';
 
 # Request Tags for Spend Tracking
 
-Add tags to model deployments to track spend by environment, AWS account, or any custom label.
+Add tags to your model deployments to track spend by environment, by AWS account or by any other custom label you like.
 
-Tags appear in the `request_tags` field of LiteLLM spend logs.
+Tags are in the `request_tags` field of the LiteLLM spend logs.
 
 :::info[Requirements]
-Virtual Keys & a database should be set up. See [Virtual Keys Setup](./virtual_keys.md).
+Virtual Keys & a database to be set up. See [Virtual Keys Setup](./virtual_keys.md).
 :::
 
 ## Config Setup
@@ -106,7 +106,7 @@ curl -X POST 'http://0.0.0.0:4000/chat/completions' \
 The `tags` field must be an array of strings.
 
 :::info
-Tags sent via header or request body are matched against deployment tags for tag routing, and the spend log records them along with the tags of each deployment the request was sent to. If both header and body tags are provided, the request carries both lists, with repeats dropped <SinceVersion v="1.114.0" />. On the 1.108.x LTS line this starts with the first patch release after v1.108.25. On earlier versions, body `tags` could replace the header tags for tag routing and spend logs, depending on the route and on whether the body also had a `metadata` or `litellm_metadata` object. An empty body `tags` list no longer clears the header tags. Tag routing, tag budgets, tag rate limits and tag-scoped guardrail policies use the merged list, so leave out the header on a request whose body tags should replace it.
+Tags sent via the header or request body are matched against the deployment tags for tag routing and the spend log will record both the tags of the deployment(s) the request was sent to and the tags that were sent. If both header and body tags are present then the request will carry both lists (with any duplicates removed) <SinceVersion v="1.114.0" />. On the 1.108.x LTS line this applies from the first patch release after v1.108.25. On earlier versions (pre 1.108.25) the body `tags` could take the place of the header tags for tag routing and spend logging, depending on the route and whether or not the body also had an `metadata` or `litellm_metadata` object. An empty body `tags` list no longer clears the header tags. Tag routing, tag budgets, tag rate limits and tag-scoped guardrail policies all use the merged list so you should not send the header tags on a request where you want the body tags to take over.
 :::
 
 ## Set Tags on Keys or Teams

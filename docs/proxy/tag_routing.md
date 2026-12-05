@@ -129,7 +129,7 @@ curl -L -X POST 'http://0.0.0.0:4000/v1/chat/completions' \
 ```
 
 :::info
-When a request sends both the `x-litellm-tags` header and a body `tags` list, routing uses the tags from both <SinceVersion v="1.114.0" />. On the 1.108.x LTS line this starts with the first patch release after v1.108.25. With the default `tag_filtering_match_any: true`, a deployment with any of those tags can serve the request, so traffic can move to the header tag's deployment. With `tag_filtering_match_any: false`, a deployment needs every one of those tags. Only a deployment with no `tags` of its own can match through its `tag_regex` instead. When none qualifies, the request goes to the `default` deployment only if no deployment in the group has any of those tags. Otherwise it gets a 401 "Not allowed to access model due to tags configuration", unless the group sets `allow_fail_open: true`, which falls back instead. To keep body tags in charge, leave out the header on those requests. See [Request Tags](./request_tags) for how the two lists merge.
+If a request contains both an `x-litellm-tags` header and a body `tags` list then routing will use the tags from both <SinceVersion v="1.114.0" />. On the 1.108.x LTS line this starts with the first patch release after v1.108.25. With the default `tag_filtering_match_any: true` a deployment with any of those tags will be able to serve the request and so traffic can move to the deployment that has the header tag. With `tag_filtering_match_any: false` a deployment must have all of those tags. Only a deployment with no `tags` of its own can match via its `tag_regex`. If none of the deployments in the group qualify then the request will go to the `default` deployment only if no deployment in the group has any of those tags. Otherwise it will get a 401 "Not allowed to access model due to tags configuration" unless the group has set `allow_fail_open: true` in which case it will fall back instead. To keep the body tags in control you don't include the header on those requests. See [Request Tags](./request_tags) for how the two lists are merged.
 :::
 
 ## Setting Default Tags
@@ -170,7 +170,7 @@ curl -i http://localhost:4000/v1/chat/completions \
 
 ## Negation Tags (Denylist)
 
-Prefix any tag with `!` to **exclude** deployments that carry that exact tag. This is useful when you want to avoid a specific provider or model family without listing every allowed alternative.
+Prefix any `!` to **exclude** deployments that carry that exact tag. Useful if you want to exclude a particular provider or model family without having to list out all the alternatives that are allowed.
 
 ### Quick example
 
@@ -185,7 +185,7 @@ curl http://localhost:4000/v1/chat/completions \
   }'
 ```
 
-Any deployment tagged `provider:anthropic` is removed from the candidate pool before routing. All remaining deployments are eligible.
+Any deployment tagged `provider:anthropic` is removed from the candidate pool prior to routing. All other deployments are eligible.
 
 ### Config example
 
@@ -246,7 +246,7 @@ curl http://localhost:4000/v1/chat/completions \
   }'
 ```
 
-Only the vertex deployment remains eligible.
+Only the vertex deployment is still eligible.
 
 ### Negation with fallback chains
 
@@ -292,15 +292,15 @@ curl http://localhost:4000/v1/chat/completions \
 | Behavior | Detail |
 |----------|--------|
 | Matching | Exact tag string match. `!provider:anthropic` removes only deployments tagged exactly `provider:anthropic` |
-| No regex | Negation tags are plain strings, not regex patterns. `!provider:(anthropic\|openai)` only excludes a deployment tagged exactly `provider:(anthropic\|openai)`. To exclude multiple providers send separate tags: `["!provider:anthropic", "!provider:openai"]`. Note: `tag_regex` in deployment config is regex, but that is operator-configured and unrelated to client-supplied negation tags |
-| Ban-only request | If the request carries only `!` tags and no positive tags, the base pool mirrors untagged-request behaviour: default-tagged deployments if any exist, otherwise all deployments. The exclusion set is then applied on top of that pool |
+| No regex. | Negation tags are plain strings (not regex patterns). `!provider:(anthropic\|openai)` will only exclude a deployment that has the tag `provider:(anthropic\|openai)`. To exclude multiple providers you'd send multiple tags: `["!provider:anthropic", "!provider:openai"]`. Note: `tag_regex` in the deployment config is regex but that's operator configured and has nothing to do with the negation tags that the client supplies. |
+| Ban only request | If the request contains only `!` tags and no positive tags then the base pool behaves in exactly the same way as it would for an untagged request (i.e. default tagged deployments if any, otherwise all deployments). The exclusion set is then applied to that pool. |
 | All excluded | If negation tags remove every candidate, the request fails with `no_deployments_with_tag_routing` |
 | Untagged deployments | Deployments with no `tags` field are never excluded by negation tags |
 | Header | Negation tags work via `x-litellm-tags` header too: `-H 'x-litellm-tags: !provider:anthropic'` |
 
 ## Required Tags (AND)
 
-Prefix any tag with `&` to require it. A deployment must carry every `&`-prefixed tag in the request to be a candidate, unlike plain tags which need only one match. This is useful for combining independent constraints, for example "must be high-reasoning and specifically from Anthropic", where plain OR tags would instead match a low-reasoning Anthropic deployment or a high-reasoning non-Anthropic deployment.
+Prefix any tag with `&` to make it required. A deployment must carry every `&`-prefixed tag in the request in order to be a candidate (unlike plain tags which only require one match). This is useful for combining independent constraints e.g. "must be high-reasoning and specifically from Anthropic" where plain OR tags would instead match a low-reasoning Anthropic or a high-reasoning non-Anthropic.
 
 ### Quick example
 
@@ -315,7 +315,7 @@ curl http://localhost:4000/v1/chat/completions \
   }'
 ```
 
-Only a deployment carrying both `reasoning_type:high` and `provider:anthropic` is eligible.
+Only a deployment containing both the `reasoning_type:high` and the `provider:anthropic` is eligible.
 
 ### Config example
 
@@ -342,7 +342,7 @@ general_settings:
 
 ### Combining required, negation, and plain tags
 
-`!` exclusion applies first, then `&` required tags narrow what's left, then plain tags apply the usual OR preference on the survivors:
+`!` exclusion takes precedence, then the `&` required tags further restrict the pool, and finally the plain tags apply the normal OR preference to the remainder:
 
 ```bash
 curl http://localhost:4000/v1/chat/completions \
@@ -361,16 +361,16 @@ curl http://localhost:4000/v1/chat/completions \
 | Behavior | Detail |
 |----------|--------|
 | Matching | Exact tag string match, same as negation tags. Not regex |
-| Required-only request | If the request carries only `&` tags (no plain or negation tags), the base pool mirrors untagged-request behaviour: default-tagged deployments if any exist, otherwise all deployments. The required-tag filter is then applied on top of that pool |
-| Regex/header preference does not dilute a required-AND request | A required-AND-only request always returns every deployment satisfying the required tags, even if one of them also happens to match an unrelated `tag_regex`/User-Agent preference. It is never narrowed down to only the regex-matched deployment |
-| All eliminated | If required tags eliminate every candidate, the request fails with `no_deployments_with_tag_routing`, unless the model group opts into [`allow_fail_open`](#fail-open-fallback-allow_fail_open) |
+| Required only request | If the request contains only `&` tags (no plain or negation tags) then the base pool behaves in exactly the same way as it would for an untagged request: default tagged deployments if any, otherwise all deployments. The required tag filter is then applied on top of that pool |
+| Regex/header preference does not dilute a required-AND request. | A required-AND-only request will always return every deployment which satisfies the required tags, even if one of those tags also happens to match an unrelated `tag_regex`/User-Agent preference. It is never narrowed down to just the regex matched deployment. |
+| All eliminated | If required tags eliminate every candidate then the request fails with `no_deployments_with_tag_routing` unless the model group has opted into [`allow_fail_open`](#fail-open-fallback-allow_fail_open) |
 | Header | Required tags work via `x-litellm-tags` header too: `-H 'x-litellm-tags: &reasoning_type:high'` |
 
 ## Fail-Open Fallback (`allow_fail_open`)
 
-By default, when `!` or `&` tags eliminate every deployment in a model group, the request fails with `no_deployments_with_tag_routing`. Set `allow_fail_open: true` in `model_info` on every deployment in the group to fall back to the default-tagged pool instead of failing the request.
+By default if an `!` or `&` tag removes every deployment in a model group the request will fail with `no_deployments_with_tag_routing`. To fall back to the default tagged pool instead of failing the request set `allow_fail_open: true` in `model_info` on every deployment in the group.
 
-This is an explicit opt-in. Without it, behavior is unchanged: an unsatisfiable `!` or `&` constraint always raises, exactly as negation already does today.
+This is an explicit opt-in. Without it the behavior is unchanged: an unsatisfiable `!` or `&` constraint will always raise, just as negation does today.
 
 ### Config example
 
@@ -415,7 +415,7 @@ curl http://localhost:4000/v1/chat/completions \
 
 ### With `allow_fail_open`
 
-Using the config above, the same request instead falls back to the default-tagged deployment, including the one the request tried to ban:
+Using that config the same request will just fall back to the default-tagged deployment (i.e. the one it was trying to ban):
 
 ```bash
 curl http://localhost:4000/v1/chat/completions \
@@ -432,32 +432,32 @@ curl http://localhost:4000/v1/chat/completions \
 ```
 
 :::warning
-Falling back to the default-tagged pool can still return a deployment the request explicitly tried to exclude, for any constraint attributable to the caller. Only set `allow_fail_open` on a model group where a `!`/`&` constraint that can't be honored is acceptable to degrade rather than fail; do not set it on a group where the constraint is a hard compliance requirement (for example, "never route this account's traffic to Provider X").
+You can still end up with a deployment that the original request was specifically trying to exclude if you fall back to the default-tagged pool for any constraint that can be attributed to the caller. Only set `allow_fail_open` on a model group where a `!`/`&` constraint that is unacceptable to degrade on is in fact acceptable to degrade on (e.g. "it's OK to route this account's traffic to Provider X"). Don't set it on a group where the constraint is a hard compliance requirement (e.g. "you must never route this account's traffic to Provider X").
 
-A constraint inherited from key- or team-level policy is protected from being discarded. The proxy tracks which tags came from key/team metadata separately from what the request itself supplied (`metadata.inherited_tags`), so `allow_fail_open` only ever drops a constraint the caller controlled. That holds even if the caller also resubmits the inherited tag's exact value alongside a conflicting one, a value-collision that plain set subtraction could not tell apart from an honest caller-only tag. If dropping the caller-controlled portion alone still leaves nothing to route to, the request raises instead of falling open.
+A constraint inherited at the key or team level is immune to being dropped. The proxy maintains a distinction between the tags it picks up from key/team level policy and those supplied by the request (`metadata.inherited_tags`), so `allow_fail_open` will only ever drop a constraint that the caller has provided. That is true even if the caller goes on to resubmit the exact value of the inherited tag (i.e. the value that was inherited) along with a conflicting value (a value collision). A plain old set difference couldn't distinguish between that and the caller having simply supplied a tag of their own. If dropping just the caller controlled portion still leaves nothing to route to then the request will raise rather than fall open.
 
-This protection requires the proxy layer. A direct SDK `Router` call that bypasses the proxy (no `metadata.inherited_tags` set) falls back to the fully-unconstrained default pool unconditionally, exactly as if every tag were caller-supplied. That is the same behavior `allow_fail_open` has always had outside the proxy.
+This protection is provided via the proxy layer. A direct SDK `Router` call that bypasses the proxy (i.e. no `metadata.inherited_tags` set) will unconditionally fall back to the fully unconstrained default pool, exactly as has always been the case with `allow_fail_open` outside of the proxy. That's the same behavior that `allow_fail_open` has always had in that scenario.
 :::
 
 ### allow_fail_open semantics
 
 | Behavior | Detail |
 |----------|--------|
-| Location | `model_info.allow_fail_open`, not `litellm_params`. Set it on every deployment sharing the model group for consistent behavior; the router checks any one member |
+| Location | `model_info.allow_fail_open` (not `litellm_params`). Set it on every deployment that shares the model group as that will give the desired behavior (the router will check any one member). |
 | Default | Unset (`false`). Existing `!` negation behavior is unchanged unless a group opts in |
-| Scope | Gates every case where tag routing would otherwise fail the request: `!` or `&` tags eliminating every deployment, plain tags that match no deployment when the group has no `default` deployment, and plain tags that match no deployment while some deployment in the group carries one of them. Any other plain-tag miss goes to the `default` deployment |
-| Fallback pool | The same default-tagged pool used for untagged and ban-only requests, without re-applying the request's own `!`/`&` constraints |
-| Inherited-tag protection | Discarding is based on tag provenance (`metadata.inherited_tags`, populated by the proxy from key/team policy), not on subtracting the caller's own tags from the total — a key/team-inherited constraint stays protected even if the caller separately submits the identical value |
+| Scope: | gates every case where tag routing would otherwise have failed the request: `!` or `&` tags (i.e. eliminates every deployment, plain tags that match no deployment when the group has no `default` deployment and plain tags that match no deployment whilst some deployment in the group has one of them). Any other plain tag miss goes to the `default` deployment |
+| Fallback pool: | The same default-tagged pool used for untagged and ban-only requests (without re-applying the request's own `!`/`&` constraints) |
+| Inherited tag protection. | Discard is based on tag provenance (`metadata.inherited_tags`, populated by the proxy from the key/team policy) rather than on the subtraction of the caller's own tags from the total. The key/team inherited constraint is therefore protected even if the caller independently submits the same value. |
 
 ## Explicit Routing Directives (`tag_routing_prefix`)
 
-Tag-based routing infers "is this tag meant for routing" by checking whether some deployment's literal tag string happens to match. That heuristic is usually right, but a caller-invented `&`/`!` tag that matches nothing is treated as suspicious noise and can block `allow_fail_open`'s fallback (see above) even when the caller genuinely wanted an honest, if unsatisfiable, request. Configure `router_settings.tag_routing_prefix` to let a caller mark specific tags as trusted, unambiguous routing directives, removing that ambiguity entirely for the tags that use it.
+Tag based routing works by determining "is this tag actually meant for routing" by checking whether the literal tag string of some deployment happens to match. That heuristic is generally correct but there's a problem with a caller invented `&`/`!` tag which matches nothing which is treated as suspicious noise and can therefore block `allow_fail_open`'s fallback (as described above) even when the caller really did just want an honest if unsatisfiable request. Configure `router_settings.tag_routing_prefix` to allow a caller to mark certain tags as trusted, unambiguous routing instructions and that will remove the ambiguity entirely for those tags.
 
-Any request tag starting with the configured prefix is stripped of the prefix and matched using the usual `!`/`&`/plain-tag logic, with no vocabulary check needed since the caller already declared routing intent explicitly. Once the prefix is configured, a request tag without it is ignored by tag routing: it is never matched, required, or excluded, so a spend or attribution tag such as `user_id:234` can no longer cause `no_deployments_with_tag_routing`. Tags set on the key, team, or project (`metadata.inherited_tags`) are the exception. The caller does not control them, so they keep routing with or without the prefix.
+Any request tag that starts with the configured prefix is stripped of the prefix and then matched via the normal `!`/`&`/plain tag logic with no vocabulary check required as the caller has already explicitly stated their routing intent. Once the prefix is in place, a request tag without the prefix is simply ignored by tag routing. It's not matched, not required and not excluded. So a spend or attribution tag such as `user_id:234` can no longer cause `no_deployments_with_tag_routing`. The tags set on the key, team and project (`metadata.inherited_tags`) are the exception to this as the caller has no control over them and they will continue to route with or without the prefix.
 
 :::caution
 
-Configuring `tag_routing_prefix` on a proxy whose callers route with plain, unprefixed tags (including `!` and `&` tags) stops that routing for those callers. When you turn it on, move every caller's routing tags to the prefix (`route:region:eu`, `route:!provider:openai`), or set those routing tags on the key or team instead.
+Configuring `tag_routing_prefix` on a proxy where the callers route with plain (unprefixed) tags (i.e. `!` and `&` tags) will stop that routing for those callers. If you turn it on then you either move the caller's routing tags to the prefix (`route:region:eu`, `route:!provider:openai`) or you put those routing tags on the key or team.
 
 :::
 
@@ -506,7 +506,7 @@ general_settings:
 
 ### Prefixed tags and the unknown-tag fail-open guard
 
-A prefixed `&`/`!` tag counts as known to the [unknown-tag fail-open guard](#fail-open-fallback-allow_fail_open) regardless of whether any deployment's literal tags match it, since the caller has explicitly declared routing intent:
+A prefixed `&`/`!` tag is considered known to the [unknown-tag fail-open guard](#fail-open-fallback-allow_fail_open) irrespective of whether any deployment's actual tags match it, as the caller has explicitly stated their intent to route.
 
 ```bash
 curl http://localhost:4000/v1/chat/completions \
@@ -529,16 +529,16 @@ curl http://localhost:4000/v1/chat/completions \
 |----------|--------|
 | Location | `router_settings.tag_routing_prefix`, string, default `""` |
 | Default | `""`. `str.startswith("")` matches every string, so the mechanism is a full no-op until configured |
-| Matching | Exact literal prefix, no delimiter auto-appended. Configure a trailing delimiter yourself (e.g. `"route:"`, not `"route"`) — a prefix with no delimiter can coincidentally match an unrelated tag that happens to start with the same characters |
+| Matching | - exact literal prefix (no delimiter is auto-appended). You must configure your own trailing delimiter (e.g. `"route:"` not `"route"`). A prefix with no delimiter can inadvertently match a completely unrelated tag which just so happens to start with those same characters. |
 | Stripping order | The prefix is stripped first, before `!`/`&` parsing, so `route:!provider:x` and `route:&provider:x` both work |
-| Unprefixed tags | Ignored once the prefix is configured: never matched, required, or excluded, and never a cause of `no_deployments_with_tag_routing`. Key, team, and project tags (`metadata.inherited_tags`) keep routing with or without the prefix |
-| Interaction with fail-open | A prefixed `&`/`!` tag counts as known to `allow_fail_open`'s unknown-tag guard regardless of deployment tag vocabulary |
+| Unprefixed tags | Ignored once the prefix is configured (never matched, never required, never excluded) and never a cause of `no_deployments_with_tag_routing`. Key, team and project tags (`metadata.inherited_tags`) continue to route with or without the prefix. |
+| interaction with fail-open. | A prefixed `&`/`!` tag is counted as known to `allow_fail_open`'s unknown tag guard irrespective of the deployment tag vocabulary. |
 
 ## Per-Model-Group Tag Filtering (`enable_tag_filtering`)
 
-Set `enable_tag_filtering` in `model_info` to override `router_settings.enable_tag_filtering` for one model group only, in either direction. It is checked at the model-group level: the router looks at any deployment in the requested `model_name` group, and if that deployment's `model_info.enable_tag_filtering` is set, it replaces the router-wide default for every request to that group. Set it consistently on every deployment sharing the group, the same convention `allow_fail_open` already uses.
+Set `enable_tag_filtering` in `model_info` to override `router_settings.enable_tag_filtering` for just one model group (in either direction). It's checked at the model group level: the router will look at any deployment within the requested `model_name` group and if that deployment's `model_info.enable_tag_filtering` is set, it will replace the router wide default for every request to that group. You must set it consistently on every deployment that shares that group, which is exactly the convention that `allow_fail_open` already uses.
 
-This matters on a proxy that serves many unrelated model groups. Turning on `router_settings.enable_tag_filtering` globally to satisfy one group's `&`/`!`-driven compliance routing would expose every other group's requests to tag evaluation too. Setting `model_info.enable_tag_filtering: true` on just that group's deployments avoids that. The reverse works too: carve out one tag-immune catch-all or incident-response model group while the rest of the proxy enforces tag filtering everywhere else.
+This is important on a proxy that serves a number of disparate model groups. If you turn on `router_settings.enable_tag_filtering` globally to meet the `&`/`!` driven compliance routing of one group then you're effectively exposing all the other groups' requests to tag evaluation. The way to avoid that is to turn `model_info.enable_tag_filtering: true` on just for that one group's deployments. The other way around is equally valid: you could have one tag immune catch all/incident response model group and turn tag evaluation on for the rest of the proxy.
 
 ### Quick example
 
@@ -589,27 +589,27 @@ general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
 ```
 
-With this config, `chat-compliance` evaluates tags on every request even though the router-wide default is off, while every other model group, including `incident-response`, ignores tags and falls back to ordinary load-balanced routing. Flip the router-wide default to `true` instead and `chat-compliance` still evaluates tags, unaffected, while `incident-response`'s explicit `enable_tag_filtering: false` keeps it exempt.
+With this config `chat-compliance` checks the tags on every request even though the router wide default is off. All the other model groups (including `incident-response`) just ignore the tags and go back to plain load balanced routing. Flip the router wide default to `true` and `chat-compliance` still evaluates the tags (unaffected), `incident-response`'s explicit `enable_tag_filtering: false` keeps it out.
 
 ### enable_tag_filtering semantics
 
 | Behavior | Detail |
 |----------|--------|
-| Location | `model_info.enable_tag_filtering`, not `litellm_params`. Set it on every deployment sharing the model group; the router checks any one member |
-| Precedence | Low to high: `router_settings.enable_tag_filtering` (router-wide default), then `model_info.enable_tag_filtering` if set on the requested group, which overrides the router default in either direction for that group alone, then request-level `enable_tag_filtering` from key/team settings |
-| Request-level escalation only | The request-level setting, set by the proxy from key/team settings, can only turn filtering on. A request-level `enable_tag_filtering=True` still wins over a group that opted itself out with `enable_tag_filtering: false`; there is no request-level way to turn filtering off over what the router and the model group already decided |
+| Location | `model_info.enable_tag_filtering` not `litellm_params`. Set it on every deployment of the model group. The router will check any one member. |
+| Precedence: | (low to high) `router_settings.enable_tag_filtering` (router wide default), `model_info.enable_tag_filtering` if set on the requested group (this overrides the router default in either direction for that group alone), then `enable_tag_filtering` at request level from key/team settings |
+| Request level escalation only. | The request level setting (set by the proxy from the key/team settings) can only turn filtering on. A request level `enable_tag_filtering=True` still wins over a group that has opted itself out via `enable_tag_filtering: false`. There is no request level way to turn filtering off once the router and the model group have already made their decision. |
 | Default | Unset. The model group defers to `router_settings.enable_tag_filtering`, exactly as before this override existed |
-| Scope | Applies to the whole tag-filtering decision for the group, not just `&`/`!` handling. A group with filtering disabled ignores plain, negation, and required tags alike |
-| Health-independent | Resolved from every deployment configured for the model group, not just the ones currently healthy — a single deployment's cooldown can't silently disable (or enable) the whole group's tag policy by taking the only deployment carrying the override out of rotation |
+| Scope: | applies to the entire tag filtering decision for the group (not just the `&`/`!` handling). A group with filtering disabled will ignore plain, negated and required tags in the same way. |
+| Health independent | Resolved from every deployment in the model group (not just the ones that are currently healthy) so that the cooldown of a single deployment can't silently turn off (or on) the whole group's tag policy by simply removing the one deployment that has the override from rotation. |
 
 ## Regex-based tag routing (`tag_regex`)
 
-Use `tag_regex` on a deployment to match incoming requests by their headers (e.g. `User-Agent`) without requiring the client to send explicit tags. Patterns are operator-configured and compiled server-side, not supplied by callers.
+Use `tag_regex` on a deployment to match incoming requests against their headers (e.g. `User-Agent`) without the client having to send any explicit tags. The patterns are operator configured and compiled on the server side rather than being provided by the caller.
 
 :::warning
-User-Agent is a client-supplied header and can be set to any value by any caller. Use `tag_regex` for traffic classification, not access-control enforcement.
+User-Agent is a client supplied header and can be set to any value by any caller. Use `tag_regex` for traffic classification, not for access control enforcement.
 
-Header-based routing is not a security boundary on its own. It is only meaningful when requests pass through an upstream authentication layer (e.g., an API gateway or reverse proxy that validates credentials and rejects unauthenticated traffic before it reaches LiteLLM). Without such a layer, any client can spoof the User-Agent and be routed to a deployment it should not reach.
+Header based routing on its own is not a security boundary. It only becomes a security boundary if there's an upstream auth layer (e.g. an API gateway or reverse proxy that does auth and rejects unauthenticated traffic before it even gets to LiteLLM). If there's no such upstream auth layer then any client can just spoof the User-Agent and get routed to a deployment that they shouldn't be.
 :::
 
 ### 1. Config
@@ -666,19 +666,19 @@ curl http://localhost:4000/v1/chat/completions \
 
 | Behavior | Detail |
 |----------|--------|
-| Engine | Python `re.search` — patterns do not need to be anchored unless you want to pin to the start (`^`) or end (`$`) of the string |
+| Engine | Python `re.search` - patterns don't need to be anchored unless you specifically want to anchor to the start (`^`) or end (`$`) of the string. |
 | Input format | Patterns are matched against `"Header-Name: value"` strings. Currently only `User-Agent` is exposed: `User-Agent: claude-code/1.2.3` |
-| Logic | Always OR — any single pattern matching is enough to select the deployment. `tag_filtering_match_any=False` applies only to plain `tags`, not to `tag_regex` |
-| Invalid patterns | A pattern that fails `re.compile` is logged and skipped; it never causes a hard error |
-| Interaction with plain tags | When a deployment has both `tags` and `tag_regex`, and `tag_filtering_match_any=False`, the regex path is blocked if the strict tag check already failed. Regex cannot override a strict-tag policy |
-| Trusted input | Patterns are set by the operator in config, never supplied by the caller. This is the key difference from negation tags (`!foo` in request metadata), which are always treated as plain literals |
+| Logic | Always OR — any single pattern match is sufficient to select the deployment. `tag_filtering_match_any=False` only applies to plain `tags`, not to `tag_regex` |
+| Invalid patterns | A pattern that fails `re.compile` is logged and simply skipped, it never causes a hard error |
+| Interaction with plain tags | When a deployment has both `tags` and `tag_regex` and `tag_filtering_match_any=False` the regex path is blocked if the strict tag check has already failed. Regex cannot override a strict tag policy |
+| Trusted input. | Patterns are set by the operator in config, never supplied by the caller. That's the fundamental difference to the negation tags (`!foo` in the request metadata) which are always treated as plain literals. |
 
 ### Interaction with negation tags
 
-Negation exclusion runs before `tag_regex` matching. The order matters when a deployment carries both a plain `tags` list and `tag_regex`:
+Negation exclusion occurs prior to `tag_regex` matching. The order is important when a deployment contains both a plain `tags` list and an `tag_regex`:
 
-1. The router removes any deployment whose `tags` intersect the request's excluded set.
-2. `tag_regex` matching runs only on the surviving candidates.
+1. The router will remove any deployment whose `tags` intersects the request's excluded set.
+2. `tag_regex` matching only runs on the surviving candidates.
 
 **Case 1: negation removes a plain-tagged deployment; the `tag_regex` deployment is unaffected**
 
@@ -704,7 +704,7 @@ curl ... -H "User-Agent: claude-code/1.2.3" \
 
 **Case 2: negation removes the deployment that holds `tag_regex`; ban-only path fires**
 
-If the negated tag is on the same deployment as `tag_regex`, that deployment is excluded first. With no `tag_regex` deployments left in the candidate pool, `has_tag_filter` becomes `False`, the ban-only path fires, and the remaining deployments are returned directly.
+If the negated tag is on the same deployment as `tag_regex` then that deployment is excluded first. There are no `tag_regex` deployments left in the candidate pool so `has_tag_filter` becomes `False`, the ban only path fires and the remaining deployments are just returned straight away.
 
 ```yaml
 model_list:

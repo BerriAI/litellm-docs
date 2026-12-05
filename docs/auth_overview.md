@@ -3,7 +3,7 @@ import TabItem from '@theme/TabItem';
 
 # Gateway Auth Reference
 
-LiteLLM exposes two gateway surfaces that share most authentication and authorization primitives but diverge in a few important places. This page is the side-by-side reference: which header does what, where the two surfaces are symmetric, and where they're not. Each section links out to the dedicated page for full detail.
+LiteLLM exposes two gateway surfaces that share pretty much the same auth and authz primitives, with just a few key differences. This page is the side-by-side reference: what header does what, where the two surfaces are the same and where they're not. Each section has a link out to the dedicated page for full detail.
 
 | Surface | Endpoints | Dedicated docs |
 |---|---|---|
@@ -32,11 +32,11 @@ Both surfaces accept the same LiteLLM Virtual Key headers and the same identific
 
 ## 2. LiteLLM → Backend (authenticating the gateway to the agent or MCP server)
 
-This is the section where MCP and A2A diverge most. MCP has a first-class `auth_type` field on each server registration. **A2A has no `auth_type` field at all**; the outbound auth mode is inferred from what's present in `litellm_params`.
+This is the section where MCP and A2A part company most. MCP has a first class `auth_type` field on each server registration. **A2A has no `auth_type` field at all**; the outbound auth mode is derived from what's in `litellm_params`.
 
 ### MCP: `auth_type` enum
 
-The MCP server's outbound `Authorization` header (or per-request SigV4 signature) is determined by `auth_type`. See [MCP Overview: Add HTTP MCP Server](./mcp#add-http-mcp-server) for the full table.
+The MCP server's outbound `Authorization` header (or per-request SigV4 signature) is derived from `auth_type`. See [MCP Overview: Add HTTP MCP Server](./mcp#add-http-mcp-server) for the full table.
 
 | `auth_type` | Mechanism | Dedicated docs |
 |---|---|---|
@@ -44,26 +44,26 @@ The MCP server's outbound `Authorization` header (or per-request SigV4 signature
 | `api_key` / `bearer_token` / `basic` / `authorization` / `token` | Static header, sent verbatim per call | [MCP Overview](./mcp) |
 | `oauth2` | PKCE (interactive) or M2M `client_credentials`. Discriminated by `oauth2_flow`. | [MCP OAuth](./mcp_oauth) |
 | `oauth2_token_exchange` | RFC 8693 On-Behalf-Of (OBO) — exchange the caller's bearer token for a scoped MCP token | [MCP OBO Auth](./mcp_obo_auth) |
-| `oauth2_id_jag` | Identity Assertion Authorization Grant: two-leg exchange of the user's identity token (inbound or captured at SSO login) for an MCP access token | [MCP ID-JAG Auth](./mcp_id_jag) |
+| `oauth2_id_jag` | Identity Assertion Authorization Grant: two leg exchange of the user's identity token (inbound or captured at SSO login) for an MCP access token | [MCP ID-JAG Auth](./mcp_id_jag) |
 | `true_passthrough` | No LiteLLM admission. The client's own `Authorization` is forwarded to the upstream verbatim | [MCP OAuth Passthrough](./mcp_oauth_passthrough) |
-| `oauth_delegate` | LiteLLM admits the caller on `x-litellm-api-key`, then forwards the separate upstream bearer the client sends in `Authorization`. The admission key is never forwarded | [MCP OAuth Passthrough](./mcp_oauth_passthrough) |
+| `oauth_delegate` | LiteLLM admits the caller on `x-litellm-api-key` and then forwards the separate upstream bearer that the client sends in `Authorization`. The admission key is never forwarded | [MCP OAuth Passthrough](./mcp_oauth_passthrough) |
 | `aws_sigv4` | Per-request SigV4 signature using a dedicated MCP-side credential chain | [MCP AWS SigV4](./mcp_aws_sigv4) |
 
 ### A2A: auth mode inferred from `litellm_params`
 
-There is no `auth_type` field on an agent. The provider handler picks the auth mechanism from the contents of `litellm_params`:
+There's no `auth_type` field on an agent. The provider handler will take the auth mechanism from the `litellm_params`.
 
 | Mode | When it fires | Send to backend |
 |---|---|---|
 | **Bearer / JWT** | `litellm_params.api_key` is set | `Authorization: Bearer <api_key>` |
 | **SigV4** (AgentCore only) | `litellm_params.api_key` is unset | Per-request SigV4 via the full AWS credential chain. See [Bedrock AgentCore — A2A Gateway Authentication](./providers/bedrock_agentcore#a2a-gateway-authentication). |
-| **Provider-native** | `litellm_params.custom_llm_provider` matches a non-Bedrock provider (Vertex AI Agent Engine, LangGraph, Azure AI Foundry, Pydantic AI) | The provider's normal auth path |
+| **Provider-native** | `litellm_params.custom_llm_provider` matches a non-Bedrock provider (Vertex AI Agent Engine, LangGraph, Azure AI Foundry, Pydantic AI) | The providers normal auth path |
 
-The dual JWT-vs-SigV4 mode is specific to AgentCore. Other A2A providers (Vertex, LangGraph, Azure Foundry) use the provider's own credential conventions. See the relevant provider page under [Providers](./providers).
+The dual JWT-vs-SigV4 mode is specific to AgentCore. The other A2A providers (Vertex, LangGraph, Azure Foundry) all use their own provider specific credentialing mechanisms. See the relevant provider page under [Providers](./providers).
 
 ### Zero-trust add-on (MCP only)
 
-If the MCP server needs to **cryptographically verify** the request came through LiteLLM, layer the [MCP JWT Signer](./mcp_zero_trust) guardrail on top. It signs every outbound tool call with a short-lived RS256 JWT and publishes a JWKS endpoint the MCP server can verify against. This is a guardrail (`guardrail: mcp_jwt_signer`, `mode: pre_mcp_call`) rather than an `auth_type`, and it composes with any `auth_type`.
+If the MCP server needs to **cryptographically verify** the request it'll have come via Litellm. Layer on the [MCP JWT Signer](./mcp_zero_trust) guardrail in that case. It signs every outbound tool call with a short lived RS256 JWT and publishes a JWKS endpoint that the MCP server can verify against. That's a guardrail (`guardrail: mcp_jwt_signer`, `mode: pre_mcp_call`) not an `auth_type` and it composes with any `auth_type`.
 
 ---
 
@@ -90,7 +90,7 @@ See [MCP Overview: Forwarding Custom Headers](./mcp#forwarding-custom-headers-to
 
 ## 4. Authorization: RBAC and access groups
 
-Both surfaces use the `object_permission` model with intersection-style resolution, but at different depths today. MCP resolves across six levels; A2A across two. The detailed flowcharts and tables live on the dedicated pages:
+Both surfaces are using the `object_permission` with intersection style resolution, just at different depths at present. MCP is resolving across 6 levels, A2A across 2. The detailed flow charts and tables are all on the respective pages:
 
 - [MCP Permission Hierarchy](./mcp_control#permission-hierarchy)
 - [A2A Agent Permission Management: How It Works](./a2a_agent_permissions#how-it-works)
@@ -101,7 +101,7 @@ Both surfaces use the `object_permission` model with intersection-style resoluti
 | **Team** | Same | Same (inheritance-first: if the key has no list, it inherits the team's) |
 | **End user** | Same (via `x-litellm-end-user-id`) | — not resolved today |
 | **Agent** | Same (via `x-litellm-agent-id`) | — not applicable (the agent is the target) |
-| **Internal user** | Same (the human the request authenticated as); intersected with the running result, so it can only narrow | — not resolved today |
+| **Internal user** | Same (the human the request authenticated as); intersected with the running result so it can only narrow | - not resolved today |
 | **Org** | Same — acts as a **ceiling** | — not resolved today |
 
 | Concern | MCP | A2A |
@@ -111,7 +111,7 @@ Both surfaces use the `object_permission` model with intersection-style resoluti
 | Per-server tool-level allowlist | `object_permission.mcp_tool_permissions: {server_id: [tool, ...]}` | n/a (tools live inside the agent) |
 | Server-registration allowlist (admin-static) | `allowed_tools` / `disallowed_tools` on the MCP server | n/a |
 | Param-level allowlist | `allowed_params: {tool_name: [param, ...]}` on the MCP server | n/a |
-| Reject behaviour | `list_tools` filters out hidden servers; `call_tool` returns error | `GET /v1/agents` filters; `POST /a2a/{agent_id}` returns HTTP **403** |
+| Reject behaviour | `list_tools` filters out the hidden servers; `call_tool` returns error | `GET /v1/agents` filters; `POST /a2a/{agent_id}` returns HTTP **403** |
 
 ---
 
@@ -132,7 +132,7 @@ Both surfaces use the `object_permission` model with intersection-style resoluti
 
 | Concern | MCP | A2A |
 |---|---|---|
-| Pre-call input guardrails (Presidio, Bedrock, Lakera, Aporia, etc.) | `mode: pre_mcp_call` | Standard chat-completion guardrails apply to the underlying LLM calls the agent makes |
+| Pre-call input guardrails (Presidio, Bedrock, Lakera, Aporia etc.) | `mode: pre_mcp_call` | The standard chat completion guardrails apply to the underlying LLM calls that the agent makes. |
 | During-call intervention | `mode: during_mcp_call` | — |
 | Zero-trust JWT signing | [`mcp_jwt_signer` guardrail](./mcp_zero_trust) | — (not applicable to A2A today) |
 | Documentation | [MCP Guardrails](./mcp_guardrail), [MCP Zero Trust](./mcp_zero_trust) | Standard [guardrails docs](/docs/proxy/guardrails/quick_start) apply via the agent's underlying model calls |
@@ -162,4 +162,4 @@ x-a2a-my-agent-authorization: Bearer <user-token>        # caller's token to my-
 x-a2a-my-agent-x-api-key: <user-key>                     # additional per-agent header
 ```
 
-For the deep dives, follow the cross-links above into the dedicated pages.
+For the deep dives, just follow the cross-links above into the relevant dedicated pages.
