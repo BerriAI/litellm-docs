@@ -6,7 +6,7 @@ slug: "/proxy/lens/deployment"
 
 # Set up Lens
 
-Start by [connecting Lens to your gateway](./deployment/litellm.md). Your team can then use [company usage](./company-usage.md) or [agent development](./agent-development.md) from the LiteLLM dashboard with their existing permissions.
+Start by [connecting Lens to your gateway](./deployment/litellm.md). Your team can then [explore AI usage and efficiency](./company-usage.md) or [improve an agent](./agent-development.md) from the LiteLLM dashboard with their existing permissions
 
 Lens runs as its own service and stores its data in ClickHouse. Your agent can keep its existing model provider.
 

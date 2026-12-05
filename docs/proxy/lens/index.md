@@ -13,17 +13,19 @@ import {ReportScreenshot as LensScreenshot} from '@site/src/components/LensRepor
 Lens is in [Beta](../../development_stages.md#beta).
 :::
 
-See how teams use AI and where the money goes. Start with company spend, drill into the work behind it, and open the session that explains it. [Explore company usage](./company-usage.md)
+See how teams use AI and where the money goes. Start with company spend, drill into the work behind it, and open the session that explains it. [Explore AI usage and efficiency](./company-usage.md)
 
 <LensScreenshot src="/img/lens/company-usage-demo.png" alt="The company dashboard shows daily AI spend, a breakdown by work type, and usage by team." maxWidth="min(94%, 960px)" />
 
 <span id="feature-guides" />
 
-## Explore company usage {#how-lens-works}
+## AI usage & efficiency {#how-lens-works}
 
 In a new workspace, an administrator selects **I want to understand how my company uses AI.** To see your first coding session, [connect a coding agent](./coding-agents.md), run one task, and open **Traces**.
 
 **[Follow spend to the work](./company-usage.md).** In **Overview**, choose a team or person. Use **Work** to compare activities by cost, then open a category to see its traces.
+
+**[Find opportunities to save](./opportunities.md).** See how much a change could save and inspect the sessions behind the estimate
 
 **[Build a guardrail from a signal](./signal-to-guardrail.md).** Find a behavior in recorded traces, check the matches, then use the same question to screen new requests in the gateway.
 
