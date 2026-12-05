@@ -80,6 +80,21 @@ This page documents all command-line interface (CLI) arguments available for the
     litellm
     ```
 
+### --reset_pipelined_requests
+   - **Default:** `False`
+   - **Type:** `bool` (Flag)
+   - Reset the connection when a new request arrives on it before the previous response has finished. A load balancer that reuses a connection after giving up on a request would otherwise receive the previous request's response and hand it to the wrong client. With this on, that client gets a connection error to retry instead, see [Reset pipelined requests](./server_tuning.md#reset-pipelined-requests).
+   - Applies to uvicorn and `--run_gunicorn`. Under `--run_hypercorn` and `--run_granian` it is not applied and the proxy prints a warning at startup.
+   - **Usage:** 
+     ```shell
+     litellm --reset_pipelined_requests
+     ```
+  - **Usage - set Environment Variable:** `RESET_PIPELINED_REQUESTS`
+    ```shell
+    export RESET_PIPELINED_REQUESTS=True
+    litellm
+    ```
+
 ### --max_request_header_size
 
 Defaults to `16384` bytes (16 KiB). Accepts a positive integer, set through `--max_request_header_size` or the `MAX_REQUEST_HEADER_SIZE` environment variable. An explicit CLI value takes precedence over the environment variable.
