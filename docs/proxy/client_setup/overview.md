@@ -52,13 +52,27 @@ Billing a user's own subscription is a separate, opt-in setup: [Claude Code Max]
 | Claude Desktop & Cowork | Gateway API key | [Interactive OIDC](../../tutorials/claude_desktop_cowork.md) | Enterprise (JWT auth) | None |
 | Codex CLI | Virtual key via `env_key` | [`lite auth print-token` as the provider `auth` command](./codex_cli_sso.md) | `lite login` through an IdP: free up to 5 SSO users, Enterprise beyond | `lite configure codex` |
 | Codex in ChatGPT Desktop | Virtual key via `env_key` and `~/.codex/.env` | [Same `auth` command](./codex_chatgpt_desktop_sso.md), since the app reads the same `config.toml` | `lite login` through an IdP: free up to 5 SSO users, Enterprise beyond | Same as Codex CLI |
+| Antigravity CLI | LiteLLM virtual key in gateway mode | Choose Antigravity after `lite login` | Google gateway mode does not use subscription quota | `lite configure antigravity` |
 | Hermes CLI | Virtual key via `key_env` | [`lite auth print-token` as `key_cmd`](./hermes_sso.md) | `lite login` through an IdP: free up to 5 SSO users, Enterprise beyond | None |
 
 Each sign-in flow uses a short-lived token associated with the user's LiteLLM identity and team. These flows remove the long-lived virtual key an admin would otherwise have to issue, hand out, and rotate
 
 For large rollouts, every sign-in path needs an Enterprise license. SSO through an identity provider is free for up to 5 users, and JWT authentication is Enterprise at any size. An unlicensed proxy rejects JWT auth with `403 JWT Auth is an enterprise only feature`. See [Enterprise](../../enterprise.md)
 
-[`lite configure`](../../auto_router/user_setup.md) writes the supplied credential into the client's config file. For Codex, it goes in `config.toml` as a plaintext `Authorization: Bearer` header under `http_headers`, with no `env_key`, so use the sign-in options above when long-lived keys should not sit on disk
+[`lite configure`](../../auto_router/user_setup.md) writes the supplied credential into the Claude Code or Codex config file. For Codex, it goes in `config.toml` as a plaintext `Authorization: Bearer` header under `http_headers`, with no `env_key`, so use the sign-in options above when long-lived keys should not sit on disk.
+
+### Antigravity CLI
+
+Run `lite login` in a terminal. After signing in to LiteLLM, use the arrow keys and Enter to choose **Antigravity**. Choose **Route through LiteLLM** to select a Gemini model from your HTTPS gateway and open Antigravity with spend tracking and pay-as-you-go billing. **Keep my Google subscription** explains the Google sign-in requirement and returns to the picker without starting Antigravity.
+
+If you use a LiteLLM virtual key instead, run `lite configure antigravity`. Lite passes the key to the Antigravity process without saving it to an Antigravity settings file. For scripts, set `LITELLM_PROXY_API_KEY` in the environment and supply the remaining options:
+
+```bash
+lite configure antigravity --auth gateway --gateway-url https://gateway.example.com \
+  --model gemini-team -- -p "Reply with one sentence about this project"
+```
+
+The `subscription` option leaves your Google sign-in and settings alone. [Google's enterprise gateway mode](https://docs.cloud.google.com/gemini/enterprise/docs/ai-developer-tools/connect-enterprise-gateway) does not support Google Account sign-in or use seat-based subscription quota.
 
 ## Feature tradeoffs
 
