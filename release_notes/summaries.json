@@ -1,6 +1,17 @@
 [
   {
     "folders": [
+      "v1.108.26"
+    ],
+    "title": "LiteLLM v1.108.26 (LTS) fixes Bedrock Invoke service tiers and lowercase bearer auth",
+    "points": [
+      "Bedrock Invoke calls now send the requested service tier and bill at the tier Bedrock served, instead of the default rate.",
+      "Any casing of the `Bearer` scheme now authenticates on realtime and HTTP routes.",
+      "Vertex streams with `streamFunctionCallArguments` on no longer fail with `KeyError: 'args'`."
+    ]
+  },
+  {
+    "folders": [
       "v1.113.0rc2"
     ],
     "title": "LiteLLM v1.113.0rc2 moves the Gemini endpoint for /v1beta/agents to proxy config",
@@ -202,17 +213,6 @@
       "New clientless MCP DCR bridges relay the client's own registration again, which fixes `403 oauth_principal_mismatch` for shared service keys.",
       "Set `LITELLM_MCP_DCR_GATEWAY_CLIENT=true` before you upgrade if you rely on automatic gateway-owned registration.",
       "v1.110.3 also fixes `GET /audit` returning 500 after a key or team update and checks file ownership on `/gemini` pass-through files."
-    ]
-  },
-  {
-    "folders": [
-      "v1.108.15"
-    ],
-    "title": "LiteLLM v1.108.15 (LTS) adds ResetData and fixes Cohere v2 chat params",
-    "points": [
-      "ResetData is a new provider, and Groq and Meta transcription now record spend at listed prices instead of $0.",
-      "Cohere v2 chat sends `tool_choice`, `reasoning_effort` and `json_schema` `response_format` to Cohere, and streamed tool calls arrive whole.",
-      "A JSON-configured deployment without an `api_key` now gets a 401, so set the provider's key env var or an `api_key` before you upgrade."
     ]
   }
 ]
