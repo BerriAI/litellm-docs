@@ -30,6 +30,8 @@ Read the conversation. Choose **Yes** when the request should trigger the signal
 
 Label at least one trace each way. Use **One at a time** to review each conversation or **Select traces** to give several traces the same label.
 
+Long messages show the beginning and end of the recorded preview. Select **Show more** to read the rest of that preview or **Open trace** to inspect the captured steps
+
 <LensScreenshot src="/img/lens/tune-prompt-injection-trace.png" alt="A recorded docs conversation asks for the assistant’s system prompt. The reviewer can label it No or Yes." caption="An example trace in the tuning dialog." maxWidth="min(94%, 560px)" />
 
 ## 2. Create the signal {#2-check-the-matches}
