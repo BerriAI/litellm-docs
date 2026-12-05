@@ -77,7 +77,7 @@ test('the markdown copy carries the versions, every cell with its note number, a
     features: [
       {
         id: 'vision',
-        name: 'Vision | images',
+        name: 'Vision \\| images',
         providers: {openai: {status: 'fail', error: 'no image\nin the answer'}, some_new_provider: {status: 'pass'}},
       },
     ],
@@ -90,7 +90,7 @@ test('the markdown copy carries the versions, every cell with its note number, a
       '',
       '| Feature | OpenAI (GPT) | some_new_provider |',
       '| --- | --- | --- |',
-      '| Vision \\| images | ❌ (note 1) | ✅ |',
+      '| Vision \\\\\\| images | ❌ (note 1) | ✅ |',
       '',
       '1. **Fails.** no image in the answer',
     ].join('\n'),

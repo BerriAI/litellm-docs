@@ -112,7 +112,7 @@ function oneLine(text: string): string {
 }
 
 function tableRow(cells: string[]): string {
-  return `| ${cells.map(cell => cell.replace(/\|/g, '\\|')).join(' | ')} |`;
+  return `| ${cells.map(cell => cell.replace(/[\\|]/g, '\\$&')).join(' | ')} |`;
 }
 
 export function matrixMarkdown(matrix: Matrix): string {
