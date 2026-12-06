@@ -2545,6 +2545,24 @@ curl -L -X POST 'http://0.0.0.0:4000/v1/chat/completions' \
 </TabItem>
 </Tabs>
 
+### GPT, Ergo, and Grok reasoning on an application inference profile
+
+<SinceVersion v="1.114.0" />
+
+GPT, Ergo, and Grok models on the Converse route return signed reasoning. LiteLLM sends it back on the next turn only to a model with the same signer, and it reads the signer from the model's cost map row. An application inference profile ARN doesn't say which model it runs, so LiteLLM can't tell who signs its reasoning. It then drops the encrypted reasoning the model returned and still forwards another model's signed thinking, which Grok rejects with a 400.
+
+Set `base_model` in the deployment's `model_info` to the profile's model, like `bedrock/xai.grok-4.7`, or set `bedrock_converse_reasoning_signer` there. Its values are `oai` for GPT, `amazon` for Ergo, and `xai` for Grok. Any other value is ignored with a warning.
+
+```yaml
+model_list:
+  - model_name: grok-4.7-profile
+    litellm_params:
+      model: bedrock/converse/arn:aws:bedrock:us-east-1:000000000000:application-inference-profile/a0a0a0a0a0a0
+      aws_region_name: us-east-1
+    model_info:
+      bedrock_converse_reasoning_signer: xai
+```
+
 ## Boto3 - Authentication
 
 ### Passing credentials as parameters - Completion()
