@@ -251,11 +251,11 @@ Add `x-litellm-mcp-debug: true` to any MCP request to get masked diagnostic resp
 x-mcp-debug-inbound-auth: x-litellm-api-key=Bearer****1234
 x-mcp-debug-oauth2-token: (none)
 x-mcp-debug-auth-resolution: no-auth
-x-mcp-debug-outbound-url: https://mcp.deepwiki.com/mcp
+x-mcp-debug-outbound-url: https://mcp.deepwiki.com
 x-mcp-debug-server-auth-type: (none)
 ```
 
-`x-mcp-debug-auth-resolution` tells you how LiteLLM resolved outbound auth: `oauth2-passthrough`, `m2m-client-credentials`, `per-request-header`, `static-token`, or `no-auth`. `x-mcp-debug-outbound-url` confirms which upstream the proxy actually called. Values are masked, so the headers are safe to include in a support bundle
+`x-mcp-debug-auth-resolution` tells you how LiteLLM resolved outbound auth: `oauth2-passthrough`, `m2m-client-credentials`, `per-request-header`, `static-token`, or `no-auth`. `x-mcp-debug-outbound-url` confirms which upstream host the proxy called. It shows the origin (scheme, host, port) only, not the path or query. Values are masked, so the headers are safe to include in a support bundle
 
 For Claude Code, add the debug header to your MCP config:
 
