@@ -5,7 +5,7 @@ import LiteLLMFlow from '@site/src/components/LiteLLMFlow';
 
 # Agent Gateway (A2A Protocol) - Overview
 
-Add A2A Agents on LiteLLM AI Gateway, Invoke agents in A2A Protocol, track request/response logs in LiteLLM Logs. Manage which Teams, Keys can access which Agents onboarded.
+Add A2A Agents on the LiteLLM AI Gateway, invoke the agents via the A2A Protocol and track the request/response logs in the LiteLLM Logs. You can also manage which Teams and Keys are able to access which Agents that you've onboarded.
 
 <LiteLLMFlow copyCommand={false} agentPrompt={false} highlight="A2A agents" />
 
@@ -20,7 +20,7 @@ Add A2A Agents on LiteLLM AI Gateway, Invoke agents in A2A Protocol, track reque
 
 :::tip
 
-LiteLLM follows the [A2A (Agent-to-Agent) Protocol](https://github.com/google/A2A) for invoking agents.
+LiteLLM is [A2A (Agent-to-Agent) Protocol](https://github.com/google/A2A).
 
 :::
 
@@ -28,7 +28,7 @@ LiteLLM follows the [A2A (Agent-to-Agent) Protocol](https://github.com/google/A2
 
 ### Add A2A Agents
 
-You can add A2A-compatible agents through the LiteLLM Admin UI.
+You can add A2A compatible agents via the LiteLLM Admin UI.
 
 1. Navigate to **Agentic** > **Agents**
 2. Click **Add New Agent**
@@ -43,11 +43,11 @@ You can add A2A-compatible agents through the LiteLLM Admin UI.
   style={{width: '80%', display: 'block', margin: '0'}}
 />
 
-The URL should be the invocation URL for your A2A agent (e.g., `http://localhost:10001`).
+The URL should be the invocation URL for your A2A agent (e.g. `http://localhost:10001`).
 
 #### Define agents in config.yaml
 
-Agents can also be declared in `config.yaml` under the top-level `agents` key, which is useful when the gateway is deployed from a ConfigMap or another read-only source. `agent_name` and `agent_card_params` are both required; entries missing either one are skipped at startup.
+Agents can also be declared under the top level `agents` key in `config.yaml` which is useful when the gateway is being deployed from a ConfigMap or some other read only source. Both `agent_name` and `agent_card_params` are required; any entries missing either of those are simply skipped at startup.
 
 ```yaml title="config.yaml"
 agents:
@@ -58,24 +58,24 @@ agents:
       protocolVersion: "1.0"  # or "0.3"
 ```
 
-`protocolVersion` can be set the same way when registering through the API.
+`protocolVersion` can be set in the same way when registering via the API.
 
-An optional `litellm_params` block carries per-agent settings such as `api_key`, `headers`, `agent_card_path`, and Microsoft Entra credentials; [Foundry agents over A2A](./providers/azure_ai_agents#foundry-agents-over-a2a) shows a full entry
+An optional `litellm_params` block can carry per agent settings such as `api_key`, `headers`, `agent_card_path` and Microsoft Entra credentials; [Foundry agents over A2A](./providers/azure_ai_agents#foundry-agents-over-a2a) shows a full entry.
 
-Config-defined agents show up in the Agents tab and in `GET /v1/agents` alongside agents created in the UI, and they survive the periodic reload from the database. Verify them with:
+Config defined agents appear in the Agents tab and in `GET /v1/agents` alongside those created via the UI and they survive the periodic database reload. You can confirm this by:
 
 ```shell
 curl -s http://localhost:4000/v1/agents \
   -H "Authorization: Bearer $LITELLM_MASTER_KEY"
 ```
 
-If an agent created in the UI already uses a name you then declare in `config.yaml`, the database record wins and the config entry with that name is skipped, so the name always resolves to the record you can edit. Delete the database agent and the config entry takes the name back on the next reload.
+If an agent is already created in the UI that then has a name declared in `config.yaml` the database record wins and the config entry with that name is simply skipped. The name will therefore always resolve to the database record that you can then edit. If you delete the database agent the config entry will take the name back on the next reload.
 
 :::info
 
-Agents declared in `config.yaml` are not stored in the database, so they cannot be edited or deleted from the Admin UI. Change the config file and restart the gateway instead.
+Agents declared in `config.yaml` are not stored in the database and hence can't be edited or deleted from the Admin UI. You'll need to change the config file and restart the gateway.
 
-The `agents` key is read correctly <SinceVersion v="1.96.0" />. On earlier versions, use `agent_list`, and note that config-defined agents are dropped on gateways that have a database attached.
+The `agents` key is read correctly <SinceVersion v="1.96.0" />. On earlier versions you'd use `agent_list` and be aware that config defined agents are dropped on gateways that have a database attached.
 
 :::
 
@@ -83,7 +83,7 @@ The `agents` key is read correctly <SinceVersion v="1.96.0" />. On earlier versi
 
 Follow [this guide, to add your azure ai foundry agent to LiteLLM Agent Gateway](./providers/azure_ai_agents#litellm-a2a-gateway)
 
-Agents created in the current Foundry portal do not speak the Assistants API. Call them by name as a model through the project Responses API, as shown in [Foundry agents through the Responses API](./providers/azure_ai_agents#foundry-agents-through-the-responses-api), or register their A2A endpoint under `agents:` with Entra credentials as shown in [Foundry agents over A2A](./providers/azure_ai_agents#foundry-agents-over-a2a)
+Agents created in the current Foundry portal don't speak the Assistants API. You call them by name as a model via the project Responses API (as per [Foundry agents through the Responses API](./providers/azure_ai_agents#foundry-agents-through-the-responses-api)) or register their A2A endpoint under `agents:` with Entra credentials (as per [Foundry agents over A2A](./providers/azure_ai_agents#foundry-agents-over-a2a)).
 
 ### Add Vertex AI Agent Engine
 
@@ -104,7 +104,7 @@ Follow [this guide, to add your pydantic ai agent to LiteLLM Agent Gateway](./pr
 
 ## Protocol versioning
 
-LiteLLM proxy routes A2A agents using **a2a-sdk 1.x** and can serve either **A2A 0.3** or **1.0** wire format to clients per agent. Upstream agents may speak either version; LiteLLM normalizes `message/send`, `message/stream`, and extended-card responses to the version you pin.
+LiteLLM proxy routes the A2A agents via **a2a-sdk 1.x** and can serve either the **A2A 0.3** or **1.0** wire format to the client depending on the agent. The upstream agents may be speaking either version. LiteLLM will normalize `message/send`, `message/stream` and extended card responses to the version you have pinned.
 
 | Version | Wire shape | Example send result |
 |---------|------------|---------------------|
@@ -113,9 +113,9 @@ LiteLLM proxy routes A2A agents using **a2a-sdk 1.x** and can serve either **A2A
 
 ### Pinning a version
 
-Set `agent_card_params.protocolVersion` to `"0.3"` or `"1.0"` when registering an agent (UI dropdown or API). LiteLLM serves that version on the proxied agent card and converts upstream responses to match.
+Set `agent_card_params.protocolVersion` to `"0.3"` or `"1.0"` when registering an agent (UI dropdown or API). LiteLLM serves that version on the proxied agent card and then converts the upstream response to match.
 
-Only `"0.3"` and `"1.0"` are accepted; other values return HTTP 400 at registration.
+Only `"0.3"` and `"1.0"` are accepted, all other values result in an HTTP 400 at registration.
 
 ### When `protocolVersion` is not pinned
 
@@ -129,15 +129,15 @@ If an agent has no pinned version, LiteLLM infers the served version from the cl
 
 :::tip[Always pin `protocolVersion`]
 
-The proxied agent card defaults to `1.0` when unset, but legacy `message/send` callers without an `a2a-version` header receive **0.3**-shaped responses. Pin `protocolVersion` explicitly so your card and responses always match.
+The proxied agent card defaults to `1.0` if it's not set. A legacy `message/send` caller without an `a2a-version` header will get an **0.3** shaped response. Pin `protocolVersion` to ensure your card and your responses are always in line.
 
 :::
 
-Task methods (`tasks/get`, `tasks/list`, …) are forwarded to the upstream agent unchanged. Version conversion applies to LiteLLM-integrated messaging paths only.
+Task methods (`tasks/get`, `tasks/list`, etc) are simply passed on to the upstream agent unaltered. Version conversion only applies to The messaging paths that go through Litellm.
 
 ### Dependency
 
-LiteLLM proxy A2A routes require **a2a-sdk >= 1.1.0** (included in the `proxy` / `proxy-dev` dependency groups). If you call agents from your own code, install the matching SDK version: {/* keep-version-note */}
+LiteLLM proxy A2A routing requires **a2a-sdk >= 1.1.0** (which is part of the `proxy` / `proxy-dev` dependency groups). If you're calling agents from your own code then you need to install the appropriate SDK version: {/* keep-version-note */}
 
 ```bash
 pip install "a2a-sdk>=1.1.0,<2.0"
@@ -151,10 +151,10 @@ See the [Invoking A2A Agents](./a2a_invoking_agents) guide to learn how to call 
 
 ## Tracking Agent Logs
 
-After invoking an agent, you can view the request logs in the LiteLLM **Logs** tab.
+Once you've invoked an agent you can view the request logs in the LiteLLM **Logs** tab.
 
 The logs show:
-- **Request/Response content** sent to and received from the agent (open a row, then switch the **Request & Response** section to **JSON**; requires `store_prompts_in_spend_logs: true`)
+- **Request/Response content** sent to and received from the agent (open a row and then switch the **Request & Response** section to **JSON**; requires `store_prompts_in_spend_logs: true`)
 - **User, Key, Team** information for tracking who made the request
 - **Latency and cost** metrics
 
@@ -178,7 +178,7 @@ When LiteLLM invokes your A2A agent, it sends special headers that enable:
 | `X-LiteLLM-Agent-Id` | Attributes spend to the correct agent |
 
 
-To enable these features, your A2A server must **forward these headers** to any LLM calls it makes back to LiteLLM.
+In order to enable these features your A2A server will need to **forward these headers** any LLM calls it makes back to LiteLLM.
 
 ### Implementation Steps
 
@@ -276,7 +276,7 @@ With header forwarding enabled, you'll see:
 
 **Agent Spend Attribution:**
 
-Open **Usage**, choose **Agent Usage (A2A)** and stay on the **Cost** tab to see spend per agent.
+Open **Usage**, select **Agent Usage (A2A)** and remain on the **Cost** tab to see spend per agent.
 
 <Image
   img={require('../img/a2a_agent_spend.png')}
@@ -297,7 +297,7 @@ Open **Usage**, choose **Agent Usage (A2A)** and stay on the **Cost** tab to see
 | `GET /a2a/{agent_id}/.well-known/agent.json` | Agent card | Discovery (proxy URL in `url` field) |
 | `GET /a2a/{agent_id}/.well-known/agent-card.json` | Agent card | Discovery (standard path) |
 
-`{agent_id}` may be the agent UUID or the registered agent name.
+`{agent_id}` could be the agent UUID or the registered agent name.
 
 ### Supported JSON-RPC methods
 
@@ -318,13 +318,13 @@ Send any of these in the `method` field of `POST /a2a/{agent_id}`:
 | `agent/getAuthenticatedExtendedCard` | Extended agent card |
 
 
-**Routing:** `message/send` and `message/stream` go through LiteLLM's A2A client (logging, guardrails, spend). All other methods are forwarded to the upstream URL in `agent_card_params.url`. Task APIs require that URL; completion-bridge-only agents support messaging methods only.
+**Routing:**, `message/send` and `message/stream` all pass through LiteLLM's A2A client (so we get the logging, the guardrails and the spend). All the other methods are just passed straight through to the upstream URL in `agent_card_params.url`. The Task APIs need that URL. Completion bridge only agents are only capable of supporting the messaging methods.
 
-See [Supported A2A methods](./a2a_agent_card#supported-a2a-methods) for examples, aliases, and limitations.
+See [Supported A2A methods](./a2a_agent_card#supported-a2a-methods) for examples, aliases and limitations.
 
 ### Authentication
 
-Include your LiteLLM Virtual Key in either of two headers. `x-litellm-api-key` is preferred when the inbound `Authorization` header may carry a token destined for the backend agent (e.g. when using the [convention-based passthrough](./a2a_agent_headers#method-3-convention-based-forwarding) to forward the caller's identity).
+Include your LiteLLM Virtual Key in either of two headers. `x-litellm-api-key` is preferred if the inbound `Authorization` header may contain a token intended for the backend agent (i.e. when using [convention-based passthrough](./a2a_agent_headers#method-3-convention-based-forwarding) to pass through the caller's identity).
 
 ```
 Authorization: Bearer sk-your-litellm-key
@@ -334,11 +334,11 @@ x-litellm-api-key: Bearer sk-your-litellm-key
 
 #### Per-agent permission check
 
-After the virtual key is authenticated, LiteLLM checks whether the calling key (and its team) is allowed to invoke the requested agent. If not, the response is HTTP 403. See [Agent Permission Management](./a2a_agent_permissions) for the full intersection model and access groups.
+Once the virtual key has been authenticated LiteLLM will check whether the calling key (and its team) are permitted to invoke the requested agent. If not, the response is an HTTP 403. See [Agent Permission Management](./a2a_agent_permissions) for the full intersection model and access groups.
 
 #### Trace ID enforcement (optional, per-agent)
 
-An agent can require every inbound request to carry a trace ID for cross-system audit threading. Set `require_trace_id_on_calls_to_agent: true` in the agent's `litellm_params`. When set, requests missing `x-litellm-trace-id` (or `x-litellm-session-id`) are rejected with HTTP 400.
+An agent can be configured to require every inbound request to contain a trace ID for the purposes of cross-system audit threading. Set `require_trace_id_on_calls_to_agent: true` in the agent's `litellm_params`. If `require_trace_id_on_calls_to_agent: true` is set then requests which are missing `x-litellm-trace-id` (or `x-litellm-session-id`) will be rejected with an HTTP 400.
 
 ```bash title="Register an agent that requires inbound trace IDs" showLineNumbers
 curl -X POST http://localhost:4000/v1/agents \
@@ -353,20 +353,20 @@ curl -X POST http://localhost:4000/v1/agents \
   }'
 ```
 
-Enforcing a trace ID on **outbound** calls made by a key owned by an agent is controlled by `require_trace_id_on_calls_by_agent` on the same `litellm_params` block.
+Enforcement of a trace ID on **outbound** calls made by a key owned by an agent is controlled by `require_trace_id_on_calls_by_agent` on the same `litellm_params` block.
 
 #### Sub-agent identity propagation
 
-When the backend agent itself calls LiteLLM (for chat completions or to invoke a sub-agent), LiteLLM forwards two headers to maintain trace continuity:
+When the backend agent itself makes a call to LiteLLM (for chat completions or to invoke a sub-agent) LiteLLM will pass along two headers to ensure trace continuity:
 
 - `X-LiteLLM-Trace-Id` — links all calls in the chain to a single trace
 - `X-LiteLLM-Agent-Id` — attributes spend to the originating agent
 
-The caller's **virtual key** and **end-user ID** are not automatically forwarded. If the downstream agent needs the user's identity, propagate it explicitly via [`extra_headers` or the `x-a2a-{agent_name_or_id}-{header}` convention](./a2a_agent_headers).
+The **virtual key** and **end-user ID** are not auto forwarded. If the downstream agent requires the user ID then you'll need to pass that explicitly via [`extra_headers` or the `x-a2a-{agent_name_or_id}-{header}` convention](./a2a_agent_headers).
 
 ### Request Format
 
-LiteLLM follows the [A2A JSON-RPC 2.0 specification](https://github.com/google/A2A). The message body shape depends on the agent's pinned `protocolVersion` (or the client signals above when unpinned).
+LiteLLM is [A2A JSON-RPC 2.0 specification](https://github.com/google/A2A). The message body shape is determined by the agent's pinned `protocolVersion` (or by the client signaling above when unpinned).
 
 <Tabs>
 <TabItem value="v03" label="0.3 wire format" default>
@@ -389,7 +389,7 @@ LiteLLM follows the [A2A JSON-RPC 2.0 specification](https://github.com/google/A
 </TabItem>
 <TabItem value="v10" label="1.0 wire format">
 
-Use the [a2a-sdk 1.x client](./a2a_invoking_agents#a2a-sdk) (recommended) or send JSON-RPC with PascalCase methods / an `a2a-version: 1.0` header when the agent is pinned to `1.0`.
+Use the [a2a-sdk 1.x client](./a2a_invoking_agents#a2a-sdk) (recommended) or send JSON-RPC with PascalCase methods / an `a2a-version: 1.0` header if the agent is pinned to `1.0`.
 
 ```json title="Request Body (1.0 SDK — protobuf types)"
 // Build with a2a.types.Message, Part, Role, then wrap in SendMessageRequest
@@ -440,12 +440,12 @@ Use the [a2a-sdk 1.x client](./a2a_invoking_agents#a2a-sdk) (recommended) or sen
 }
 ```
 
-Streaming events use `statusUpdate` / `artifactUpdate` keys instead of `kind: "status-update"`.
+Streaming events use the `statusUpdate` / `artifactUpdate` keys rather than the `kind: "status-update"`.
 
 </TabItem>
 </Tabs>
 
-Agent JSON-RPC errors are returned in the `error` field with the same `id` as the request when possible. Poll long-running work with `tasks/get` after `message/send` returns a `submitted` task.
+Agent JSON-RPC errors are returned in the `error` field with the same `id` as the request where possible. Poll long-running work via `tasks/get` after `message/send` has returned a `submitted` task.
 
 ### Example: `tasks/get`
 
@@ -463,13 +463,13 @@ curl -X POST "http://localhost:4000/a2a/my-agent" \
 
 ## Agent Registry
 
-Want to create a central registry so your team can discover what agents are available within your company?
+Can you create a central registry so that your team can discover what agents are available in the company?
 
-Use the [AI Hub](./proxy/ai_hub) to make agents public and discoverable across your organization. This allows developers to browse available agents without needing to rebuild them.
+Use the [AI Hub](./proxy/ai_hub) to make agents public and discoverable throughout your organization so that developers can browse the agents that are available rather than having to rebuild them.
 
 ### Search the registry
 
-`GET /v1/agents` lists every agent the key can reach. Add `query=<task>` to rank those same agents by semantic similarity between the task and each agent's name, description, and skills. Pick the embedding model first:
+`GET /v1/agents` lists all the agents that the key can reach. Add `query=<task>` to rank those same agents by semantic similarity between the task and each agent's name, description and skills. Pick the embedding model first:
 
 ```yaml title="config.yaml" showLineNumbers
 model_list:
@@ -490,9 +490,9 @@ $ curl -s "http://localhost:4000/v1/agents?query=translate+a+pdf+document&top_k=
 {"agent_name":"warehouse-sql-analyst","search_score":0.0946962275274791}
 ```
 
-`top_k` defaults to 5 and caps at 100. Each result is the normal agent object plus a `search_score` (cosine similarity, higher is better). Ranking only ever covers agents the key is allowed to see, so a key restricted to two agents gets those two back whatever the query. Without `agent_search_embedding_model` a `query` returns `400 agent_search_not_configured`; if the embedding call fails, the request returns `503 agent_search_unavailable`. Agent embeddings are computed once per process and reused until the agent card changes.
+`top_k` defaults to 5 and has a cap of 100. Each result is the normal agent object plus a `search_score` (cosine similarity, higher is better). Ranking only ever covers agents the key is allowed to see so if the key is only allowed to see two agents then those two will be returned regardless of the query. Without `agent_search_embedding_model` a `query` will return `400 agent_search_not_configured`; if the embedding call fails the request will return `503 agent_search_unavailable`. Agent embeddings are calculated once per process and then reused until the agent card changes.
 
-MCP clients get the same search as a virtual tool. A key with `mcp_tool_search_enabled: true` on its `object_permission` sees `agent_search(query, top_k)` next to `mcp_tool_search` and `mcp_tool_call` on `tools/list`, over both `/mcp/` and `/mcp-rest`:
+MCP clients get the same search as a virtual tool. A key with `mcp_tool_search_enabled: true` on its `object_permission` will see `agent_search(query, top_k)` adjacent to `mcp_tool_search` and `mcp_tool_call` on `tools/list`, over both `/mcp/` and `/mcp-rest`:
 
 ```console title="agent_search over /mcp-rest" showLineNumbers
 $ curl -s -X POST http://localhost:4000/mcp-rest/tools/call \
