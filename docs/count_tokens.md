@@ -267,7 +267,7 @@ Some hosts add a different hidden prompt when a request has tools, or when it go
 | `token_count_thinking_switches` | The request fields that turn thinking on or off |
 | `token_count_responses_thinking_switches` | The request fields that turn thinking on or off in a native Responses request |
 
-The last five keys are the thinking keys, which are new in v1.114.0. Refer to [Framing for thinking](#framing-for-thinking).
+The last five keys are the thinking keys. Refer to [Framing for thinking](#framing-for-thinking). <SinceVersion v="1.114.0" />
 
 The proxy adds one framing value to each local estimate. A count from the count API of the provider gets no framing, and neither does a `/utils/token_counter` request with only a `prompt`. A narrower key replaces `token_count_framing` and is not added to it. For example, with `token_count_framing: 149` and `token_count_tool_framing: 302`, a request with one function tool adds 302 tokens, not 451.
 
