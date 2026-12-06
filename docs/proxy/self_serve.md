@@ -243,11 +243,11 @@ You can also manage these settings visually in the UI:
 
 <Image img={require('../../img/default_user_settings_admin_ui.png')}  style={{ width: '700px', height: 'auto' }} />
 
-This budget only applies to personal keys created by that user - seen under `Default Team` on the UI. 
+This budget applies to personal requests, including personal keys shown under `Default Team` in the UI.
 
 <Image img={require('../../img/max_budget_for_internal_users.png')}  style={{ width: '500px', height: 'auto' }} />
 
-This budget does not apply to keys created under non-default teams.
+See [Identities and budgets](./identities_and_budgets.md) for how personal caps apply to team keys and native Claude Code sessions.
 
 A user's personal `max_budget` is also the ceiling for the personal keys they create from the UI. A user with a $500 budget can create a personal key with a $100 `max_budget`, while a $600 request is rejected with `max_budget (600.0) cannot exceed the caller's own max_budget (500.0)`. A user with no personal budget falls back to the UI session budget ([`max_ui_session_budget`](./config_settings.md), default $1; `null` removes the ceiling) as the cap for an explicit key `max_budget`. Leaving `max_budget` off the key sets no key-level cap; spend on that key is still limited by the user's own budget. Changing a user's `max_budget` through `/user/update`, `/user/bulk_update`, or the Internal Users page takes effect on the instance that handled the update immediately. With Redis configured the change is broadcast to the other proxy instances as well; without Redis, other instances can keep enforcing the previous ceiling until their cached user record expires (about 60 seconds)
 
@@ -375,11 +375,14 @@ litellm_settings:
     team_member_permissions:       # Optional[List[str]]: permissions granted to non-admin team members
       - "/team/daily/activity"     # Allow members to view team usage
       - "/key/generate"            # Allow members to generate API keys
+    access_group_ids: ["<access-group-id>"]  # Optional[List[str]]: access groups attached to teams created without access_group_ids
 ```
 
 :::info
 
 These defaults fill any field that is missing or `null` in the `/team/new` request. `budget_duration` is the one exception: sending an explicit `"budget_duration": null` (the "Never resets" option in the UI create form) creates a team whose budget never resets, skipping the configured default.
+
+`access_group_ids` lets you keep one central [access group](./access_groups.md) as the model list for every new team: teams created from the Admin UI, `/team/new`, or SSO group auto-creation without their own `access_group_ids` get the configured groups, and the group's `assigned_team_ids` stays in sync. A request that sends `"access_group_ids": []` keeps the empty list. `PATCH /update/default_team_settings` rejects an access group id that does not exist. `models` only applies to SSO auto-created teams.
 
 :::
 
@@ -417,6 +420,7 @@ litellm_settings:
     rpm_limit: 1000                # Optional[int]: requests per minute limit
     team_member_permissions:       # Optional[List[str]]: permissions granted to non-admin team members
       - "/team/daily/activity"
+    access_group_ids: ["<access-group-id>"]  # Optional[List[str]]: access groups attached to teams created without access_group_ids
 
 
   upperbound_key_generate_params:    # Upperbound for /key/generate requests when self-serve flow is on

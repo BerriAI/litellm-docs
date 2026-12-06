@@ -36,6 +36,7 @@ $ curl -s http://localhost:4000/mcp-rest/tools/list \
 ```console title="3. Search discovers the real tools" showLineNumbers
 $ curl -s -X POST http://localhost:4000/mcp-rest/tools/call \
     -H "Authorization: Bearer $KEY" \
+    -H "Content-Type: application/json" \
     -d '{"name":"mcp_tool_search","arguments":{"query":"add numbers"}}' \
   | jq -r '.content[0].text | fromjson | [.[].name]'
 ["math-add", "math-multiply"]
@@ -44,6 +45,7 @@ $ curl -s -X POST http://localhost:4000/mcp-rest/tools/call \
 ```console title="4. Call a discovered tool" showLineNumbers
 $ curl -s -X POST http://localhost:4000/mcp-rest/tools/call \
     -H "Authorization: Bearer $KEY" \
+    -H "Content-Type: application/json" \
     -d '{"name":"mcp_tool_call","arguments":{"tool_name":"math-add","arguments":{"a":3,"b":4}}}' \
   | jq '{result: .content[0].text, isError}'
 {
@@ -80,6 +82,21 @@ async with streamablehttp_client(
 ```
 
 Keys without the flag get the existing behavior unchanged: `tools/list` returns the full catalog, and the two virtual tool names are rejected with a `forbidden` error.
+
+:::note[SSO users without a key]
+
+The flag is read from whoever signs in, so it is not limited to keys. A client that connects to `/mcp/` without a key header and signs in through SSO is admitted as its LiteLLM user, so it sees the virtual tools only when that user's `object_permission` has `mcp_tool_search_enabled: true`. The Admin UI has no toggle for this yet, so set it with `/user/update`:
+
+```bash
+curl -X POST http://localhost:4000/user/update \
+  -H "Authorization: Bearer $ADMIN_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"user_id": "<user id>", "object_permission": {"mcp_tool_search_enabled": true}}'
+```
+
+[`/mcp/proxy`](#schema-discovery-endpoint-mcpproxy) does not depend on the flag and works with the same SSO sign-in.
+
+:::
 
 ## Enable as a default for every new key
 
@@ -187,8 +204,9 @@ Tool search does not widen the access surface. `mcp_tool_search` walks the same 
 ```console
 $ curl -s -X POST http://localhost:4000/mcp-rest/tools/call \
     -H "Authorization: Bearer $KEY" \
+    -H "Content-Type: application/json" \
     -d '{"name":"mcp_tool_call","arguments":{"tool_name":"secret-server-delete_all","arguments":{}}}'
-{"detail":"User not allowed to call this tool. Allowed MCP servers: [math]"}
+{"detail":"User not allowed to call this tool."}
 ```
 
 Inspect the flag on any key with `/key/info`:

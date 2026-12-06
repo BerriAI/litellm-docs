@@ -1,3 +1,9 @@
+---
+title: "Vertex AI Veo Video Generation with LiteLLM"
+sidebar_label: "Vertex AI Video Generation (Veo)"
+description: "Generate Veo videos on Gemini Enterprise Agent Platform (formerly Vertex AI) via LiteLLM from the Python SDK or AI Gateway, with cost tracking."
+---
+
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
@@ -290,6 +296,10 @@ print(response.usage)  # {"duration_seconds": 5.0}
 ```
 
 For models priced per resolution, `usage` also carries `video_resolution` (`720p` or `1080p`) and the cost uses that tier's per-second rate, as shown in [Size to Resolution Mapping](#size-to-resolution-mapping).
+
+## Rate Limits
+
+On the proxy, creating a Veo video, each edit, each status check and each content download count as one request against RPM limits, and TPM limits do not block Veo because video calls report 0 tokens. See [Rate limits for video generation](../../proxy/users.md#rate-limits-for-video-generation).
 
 ## Troubleshooting
 

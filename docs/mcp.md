@@ -163,7 +163,7 @@ For MCP servers hosted on [AWS Bedrock AgentCore](https://docs.aws.amazon.com/be
 
 Fill in your AWS region, service name (defaults to `bedrock-agentcore`), and optionally your AWS access key and secret. If credentials are omitted, LiteLLM falls back to the boto3 credential chain (IAM roles, environment variables, etc.).
 
-[**See full SigV4 setup guide**](./mcp_aws_sigv4.md)
+[SigV4 setup and troubleshooting](./mcp_aws_sigv4.md) · [Add GPU-backed tools to the LiteLLM MCP Gateway](./mcp_aws_sigv4.md#gpu-backed-tools)
 
 <br/>
 
@@ -370,6 +370,27 @@ curl -s http://localhost:4000/v1/mcp/server \
 `server_id` must be a non-empty string. Config entries cannot reuse an id or another entry's name or alias. Clashes with a database-backed server only log a warning: if the id matches, the database server wins and the config one is unreachable, and if it matches that server's name or alias, permissions naming it reach the config server instead.
 
 If `LITELLM_USE_SHORT_MCP_TOOL_PREFIX` is enabled, changing the id also changes the server's tool prefix. Servers added through the UI or `/v1/mcp/server` already have stable ids.
+
+### Skipping Tool Output Validation
+
+<SinceVersion v="1.110.0" />
+
+When a tool declares an `outputSchema`, the MCP client library checks each result against it. To find the schema, the client needs the server's tool list. A caller that does not send an `Mcp-Session-Id` header gets a fresh upstream session for every call, so the client has nothing cached and downloads the full `tools/list` before every `tools/call`. For a server with hundreds of tools this can be hundreds of kilobytes per call.
+
+Set `skip_tool_output_validation` in the server's `mcp_info` to skip the check and the extra list request:
+
+```yaml
+mcp_servers:
+  internal_docs:
+    url: "https://docs.internal.example/mcp"
+    transport: "http"
+    mcp_info:
+      skip_tool_output_validation: true
+```
+
+The value must be a boolean and defaults to `false`. The same key works in `mcp_info` on `POST /v1/mcp/server` and `PUT /v1/mcp/server`.
+
+With the setting on, LiteLLM returns the upstream's result as is, even if its structured content does not match the declared `outputSchema`. Callers that need that guarantee should leave it off. Servers pinned to `protocol_version: "2026-07-28"` ignore the setting, because that revision lists tools before every call anyway.
 
 ### MCP Walkthroughs
 
@@ -804,7 +825,7 @@ asyncio.run(main())
 - Customer budgets are applied
 - All tool calls are tracked under `customer_123`
 
-[Learn more about customer management →](./proxy/customers)
+[Legacy customer object permissions](./proxy/legacy_end_users.md#setting-customer-object-permissions). For customer spend and budgets from v1.111, use [Customer Management](./proxy/customers.md).
 
 ## Calling the Proxy's /v1/responses Endpoint
 

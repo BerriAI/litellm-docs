@@ -1,6 +1,6 @@
 ---
 title: "Send your first trace"
-description: "Send one model call to Lens, then connect your existing agent. Works with standalone Lens and LiteLLM."
+description: "Copy the setup instructions from Connect agent into your coding agent and open your first trace, or set up manually with a Python example."
 slug: "/proxy/lens/first-trace"
 ---
 
@@ -9,13 +9,11 @@ import TabItem from '@theme/TabItem';
 
 # Send your first trace
 
-Send a model call to Lens and open it in **Traces**. These steps work with standalone Lens and with Lens inside the LiteLLM dashboard.
+Connect your coding agent to Lens and open the trace of a real task. These steps work with standalone Lens and with Lens inside the LiteLLM dashboard.
 
-You need a running Lens service, Python {{python_version}}, and a model key. If Lens is not ready, follow [Set up Lens](./deployment.md) first. The example makes one model call, which can incur a provider charge.
+You need a running Lens service. If Lens is not ready, follow [Set up Lens](./deployment.md) first. To trace your own application instead of a coding agent, [set up manually](#set-up-manually) with the Python example.
 
-If you already have an agent, you can instead follow its [framework guide](#connect-your-existing-agent) and keep its existing model settings.
-
-## 1. Get a tracing key and endpoint {#connect-your-agent}
+## 1. Open Connect agent {#open-lens-home}
 
 Open Lens through the place you intend to use it:
 
@@ -24,13 +22,48 @@ Open Lens through the place you intend to use it:
 | Connected to LiteLLM | Sign in to LiteLLM and select **Lens** in the sidebar. |
 | Standalone | Open your Lens URL at `/ui/` and sign in with `LENS_ADMIN_TOKEN`. |
 
-On Lens Home, expand **Tracing key** and select **Generate tracing key**. If your Lens version shows the tracing setup panel instead, use **Generate tracing key** there. If the button is unavailable, ask your Lens or gateway administrator for a dedicated tracing key.
+In **Company usage**, follow the [coding agent instructions](./coding-agents.md) for your agent, run one task, then [open the session](./company-usage.md#3-open-the-sessions).
 
-Copy the key into your local environment. Copy the full trace endpoint from **Set up manually** or **Connection details** in the setup panel. It ends in `/v1/traces`. For the local quickstart, it is `http://localhost:4318/v1/traces`.
+In **Agent development**, open **Agents > Connect agent**. If **Traces** is empty, you can also select **Connect agent** there. Lens selects a connection path for your setup.
+
+| Path | Use it when | Key the agent uses |
+| --- | --- | --- |
+| **Through the LiteLLM gateway** | Your coding agent's model calls already go through a LiteLLM gateway connected to Lens. The agent sends its telemetry to that gateway. | The LiteLLM key it already uses. No Lens tracing key is needed. |
+| **Standalone Lens** | Your coding agent does not use LiteLLM. It sends its telemetry straight to Lens. | A dedicated Lens tracing key. |
+
+
+## 2. Copy the instructions into your coding agent {#copy-the-instructions}
+
+Choose **Claude Code**, **Codex**, or **OpenCode**, then select the copy button and paste the instructions into that coding agent. The instructions configure tracing for your agent and run a task using its existing model connection. To read them first, expand **View full instructions**. The setup for each agent is the one in [Coding agent sessions](./coding-agents.md).
+
+On the gateway path the button reads **Copy setup instructions**. The instructions carry no key: the agent finds the gateway address and the LiteLLM key it already uses.
+
+On the standalone path the button reads **Copy instructions with new key**. Lens creates a dedicated tracing key and copies instructions that already contain that key and your Lens address. The key stays in your coding agent's chat history, so paste the instructions only into an agent you trust. To reuse a key instead of creating one, select **Use an existing key**. If the button reads **Copy setup instructions**, the instructions carry no key and the agent uses the tracing key saved in your environment as `LITELLM_TRACING_KEY`. If you cannot create one, ask your Lens or gateway administrator for a dedicated tracing key.
+
+The instructions name the address of this Lens or gateway, such as `http://localhost:4318` for the local quickstart. An agent in another container or on another machine needs an address it can reach, not its own `localhost`.
+
+The integration sends your typed prompts, the agent's replies, the files it reads, and its tool arguments and output to Lens. Use it only with a Lens deployment where you intend to keep that content.
+
+## 3. Open the trace {#view-your-first-trace}
+
+Restart your coding agent if its setup instructions ask you to, then run a task. On the standalone path, **See your trace** shows **Waiting for your agent's trace**, then **Trace received** with **Open trace**. On the gateway path, select **View agents** and open the run.
+
+You should see the run under the agent's name, such as **claude-code**, with your prompt, the model calls, and the tool steps. **Demo data** shows samples; turn it off when checking your own trace. If nothing arrives, see [If the trace does not appear](#troubleshooting).
+
+## Set up manually {#set-up-manually}
+
+Use this path to trace your own application. The Python example needs Python {{python_version}} and a model key. It makes one model call, which can incur a provider charge. For an agent built on a framework, use the [framework guide](#connect-your-existing-agent). To record Claude Code, Codex, or OpenCode sessions, see [Coding agent sessions](./coding-agents.md).
+
+### Get a tracing key and endpoint {#connect-your-agent}
+
+In **Agents > Connect agent**, select **Standalone Lens**, then **Set up manually**, then **Create tracing key**. If the button is unavailable, ask your Lens or gateway administrator for a dedicated tracing key.
+
+
+Copy the key into your local environment. Copy the full trace endpoint from `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` under **Configure your project**. It ends in `/v1/traces`. For the local quickstart, it is `http://localhost:4318/v1/traces`. An agent in another container or on another machine needs an address it can reach, not its own `localhost`.
 
 The tracing key uploads telemetry. It does not call models or read traces. Keep it separate from your model key and admin token.
 
-## 2. Prepare the example {#send-your-first-trace}
+### Prepare the example {#send-your-first-trace}
 
 In an empty working directory, create a Python environment and install the tracing dependencies:
 
@@ -41,7 +74,7 @@ python -m pip install openai openinference-instrumentation-openai \
   opentelemetry-sdk opentelemetry-exporter-otlp-proto-http
 ```
 
-Set the endpoint and tracing key from step 1 in this terminal:
+Set the endpoint and tracing key from the previous step in this terminal:
 
 ```sh
 export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT="YOUR_FULL_TRACE_ENDPOINT"
@@ -83,7 +116,7 @@ Replace the example host with your gateway. These values are for model calls. Th
 
 The example records prompt and response text. Use a test prompt that you can store in Lens.
 
-## 3. Run one traced call
+### Run one traced call
 
 Save this file as `first_trace.py`:
 
@@ -134,7 +167,7 @@ python first_trace.py
 
 Expect a response and a trace ID. Wait for the process to exit so the exporter finishes sending the trace.
 
-## 4. Open the trace in Lens {#view-your-first-trace}
+### Open the example trace {#open-the-example-trace}
 
 Return to Lens and select the **first_agent** agent, then **Traces**. If setup shows **Check for traces**, select it. Open the run with the trace ID printed by the example.
 
@@ -156,8 +189,6 @@ Keep your agent's model connection and add instrumentation for its framework. If
 
 Run a real task, then open that trace and check its input, output, and expected steps. After traces arrive, you can [create an investigation](./investigations.md).
 
-**Optional:** Copy the [connect-an-agent prompt](https://github.com/BerriAI/lens/blob/main/docs/setup-with-agent.md#connect-an-agent-to-lens-already-running) into your coding agent. Give it the Lens URL and framework. Keep the tracing key in your local environment, not in the prompt.
-
 ## If the trace does not appear {#troubleshooting}
 
 | What happens | Next action |
@@ -166,6 +197,7 @@ Run a real task, then open that trace and check its input, output, and expected 
 | The exporter returns `401` or `403` | Use a dedicated Lens tracing key. Check that it is active and belongs to this Lens deployment. |
 | The exporter cannot connect | Check the full endpoint from the machine that runs the agent. Do not use `localhost` for Lens on another machine. |
 | The call works, but Lens is empty | Check exporter errors, turn off demo data, and verify the selected agent and time range. |
+| SDK calls show in Traces but not Agents | Wrap the pipeline in [`litellm.trace_agent("name")`](integrations/litellm-python-sdk.md) to group its calls into one named agent run. |
 | Another user cannot see the trace | Check the tracing key's user and team scope. Ask an administrator to verify access. |
 | A framework trace lacks text | Enable the framework's content-capture setting if you intend to store prompt and response text. |
 
