@@ -1637,6 +1637,7 @@ const sidebars = {
           link: { type: "generated-index", title: "Control cost and capacity", description: "Add fallbacks, use prompt caching, and send each request to the most suitable model.", slug: "/learn/cost-and-reliability" },
           items: [
             "tutorials/model_fallbacks",
+            "tutorials/external_budget_controller",
             "tutorials/fallbacks",
             "tutorials/prompt_caching",
           ],
