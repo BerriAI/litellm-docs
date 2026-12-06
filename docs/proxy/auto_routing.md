@@ -417,11 +417,11 @@ It ships off by default for two reasons: turning it on shifts tier decisions, an
 
 <SinceVersion v="1.114.0" />
 
-`classifier_caller_system_prompt` decides whether the LLM and JEV classifiers see the caller's system prompt. The routed model gets the full system prompt in every mode, and the classifier's conversation-size line still counts the whole request.
+`classifier_caller_system_prompt` decides whether the LLM and JEV classifiers see the caller's system prompt. The routed model gets the full system prompt in every mode, and the classifier's conversation-size line still counts the whole request. The other classifier types never read the caller's system prompt, so the proxy rejects `omit` or `include` on them.
 
-- `auto` (default) leaves the system prompt out for Claude Code, recognized by a `claude-cli/` or `claude-code/` user agent, and quotes the system-role messages of every other client. It does not quote the top-level `system` of a `/v1/messages` request.
+- `auto` (default) leaves the system prompt out for Claude Code, recognized by a `claude-cli/` or `claude-code/` user agent, and quotes the last system-role message of every other client. It does not quote the top-level `system` of a `/v1/messages` request.
 - `omit` never sends it. Use it when the router fronts coding agents such as OpenCode or Codex, whose system prompt is the same long block of instructions on every request. Quoting that block tells the classifier nothing about the request, costs tens of thousands of classifier tokens per call, and can push a short ask like "ok, go ahead" to a pricier tier.
-- `include` always sends it, Claude Code included, and is the only mode that also quotes the top-level `system` of a `/v1/messages` request. Claude Code's `x-anthropic-billing-header` line is dropped first.
+- `include` always sends every system and developer message, Claude Code included, and is the only mode that also quotes the top-level `system` of a `/v1/messages` request. Claude Code's `x-anthropic-billing-header` line is dropped first.
 
 ```yaml
 model_list:
