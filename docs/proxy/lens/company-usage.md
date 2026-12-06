@@ -30,6 +30,8 @@ For example, a team can spend the most on technical documentation while running 
 
 Select a work type to open its matching **Traces**. Lens keeps the same team and date range. Open one session and inspect its messages, model calls, tool calls, and recorded cost. For a particular expensive session, **Overview > Highest-spend sessions** opens it directly. [Read a trace](./traces.md#inspect-a-run)
 
-[Opportunities](./opportunities.md) lists estimated savings for the selected scope and period. Expand a suggestion and choose **View supporting traces** to see which sessions contributed to the estimate
+[Insights](./insights.md) lists estimated savings for the selected scope and period. Expand a suggestion and choose **View supporting traces** to see which sessions contributed to the estimate.
+
+To reuse a workflow people repeat across sessions, review the suggested skill and its supporting traces in [Potential Skills](./potential-skills.md).
 
 To follow a recurring behavior across sessions, open [Signals](./signals.md) and select **View traces** beside a signal. An admin can [turn a decision signal into a guardrail](./signal-to-guardrail.md)
