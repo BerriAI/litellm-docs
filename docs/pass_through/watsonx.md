@@ -77,13 +77,14 @@ A request that names no model, project or space, such as a model catalog `GET`, 
 |-------|-------|
 | Matches no flagged deployment | 400 `No watsonx deployment with use_in_pass_through matches this request` |
 | Names more than one model | 400 `Invalid watsonx pass-through request` |
-| Sends `model_id`, `model`, `project_id` or `space_id` in the body and the query string with different values | 400 `Invalid watsonx pass-through request` |
-| Sends `model_id`, `model`, `project_id` or `space_id` empty, or as something other than a string or `null` | 400 `Invalid watsonx pass-through request` |
+| Sends `model_id`, `model`, `base_model_id`, `project_id` or `space_id` in the body and the query string with different values | 400 `Invalid watsonx pass-through request` |
+| Sends `model_id`, `model`, `base_model_id`, `project_id`, `space_id` or a tuning job's base model empty, or as something other than a string or `null` | 400 `Invalid watsonx pass-through request` |
+| Sends a JSON body with a top-level `custom_body` or `query_params` | 400 `Invalid watsonx pass-through request` |
 | Key or team not allowed the picked deployment | 403 |
 | Key or team tags do not allow the picked deployment | 403 |
 | Path with a `.` or `..` segment or a `//` inside it, percent-encoded or not | 400 |
 
-The three `Invalid watsonx pass-through request` rows apply whether or not a deployment is flagged. A body field sent as `null` names nothing, though it still conflicts with a value for that field in the query string.
+The four `Invalid watsonx pass-through request` rows apply whether or not a deployment is flagged. No IBM API takes a top-level `custom_body` or `query_params`, so send the IBM request body itself. A body field sent as `null` names nothing, though it still conflicts with a value for that field in the query string.
 
 ### No flagged deployment
 
@@ -111,7 +112,7 @@ Flagged deployments with no `api_key` were skipped before, so a proxy whose flag
 
 Since v1.113.0, keys also need `/watsonx` in `allowed_passthrough_routes`, as step 2 shows.
 
-The three `Invalid watsonx pass-through request` cases in the table above get 400 from the proxy even with no flagged deployment. Earlier versions sent them to IBM.
+The four `Invalid watsonx pass-through request` cases in the table above get 400 from the proxy even with no flagged deployment. Earlier versions sent them to IBM.
 
 A `watsonx/*` deployment's `model_name` also serves `/chat/completions` for any watsonx model to keys allowed `watsonx/*`, all models, or that model's `watsonx/<model>` name. So a key you give `watsonx/<model>` names for `/watsonx` can call those models on `/chat/completions` with the `watsonx/*` deployment's IBM key. To keep `/chat/completions` closed, give the deployment a plain `model_name` such as `wx-all` instead. Keys then need `wx-all`, since only a wildcard `model_name` is checked by the requested model's chat name.
 
