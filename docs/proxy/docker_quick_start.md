@@ -32,6 +32,14 @@ The [compose file](https://github.com/BerriAI/litellm/blob/f52f26d9c636038c6e360
 
 For Kubernetes, see the [Helm guide](./deploy/helm.md).
 
+### Where did the `litellm-non_root` Docker image go? {#non-root-docker-image}
+
+**Before v1.111.0:** The standard `litellm` image runs as root by default. To run as non-root, use `ghcr.io/berriai/litellm-non_root:<tag>` from GitHub Container Registry (GHCR) or `docker.litellm.ai/berriai/litellm-non_root:<tag>` from the LiteLLM mirror, where the variant is available for your release (for example, `v1.94.0` or `v1.110.1`). It runs as `nobody` (UID/GID `65534:65534`).
+
+**v1.111.0 and later:** Use the standard image, `ghcr.io/berriai/litellm:<tag>` or `docker.litellm.ai/berriai/litellm:<tag>`. It runs as `nonroot` (UID/GID `65532:65532`) by default. LiteLLM [stopped publishing separate `litellm-non_root` tags](/release_notes/v1.111.0/v1-111-0) starting with this release.
+
+**Upgrading from `litellm-non_root`:** The default UID/GID changes from `65534:65534` to `65532:65532`. Check access if mounted files or volumes grant permissions to `65534`, or if your Kubernetes security context pins `runAsUser` or `fsGroup` to `65534`. Make sure the deployed user can still read its config and write to any mounts it needs to update.
+
 <OneClickDeploy source="docker-quickstart" />
 
 :::warning[What the two keys do]

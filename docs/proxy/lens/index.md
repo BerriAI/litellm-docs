@@ -1,62 +1,48 @@
 ---
 slug: /proxy/lens
 title: LiteLLM Lens
-description: Trace agent runs and investigate recurring failures with LiteLLM Lens.
-image: /img/lens/lens_hero_labeled.gif
+description: See how your company uses AI. Follow spend from a team to a work type or session, and turn patterns you find in traces into gateway guardrails.
+image: /img/lens/company-usage-demo.png
 ---
+
+import {ReportScreenshot as LensScreenshot} from '@site/src/components/LensReports';
 
 # LiteLLM Lens
 
-<p>
-  <a className="button button--primary button--sm" href="https://forms.gle/3GC1Ner4vjthGWi18">Early access</a>
-</p>
+:::info Beta
+Lens is in [Beta](../../development_stages.md#beta).
+:::
 
-![Agent swarms flow through the LiteLLM gateway into one trace per run, and LiteLLM Lens feeds improvements back.](/img/lens/lens_hero_labeled.gif)
+See how teams use AI and where the money goes. Start with company spend, drill into the work behind it, and open the session that explains it. [Explore AI usage and efficiency](./company-usage.md)
 
-Once your agents are in production, you cannot manually review every trace.
+<LensScreenshot src="/img/lens/company-usage-demo.png" alt="The company dashboard shows daily AI spend, a breakdown by work type, and usage by team." maxWidth="min(94%, 960px)" />
 
-LiteLLM Lens uses AI agents to analyze your agent traces and find recurring problems. You specify the expected behavior. Lens investigates failures, groups similar problems, and links each finding to the original traces.
+<span id="feature-guides" />
 
-Use **Lens > Traces** to manually inspect individual runs. Use **Lens > Investigations** to investigate a set of runs, on demand or on a schedule.
+## AI usage & efficiency {#how-lens-works}
 
-Before setup, turn on **Demo data** at the top right of Lens to explore sample traces, investigations, and linked evidence. Turn it off to return to your own workspace. To see the fields of a finding before you set anything up, read the [sample finding](./api.md#read-findings) in the API reference.
+In a new workspace, an administrator selects **I want to understand how my company uses AI.** To see your first coding session, [connect a coding agent](./coding-agents.md), run one task, and open **Traces**.
+
+**[Follow spend to the work](./company-usage.md).** In **Overview**, choose a team or person. Use **Work** to compare activities by cost, then open a category to see its traces.
+
+**[Explore savings in Insights](./insights.md).** See how much a change could save and inspect the sessions behind the estimate.
+
+**[Turn a repeated workflow into a skill](./potential-skills.md).** Review the steps people repeat across sessions and download a skill your team can reuse.
+
+**[Build a guardrail from a signal](./signal-to-guardrail.md).** Find a behavior in recorded traces, check the matches, then use the same question to screen new requests in the gateway.
 
 ## Get started
 
-Lens runs on its own. Start Docker, then run this in an empty folder:
+**[Connect Lens to your gateway](./deployment/litellm.md)** to see spend by user and team with your existing LiteLLM permissions. Gateway admins can also turn trace signals into guardrails.
 
-```sh
-curl -fsSLO https://raw.githubusercontent.com/BerriAI/lens/main/deploy/lens/compose.yaml && docker compose up --wait && docker compose logs -n1 credentials
-```
+<span id="try-lens-locally" />
 
-Open [http://localhost:4318/ui/](http://localhost:4318/ui/) and paste the setup token that the command prints. You do not need a LiteLLM gateway, Kubernetes, or a model provider key. The [standalone quickstart](./deployment/local.md) covers sign-in and the first trace.
+To try Lens with sample sessions first, follow the [standalone Docker quickstart](./deployment/local.md) and turn on **Demo data**.
 
-If your team already runs Lens, [send your first trace](./first-trace.md). Choose your framework, give the agent a name, and run the example.
+## Working on an agent?
 
-For a team, deploy Lens on [a server](./deployment/server.md) or [Kubernetes](./deployment/kubernetes.md), or [add it to your LiteLLM dashboard](./deployment/litellm.md). If Lens already runs, [connect that deployment to your gateway](./deployment/litellm.md#1-get-the-lens-address). Each guide ends with a connection check and a first trace.
+Choose **I want to improve agents I’m building.** to inspect runs, investigate failures, and test a change against saved examples. [Agent development guide](./agent-development.md)
 
-**See your coding agent sessions:** start Lens, generate a tracing key, then install the Lens plugin for [Claude Code](./coding-agents.md#claude-code) or [Codex](./coding-agents.md#codex). Open **Traces** to see the recorded activity.
+## Change workspaces
 
-Once traces are available, [run an investigation](./investigations.md) or use the [API reference](./api.md).
-
-Use [Model optimizations](./model-optimizations.md) to compare models on live traffic or a saved dataset. Choose Live, Shadow, or Offline and inspect quality, cost, latency, and individual answers.
-
-## How Lens works
-
-**1. Capture your agent's traces**
-
-Send traces from your agent to Lens. Open a run to inspect its inputs, responses, and tool calls, along with latency and cost.
-
-![Lens Traces page showing support agent runs with inputs, duration, cost, findings, and user feedback.](/img/lens/overview-traces.webp)
-
-**2. Find where your agent falls short**
-
-Run an investigation to find problems across your traces. Review findings with examples, suggested fixes, and how often each problem occurs in the traces analyzed.
-
-![Lens finding showing repeated order lookups, a suggested handoff to support, and the share of affected traces.](/img/lens/overview-finding.webp)
-
-**3. Turn those runs into test cases**
-
-Save runs into a dataset and add the responses you expect. Export the dataset to test changes to your agent's prompts, tools, or models.
-
-![Lens dataset with support requests, recorded replies, expected responses, and an Export JSONL button.](/img/lens/overview-dataset.webp)
+Upgraded installations with existing traces or configuration open in agent development. An administrator can open **Settings > Workspace experience > Run analysis for**, choose **Company usage only**, **Agent development only**, or **Both experiences**, and select **Save changes**. Lens only runs the analyses you enable. With both enabled, each person selects **My view** in the same settings.

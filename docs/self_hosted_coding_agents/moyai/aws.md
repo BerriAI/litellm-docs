@@ -1,87 +1,114 @@
 ---
-title: Deploy Moyai on AWS with Lambda MicroVMs
+title: Deploy Moyai on AWS
 sidebar_label: AWS deployment
-description: Deploy Moyai on AWS with Terraform, EC2, Lambda MicroVM sandboxes, RDS, S3, and a LiteLLM gateway that routes inference to Amazon Bedrock.
+description: Choose EKS-hosted agent computers or EC2 with Lambda MicroVMs. Configure the services for an AWS-only target and check what has been verified.
 ---
 
-import {GuideNav} from '@site/src/components/Moyai';
-import AwsInfrastructure from './aws-infrastructure.svg';
+Moyai supports two AWS deployment paths. Choose **EKS with isolated Kubernetes Jobs** when agent computers must run inside your cluster. Choose **EC2 with Lambda MicroVMs** for the Terraform quickstart. Modal is optional; neither fresh AWS path requires Modal credentials.
 
-<GuideNav active="aws" />
+| Deployment | Application host | Agent computer | Installation |
+| --- | --- | --- | --- |
+| [EKS](#eks-with-kubernetes-computers) | Moyai roles in an EKS application Pod | One isolated Kubernetes Job per active computer | Signed Helm chart and EKS preset |
+| [EC2 and Lambda](#ec2-with-lambda-microvm-computers) | Docker services on one EC2 host | AWS Lambda MicroVM | Terraform quickstart and source-built images |
 
-{/* keep-version-note */}
+:::note What the EKS release proves
 
-Deploy Moyai on a private EC2 host and run agent tools in **AWS Lambda MicroVMs**. Use the bundled Temporal service for durable execution and LiteLLM gateway for Bedrock inference. Authenticate Bedrock requests with the EC2 IAM role.
+The [Moyai v0.2.1 release](https://github.com/BerriAI/moyai/releases/tag/v0.2.1) passed live EKS execution and recovery checks using the exact signed Helm chart. Its published chart and images use GHCR, and the test used a real development model gateway. ECR-only distribution, AWS-only model routing and the complete installation topology still need qualification. The release notes also disclose incomplete broader application CI. {/* keep-version-note */}
 
-Source: Moyai's native Pydantic AI and Temporal implementation at [`b73f74d`](https://github.com/BerriAI/moyai/tree/b73f74dc357004c2079018d77a4c97954c0b4f05). See the upstream [AWS quickstart](https://github.com/BerriAI/moyai/blob/main/deploy/aws/README.md) for operations and the [MicroVM guide](https://github.com/BerriAI/moyai/blob/main/docs/aws-lambda-microvms.md) for manual configuration.
-
-:::note Deployment scope
-Use this quickstart for a **new, single-instance installation**. You get one application/Temporal host and one NAT gateway, with no automatic application failover. Allow outbound access for AWS APIs, images, and Slack if enabled. For EKS, follow the [Helm integration instructions](https://github.com/BerriAI/moyai/blob/main/docs/aws-lambda-microvms.md#deploy-the-application-on-aws).
 :::
 
-## Infrastructure
+## EKS with Kubernetes computers
 
-<div role="region" aria-label="AWS infrastructure diagram; scroll left or right on smaller screens" tabIndex={0} style={{overflowX: 'auto'}}>
-  <AwsInfrastructure style={{display: 'block', width: '100%', minWidth: 760, height: 'auto'}} />
-</div>
+### AWS-only target architecture {#eks-architecture}
 
-[Open the full-size diagram](./aws-infrastructure.svg), or scroll it left and right on smaller screens.
+![AWS-only target with Moyai and isolated agent Jobs in separate EKS namespaces, AWS-hosted Temporal and LiteLLM, Bedrock inference, PostgreSQL, S3 and persistent installation state.](./aws-eks-infrastructure.svg)
 
-Use Route 53 DNS and an ACM certificate for HTTPS access through the ALB. Access the private EC2 host through Systems Manager; it has no public IP or SSH ingress. Route outbound traffic through the NAT gateway and connect to MicroVMs through AWS-authenticated endpoints outside the application VPC.
+[Open the full-size EKS architecture diagram](./aws-eks-infrastructure.svg)
 
-With the Terraform module, provision a private ECR repository, scoped IAM roles, Secrets Manager, CloudWatch logs, and daily AWS Backup recovery points for the EBS state volume.
+This diagram describes a target where the application, agent computers, data and model inference stay on AWS. The chart installs the Moyai application and sandbox resources into an existing cluster. It does not provision the cluster, VPC, RDS, S3 bucket, Bedrock access, DNS or ingress controller.
 
-| Boundary | What runs there |
-|---|---|
-| Trusted EC2 services | Pydantic AI agent execution, model requests, connection credentials, API, coordinator, broker, and worker |
-| Lambda MicroVM guest | Workspace tools and command/checkpoint transport; no model, database, or Slack credentials and no guest execution role in this quickstart |
-| Persistent state | RDS for application records; EBS for installation keys and Temporal's database; separate S3 prefixes for product objects and guest checkpoints |
+The fresh-install chart places API, coordinator, broker and worker containers in **one application Pod**, with routing and activation containers. It is a single-instance deployment. Bundled PostgreSQL and Temporal are persistent development dependencies; they do not make the installation highly available.
 
-## Before you start
+### Choose the supporting services
 
-Install Git, [uv](https://docs.astral.sh/uv/getting-started/installation/), the AWS CLI, Terraform 1.9 or newer but below 2.0, and Docker with an AMD64 Buildx builder. For local `uv sync`, install Python 3.13, Node.js 22 or newer, and Rust 1.88 or newer to build the UI and AgentChat SDK. {/* keep-python-version */}
+These choices are configured at installation. They are not a per-conversation infrastructure picker.
 
-Build the application for AMD64. The guest packager uses ARM64 with at least 8 GiB of memory.
+| Component | AWS-only target | Configuration and alternatives |
+| --- | --- | --- |
+| Agent computers | EKS Jobs in a dedicated sandbox namespace | `kubernetesSandbox.enabled: true` generates `SANDBOX_PROVIDER=kubernetes` and installs RBAC, quota and network policy. Modal and Lambda remain separate [backend options](./architecture.md#computer-backends). |
+| Application database | PostgreSQL on AWS, such as RDS, with verified TLS | Set `MOYAI_DATABASE_URL` in the existing `databaseSecret`. `postgresql.enabled` selects the chart's bundled development database. |
+| Workflow service | Temporal hosted on AWS with durable persistence | Set `temporal.address`, `temporal.namespace` and `temporal.tls`. “External” means outside the chart, not necessarily outside AWS. `temporal.bundled` selects the development server; Temporal Cloud is another option. |
+| Files and checkpoints | Private S3 with scoped workload permissions | Supply `OBJECT_STORAGE_*` settings through `runtimeSecret`. Kubernetes checkpoints use that bucket and a dedicated `kubernetesSandbox.checkpointPrefix`. They require conditional writes, SSE-S3 and SHA-256 checksums. |
+| Installation state | Retained encrypted storage, such as EBS | Select `persistence.storageClass` or `persistence.existingClaim`. Preserve its signing/encryption keys as well as the database and objects. |
+| Model inference | AWS-hosted LiteLLM routing to an enabled Bedrock model/profile | Set `LITELLM_API_BASE`, `LITELLM_API_KEY` and `AGENT_MODEL`. The gateway must expose a compatible Responses API. This route still needs qualification with the signed EKS deployment. |
+| Ingress and identity | Authenticated HTTPS endpoints hosted on AWS | Configure `publicUrl`, optional `brokerUrl`, ingress and application authentication. The chart creates no ingress controller or DNS. Cloudflare is an optional integration. |
+| Artifact distribution | A separately qualified ECR mirror and verification path | The published chart and both application/workspace images use GHCR. The signed preset pins those references. ECR is not an already-validated toggle in that release workflow; also account for proxy and enabled dependency images. |
 
-Confirm **Lambda MicroVM access in your AWS region** and capacity to build images and launch VMs. Lambda function access alone is insufficient. You need an existing public Route 53 hosted zone, an unused hostname, and permission to provision the resources, pass scoped roles, and use SSM Run Command.
+Slack and other enabled integrations remain external services. Public package downloads, registry access and model routes also need review if the requirement excludes all non-AWS network traffic. EKS hosting alone does not establish an air-gapped deployment.
 
-Enable a Bedrock model or inference profile and verify that your account can invoke it. For a cross-region inference profile, allow both the profile ARN and every destination model ARN. Inspect the profile with:
+### EKS prerequisites
+
+Use EKS 1.36 or later with Auto Mode and a working `isolated-sandbox` RuntimeClass in a supported AWS region. Enable network-policy enforcement before running untrusted tasks. Provide enough instance capacity and subnet IPs, a dedicated sandbox namespace, and a route from application workers to sandbox Pod IPs on TCP 8443. [Complete EKS prerequisites](https://github.com/BerriAI/moyai/blob/v0.2.1/docs/kubernetes-sandboxes.md#prerequisites)
+
+Application and sandbox namespaces must differ. Guests receive neither Kubernetes service-account tokens nor database, model or storage credentials. Checkpoint access uses short-lived URLs scoped to individual objects. Private S3 endpoints or package mirrors can require explicit `kubernetesSandbox.extraEgress` rules.
+
+Create the application namespace and existing `runtimeSecret` and `databaseSecret` before installation. Configure PostgreSQL, Temporal, private storage, a reachable model gateway, authenticated browser/broker routes and a suitable persistent-volume StorageClass. Keep credentials in Secrets, not Helm values.
+
+### Install the signed chart
+
+Follow the [release signature instructions](https://github.com/BerriAI/moyai/releases/tag/v0.2.1) and [Helm installation guide](https://github.com/BerriAI/moyai/blob/v0.2.1/charts/moyai/README.md#install). Verify the exact chart and both image digests against the trusted publisher identity, OIDC issuer, source SHA and release annotations. These are keyless Cosign OCI signatures, not PGP `.prov` signatures for `helm --verify`.
+
+Install the same verified local archive. Extract `moyai/files/eks-values.yaml` from it and apply that preset after installation-specific values:
 
 ```bash
-aws bedrock get-inference-profile \
-  --region YOUR_REGION \
-  --inference-profile-identifier YOUR_PROFILE_ID
+helm install moyai ./verified/moyai-0.2.1.tgz \
+  --namespace moyai \
+  -f installation.yaml \
+  -f ./verified/eks-values.yaml \
+  --wait --timeout 15m
 ```
 
-Budget for compute, storage, image builds, and inference. You continue paying for application services while guests are suspended.
+The preset enables Kubernetes computers and pins matching application/workspace images. It does not configure the other services in the target diagram. An earlier values file cannot override its GHCR references to produce an ECR-only installation. A mirror needs preserved digests and signature/referrer artifacts, trusted verification, and working node pulls. `helm pull` followed by `helm push` alone does not carry Cosign signatures.
 
-## 1. Prepare the checkout and AWS configuration
+Existing populated installations need their supported maintenance or fleet rollout procedure. An image-changing `helm upgrade` does not migrate application data or convert old Modal/Lambda computers to Kubernetes.
+
+### Execution and recovery evidence
+
+The signed release ran a real-model task that created a file and installed a package. A replacement EKS Job restored both, including file permissions, an extended attribute, a hardlink and a symlink. The same conversation continued after an application restart. All three turns saved accepted S3 checkpoints with matching checksums and sizes. TLS and token rejection checks passed.
+
+Qualification used Helm 3.20.0. The initial installation wait timed out while AWS held a negative DNS cache entry for the new broker hostname. Retrying the identical chart and values after DNS recovered succeeded. The release is not a claim of first-attempt installation success or full AWS-only qualification.
+
+Checkpoint recovery preserves saved files and installed software, not live processes or RAM. Qualify the actual model route, registry pulls, network boundaries, database/Temporal services and recovery in the intended environment. Keep old images and credentials needed by existing computers.
+
+## EC2 with Lambda MicroVM computers
+
+This Terraform deployment runs Moyai, Temporal, and a LiteLLM gateway on one private EC2 host. The worker calls Bedrock through LiteLLM using the host's IAM role. It sends shell and file operations to Lambda MicroVMs. This is a single-host installation with no automatic application failover.
+
+### Infrastructure
+
+![EC2 and Lambda deployment showing HTTPS ingress to EC2, Bedrock inference through LiteLLM, Lambda MicroVMs for tools, RDS for application data, S3 for files and checkpoints, and EBS for installation keys and Temporal.](./aws-infrastructure.svg)
+
+[Open the full-size EC2 and Lambda infrastructure diagram](./aws-infrastructure.svg)
+
+The browser reaches EC2 through an HTTPS load balancer. Operators reach the host through Systems Manager. RDS PostgreSQL stores application records. S3 stores saved files and workspace checkpoints. Encrypted EBS holds installation keys and Temporal's database. The MicroVM guest has no IAM execution role or model credentials.
+
+### Before you start
+
+Use an AWS region where your account can build images and launch **Lambda MicroVMs**. You also need an enabled Bedrock model or inference profile, an existing public Route 53 hosted zone, an unused hostname, and permission to provision the stack and run SSM commands. The stack incurs charges for the host, networking, and storage even when no task is running.
+
+Install Git, the AWS CLI, Terraform 1.9 or newer but below 2.0, Docker with an AMD64 Buildx builder, and [uv](https://docs.astral.sh/uv/). The source build requires Python 3.13, Node.js 22 or newer, and Rust 1.88 or newer. {/* keep-python-version */}
+
+### 1. Provision the infrastructure
 
 ```bash
 git clone https://github.com/BerriAI/moyai.git
 cd moyai
 uv sync --frozen
-export AWS_PROFILE=your-aws-profile
 aws sts get-caller-identity
 cp deploy/aws/terraform.tfvars.example deploy/aws/terraform.tfvars
 ```
 
-Continue from the Moyai checkout. Use the same revision for the application image and deployment bundle. Edit `deploy/aws/terraform.tfvars`:
-
-| Setting | Value to supply |
-|---|---|
-| `name` | A unique resource prefix for this installation |
-| `region` | An AWS region where your account has MicroVM access |
-| `hostname`, `route53_zone_id` | An unused hostname and its existing public hosted zone |
-| `bedrock_model_id` | Your enabled model or inference profile ID, without the `bedrock/` prefix |
-| `bedrock_invoke_resources` | Exact allowed profile/model ARNs, including cross-region destinations |
-| `computer_lifetime`, `computer_idle_timeout` | VM lifetime and idle suspension window in seconds; the template uses `28800` and `600` |
-
-Leave `moyai_image` unset for the first apply. Keep AWS keys and secrets out of `.tfvars`. For an installation you plan to keep, configure encrypted remote Terraform state with locking before `terraform init`.
-
-## 2. Provision AWS infrastructure
-
-Review the plan, then apply it to create the infrastructure, empty ECR repository, and Secrets Manager secret:
+Confirm the intended AWS account. Set the resource name, region, hostname, Route 53 zone, Bedrock model ID, and allowed inference ARNs in `deploy/aws/terraform.tfvars`. A cross-region inference profile needs both its own ARN and the destination model ARNs. Leave `moyai_image` unset for the first apply. For a retained installation, configure encrypted remote Terraform state and locking first.
 
 ```bash
 terraform -chdir=deploy/aws init
@@ -89,9 +116,9 @@ terraform -chdir=deploy/aws plan -out=installation.tfplan
 terraform -chdir=deploy/aws apply installation.tfplan
 ```
 
-## 3. Build and pin the application image
+### 2. Build and pin the application image
 
-Build the current checkout and push it to the ECR repository:
+Use the same checkout for the image and deployment scripts. From the repository root, publish the image to the ECR repository that Terraform created.
 
 ```bash
 MOYAI_REPOSITORY=$(terraform -chdir=deploy/aws output -raw application_repository)
@@ -111,100 +138,31 @@ aws ecr describe-images --region "$MOYAI_REGION" \
   --query 'imageDetails[0].imageDigest' --output text
 ```
 
-Pin `moyai_image` in `terraform.tfvars` to the repository URL followed by `@` and the returned `sha256:` digest.
+Set `moyai_image` in `terraform.tfvars` to the repository URL followed by `@` and the returned `sha256:` digest. Apply the updated configuration.
 
 ```bash
 terraform -chdir=deploy/aws plan -out=application.tfplan
 terraform -chdir=deploy/aws apply application.tfplan
 ```
 
-Keep the quickstart's pinned LiteLLM image unless you have tested a replacement. Use its `bedrock/<model ID>` alias for Moyai; the gateway authenticates with the host IAM role.
+### 3. Install and sign in
 
-## 4. Initialize credentials
-
-Create a JSON file outside the checkout with file mode `0600`. Use `{}` to start without Slack. To enable Slack, supply all six fields:
-
-```json
-{
-  "SLACK_CLIENT_ID": "your-client-id",
-  "SLACK_CLIENT_SECRET": "your-client-secret",
-  "SLACK_SIGNING_SECRET": "your-signing-secret",
-  "SLACK_TEAM_ID": "T_YOUR_WORKSPACE",
-  "SLACK_SESSION_USERS": "U_YOUR_TEST_USER",
-  "GOOGLE_ALLOWED_DOMAINS": "example.com"
-}
-```
-
-Set `GOOGLE_ALLOWED_DOMAINS` to your Slack users' email domains. An empty policy rejects them. You do not need to enable Google OAuth.
+Generate the installation credentials in Secrets Manager, build the ARM64 guest image, and install the services on EC2. The first command below sets up a browser-only installation. To enable Slack at installation, supply the [Slack settings](https://github.com/BerriAI/moyai/blob/main/deploy/aws/README.md#2-initialize-credentials-outside-terraform) at this step.
 
 ```bash
-uv run python deploy/aws/quickstart.py secrets \
-  --secret-file /secure/path/moyai.json
-```
-
-Run `secrets` to generate database, gateway, and administrator passwords in Secrets Manager. Reuse the same input on retries to retain existing credentials. To choose the administrator password, set `WORKSPACE_PASSWORD` in the JSON to at least 24 characters.
-
-## 5. Build the MicroVM image and install Moyai
-
-```bash
+uv run python deploy/aws/quickstart.py secrets
 uv run python deploy/aws/quickstart.py image
 uv run python deploy/aws/quickstart.py install
 uv run python deploy/aws/quickstart.py status
 terraform -chdir=deploy/aws output -raw app_url
 ```
 
-Use `image` to build and pin the guest with its tools and suspend/resume hooks. Use `install` to start the Docker split bundle on EC2 through SSM. The host reads credentials from Secrets Manager and keeps installation keys on encrypted EBS.
+Once `status` reports successful installation, open `app_url`. Sign in as `admin` using `WORKSPACE_PASSWORD` from the installation's runtime secret in Secrets Manager. To find the secret, run `terraform -chdir=deploy/aws output -raw runtime_secret_arn`.
 
-The installer sets `SANDBOX_PROVIDER=lambda`, `LAMBDA_REGION`, `LAMBDA_IMAGE`, `LAMBDA_IMAGE_VERSION`, and `LAMBDA_CHECKPOINT_BUCKET` from the provisioned resources. For an existing deployment, use the [manual Lambda configuration](https://github.com/BerriAI/moyai/blob/main/docs/aws-lambda-microvms.md).
+### 4. Verify execution and recovery
 
-Find the runtime secret ARN with `terraform -chdir=deploy/aws output -raw runtime_secret_arn`, then read `WORKSPACE_PASSWORD` in Secrets Manager. Open `app_url` and sign in as `admin`.
+[Run the file task](./setup.md#check-the-model-connection) and download the result. After the session's VM becomes idle and suspends, ask Moyai to read the file in the same conversation. The same VM can resume with memory and processes intact until its lifetime expires.
 
-Check `status` for installer completion, then test model execution and recovery in the app.
+After expiry, a replacement VM restores the last accepted S3 filesystem checkpoint. Keep the referenced guest image versions and use S3-managed encryption (SSE-S3) for checkpoints. To qualify a deployment, test both suspend/resume and recovery after expiry. [MicroVM recovery checks](https://github.com/BerriAI/moyai/blob/main/docs/aws-lambda-microvms.md#slack-and-checkpointrestore-acceptance)
 
-## 6. Verify a task and workspace recovery
-
-Ask Moyai to create a file with a unique name under `/workspace`, read it, and save it for download. Check the tool output, download the file, and confirm the checkpoint. Send a follow-up in the same conversation asking Moyai to read the saved file.
-
-| Test | Expected result |
-|---|---|
-| Let a completed session become `SUSPENDED`, then send a follow-up | The same VM resumes with its files, memory, and background processes |
-| Keep a task active beyond the idle window | Moyai's health probes keep the VM active during the turn and checkpoint save |
-| Let a test VM reach its lifetime limit, then send a follow-up | A new VM restores the last accepted S3 filesystem checkpoint; RAM and running processes are gone |
-| Restart the application while retaining RDS, S3, and EBS | You can sign in, read session history, and complete a follow-up |
-
-In a disposable test installation, set `computer_lifetime=600` and `computer_idle_timeout=60` **before installation** to test expiry with a ten-minute VM lifetime. Check file checksums, installed packages, permissions, symlinks, and deletions that your workload depends on. Record VM IDs and checkpoint results with the [upstream acceptance checks](https://github.com/BerriAI/moyai/blob/main/docs/aws-lambda-microvms.md#slack-and-checkpointrestore-acceptance).
-
-### Connect Slack
-
-Register these URLs under your `app_url` in a dedicated Slack app:
-
-| Slack setting | Path |
-|---|---|
-| OAuth redirect | `/oauth/slack/callback` |
-| Events | `/hooks/slack/events` |
-| Interactions | `/hooks/slack/interactions` |
-
-Complete OAuth through **Connections → Slack** with the requested scopes and event subscriptions. Keep the signed webhook reachable over HTTPS. Repeat the task and recovery checks in one Slack thread, including artifact delivery. Check that Moyai denies unsigned Slack events and anonymous application API requests.
-
-## Limits and operations
-
-Use Lambda MicroVMs for shell, file, and browser tools, plus authenticated desktop screenshots and actions. For interactive desktop streaming, choose Modal. Build a separate Lambda image for prepared environments; you cannot reuse a Modal environment image.
-
-Set a VM lifetime of at most eight hours, **including suspended time**. During idle suspension, you retain memory and processes until that deadline. After expiry, Moyai restores files and installed packages into a new VM from the pinned image and S3 checkpoint. Moyai does not replay unfinished turns that lack an accepted checkpoint.
-
-Use SSE-S3 (`AES256`) for checkpoints; SSE-KMS-only buckets are unsupported. Keep the guest image versions referenced by retained checkpoints.
-
-Back up installation keys with the application database and S3 references. Test restoring them before production use; daily EBS backups are crash-consistent. Follow the [maintenance procedure](https://github.com/BerriAI/moyai/blob/main/deploy/docker/README.md#maintenance-upgrades) for app upgrades and configuration changes. `terraform apply` alone does not perform them.
-
-For teardown, follow the [AWS cleanup steps](https://github.com/BerriAI/moyai/blob/main/deploy/aws/README.md#operations-upgrades-and-teardown) for guest images, retained S3 objects, ECR images, backups, and deletion protection. Delete guest images through the MicroVM API; Terraform does not manage them.
-
-## Troubleshooting
-
-| Symptom | Check |
-|---|---|
-| MicroVM image build or launch denied | Region-specific MicroVM access, image/VM capacity, scoped IAM permissions, and the pinned image's `SUCCESSFUL` state |
-| Installation refuses the image | `moyai_image` must contain the ECR digest and match the checkout used for the deployment bundle |
-| Bedrock invocation denied | Model access and every ARN required by the inference profile, including destination regions |
-| Installer completes but tasks fail | Model/tool output in the app, SSM invocation details, and the service's CloudWatch logs |
-| Slack user cannot sign in or send a task | OAuth installation, team/user allowlist, and `GOOGLE_ALLOWED_DOMAINS` |
-| Workspace cannot restore | Accepted checkpoint, original pinned image/version, S3 prefix permissions, and SSE-S3 encryption |
+For changes to an existing installation, follow the [maintenance procedure](https://github.com/BerriAI/moyai/blob/main/deploy/docker/README.md#maintenance-upgrades). To remove a trial, follow the [AWS teardown guide](https://github.com/BerriAI/moyai/blob/main/deploy/aws/README.md#operations-upgrades-and-teardown) for retained buckets, guest images, ECR images, and backups.

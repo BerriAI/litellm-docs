@@ -156,6 +156,7 @@ const sidebars = {
             "observability/opentelemetry_v2",
             "observability/opentelemetry_integration",
             "observability/signoz",
+            "observability/mixpanel",
           ],
         },
         {
@@ -394,9 +395,9 @@ const sidebars = {
       label: "AI Gateway",
       className: "sidebar-rail",
       items: [
-        { type: "doc", id: "proxy/docker_quick_start", label: "Quickstart" },
+        { type: "doc", id: "proxy/docker_quick_start", label: "Quickstart (Docker)" },
+        { type: "doc", id: "proxy/quick_start", label: "Quickstart (litellm CLI)" },
         { type: "doc", id: "proxy/sync_models_github", label: "Auto Sync New Models" },
-        { type: "doc", id: "proxy/quick_start", label: "CLI Quickstart" },
         { type: "doc", id: "benchmarks", label: "Benchmarks" },
         { type: "html", value: "Set up", className: "sidebar-group-label", defaultStyle: true },
         {
@@ -699,6 +700,7 @@ const sidebars = {
           items: [
             "proxy/users",
             "proxy/team_budgets",
+            "proxy/ai_tool_budgets",
             { type: "doc", id: "proxy/project_management", className: "sidebar-enterprise" },
 
             { type: "doc", id: "proxy/ui_team_soft_budget_alerts", className: "sidebar-enterprise" },
@@ -938,6 +940,7 @@ const sidebars = {
           items: [
             "proxy/architecture",
             "proxy/multi_tenant_architecture",
+            "proxy/identities_and_budgets",
             "proxy/user_management_heirarchy",
             "proxy/key_auth_arch",
             "proxy/db_info",
@@ -945,7 +948,7 @@ const sidebars = {
         },
         {
           type: "link",
-          label: "All Endpoints (Swagger)",
+          label: "All Endpoints",
           href: "https://docs.litellm.ai/api-reference/",
         },
         {
@@ -1398,12 +1401,13 @@ const sidebars = {
       items: [
         {
           type: "category",
-          label: "Moyai",
+          label: "Moyai (Beta)",
           link: {type: "doc", id: "self_hosted_coding_agents/moyai"},
           items: [
-            "self_hosted_coding_agents/moyai/setup",
-            "self_hosted_coding_agents/moyai/aws",
             "self_hosted_coding_agents/moyai/architecture",
+            "self_hosted_coding_agents/moyai/setup",
+            "self_hosted_coding_agents/moyai/deployment",
+            "self_hosted_coding_agents/moyai/aws",
           ],
         },
       ]
@@ -1534,7 +1538,6 @@ const sidebars = {
             "pass_through/openai_passthrough",
             "pass_through/tinyfish",
             "pass_through/transcribe",
-            "pass_through/typesafe",
             "proxy/passthrough_managed_ids",
             {
               type: "category",
@@ -1583,6 +1586,7 @@ const sidebars = {
             "search/bing_grounding",
             "search/deepseek",
             "search/webiq",
+            "search/seltz",
           ]
         },
         "skills",
@@ -1707,8 +1711,11 @@ const sidebars = {
         "proxy/docker_image_security",
         "migration_policy",
         "api_stability_policy",
+        "development_stages",
         { type: "ref", id: "shared_responsibility" },
         "proxy/release_cycle",
+        { type: "ref", id: "enterprise/version_support" },
+        { type: "ref", id: "enterprise/lts_pilot" },
         "load_test_advanced",
         "load_test_sdk",
         "load_test_rpm",
@@ -1795,6 +1802,7 @@ const enterpriseSidebar = {
     { type: "doc", id: "enterprise", label: "Overview" },
     { type: "doc", id: "learn/enterprise_quickstart", label: "Production rollout" },
     { type: "doc", id: "enterprise/activate", label: "Activate your license" },
+    { type: "doc", id: "enterprise/private_registry", label: "Private container registry" },
     { type: "doc", id: "enterprise/moving_from_oss", label: "Moving from OSS" },
     { type: "html", value: "Features", className: "sidebar-group-label", defaultStyle: true },
     { type: "link", label: "All Enterprise features", href: "/docs/enterprise#full-feature-list" },
@@ -1841,10 +1849,12 @@ const providersSidebar = {
     { type: "category", label: "Anthropic", className: "sidebar-provider", link: { type: "doc", id: "providers/anthropic" }, items: [
       "providers/anthropic_tool_search",
       "providers/anthropic_preserved_thinking",
+      "providers/anthropic_google_cloud",
     ] },
     { type: "category", label: "Google AI Studio", className: "sidebar-provider", link: { type: "doc", id: "providers/gemini" }, items: [
       "providers/gemini/videos",
       "providers/gemini/music",
+      "providers/gemini/multimodal_file_inspection",
       "providers/gemini_file_search",
       "providers/google_ai_studio/files",
       "providers/google_ai_studio/image_gen",
@@ -1993,6 +2003,7 @@ const providersSidebar = {
     "providers/jina_ai",
     "providers/lambda_ai",
     "providers/llamagate",
+    "providers/lyceum",
     "providers/manus",
     "providers/meta",
     "providers/meta_llama",
@@ -2014,6 +2025,7 @@ const providersSidebar = {
     "providers/ovhcloud",
     { type: "category", label: "Perplexity AI", className: "sidebar-provider", link: { type: "doc", id: "providers/perplexity" }, items: [
       "providers/perplexity_embedding",
+      "providers/perplexity_orchestrator",
     ] },
     "providers/predibase",
     "providers/prism",

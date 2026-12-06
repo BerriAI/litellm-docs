@@ -3,6 +3,7 @@ import Layout from '@theme/Layout';
 import {useEventListener, useResizeObserver} from 'usehooks-ts';
 import {usePluginData} from '@docusaurus/useGlobalData';
 import Link from '@docusaurus/Link';
+import CodeBlock from '@theme/CodeBlock';
 import useBrokenLinks from '@docusaurus/useBrokenLinks';
 import {Select} from '@base-ui/react/select';
 import {
@@ -16,6 +17,7 @@ import {
   levelLabel,
   pointsAt,
   progressAt,
+  reachedAt,
   timelineFor,
 } from '@site/src/data/rustMigration';
 import LevelBadge, {LevelIcon, compactVersion, levelAnchor} from '@site/src/components/RustMigration/LevelBadge';
@@ -33,6 +35,17 @@ const GOAL_TIMELINES = new Map(GOALS.map(goal => [goal.id, timelineFor(goal)]));
 
 // Every percent on the page is a whole number, like 13.5% as 14%.
 const wholePercent = percent => Math.round(percent);
+
+// Where a goal stands against a past target, like `reached in 1.113 rc1`, and
+// the same as a predicate for a sentence, like `was reached in 1.113 rc1`.
+function targetStatus(goal, target) {
+  const reached = reachedAt(goal, target.percent);
+  return reached
+    ? `reached in ${compactVersion(reached.version)}`
+    : `${wholePercent(progressAt(goal, CURRENT_VERSION))}% today`;
+}
+
+const targetPredicate = (goal, target) => (reachedAt(goal, target.percent) ? 'was ' : 'stands at ') + targetStatus(goal, target);
 
 // Points keep one decimal, since a single provider can be worth a fraction of one.
 const formatPoints = value => (Math.round(value * 10) / 10).toString();
@@ -128,6 +141,7 @@ function MigrationTimeline({goal, selectedKey, onSelect}) {
           {wholePercent(points[current].percent)} percent of {goal.text} is built in {CURRENT_VERSION}.
           {points.filter(point => point.kind === 'plan').map(point => ` ${pointName(point)} is planned to reach ${wholePercent(point.percent)} percent.`)}
           {goal.endsOn && ` The goal targets 100 percent by ${goal.endsOn}.`}
+          {(goal.targets ?? []).map(target => ` The ${target.label} estimated ${target.percent} percent and ${targetPredicate(goal, target)}.`)}
           {' '}Planned percentages are rough estimates of the broader migration.
           {' '}Horizontal distance represents elapsed time.
         </desc>
@@ -157,6 +171,16 @@ function MigrationTimeline({goal, selectedKey, onSelect}) {
               y2={y(tick)}
             />
             <text className={styles.axisLabel} x={plot.left - 10} y={y(tick) + 4} textAnchor="end">{tick}%</text>
+          </g>
+        ))}
+        {/* A past target runs across the plot at its level, under the line, so
+            the line reads as above or below it. */}
+        {(goal.targets ?? []).map(target => (
+          <g key={target.date}>
+            <line className={styles.targetLine} x1={plot.left} x2={goalX} y1={y(target.percent)} y2={y(target.percent)} />
+            <text className={styles.targetLabel} x={plot.left + 6} y={y(target.percent) - 6}>
+              {target.label} · {target.percent}% · {targetStatus(goal, target)}
+            </text>
           </g>
         ))}
         <path d={areaPath} fill="url(#progress-area)" />
@@ -646,22 +670,198 @@ function MigrationTracker() {
         </ul>
       </div>
       <p className={styles.trackerNote}>
-        The solid line shows released work. The dashed line shows estimated weekly goals toward the December 1 Messages milestone.{' '}
+        {PLANS.length > 0
+          ? 'The solid line shows released work, and the dashed line estimated goals for upcoming milestones. '
+          : 'The line shows released work through the latest RC. Next milestones will appear here once they are dated. '}
+        {(goal.targets ?? []).map(target => `The ${formatDate(SHORT_DATE, target.date)} target estimated ${target.percent}% and ${targetPredicate(goal, target)}. `)}
         <Link to="#faq-scoring">How we measure progress</Link>
       </p>
       <aside className={styles.milestone} aria-labelledby="next-milestone-title">
         <div>
-          <p className={styles.kicker}>Next milestone</p>
+          <p className={styles.kicker}>Milestone reached</p>
           <h3 id="next-milestone-title">December 1, 2026</h3>
         </div>
         <div>
           <p>
-            Run the common <code>/v1/messages</code> path end to end in Rust, with routing and supported
-            callbacks. More configurations and request types will follow.
+            <Link to="https://github.com/BerriAI/litellm/releases/tag/v1.112.0">v1.112.0</Link> serves{' '}
+            <code>/v1/messages</code> in Rust for Claude on Anthropic and Azure AI, with master and virtual keys and
+            routing. <Link to="https://github.com/BerriAI/litellm/releases/tag/v1.113.0-rc.1">v1.113.0-rc.1</Link>{' '}
+            adds Bedrock, Vertex AI, JWT, spend logs, S3, and Prometheus. Set <code>LITELLM_RUST_FIRST=true</code> to
+            turn it on.
           </p>
-          <Link to="#faq-messages-scope">What this milestone covers</Link>
+          <Link to="#rust-only-config">See what runs in Rust and an example config</Link>
         </div>
       </aside>
+    </section>
+  );
+}
+
+// What the Rust gateway answers itself as of v1.112.0. Every entry comes from
+// the gateway's admit checks (litellm/rust/crates/gateway/src/admit) and its
+// scenario files; do not add one without an `expect: rust` case there.
+const ADMIT_SCENARIOS = 'https://github.com/BerriAI/litellm/tree/main/litellm/rust/crates/gateway/tests/admit';
+
+const RUST_SERVED = [
+  {
+    name: 'Route',
+    items: [<><code>POST /v1/messages</code>, streaming and non-streaming</>],
+  },
+  {
+    name: 'Models',
+    items: [
+      <>Claude on Anthropic, Amazon Bedrock (invoke), Bedrock Mantle, Vertex AI, and Azure AI</>,
+      <>Bedrock and Vertex AI sign in from the deployment&apos;s <code>aws_*</code> and <code>vertex_*</code> params or the environment</>,
+    ],
+  },
+  {
+    name: 'Auth',
+    items: [
+      <>The master key, and virtual keys sent as <code>Authorization</code> or <code>x-api-key</code></>,
+      <>JWT auth, and <code>allowed_ips</code> and <code>allowed_routes</code></>,
+      <>Key <code>rpm_limit</code>, <code>tpm_limit</code>, <code>max_parallel_requests</code>, and per-model limits</>,
+      <>Key budgets, with <code>disable_budget_reservation: true</code></>,
+    ],
+  },
+  {
+    name: 'Routing',
+    items: [
+      <><code>simple-shuffle</code> with <code>weight</code>, <code>rpm</code>, and <code>tpm</code></>,
+      <><code>router_settings.num_retries</code>, list-style <code>fallbacks</code>, and <code>enable_pre_call_checks</code></>,
+      <>Redis through <code>router_settings.redis_*</code></>,
+    ],
+  },
+  {
+    name: 'Logging',
+    items: [
+      <>Spend logs and key spend in Postgres</>,
+      <><code>callbacks: [s3_v2]</code>, <code>callbacks: [prometheus]</code>, and <code>callbacks: [dynamic_rate_limiter_v3]</code></>,
+    ],
+  },
+];
+
+const PYTHON_SERVED = [
+  <>Every other route, including <code>/chat/completions</code>, <code>/responses</code>, and embeddings</>,
+  <>Non-Claude models, Bedrock Converse, and any model group or fallback that can reach one</>,
+  <>Routing strategies other than <code>simple-shuffle</code>, health-check routing, and tag routing</>,
+  <>Any other callback, and <code>s3_v2</code> or <code>prometheus</code> listed as a success or failure callback</>,
+  <><code>guardrails</code>, <code>mcp_servers</code>, <code>prompts</code>, <code>litellm_settings.cache</code>, and <code>litellm_settings.num_retries</code></>,
+  <>Deployments with no <code>api_key</code> outside Bedrock and Vertex AI, such as Microsoft Entra ID sign-in</>,
+];
+
+const RUST_ONLY_CONFIG = `model_list:
+  - model_name: claude-sonnet
+    litellm_params:
+      model: anthropic/claude-sonnet-4-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+      rpm: 500
+  - model_name: claude-sonnet
+    litellm_params:
+      model: bedrock/us.anthropic.claude-sonnet-4-5-20250929-v1:0
+      aws_region_name: us-west-2
+      rpm: 500
+  - model_name: claude-opus
+    litellm_params:
+      model: vertex_ai/claude-opus-4-5
+      vertex_project: my-gcp-project
+      vertex_location: us-east5
+
+router_settings:
+  routing_strategy: simple-shuffle
+  num_retries: 2
+  enable_pre_call_checks: true
+  fallbacks:
+    - claude-opus: [claude-sonnet]
+  redis_host: os.environ/REDIS_HOST
+  redis_port: 6379
+  redis_password: os.environ/REDIS_PASSWORD
+
+litellm_settings:
+  drop_params: true
+  callbacks: [s3_v2, prometheus, dynamic_rate_limiter_v3]
+  s3_callback_params:
+    s3_bucket_name: my-litellm-logs
+    s3_region_name: us-east-1
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+  disable_budget_reservation: true`;
+
+const RUST_ONLY_CHECK = `curl -si http://localhost:4000/v1/messages \\
+  -H "x-api-key: $LITELLM_MASTER_KEY" \\
+  -H "content-type: application/json" \\
+  -d '{"model": "claude-sonnet", "max_tokens": 64, "messages": [{"role": "user", "content": "Say ok"}]}' \\
+  | grep -i x-litellm-gateway
+
+# x-litellm-gateway: rust`;
+
+function RustOnlyConfig() {
+  // Linked from the milestone and the FAQ, so the build's anchor check must know it.
+  useBrokenLinks().collectAnchor('rust-only-config');
+  const ref = useRef(null);
+  useOpenOnHash(ref);
+  return (
+    <section className={styles.section} aria-labelledby="rust-only-config-title" ref={ref}>
+      <p className={styles.kicker}>Run it today</p>
+      <ul className={styles.faq}>
+        <li>
+          {/* Collapsed by default; a link to its id opens it. */}
+          <details className={styles.faqItem} id="rust-only-config" onToggle={event => syncHash(event.currentTarget)}>
+            <summary className={styles.faqQuestion} id="rust-only-config-title">
+              What runs entirely in Rust
+              <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" /></svg>
+            </summary>
+            <div className={styles.faqAnswer}>
+              <p className={styles.sectionLead}>
+                This list is as of v1.113.0-rc.1. Set <code>LITELLM_RUST_FIRST=true</code> on the standard LiteLLM image. The Rust
+                gateway takes the public port and answers every request it supports. It forwards everything else unchanged
+                to Python on the same host, so nothing breaks while it is on. Every response names who served it in the{' '}
+                <code>x-litellm-gateway</code> header: <code>rust</code>, or <code>python; reason=…</code> with the reason.
+              </p>
+              <p className={styles.sectionLead}>
+                Rust checks the whole config, the caller, and the request. A setting it does not read sends requests to
+                Python, so one unsupported line in <code>config.yaml</code> can send every request there. The full list,
+                one case per setting, is in the gateway&apos;s{' '}
+                <Link to={ADMIT_SCENARIOS}>admit scenarios</Link>.
+              </p>
+              <div className={styles.supportGrid}>
+                <div className={styles.supportCard}>
+                  <p className={styles.supportTitle}>Served in Rust</p>
+                  <dl className={styles.supportList}>
+                    {RUST_SERVED.map(group => (
+                      <React.Fragment key={group.name}>
+                        <dt>{group.name}</dt>
+                        {group.items.map((item, index) => <dd key={index}>{item}</dd>)}
+                      </React.Fragment>
+                    ))}
+                  </dl>
+                </div>
+                <div className={styles.supportCard}>
+                  <p className={styles.supportTitle}>Sent to Python for now</p>
+                  <ul className={styles.supportPython}>
+                    {PYTHON_SERVED.map((item, index) => <li key={index}>{item}</li>)}
+                  </ul>
+                </div>
+              </div>
+              <h3 className={styles.subheading}>An example config that stays in Rust</h3>
+              <p className={styles.sectionLead}>
+                Claude Sonnet is shuffled across Anthropic and Bedrock, Claude Opus on Vertex AI falls back to it, and
+                requests are logged to S3, Prometheus, and the spend logs. Master-key and virtual-key requests to{' '}
+                <code>/v1/messages</code> for either model are served in Rust on v1.113.0-rc.1 or later.
+              </p>
+              <CodeBlock language="yaml" title="config.yaml">{RUST_ONLY_CONFIG}</CodeBlock>
+              <p className={styles.sectionLead}>
+                Start the proxy with <code>LITELLM_RUST_FIRST=true</code>, send a request, and check the header:
+              </p>
+              <CodeBlock language="bash">{RUST_ONLY_CHECK}</CodeBlock>
+              <p className={styles.sectionLead}>
+                If the header says <code>python</code>, its reason names what to change, such as <code>settings</code> or{' '}
+                <code>model</code>. The gateway logs the exact setting at debug level.
+              </p>
+            </div>
+          </details>
+        </li>
+      </ul>
     </section>
   );
 }
@@ -703,8 +903,8 @@ function Scoring() {
     <>
       <p className={styles.sectionLead}>
         This tracks released components across the broader migration. It does not measure the share of traffic
-        served by Rust. The December 1 projection is a rough estimate of the catalog work needed for the common
-        Messages fast path, including its shared infrastructure. The{' '}
+        served by Rust. Before December 1 the chart also projected weekly goals for the common Messages fast path,
+        which shipped in v1.112.0. The{' '}
         <Link to="/blog/rust-migration-rerouted">October 26 update</Link> replaces the earlier roadmap dates.
       </p>
       <p className={styles.sectionLead}>
@@ -745,7 +945,7 @@ function Scoring() {
 }
 
 const FAQ = [
-  {id: 'faq-messages-scope', question: 'What is planned for December 1?', answer: <MessagesFastPath />},
+  {id: 'faq-messages-scope', question: 'What shipped on December 1?', answer: <MessagesFastPath />},
   {id: 'faq-request-path', question: 'How will requests reach Rust or Python?', answer: <RequestPath />},
   {id: 'faq-scoring', question: 'How is the percentage calculated?', answer: <Scoring />},
   {id: 'faq-levels', question: 'What do Partial and Done mean?', answer: <Levels />},
@@ -775,18 +975,13 @@ function syncHash(details) {
   }
 }
 
-// Answers start collapsed, and each one is addressable as `#<id>`. A link to an
-// answer, or to something inside one like a level badge's "What Done means",
-// opens it first so the target is visible.
-function Faq() {
-  const listRef = useRef(null);
-  // Custom React IDs must be registered for Docusaurus's production link check.
-  const brokenLinks = useBrokenLinks();
-  FAQ.forEach(item => brokenLinks.collectAnchor(item.id));
+// Opens the collapsed `details` under `ref` that the URL's hash points at, or
+// that holds it, so a link to something folded away shows it.
+function useOpenOnHash(ref) {
   const openHashTarget = () => {
     const id = hashId();
-    // Only targets inside the list, which may sit deep inside an answer.
-    const target = id ? listRef.current?.querySelector(`#${CSS.escape(id)}`) : null;
+    // Only targets inside `ref`, which may sit deep inside an answer.
+    const target = id ? ref.current?.querySelector(`#${CSS.escape(id)}`) : null;
     const details = target?.closest('details');
     if (details && !details.open) {
       details.open = true;
@@ -795,6 +990,17 @@ function Faq() {
   };
   useEffect(openHashTarget, []);
   useEventListener('hashchange', openHashTarget);
+}
+
+// Answers start collapsed, and each one is addressable as `#<id>`. A link to an
+// answer, or to something inside one like a level badge's "What Done means",
+// opens it first so the target is visible.
+function Faq() {
+  const listRef = useRef(null);
+  // Custom React IDs must be registered for Docusaurus's production link check.
+  const brokenLinks = useBrokenLinks();
+  FAQ.forEach(item => brokenLinks.collectAnchor(item.id));
+  useOpenOnHash(listRef);
 
   return (
     <section className={styles.section} id="faq" aria-labelledby="faq-title">
@@ -965,7 +1171,6 @@ function GatewayBenchmark() {
 }
 
 function MessagesFastPath() {
-  const target = PLANS.find(plan => plan.id === 'messages-e2e');
   return (
     <>
       <p className={styles.sectionLead}>
@@ -976,20 +1181,23 @@ function MessagesFastPath() {
         0.9 ms at the median and 1.8 ms at p99 at 50 requests per second.
       </p>
       <p className={styles.sectionLead}>
-        The initial scope is <code>/v1/messages</code> with simple-shuffle routing, Anthropic models on
-        Anthropic, Amazon Bedrock, or Vertex AI, and supported callbacks such as S3 logs and spend logging.
-        Every enabled callback must be supported. Other endpoints, routing strategies, providers, and
+        The initial scope is <code>/v1/messages</code> with simple-shuffle routing, Claude on Anthropic,
+        Amazon Bedrock, Bedrock Mantle, Vertex AI, or Azure AI, and supported callbacks such as S3 logs and spend
+        logging. Every enabled callback must be supported. Other endpoints, routing strategies, providers, and
         unsupported callbacks stay on Python until the fast path expands to cover them.
       </p>
       <p className={styles.sectionLead}>
-        This path needs Rust deployment, database-backed configuration, Redis access, routing, auth,
-        response caching, and supported logging callbacks and spend tracking. We estimate that this work
-        brings the broader migration to about {wholePercent(progressAt(GOALS[0], target))}% on the chart's existing scale.
+        This path needed Rust deployment, database-backed configuration, Redis access, routing, auth,
+        and supported logging callbacks and spend tracking. We estimated that this work would bring the broader
+        migration to about 60% on the chart&apos;s scale. It reads {wholePercent(progressAt(GOALS[0], CURRENT_VERSION))}%
+        as of {compactVersion(CURRENT_VERSION)}.
       </p>
       <p className={styles.sectionLead}>
-        December 1 is the target for this common configuration. Coverage will expand to more configurations
-        and request types after this path. The benchmarked build is a feature branch; we expect
-        comparable performance from the fast path.
+        <Link to="https://github.com/BerriAI/litellm/releases/tag/v1.112.0">v1.112.0</Link> shipped on December 1
+        behind <code>LITELLM_RUST_FIRST=true</code>, serving Claude on Anthropic and Azure AI.
+        v1.113.0-rc.1 followed on December 2 with Bedrock, Vertex AI, JWT, spend logs, S3, and Prometheus.
+        Coverage will expand to more configurations and request types from here.{' '}
+        <Link to="#rust-only-config">See what runs in Rust today</Link>.
       </p>
     </>
   );
@@ -998,10 +1206,11 @@ function MessagesFastPath() {
 function RequestPath() {
   return (
     <p className={styles.sectionLead}>
-      An Axum server will sit in front of all requests and check early whether Rust can handle them.
-      Supported requests will use the Rust fast path. Other requests will be forwarded to a Python
-      worker on the same host. Rust implementations of the router and callbacks will be shared with
-      Python through thin wrappers, and both servers will use the same Redis and Postgres protocols.
+      With <code>LITELLM_RUST_FIRST=true</code>, an Axum server sits in front of all requests and checks
+      early whether Rust can handle them. Supported requests use the Rust fast path. Other requests are
+      forwarded unchanged to a Python worker on the same host, and the <code>x-litellm-gateway</code> response
+      header says which one answered. Rust implementations of the router and callbacks are shared with
+      Python through thin wrappers, and both servers use the same Redis and Postgres protocols.
     </p>
   );
 }
@@ -1038,7 +1247,7 @@ function MigrationUpdates() {
 
 export default function RustMigrationPage() {
   return (
-    <Layout title="LiteLLM Rust Migration" description="Track LiteLLM's migration to Rust and the December 1 target for a common Messages request path.">
+    <Layout title="LiteLLM Rust Migration" description="Track LiteLLM's migration to Rust, see what runs on the Rust gateway today, and get a config that stays in Rust.">
       <main className={styles.page}>
         <header className={styles.hero}>
           <p className={styles.eyebrow}>Rust Migration</p>
@@ -1047,6 +1256,7 @@ export default function RustMigrationPage() {
         </header>
         <MigrationTracker />
         <GatewayBenchmark />
+        <RustOnlyConfig />
         <MigrationUpdates />
         <Faq />
       </main>

@@ -10,6 +10,10 @@ slug: /proxy/lens/model-optimizations
 
 Compare models on your agent's work before changing its default model. In **Lens > Model optimizations**, you can compare answer quality, cost, and latency, then open individual answers and their source traces
 
+![Model comparison results with quality, cost, latency, and savings for each candidate](/img/lens/optimizations-demo.png)
+
+*Demo data from the Lens UI preview*
+
 Choose how to collect the comparison:
 
 | Type | What runs | Use it to |
