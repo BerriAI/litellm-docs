@@ -230,6 +230,7 @@ const sidebars = {
             "observability/mavvrik",
             "observability/openmeter",
             "observability/pointfive",
+            "observability/corveil",
             "observability/ramp_integration",
             "observability/ternary",
             "observability/vantage",
