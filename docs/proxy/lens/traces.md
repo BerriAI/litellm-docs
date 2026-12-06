@@ -8,7 +8,7 @@ slug: /proxy/lens/traces
 
 {/* keep-version-note: This walkthrough covers the Lens UI preview, which ships independently of LiteLLM releases. */}
 
-A trace records one agent run, including its input, response, model calls, and tool calls. Both workspaces use the same trace viewer. To investigate spend, open a session from the [usage overview](./company-usage.md) or [an opportunity](./opportunities.md). In [agent development](./agent-development.md), open **Traces** or browse by agent in **Agents**
+A trace records one agent run, including its input, response, model calls, and tool calls. Both workspaces use the same trace viewer. To investigate spend, open a session from the [usage overview](./company-usage.md) or [Insights](./insights.md). In [agent development](./agent-development.md), open **Traces** or browse by agent in **Agents**.
 
 ## Check request timings
 

@@ -25,7 +25,9 @@ In a new workspace, an administrator selects **I want to understand how my compa
 
 **[Follow spend to the work](./company-usage.md).** In **Overview**, choose a team or person. Use **Work** to compare activities by cost, then open a category to see its traces.
 
-**[Find opportunities to save](./opportunities.md).** See how much a change could save and inspect the sessions behind the estimate
+**[Explore savings in Insights](./insights.md).** See how much a change could save and inspect the sessions behind the estimate.
+
+**[Turn a repeated workflow into a skill](./potential-skills.md).** Review the steps people repeat across sessions and download a skill your team can reuse.
 
 **[Build a guardrail from a signal](./signal-to-guardrail.md).** Find a behavior in recorded traces, check the matches, then use the same question to screen new requests in the gateway.
 

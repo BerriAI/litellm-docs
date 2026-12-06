@@ -53,7 +53,8 @@ module.exports = {
       items: [
         {type: 'doc', id: 'proxy/lens/company-usage', label: 'Overview'},
         'proxy/lens/work',
-        'proxy/lens/opportunities',
+        'proxy/lens/insights',
+        'proxy/lens/potential-skills',
         'proxy/lens/traces',
         {
           type: 'category',
