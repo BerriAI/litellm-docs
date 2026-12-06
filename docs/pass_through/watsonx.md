@@ -79,12 +79,12 @@ A request that names no model, project or space, such as a model catalog `GET`, 
 | Names more than one model | 400 `Invalid watsonx pass-through request` |
 | Sends `model_id`, `model`, `base_model_id`, `project_id` or `space_id` in the body and the query string with different values | 400 `Invalid watsonx pass-through request` |
 | Sends `model_id`, `model`, `base_model_id`, `project_id`, `space_id` or a tuning job's base model empty, or as something other than a string or `null` | 400 `Invalid watsonx pass-through request` |
-| Sends a JSON body with a top-level `custom_body` or `query_params` | 400 `Invalid watsonx pass-through request` |
+| Sends `custom_body` or `query_params` as a top-level JSON body field or in the query string | 400 `Invalid watsonx pass-through request` |
 | Key or team not allowed the picked deployment | 403 |
 | Key or team tags do not allow the picked deployment | 403 |
 | Path with a `.` or `..` segment or a `//` inside it, percent-encoded or not | 400 |
 
-The four `Invalid watsonx pass-through request` rows apply whether or not a deployment is flagged. No IBM API takes a top-level `custom_body` or `query_params`, so send the IBM request body itself. A body field sent as `null` names nothing, though it still conflicts with a value for that field in the query string.
+The four `Invalid watsonx pass-through request` rows apply whether or not a deployment is flagged. No IBM API takes `custom_body` or `query_params`, so send the IBM request body and query string themselves. A body field sent as `null` names nothing, though it still conflicts with a value for that field in the query string.
 
 ### No flagged deployment
 
