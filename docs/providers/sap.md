@@ -43,7 +43,7 @@ The service key JSON looks like this:
   "clientsecret": "xyz789...",
   "url": "https://myinstance.authentication.eu10.hana.ondemand.com",
   "serviceurls": {
-    "AI_API_URL": "https://api.ai.prod.eu-central-1.aws.ml.hana.ondemand.com"
+    "AI_API_URL": "https://api.ai.<your-region>.aws.ml.hana.ondemand.com"
   }
 }
 ```
@@ -215,8 +215,25 @@ SAP Generative AI Hub uses OAuth2 service keys for authentication. See [Quick St
 | `AICORE_CLIENT_ID` | Yes* | OAuth client ID (alternative to service key) |
 | `AICORE_CLIENT_SECRET` | Yes* | OAuth client secret (alternative to service key) |
 | `AICORE_BASE_URL` | Yes* | AI Core API base URL (alternative to service key) |
+| `AICORE_ORCHESTRATION_DEPLOYMENT_URL` | No | Orchestration deployment URL override (skips automatic discovery) |
+| `AICORE_ORCHESTRATION_DEPLOYMENT_CACHE_TTL_SECONDS` | No | TTL in seconds for caching the discovered deployment URL (default: cached indefinitely) |
 
 *Choose either `AICORE_SERVICE_KEY` OR the individual variables (`AICORE_AUTH_URL`, `AICORE_CLIENT_ID`, `AICORE_CLIENT_SECRET`, `AICORE_BASE_URL`).
+
+### Orchestration Deployment URL
+
+By default, LiteLLM automatically discovers the orchestration deployment URL by querying the SAP AI Core deployments API. You can override this behavior with two optional environment variables:
+
+- `AICORE_ORCHESTRATION_DEPLOYMENT_URL`: set this to skip the deployment discovery call entirely and use a fixed orchestration URL. This is useful when your environment has multiple orchestration deployments and you want to pin a specific one, or when the AI Core API is not reachable from your network at request time.
+- `AICORE_ORCHESTRATION_DEPLOYMENT_CACHE_TTL_SECONDS`: controls how long the discovered URL is cached in the process. By default the URL is cached indefinitely (until the process restarts). Set this to a positive number of seconds to force periodic re-discovery, for example `3600` for one hour.
+
+```bash
+# Pin a specific orchestration deployment
+export AICORE_ORCHESTRATION_DEPLOYMENT_URL="https://api.ai.<your-region>.aws.ml.hana.ondemand.com/v2/inference/deployments/<your-deployment>"
+
+# Or let LiteLLM discover it, but re-check every hour
+export AICORE_ORCHESTRATION_DEPLOYMENT_CACHE_TTL_SECONDS="3600"
+```
 
 ## Model Naming Conventions
 
