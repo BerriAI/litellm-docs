@@ -9,7 +9,7 @@ import TabItem from '@theme/TabItem';
 
 # NagaAI
 
-<SinceVersion v="1.113.0" />
+<SinceVersion v="1.114.0" />
 
 [NagaAI](https://naga.ac) is a hosted API for models from many labs, with OpenAI-compatible Responses and Chat Completions endpoints and an Anthropic-compatible Messages endpoint. NagaAI names models as `lab/model`, so a LiteLLM model id has three parts, such as `nagaai/anthropic/claude-sonnet-5.5`. LiteLLM strips the leading `nagaai/` and sends the rest of the id to NagaAI as is.
 
@@ -151,7 +151,7 @@ LiteLLM's catalog carries limits and USD prices for the five NagaAI models below
 | `nagaai/openai/gpt-6.1-sol` | 922,000 | 128,000 |
 | `nagaai/deepseek/deepseek-v4.1-flash` | 1,048,576 | 384,000 |
 
-Each catalog row holds the highest per-token rate NagaAI listed for that model on the day it was added: the `max_price` of an entry in the `pricing` list of `GET /v1/models` where it has one, otherwise its `price`. NagaAI prices follow the market, so tracked spend can sit above your NagaAI usage. To track the current rates, or a model outside the catalog, set per-token costs in USD on the deployment from the `price` of each `pricing` entry: `input_token` maps to `input_cost_per_token`, `output_token` to `output_cost_per_token`, `cached_input_token` to `cache_read_input_token_cost` and `cache_write_input_token` to `cache_creation_input_token_cost`. The numbers in this example are placeholders:
+Each catalog row holds the highest per-token rate NagaAI listed for that model on the day it was added: the `max_price` of an entry in the `pricing` list of `GET /v1/models` where it has one, otherwise its `price`. NagaAI prices follow the market, so tracked spend can sit above your NagaAI usage. To track the current rates, or a model outside the catalog, set per-token costs in USD on the deployment from the `price` of each `pricing` entry: `input_token` maps to `input_cost_per_token`, `output_token` to `output_cost_per_token`, `cached_input_token` to `cache_read_input_token_cost`, `cache_write_input_token` to `cache_creation_input_token_cost` and `cache_write_1h_input_token` to `cache_creation_input_token_cost_above_1hr`. The numbers in this example are placeholders:
 
 ```yaml
 model_list:
