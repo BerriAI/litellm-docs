@@ -24,6 +24,7 @@ jobs:
       - run: npm run test:workshop
       - run: npm run typecheck
       - run: npm run test:rust-migration
+      - run: npm run test:codex-compatibility
       # The required Vercel check runs npm run build, including search indexing.
   social-cards:
     runs-on: ubuntu-latest

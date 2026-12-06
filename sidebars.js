@@ -63,6 +63,12 @@ const sidebars = {
           ]
         },
         {
+          type: "doc",
+          id: "codex_compatibility",
+          label: "Codex Compatibility",
+          customProps: { icon: "/img/integrations/openai.png" },
+        },
+        {
           type: "ref",
           id: "tutorials/claude_desktop_cowork",
           className: "sidebar-xlink",
@@ -546,6 +552,7 @@ const sidebars = {
                   items: [
                     { type: "doc", id: "proxy/client_setup/codex_cli_sso", label: "SSO", className: "sidebar-enterprise" },
                     { type: "doc", id: "proxy/client_setup/codex_cli", label: "Virtual keys" },
+                    { type: "ref", id: "codex_compatibility", label: "Compatibility", className: "sidebar-xlink" },
                     { type: "doc", id: "tutorials/openai_codex_byok", label: "ChatGPT subscription" },
                     { type: "doc", id: "tutorials/codex_chatgpt_auto_router", label: "ChatGPT subscription with Auto Router" },
                   ],
