@@ -23,13 +23,13 @@ In the LiteLLM dashboard, open **Lens > Company usage > Traces**. Each row is on
 
 <span id="1-write-the-question" />
 
-A **signal** is a check Lens runs on recorded traces. In **Signals > Add signal**, name this one **Email address in request**, choose **Decision model**, and save the following **Yes/No** question with **Save signal**.
+A **signal** is a check Lens runs on recorded traces. In **Signals > Add signal**, name this one **Email address in request**, choose **Decision model**, and enter this **Yes/No** question.
 
 > Does the employee’s request include an email address?
 
-If Lens asks you to set up models, open **Settings > Analysis models > Configure models** as a gateway admin. Choose a decision model that supports the [Decisions API](../../decisions.md#add-a-decision-model).
+Select **Save signal**. If Lens asks you to set up models, open **Settings > Analysis models > Configure models** as a gateway admin. Choose a decision model that supports the [Decisions API](../../decisions.md#add-a-decision-model).
 
-<LensScreenshot src="/img/lens/expense-first-match.png" alt="The Email address in request signal has one match among twelve analyzed traces. View traces opens the matching run." caption="Lens found an email address in 1 of 12 analyzed traces." maxWidth="min(96%, 725px)" />
+<LensScreenshot src="/img/lens/expense-first-match.png" alt="The Email address in request signal has one match among twelve analyzed traces. View traces opens the list of matches." caption="Lens found an email address in 1 of 12 analyzed traces." maxWidth="min(96%, 725px)" />
 
 Select **View traces** and open the match. The red signal label and the employee’s message appear together. Read the message to check the match. “Where do I update my email address?” mentions email without sharing one. If Lens flags a request like that, [tune the signal with examples](./signals.md#tune-from-traces) and check fresh traces.
 
