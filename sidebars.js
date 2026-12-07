@@ -2054,6 +2054,7 @@ const providersSidebar = {
     "providers/tensormesh",
     "providers/togetherai",
     "providers/topaz",
+    "providers/uplinkswitch",
     "providers/v0",
     "providers/volcano",
     "providers/voyage",
