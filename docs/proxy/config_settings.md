@@ -921,7 +921,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | NOVITA_API_BASE | Base URL for Novita. Default is https://api.novita.ai/v3/openai
 | NSCALE_API_BASE | Base URL for Nscale
 | OLLAMA_API_BASE | Base URL for Ollama. Default is http://localhost:11434
-| OLLAMA_API_KEY | API key for Ollama, for deployments that sit behind an authenticating proxy
+| OLLAMA_API_KEY | API key for Ollama Cloud, or for a self-hosted Ollama server behind an authenticating proxy
 | OPENAI_LIKE_API_BASE | Base URL for the `openai_like` provider, used to reach any OpenAI-compatible endpoint
 | OPENAI_LIKE_API_KEY | API key for the `openai_like` provider. Left empty when unset, since some OpenAI-compatible servers need no key
 | OPENAI_PROJECT | OpenAI project ID sent on OpenAI requests, equivalent to passing `project`
