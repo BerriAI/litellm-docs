@@ -43,6 +43,14 @@ Currently, the following operations may fail:
 
 There is also a known issue with the startup check. It currently expects MD5 to be unavailable, but some FIPS environments allow MD5 for non-security purposes. As a result, the check rejects Chainguard FIPS images using their default `CHAINGUARD_LEGACY_ALLOWED=1` setting, even when the FIPS provider is enabled.
 
+### Operations that run outside the FIPS module
+
+The following operations work with FIPS mode on, but part of their cryptography runs outside the FIPS 140-3 validated module. If your policy requires every cryptographic operation to use the module, don't use these features.
+
+**AWS Signature Version 4.** LiteLLM signs some AWS requests in its Rust layer, including Bedrock calls on `/v1/messages` and S3 logging uploads. The SHA-256 hashes of those signatures run in the module, but the HMAC-SHA-256 steps run in a Rust implementation outside it. Bedrock calls on `/v1/chat/completions` are signed by the AWS SDK for Python (botocore), which computes each HMAC with Python's `hmac.new`. That HMAC runs in OpenSSL outside the FIPS provider's HMAC service.
+
+**Google Cloud credentials sourced from AWS.** When `vertex_credentials` holds a Workload Identity Federation credential (`"type": "external_account"`) whose `credential_source` is AWS, LiteLLM signs an AWS `GetCallerIdentity` request with Signature Version 4 to get a Google access token. That signature, including its SHA-256 hashes, is computed outside the module.
+
 **A dedicated LiteLLM FIPS Docker image is not available yet.**
 
 ## What's Next
