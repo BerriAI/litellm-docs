@@ -162,7 +162,6 @@ curl -i http://localhost:8165/v1/chat/completions \
 
 ## 8. Set Custom Zscaler AI Guard Policy on Litellm Team OR Key Metadata (Optional)
 
-The same policy precedence applies to model and MCP calls. For `post_mcp_call`, LiteLLM uses the authenticated key and team selected for the tool call.
 In addition to setting `zguard_policy_id` in a request or the configuration file, you can also set it in the metadata for LiteLLM Team or Key. The `zguard_policy_id` is determined using the following order of precedence: request, Key, Team, config file. This logic is illustrated below:
 ```
 user_api_key_metadata = metadata.get("user_api_key_metadata", {}) or {}
