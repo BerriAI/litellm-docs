@@ -370,7 +370,7 @@ If `model_info` sets one or more thinking keys, the proxy takes each thinking ke
 
 If `model_info` sets no thinking key but sets one of the other four framing keys, the proxy does not use the thinking keys from the cost map. So the key in `model_info` still replaces the built-in values, as in releases before v1.115.0. For example, `token_count_tool_framing: 50` alone on `baseten/deepseek-ai/DeepSeek-V4.1-Flash` adds 50 tokens to a request with a function tool and no tokens to other requests, whether the model thinks or not. If `model_info` sets no framing key, the proxy uses the keys from the cost map.
 
-The thinking keys do not turn on the local estimate in place of a 400 or a 404 from the provider. Only `token_count_framing` and the tool and Responses keys do. For example, `/v1/messages/count_tokens` and `/v1/responses/input_tokens` still return the 400 from Vertex AI for `vertex_ai/deepseek-ai/deepseek-v4.1-flash-maas`, and only `/utils/token_counter` counts its thinking framing. To get a local estimate on those routes, set `token_count_framing` together with `token_count_thinking_framing` in `model_info`, since `token_count_framing` alone replaces the thinking keys from the cost map:
+The thinking keys do not turn on the local estimate in place of a 400 or a 404 from the provider. Only `token_count_framing` and the tool and Responses keys do. For example, `/v1/messages/count_tokens` and `/v1/responses/input_tokens` still answer `vertex_ai/deepseek-ai/deepseek-v4.1-flash-maas` with LiteLLM's 400 "LiteLLM does not support counting tokens for Vertex AI model", since Vertex AI has no count API for it, and only `/utils/token_counter` counts its thinking framing. To get a local estimate on those routes, set `token_count_framing` together with `token_count_thinking_framing` in `model_info`, since `token_count_framing` alone replaces the thinking keys from the cost map:
 
 ```yaml
 model_info:
@@ -389,7 +389,7 @@ The cost map has measured thinking values for DeepSeek V4.1 Flash on several hos
 | `fireworks_ai/accounts/fireworks/models/deepseek-v4p1-flash-1017` | 23 | Yes |
 | `vertex_ai/deepseek-ai/deepseek-v4.1-flash-maas` | 23 | No |
 
-LiteLLM does not send `thinking` to the Baseten, Together AI, and Vertex AI entries in this table, or `reasoning_effort` to the Together AI and Vertex AI entries, so these fields do not change the count there. `chat_template_kwargs: {"thinking": false}` turns thinking off on all four.
+LiteLLM does not send `thinking` to the Baseten, Together AI, and Vertex AI entries in this table, or `reasoning_effort` to the Together AI and Vertex AI entries, so these fields do not change the count there. A `/v1/messages/count_tokens` request is different, because LiteLLM turns its `thinking` into `reasoning_effort`, so `thinking: {"type": "disabled"}` turns thinking off on Baseten. `chat_template_kwargs: {"thinking": false}` turns thinking off on all four, except in a native Responses request to Fireworks, which leaves thinking on.
 
 Releases before v1.115.0 do not read the thinking keys. Most entries with thinking keys, including all four in this table, have no other framing key, so these releases add no framing for them and count a request with thinking on 23 or 24 tokens under. Upgrade to v1.115.0 or later to count the hidden prompt. From v1.115.0, the proxy ignores `token_count_framing` of a cost map entry that sets `token_count_thinking_framing`.
 
