@@ -269,7 +269,7 @@ Some hosts add a different hidden prompt when a request has tools, or when it go
 
 The last five keys are the thinking keys. Refer to [Framing for thinking](#framing-for-thinking). <SinceVersion v="1.115.0" />
 
-The proxy adds one framing value to each local estimate. A count from the count API of the provider gets no framing, and neither does a `/utils/token_counter` request with only a `prompt`. A narrower key replaces `token_count_framing` and is not added to it. For example, with `token_count_framing: 149` and `token_count_tool_framing: 302`, a request with one function tool adds 302 tokens, not 451.
+The proxy adds one framing value from these keys to each local estimate, and the thinking keys can add more when the model thinks. A count from the count API of the provider gets no framing, and neither does a `/utils/token_counter` request with only a `prompt`. A narrower key replaces `token_count_framing` and is not added to it. For example, with `token_count_framing: 149` and `token_count_tool_framing: 302`, a request with one function tool adds 302 tokens, not 451.
 
 A function tool is a tool with a name, other than the Anthropic `web_search` tool. This includes OpenAI function tools, Anthropic custom tools, and Anthropic built-in tools such as `web_fetch` and `code_execution`. A request whose only tools are the Anthropic `web_search` tool or tools with no name, such as the Responses `web_search` and `file_search` tools, uses the keys for a request with no function tool.
 
@@ -342,7 +342,7 @@ Some hosts add a different hidden prompt when the model thinks. Five more `model
 | `token_count_thinking_switches` | The fields that the host reads to turn thinking on or off, as LiteLLM sends them | All six fields |
 | `token_count_responses_thinking_switches` | The fields that the host reads to turn thinking on or off in a native Responses request | `reasoning.effort` |
 
-The proxy decides from the request whether the model thinks. A request turns thinking on or off with the reasoning keys that it sends, such as `reasoning_effort`, `thinking`, `reasoning`, `chat_template_kwargs`, and the same keys in `extra_body`. On `/v1/messages/count_tokens`, `output_config` counts too. A native Responses request uses only the fields in `token_count_responses_thinking_switches`. When the request does not set a key, the proxy uses the value in `litellm_params` of the deployment. The proxy maps these values the same way as LiteLLM does before it calls the provider, so a value that LiteLLM drops, for example because of `drop_params`, does not count. A value that the `allowed_openai_params` of the deployment lets through counts. When the deployment lists [`reasoning_effort_levels`](./reasoning_content.md#reasoning-effort-levels) in its `model_info`, the proxy counts the level that LiteLLM sends in place of the requested one. A value that LiteLLM keeps but leaves out of the provider's request format still counts, for example a top-level `reasoning` sent to Gemini. When the request and its `extra_body` set the same key, the `extra_body` value wins, as it does in the call to the provider.
+The proxy decides from the request whether the model thinks. A request turns thinking on or off with the reasoning keys that it sends, such as `reasoning_effort`, `thinking`, `reasoning`, `chat_template_kwargs`, and the same keys in `extra_body`. On `/v1/messages/count_tokens`, `output_config` counts too. A native Responses request uses only the fields in `token_count_responses_thinking_switches`. When the request does not set a key, the proxy uses the value in `litellm_params` of the deployment. The proxy maps these values the same way as LiteLLM does before it calls the provider, so a value that LiteLLM drops, for example because of `drop_params`, does not count. A value that the `allowed_openai_params` of the deployment lets through counts. When the deployment lists [`reasoning_effort_levels`](./reasoning_content.md#reasoning-effort-levels) in its `model_info`, the proxy counts the level that LiteLLM sends in place of the requested one. A value that LiteLLM keeps but leaves out of the provider's request format still counts, for example a top-level `reasoning` sent to Gemini. When the request sets the same key at the top level and in `extra_body`, the proxy counts the value that LiteLLM sends to the provider.
 
 Some hosts ignore some of these fields. `token_count_thinking_switches` lists the fields that the host reads, named as LiteLLM sends them after it maps the request for the provider, from `reasoning_effort`, `thinking`, `reasoning.effort`, `reasoning.enabled`, `chat_template_kwargs.thinking`, and `chat_template_kwargs.enable_thinking`. The proxy ignores a field that is not in the list. So `reasoning_effort` in the list of an Anthropic deployment has no effect, since LiteLLM sends Anthropic `thinking` in its place. For example, Fireworks AI ignores the `reasoning` object, so its entries leave out `reasoning.effort` and `reasoning.enabled`, and a request with `reasoning: {"enabled": false}` counts with thinking on, the way Fireworks AI bills it. When neither `model_info` nor the cost map entry sets the key, the proxy reads all six fields. A `model_info` value replaces the value from the cost map. The proxy ignores a list with a field name that it does not know, as if the list was not set, so check the spelling of each field.
 
@@ -370,7 +370,15 @@ If `model_info` sets one or more thinking keys, the proxy takes each thinking ke
 
 If `model_info` sets no thinking key but sets one of the other four framing keys, the proxy does not use the thinking keys from the cost map. So the key in `model_info` still replaces the built-in values, as in releases before v1.115.0. For example, `token_count_tool_framing: 50` alone on `baseten/deepseek-ai/DeepSeek-V4.1-Flash` adds 50 tokens to a request with a function tool and no tokens to other requests, whether the model thinks or not. If `model_info` sets no framing key, the proxy uses the keys from the cost map.
 
-The thinking keys do not turn on the local estimate in place of a 400 or a 404 from the provider. Only `token_count_framing` and the tool and Responses keys do. A framing value must be a whole number of tokens, zero or more. `token_count_thinking_on_by_default` accepts `true`, `false`, and the numbers and strings that mean the same, such as `1`, `0`, `"yes"`, `"no"`, `"on"`, and `"off"`. The proxy ignores any other value.
+The thinking keys do not turn on the local estimate in place of a 400 or a 404 from the provider. Only `token_count_framing` and the tool and Responses keys do. For example, `/v1/messages/count_tokens` and `/v1/responses/input_tokens` still return the 400 from Vertex AI for `vertex_ai/deepseek-ai/deepseek-v4.1-flash-maas`, and only `/utils/token_counter` counts its thinking framing. To get a local estimate on those routes, set `token_count_framing` together with `token_count_thinking_framing` in `model_info`, since `token_count_framing` alone replaces the thinking keys from the cost map:
+
+```yaml
+model_info:
+  token_count_framing: 0
+  token_count_thinking_framing: 23
+```
+
+A framing value must be a whole number of tokens, zero or more. `token_count_thinking_on_by_default` accepts `true`, `false`, and the numbers and strings that mean the same, such as `1`, `0`, `"yes"`, `"no"`, `"on"`, and `"off"`. The proxy ignores any other value.
 
 The cost map has measured thinking values for DeepSeek V4.1 Flash on several hosts, for example:
 
@@ -380,6 +388,8 @@ The cost map has measured thinking values for DeepSeek V4.1 Flash on several hos
 | `together_ai/deepseek-ai/DeepSeek-V4.1-Flash` | 23 | Yes |
 | `fireworks_ai/accounts/fireworks/models/deepseek-v4p1-flash-1017` | 23 | Yes |
 | `vertex_ai/deepseek-ai/deepseek-v4.1-flash-maas` | 23 | No |
+
+LiteLLM does not send `thinking` to the Baseten, Together AI, and Vertex AI entries in this table, or `reasoning_effort` to the Together AI and Vertex AI entries, so these fields do not change the count there. `chat_template_kwargs: {"thinking": false}` turns thinking off on all four.
 
 Releases before v1.115.0 do not read the thinking keys. Most entries with thinking keys, including all four in this table, have no other framing key, so these releases add no framing for them and count a request with thinking on 23 or 24 tokens under. Upgrade to v1.115.0 or later to count the hidden prompt. From v1.115.0, the proxy ignores `token_count_framing` of a cost map entry that sets `token_count_thinking_framing`.
 
