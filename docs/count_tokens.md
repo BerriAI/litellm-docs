@@ -267,7 +267,7 @@ Some hosts add a different hidden prompt when a request has tools, or when it go
 | `token_count_thinking_switches` | The request fields that turn thinking on or off |
 | `token_count_responses_thinking_switches` | The request fields that turn thinking on or off in a native Responses request |
 
-The last five keys are the thinking keys. Refer to [Framing for thinking](#framing-for-thinking). <SinceVersion v="1.114.0" />
+The last five keys are the thinking keys. Refer to [Framing for thinking](#framing-for-thinking). <SinceVersion v="1.115.0" />
 
 The proxy adds one framing value to each local estimate. A count from the count API of the provider gets no framing, and neither does a `/utils/token_counter` request with only a `prompt`. A narrower key replaces `token_count_framing` and is not added to it. For example, with `token_count_framing: 149` and `token_count_tool_framing: 302`, a request with one function tool adds 302 tokens, not 451.
 
@@ -332,7 +332,7 @@ The proxy loads the cost map from GitHub when it starts and on `/reload/model_co
 
 #### Framing for thinking
 
-Some hosts add a different hidden prompt when the model thinks. Five more `model_info` keys set the framing for these hosts. <SinceVersion v="1.114.0" />
+Some hosts add a different hidden prompt when the model thinks. Five more `model_info` keys set the framing for these hosts. <SinceVersion v="1.115.0" />
 
 | Key | Meaning | Default |
 |-----|---------|---------|
@@ -368,7 +368,7 @@ model_info:
 
 If `model_info` sets one or more thinking keys, the proxy takes each thinking key from `model_info`, and from the cost map when `model_info` does not set it. The defaults in the table apply when neither sets the key. For the non-thinking value, the proxy uses the first that is set of `token_count_non_thinking_framing` and `token_count_framing` in `model_info`, then `token_count_non_thinking_framing` from the cost map entry. When the cost map entry has no thinking keys, it uses the entry's `token_count_framing` instead. If neither sets `token_count_non_thinking_framing` or `token_count_thinking_framing`, the proxy adds no thinking framing. For example, `token_count_non_thinking_framing: 10` alone on `together_ai/deepseek-ai/DeepSeek-V4.1-Flash` adds 10 tokens with thinking off and 23 tokens, the value from the cost map, with thinking on.
 
-If `model_info` sets no thinking key but sets one of the other four framing keys, the proxy does not use the thinking keys from the cost map. So the key in `model_info` still replaces the built-in values, as in releases before v1.114.0. For example, `token_count_tool_framing: 50` alone on `baseten/deepseek-ai/DeepSeek-V4.1-Flash` adds 50 tokens to a request with a function tool and no tokens to other requests, whether the model thinks or not. If `model_info` sets no framing key, the proxy uses the keys from the cost map.
+If `model_info` sets no thinking key but sets one of the other four framing keys, the proxy does not use the thinking keys from the cost map. So the key in `model_info` still replaces the built-in values, as in releases before v1.115.0. For example, `token_count_tool_framing: 50` alone on `baseten/deepseek-ai/DeepSeek-V4.1-Flash` adds 50 tokens to a request with a function tool and no tokens to other requests, whether the model thinks or not. If `model_info` sets no framing key, the proxy uses the keys from the cost map.
 
 The thinking keys do not turn on the local estimate in place of a 400 or a 404 from the provider. Only `token_count_framing` and the tool and Responses keys do. A framing value must be a whole number of tokens, zero or more. `token_count_thinking_on_by_default` accepts `true`, `false`, and the numbers and strings that mean the same, such as `1`, `0`, `"yes"`, `"no"`, `"on"`, and `"off"`. The proxy ignores any other value.
 
@@ -381,7 +381,7 @@ The cost map has measured thinking values for DeepSeek V4.1 Flash on several hos
 | `fireworks_ai/accounts/fireworks/models/deepseek-v4p1-flash-1017` | 23 | Yes |
 | `vertex_ai/deepseek-ai/deepseek-v4.1-flash-maas` | 23 | No |
 
-Releases before v1.114.0 do not read the thinking keys. Most entries with thinking keys, including all four in this table, have no other framing key, so these releases add no framing for them and count a request with thinking on 23 or 24 tokens under. Upgrade to v1.114.0 or later to count the hidden prompt. From v1.114.0, the proxy ignores `token_count_framing` of a cost map entry that sets `token_count_thinking_framing`.
+Releases before v1.115.0 do not read the thinking keys. Most entries with thinking keys, including all four in this table, have no other framing key, so these releases add no framing for them and count a request with thinking on 23 or 24 tokens under. Upgrade to v1.115.0 or later to count the hidden prompt. From v1.115.0, the proxy ignores `token_count_framing` of a cost map entry that sets `token_count_thinking_framing`.
 
 ## Proxy Configuration
 
