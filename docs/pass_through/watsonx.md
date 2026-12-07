@@ -8,7 +8,7 @@ Just replace `https://<region>.ml.cloud.ibm.com` with `LITELLM_PROXY_BASE_URL/wa
 
 ### 1. Give the proxy watsonx credentials
 
-Add a deployment with `use_in_pass_through: true` for each IBM project and model you call. Each one carries the API key and region URL that can reach its project. A request for a model and project that no deployment matches gets 400, so with the config below a call for any model other than granite gets 400. Picking the deployment by project works <SinceVersion v="1.114.0" />. Before that, in v1.108.1 and later v1.108.x releases and from v1.109.0, every request goes to the first flagged deployment that has an `api_key`.
+Add a deployment with `use_in_pass_through: true` for each IBM project and model you call. Each one carries the API key and region URL that can reach its project. A request for a model and project that no deployment matches gets 400, so with the config below a call for any model other than granite gets 400. Picking the deployment by project works <SinceVersion v="1.115.0" />. Before that, in v1.108.1 and later v1.108.x releases and from v1.109.0, every request goes to the first flagged deployment that has an `api_key`.
 
 ```yaml
 model_list:
@@ -63,7 +63,7 @@ Spend logs record `/watsonx` calls with zero spend, since the proxy does not pri
 
 ## Which deployment serves a request
 
-<SinceVersion v="1.114.0" />
+<SinceVersion v="1.115.0" />
 
 When any watsonx deployment has `use_in_pass_through: true`, the proxy picks one for each request. A deployments path such as `ml/v1/deployments/<id>/text/generation`, `ml/v4/deployments/<id>/predictions` or a bare `ml/v4/deployments/<id>` names the model first, and it matches a deployment whose model is `watsonx/deployment/<id>`. Otherwise the proxy reads the model from `model_id`, `model` or `base_model_id` in the body or the query string, and from a tuning job's base model in `parameters.base_model.model_id` or `prompt_tuning.base_model.model_id`. It reads `project_id` and `space_id` from the body and the query string too. It never adds the deployment's `project_id` or `space_id` to the request, so keep sending them yourself. A request whose fields name more than one model, or that sends a field in both the body and the query string with different values, gets 400.
 
@@ -92,7 +92,7 @@ With no flagged deployment, the proxy uses `WATSONX_URL` and `WATSONX_APIKEY` (o
 
 ### Upgrading from an earlier version
 
-In v1.108.1 and later v1.108.x releases, and from v1.109.0 until v1.114.0, every `/watsonx` request used the first flagged deployment with an `api_key`, whatever model, project or space it named, and the key's `models` list was not checked against the deployment it used. To keep that reach, add a flagged deployment with a `watsonx/*` model, no `project_id` or `space_id`, and the same `api_key` and `api_base` as that first deployment. With the Quick Start config, that is `wx-project-a`'s.
+In v1.108.1 and later v1.108.x releases, and from v1.109.0 until v1.115.0, every `/watsonx` request used the first flagged deployment with an `api_key`, whatever model, project or space it named, and the key's `models` list was not checked against the deployment it used. To keep that reach, add a flagged deployment with a `watsonx/*` model, no `project_id` or `space_id`, and the same `api_key` and `api_base` as that first deployment. With the Quick Start config, that is `wx-project-a`'s.
 
 ```yaml
 model_list:
