@@ -52,6 +52,8 @@ kubectl get pods --namespace moyai
 
 When the pod is ready, open the configured origin and [run the file task](./setup.md#check-the-model-connection). To run the **sandboxes themselves on EKS**, use the newer [signed Helm chart and EKS preset](./aws.md#eks-with-kubernetes-computers), which pin the application and workspace images. That path requires EKS 1.36+, Auto Mode and enforced network policy. The older install command above does not select it.
 
+To run Moyai application replicas across two availability zones, see [Deploy Moyai for high availability](./high_availability.md) for the required chart and the steps to switch your release.
+
 ## Backups and upgrades
 
 Back up the installation's signing and encryption keys with PostgreSQL, the referenced objects and checkpoints, and Temporal persistence. Test a restore by signing in, opening a saved file, and continuing its conversation.
