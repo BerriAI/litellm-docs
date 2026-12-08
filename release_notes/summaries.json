@@ -1,6 +1,17 @@
 [
   {
     "folders": [
+      "v1.108.27"
+    ],
+    "title": "LiteLLM v1.108.27 (LTS) adds scheduled pricing and fixes Vertex batch errors",
+    "points": [
+      "Scheduled catalog prices now apply at their effective time without a restart, and invalid scheduled or custom prices fall back to a valid rate.",
+      "Codex can hide MCP tool schemas behind `tool_search` on Claude routes, and on Gemini routes that set `supports_search_tool`.",
+      "Failed Vertex batches report the job's error instead of `errors: null`, and Bedrock Invoke works for Qwen3 and the new Mistral models."
+    ]
+  },
+  {
+    "folders": [
       "v1.112.3"
     ],
     "title": "LiteLLM v1.112.3 fixes verify-ca database connections and spend writes",
@@ -201,18 +212,6 @@
     "points": [
       "Restricted end-user refreshes read a small partial index instead of scanning the whole end-user table every minute on each worker.",
       "The standalone UI image moves to nginx 1.31.10 and zlib 1.4."
-    ]
-  },
-  {
-    "folders": [
-      "v1.110.3",
-      "v1.109.4"
-    ],
-    "title": "LiteLLM v1.110.3 and v1.109.4 make gateway MCP DCR registration opt-in",
-    "points": [
-      "New clientless MCP DCR bridges relay the client's own registration again, which fixes `403 oauth_principal_mismatch` for shared service keys.",
-      "Set `LITELLM_MCP_DCR_GATEWAY_CLIENT=true` before you upgrade if you rely on automatic gateway-owned registration.",
-      "v1.110.3 also fixes `GET /audit` returning 500 after a key or team update and checks file ownership on `/gemini` pass-through files."
     ]
   }
 ]
