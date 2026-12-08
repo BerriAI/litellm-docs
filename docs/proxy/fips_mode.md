@@ -45,22 +45,22 @@ There is also a known issue with the startup check. It currently expects MD5 to 
 
 ### PostgreSQL logins
 
-SCRAM-SHA-256, the default Postgres password method, and MD5 compute their hashes outside the FIPS module in every database client LiteLLM uses: Prisma's engines, LiteLLM's Rust database pool, libpq for the migration lock at startup, and the in-container PgBouncer. For a FIPS deployment, have Postgres check LiteLLM's database user with the `password` method over TLS instead. The client then sends the password inside a TLS connection that the FIPS module encrypts, and computes no password hash of its own.
+FIPS mode doesn't support SCRAM-SHA-256 or MD5 Postgres logins. SCRAM-SHA-256 is the default Postgres password method, and every database client LiteLLM uses computes these hashes outside the FIPS module: Prisma's engines, LiteLLM's Rust database pool, libpq for the migration lock at startup, and the in-container PgBouncer.
 
-In `pg_hba.conf`, allow that user only over TLS:
+The only supported login is the `password` method over TLS. The client sends the password inside a TLS connection that the FIPS module encrypts, and computes no password hash of its own. In `pg_hba.conf`, allow LiteLLM's database user only over TLS:
 
 ```text
 hostssl  litellm  litellm_user  all  password
 host     litellm  litellm_user  all  reject
 ```
 
-Then make `DATABASE_URL` verify the server's certificate, so the password only goes to your Postgres server. Prisma reads `sslcert` as the CA that signed the server's certificate:
+`DATABASE_URL` must verify the server's certificate, so the password only goes to your Postgres server. Prisma reads `sslcert` as the CA that signed the server's certificate:
 
 ```bash
 DATABASE_URL="postgresql://<user>:<password>@<host>:5432/<dbname>?sslmode=require&sslcert=/path/to/ca.pem&sslaccept=strict"
 ```
 
-TLS client certificates (`cert` in `pg_hba.conf` with `sslidentity` in `DATABASE_URL`) don't work yet. The migration lock connects through libpq without the certificate, so the proxy stops at startup with `connection requires a valid client certificate`. Also leave `LITELLM_PGBOUNCER_ENABLED` unset, because the in-container PgBouncer logs the workers in with SCRAM-SHA-256 and doesn't accept client certificates.
+TLS client certificates (`cert` in `pg_hba.conf` with `sslidentity` in `DATABASE_URL`) aren't supported. The migration lock connects through libpq without the certificate, so the proxy stops at startup with `connection requires a valid client certificate`. The in-container PgBouncer (`LITELLM_PGBOUNCER_ENABLED`) isn't supported either, because it logs the workers in with SCRAM-SHA-256.
 
 ### Encrypted Redis client keys
 
