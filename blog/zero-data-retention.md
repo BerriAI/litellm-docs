@@ -10,7 +10,7 @@ An upcoming LiteLLM release adds one Zero Data Retention (ZDR) setting for the A
 
 {/* truncate */}
 
-Foaster uses ElevenLabs for speech-to-text and text-to-speech on its EU endpoint. Their feedback pointed to a practical problem: an administrator should not need different application code to activate the retention controls for every provider. Ishaan Jaffer drove the work to make this a gateway policy.
+An administrator should not need different application code to activate retention controls for each provider. That includes speech-to-text and text-to-speech on regional endpoints. Ishaan Jaffer drove the work to make this a gateway policy.
 
 Set `litellm_settings.zdr: true` in YAML to enforce the policy across the gateway. In **Models + Endpoints**, the Add Model and Edit Model forms show the inherited setting as on. With the gateway setting off, you can enable `litellm_params.zdr: true` on individual deployments.
 
