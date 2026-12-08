@@ -192,6 +192,16 @@ Track LiteLLM's own response cache. All three metrics carry the labels `"model",
 | `litellm_remaining_team_budget_metric`             | Remaining Budget for Team (A team created on LiteLLM) Labels: `"team", "team_alias"`|
 | `litellm_team_budget_remaining_hours_metric`        | Hours before the team budget is reset Labels: `"team", "team_alias"`|
 
+### Team Member - Budget
+
+One series per team membership that has an effective member budget: the member's own budget set with `/team/member_update`, or otherwise the team's default member budget set with `team_member_budget` on `/team/new` or `/team/update`. A user in several teams gets one series per team, and members without an effective member budget have no series. The gauges are set after each request that passes the budget check, for the member who made it; use [Initialize Budget Metrics on Startup](#initialize-budget-metrics-on-startup) to emit them for every budgeted member on a schedule. The remaining gauge reads the same spend counter as the budget check, so while one member has several requests in flight it can be slightly off until their next request or the next refresh. Set `prometheus_user_budget_label_include_email_alias: true` to add a `user_email` label, the same opt-in the internal user budget gauges use.
+
+| Metric Name          | Description                          |
+|----------------------|--------------------------------------|
+| `litellm_team_member_max_budget_metric`             | Effective max budget for a team member in a team, including any active temporary increase and rollover credit Labels: `"team", "team_alias", "user"`|
+| `litellm_remaining_team_member_budget_metric`       | Max budget minus what the member has spent in that team; can go below 0 Labels: `"team", "team_alias", "user"`|
+| `litellm_team_member_budget_remaining_hours_metric` | Hours before the member's budget in that team is reset; absent when the budget has no reset date Labels: `"team", "team_alias", "user"`|
+
 ### Virtual Key - Budget
 
 | Metric Name          | Description                          |
@@ -254,7 +264,7 @@ If you want litellm to emit the budget metrics for all keys, teams irrespective 
 **How this works:**
 
 - If the `prometheus_initialize_budget_metrics` is set to `true`
-  - Every 5 minutes litellm runs a cron job to read all keys, teams, internal users, and organizations from the database
+  - Every 5 minutes litellm runs a cron job to read all keys, teams, team members, internal users, and organizations from the database
   - It then emits the budget metrics for each of them
   - This is used to populate the budget metrics on the `/metrics` endpoint
 
