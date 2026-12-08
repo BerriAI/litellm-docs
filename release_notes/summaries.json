@@ -1,6 +1,17 @@
 [
   {
     "folders": [
+      "v1.108.28"
+    ],
+    "title": "LiteLLM v1.108.28 (LTS) fixes Bedrock streaming, pass-through and tool calls",
+    "points": [
+      "Bedrock Mistral streams on `bedrock/invoke` return text, finish reason and usage, and Bedrock pass-through reaches the right model id.",
+      "Bedrock Mantle multi-turn tool calls stop failing with 400 `Invalid 'input'`, and Gemini thought signatures survive tuned Vertex endpoints.",
+      "Perplexity, Cohere v2 and Infinity calls stop failing or ignoring settings, and blocked `/v1/messages` streams are billed with their tokens."
+    ]
+  },
+  {
+    "folders": [
       "v1.108.27"
     ],
     "title": "LiteLLM v1.108.27 (LTS) adds scheduled pricing and fixes Vertex batch errors",
@@ -190,17 +201,6 @@
       "Performance alerts flag spend and traffic spikes, slower responses and higher error rates against the previous seven days, and are on by default.",
       "Claude Fable 5.2 and Mythos 5.2, Gemini 4 Carbon and Hydrogen, and 1,020 new fal.ai and Replicate models join the model catalog.",
       "The Docker image now runs as non-root, `helm/litellm` is the only chart, and `LITELLM_EMAIL_FALLBACK_LINKS_ANY_USER=true` restores the old SSO email matching."
-    ]
-  },
-  {
-    "folders": [
-      "v1.108.17"
-    ],
-    "title": "LiteLLM v1.108.17 (LTS) fixes streamed OpenAI tool calls and adds MiniMax-H3-Image",
-    "points": [
-      "Streamed OpenAI tool calls keep their arguments when OpenAI sends them only at the end, and `chat-latest` models on OpenAI, Azure and Azure AI stop failing with 400.",
-      "MiniMax-H3-Image is new on `/v1/images/generations` and `/v1/images/edits`, and Gemini file inputs on chat completions take page and sheet ranges.",
-      "OpenAI Agents API sessions through `/openai` now count toward key and team budgets, and a Bedrock Claude tool with shared `$defs` no longer stalls a worker."
     ]
   },
   {
