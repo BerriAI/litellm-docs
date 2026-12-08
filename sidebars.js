@@ -775,6 +775,7 @@ const sidebars = {
             { type: "doc", id: "proxy/temporary_budget_increase", className: "sidebar-enterprise" },
             "proxy/budget_reset_and_tz",
             "proxy/budget_fallbacks",
+            "proxy/ai_spend_budgets",
           ],
         },
         // Enterprise pages live in enterpriseSidebar (the Enterprise tab). This ref is a door into it.
