@@ -1232,7 +1232,17 @@ If the incoming request has a W3C `traceparent` header, LiteLLM continues that t
 
 Set `LITELLM_OTEL_OPERATOR_EXCLUDED_SERVICES=redis,postgres` in the proxy environment, or set it as a string under the top-level `environment_variables` in `config.yaml`. An empty value, the default, leaves operator traces unchanged. The setting accepts `redis`, `redis_*` service names, `postgres`, `postgresql`, and `batch_write_to_db`. LiteLLM logs and ignores unknown names.
 
-Restart the proxy to apply changes. This setting filters LiteLLM datastore service spans from LiteLLM-managed operator OTel v2 exporters, including generic OTLP collectors and vendor presets. It does not cover OTel v1, third-party instrumentation, or caller-supplied tracer providers. It keeps request, auth, route, cache phase, and model spans under the default full scope. To suppress standalone LiteLLM service and job traces as well, set `LITELLM_OTEL_EMIT_BACKGROUND_SERVICE_SPANS=false`.
+Restart the proxy to apply changes. This setting filters LiteLLM datastore service spans from LiteLLM-managed operator OTel v2 exporters, including generic OTLP collectors and vendor presets. It does not cover OTel v1, third-party instrumentation, or caller-supplied tracer providers. It keeps request, auth, route, cache phase, and model spans under the default full scope.
+
+| Environment variable | Applies to | What it controls | Default / YAML |
+| --- | --- | --- | --- |
+| `LITELLM_OTEL_EMIT_BACKGROUND_SERVICE_SPANS` | All OTel v2 exporters | Set to `false` to suppress standalone LiteLLM background and post-response service traces. | `true`; `callback_settings.otel.emit_background_service_spans` |
+| `LITELLM_OTEL_EXCLUDED_SERVICES` | Key and team destinations only | Drops selected Redis or Postgres spans, including within requests. | Empty; `callback_settings.otel.excluded_services` or a key or team override |
+| `LITELLM_OTEL_LANGFUSE_SPAN_SCOPE` | Operator Langfuse only | Set to `llm_only` to keep only model-call spans. | `full` |
+| `LITELLM_OTEL_LANGFUSE_DESTINATION_SPAN_SCOPE` | Key and team Langfuse only | Sets the default span scope. `llm_only` keeps only model-call spans. | `full`; `callback_settings.otel.langfuse_destination_span_scope` or a key or team override |
+| `LITELLM_OTEL_OPERATOR_EXCLUDED_SERVICES` | Managed operator exporters only, including `otel`, `langfuse_otel`, and `arize` | Drops selected Redis or Postgres spans, including within requests. | Empty; environment only |
+
+To filter Redis and Postgres from both operator and tenant exports, set `LITELLM_OTEL_OPERATOR_EXCLUDED_SERVICES` and `LITELLM_OTEL_EXCLUDED_SERVICES` to `redis,postgres`, and check for key or team overrides. To also suppress standalone service and job traces, set `LITELLM_OTEL_EMIT_BACKGROUND_SERVICE_SPANS=false`; this switch applies to both operator and tenant exports.
 
 Key and team destinations keep their own [exclusion settings](#keep-redis-and-postgres-spans-out-of-tenant-traces). If a tenant and the operator send to the same account, that account can still receive a copy through the tenant destination. Tenant exclusions rely on span attributes. If SDK limits drop or truncate the datastore attribute, the account can receive a tenant copy even when both settings exclude that datastore.
 
