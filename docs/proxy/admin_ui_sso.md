@@ -234,6 +234,26 @@ MICROSOFT_USERINFO_ENDPOINT="https://your-custom-graph-api.com/v1.0/me"
 
 If these are not set, the default Microsoft endpoints are used based on your tenant.
 
+### Microsoft federated credentials
+
+LiteLLM can sign employees in to the Admin UI without a client secret. Keep the app registration's redirect URI, `MICROSOFT_TENANT` and `MICROSOFT_CLIENT_ID`, add a [federated credential](https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation) to the app registration, then pick the source of the client assertion with `MICROSOFT_CLIENT_AUTH_METHOD`. The default is `client_secret`, so existing deployments keep working unchanged, and you can remove `MICROSOFT_CLIENT_SECRET` once a federated method is selected.
+
+| Where the proxy runs | `MICROSOFT_CLIENT_AUTH_METHOD` | Proxy setting | Federated credential on the app registration |
+| --- | --- | --- | --- |
+| Kubernetes pod | `projected_token` | `AZURE_FEDERATED_TOKEN_FILE` is the path of the projected service account token | Issuer is the cluster's OIDC issuer URL, subject is `system:serviceaccount:<namespace>:<service-account>` and audience matches the projected token, normally `api://AzureADTokenExchange` |
+| Azure host with a user-assigned managed identity, public cloud | `managed_identity` | `MICROSOFT_MANAGED_IDENTITY_CLIENT_ID` is the client ID of the identity attached to the host | Issuer is `https://login.microsoftonline.com/<tenant-id>/v2.0`, subject is the identity's object (principal) ID and audience is `api://AzureADTokenExchange` |
+
+```shell
+MICROSOFT_CLIENT_ID="<client-id>"
+MICROSOFT_TENANT="<tenant-id>"
+MICROSOFT_CLIENT_AUTH_METHOD="managed_identity"
+MICROSOFT_MANAGED_IDENTITY_CLIENT_ID="<managed-identity-client-id>"
+```
+
+The proxy reads the projected token file again on every sign-in, so Kubernetes token rotation needs no restart. On AKS clusters that use identity bindings, the default file carries a different audience, so project a second token with the `api://AzureADTokenExchange` audience and point `AZURE_FEDERATED_TOKEN_FILE` at it. A managed identity must be user-assigned and in the same tenant as the app registration, and sovereign clouds are not supported for this method yet. Both methods send the assertion only to an HTTPS token endpoint.
+
+Issuer, subject and audience are matched exactly and case-sensitively, and Entra accepts a wrong value when the credential is created, so a mismatch only shows up at sign-in. The browser then gets a generic error and the proxy log has the HTTP status and the AADSTS error codes. Employee roles and teams still come from the employee's own sign-in. Background refresh of delegated MCP tokens still needs secret-based Microsoft SSO.
+
 ### Microsoft identity attributes
 
 Inspect your provider response with the [SSO debug flow](#debugging-sso-jwt-fields), then override any non-standard user fields and restart the proxy.
