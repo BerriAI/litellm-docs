@@ -5,13 +5,14 @@ date: 2026-12-08
 authors: [ishaan]
 description: "Keep your Google Antigravity subscription and see Antigravity requests and token usage in LiteLLM Usage and Request Logs."
 tags: [ai-gateway, spend-tracking, tutorial]
+image: /img/antigravity-launch/antigravity-cover.png
 hide_table_of_contents: true
 custom_hero: true
 ---
 
-import {LaunchBody, SpendRevealed} from './AntigravityHeroes';
+import {AntigravityHero, LaunchBody} from './AntigravityHero';
 
-<SpendRevealed />
+<AntigravityHero />
 
 <LaunchBody>
 
