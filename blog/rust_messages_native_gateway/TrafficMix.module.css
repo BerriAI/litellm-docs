@@ -236,9 +236,10 @@
   border-radius: 2px;
 }
 
-.swRs { background: var(--rs-tint); border: 1.5px solid var(--rs); }
-.swPy { background: var(--py-tint); border: 1.5px solid var(--py); }
-.swRef { height: 0; border-top: 2px dashed var(--gray); border-radius: 0; }
+.swRs { background: var(--rs); }
+.swPy { background: var(--py); }
+.swRef { border: 1.5px solid var(--ink); border-bottom: 0; border-radius: 0; opacity: 0.6; }
+.swGuide { width: 0; height: 12px; border-left: 1.5px dashed var(--ink); border-radius: 0; }
 
 /* Chart */
 .scroll {
@@ -264,16 +265,14 @@
 
 .tick { fill: var(--muted); font-size: 11px; }
 .mark { fill: var(--ink); font-size: 11px; font-weight: 700; }
+.markValue { fill: var(--muted); font-weight: 600; }
 .grid { stroke: var(--soft); stroke-width: 1; }
-.guide { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 4; }
+.axis { stroke: var(--line); stroke-width: 1; }
+.guide { stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 4 3; }
 
-.areaRs { fill: var(--rs-tint); }
-.areaPy { fill: var(--py-tint); }
-.line { fill: none; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
-.lineRs { stroke: var(--rs); stroke-width: 2.4; }
-.lineMix { stroke: var(--py); stroke-width: 2.4; }
-.lineRef { stroke: var(--gray); stroke-dasharray: 6 4; }
-.dot { fill: var(--ink); stroke: var(--bg); stroke-width: 1.5; }
+.barRs { fill: var(--rs); }
+.barPy { fill: var(--py); }
+.lineRef { fill: none; stroke: var(--ink); stroke-width: 1.4; stroke-linejoin: miter; opacity: 0.6; }
 
 @media (max-width: 650px) {
   .head { padding: 16px 16px 2px; }

@@ -39,7 +39,7 @@ const DEFAULT_RUST_SHARE = 70; // percent
 const X_MIN = 0.5; // ms, left edge of the log axis
 const X_MAX = 100; // ms, right edge
 const X_TICKS = [0.5, 1, 2, 5, 10, 20, 50, 100];
-const Y_TICKS = [0, 0.25, 0.5, 0.75, 1];
+const BINS = 46; // histogram bins, equal width on the log axis
 const QUANTILES = [
   {key: 'p50', q: 0.5, label: 'Median'},
   {key: 'p90', q: 0.9, label: 'p90'},
@@ -49,7 +49,8 @@ const QUANTILES = [
 // --- Latency model -------------------------------------------------------------------------
 // Each path's distribution is a piecewise log-linear quantile function through five knots:
 // p0 = 0.85 x p50, p50, p90, p99 and p100 = 1.3 x p99. Its inverse, the CDF, is then piecewise
-// linear in log(latency), which is what the chart draws.
+// linear in log(latency). The histogram bins that CDF: a bin's mass is the CDF at its right edge
+// minus the CDF at its left edge.
 
 const knotsOf = ({p50, p90, p99}) => [
   {q: 0, ms: 0.85 * p50},
@@ -100,16 +101,33 @@ export function summarize(paths, rustShare) {
   return out;
 }
 
-// A fixed grid of latencies for drawing the curves: evenly spaced on the log axis, plus every
-// knot so the corners of each curve land exactly.
-function latencyGrid(paths) {
-  const steps = 160;
-  const grid = [];
-  for (let i = 0; i <= steps; i++) grid.push(X_MIN * Math.pow(X_MAX / X_MIN, i / steps));
-  [paths.rust, paths.forwarded, paths.pythonAlone].forEach(path =>
-    knotsOf(path).forEach(k => k.ms > X_MIN && k.ms < X_MAX && grid.push(k.ms)),
+// Bin edges in ms, evenly spaced on the log axis.
+const BIN_EDGES = Array.from({length: BINS + 1}, (_, i) => X_MIN * Math.pow(X_MAX / X_MIN, i / BINS));
+
+// Share of all requests that lands in each bin, split by path, for one request type and one Rust
+// share (0 to 1). `reference` is every request forwarded to Python, so the bars fill it at 0%.
+export function histogram(paths, rustShare) {
+  const mass = (path, i) => cdf(path, BIN_EDGES[i + 1]) - cdf(path, BIN_EDGES[i]);
+  return Array.from({length: BINS}, (_, i) => ({
+    lo: BIN_EDGES[i],
+    hi: BIN_EDGES[i + 1],
+    rust: rustShare * mass(paths.rust, i),
+    forwarded: (1 - rustShare) * mass(paths.forwarded, i),
+    reference: mass(paths.forwarded, i),
+  }));
+}
+
+// Upper bound and ticks for the share axis: the tallest stacked bar or reference bin across every
+// request type at this Rust share, rounded up to a round step, so no bar clips and the scale
+// holds still when the reader flips the request type.
+function shareAxis(rustShare) {
+  let tallest = 0;
+  Object.values(TRAFFIC_MIX_DATA).forEach(paths =>
+    histogram(paths, rustShare).forEach(b => (tallest = Math.max(tallest, b.rust + b.forwarded, b.reference))),
   );
-  return grid.sort((a, b) => a - b);
+  const step = [0.01, 0.02, 0.05, 0.1, 0.2, 0.25, 0.5].find(st => tallest / st <= 5) || 1;
+  const count = Math.max(1, Math.ceil(tallest / step - 1e-9));
+  return {max: count * step, ticks: Array.from({length: count + 1}, (_, i) => i * step)};
 }
 
 // --- Drawing -------------------------------------------------------------------------------
@@ -118,45 +136,56 @@ const fmt = (v, digits = 2) => v.toFixed(digits);
 const pct = share => `${Math.round(share * 100)}%`;
 
 const W = 760;
-const H = 330;
+const H = 356;
 const LEFT = 56;
 const RIGHT = W - 24;
-const TOP = 34;
+const TOP = 60;
 const BOTTOM = H - 46;
+const BAR_GAP = 1; // px between neighbouring bars
+const MARK_ROW = 14; // px between staggered quantile labels
+const MARK_WIDTH = 80; // px one "p50 1.23 ms" label needs, including its gap
 const sx = ms => LEFT + (Math.log(ms / X_MIN) / Math.log(X_MAX / X_MIN)) * (RIGHT - LEFT);
-const sy = share => BOTTOM - share * (BOTTOM - TOP);
 const r1 = v => Math.round(v * 10) / 10;
-const linePath = points => points.map(([x, y], i) => `${i ? 'L' : 'M'}${r1(x)} ${r1(y)}`).join('');
-// A filled band between a lower and an upper curve.
-const bandPath = (lower, upper) => `${linePath(upper)}${linePath(lower.slice().reverse()).replace('M', 'L')}Z`;
+
+// Unfilled step outline over the bins that hold any of `key`, dropping to the baseline at both ends.
+function stepPath(bins, key, sy) {
+  const used = bins.filter(b => b[key] > 0);
+  if (!used.length) return '';
+  const steps = used.map(b => `V${r1(sy(b[key]))}H${r1(sx(b.hi))}`).join('');
+  return `M${r1(sx(used[0].lo))} ${r1(sy(0))}${steps}V${r1(sy(0))}`;
+}
 
 function MixChart({paths, rustShare, stats, typeLabel}) {
-  const grid = latencyGrid(paths);
-  const rustTop = grid.map(ms => [sx(ms), sy(rustShare * cdf(paths.rust, ms))]);
-  const mixTop = grid.map(ms => [sx(ms), sy(mixCdf(paths, rustShare, ms))]);
-  const floor = grid.map(ms => [sx(ms), sy(0)]);
-  const reference = grid.map(ms => [sx(ms), sy(cdf(paths.pythonAlone, ms))]);
+  const bins = histogram(paths, rustShare);
+  const axis = shareAxis(rustShare);
+  const sy = share => BOTTOM - (share / axis.max) * (BOTTOM - TOP);
 
-  // Quantile markers sit on the mixed curve. Their labels go above the plot, pushed apart so
-  // they never overlap when the three quantiles are close together.
-  const marks = QUANTILES.map(({key, q}) => ({key, q, x: sx(stats[key]), lx: sx(stats[key])}));
-  for (let i = 1; i < marks.length; i++) marks[i].lx = Math.max(marks[i].lx, marks[i - 1].lx + 30);
-  const overflow = marks[marks.length - 1].lx - (RIGHT - 12);
-  if (overflow > 0) marks.forEach(m => (m.lx -= overflow));
+  // Quantile lines span the plot. Each label sits to the right of its line, above the plot. When
+  // two lines are closer than a label is wide, the left one is raised a row, so no label overlaps
+  // another label or another line.
+  const marks = QUANTILES.map(({key}) => ({key, ms: stats[key], x: sx(stats[key]), row: 0}));
+  for (let i = marks.length - 2; i >= 0; i--) {
+    if (marks[i + 1].x - marks[i].x < MARK_WIDTH) marks[i].row = marks[i + 1].row + 1;
+  }
 
+  const inRange = bins.reduce((sum, b) => sum + b.rust + b.forwarded, 0);
+  const peak = bins.reduce((best, b) => (b.rust + b.forwarded > best.rust + best.forwarded ? b : best), bins[0]);
   const label =
-    `Cumulative latency distribution for ${typeLabel.toLowerCase()} requests with ${pct(rustShare)} served by Rust ` +
-    `and ${pct(1 - rustShare)} forwarded to Python, on a log axis from ${X_MIN} to ${X_MAX} ms. ` +
-    `Mixed traffic: median ${fmt(stats.p50)} ms, p90 ${fmt(stats.p90)} ms, p99 ${fmt(stats.p99)} ms. ` +
-    `Python alone for reference: median ${fmt(paths.pythonAlone.p50)} ms, p90 ${fmt(paths.pythonAlone.p90)} ms, ` +
-    `p99 ${fmt(paths.pythonAlone.p99)} ms.`;
+    `Histogram of latency per request for ${typeLabel.toLowerCase()} requests with ${pct(rustShare)} served by Rust ` +
+    `and ${pct(1 - rustShare)} forwarded to Python: ${BINS} bins of equal width on a log axis from ${X_MIN} to ${X_MAX} ms, ` +
+    `each bar the share of requests in that bin, stacked by path. ` +
+    `The tallest bar holds ${pct(peak.rust + peak.forwarded)} of requests, between ${fmt(peak.lo)} and ${fmt(peak.hi)} ms` +
+    `${inRange < 0.995 ? `, and ${pct(1 - inRange)} of requests fall outside the axis` : ''}. ` +
+    `Vertical lines mark the mixed traffic at p50 ${fmt(stats.p50)} ms, p90 ${fmt(stats.p90)} ms and p99 ${fmt(stats.p99)} ms. ` +
+    `An outline shows every request forwarded to Python: p50 ${fmt(paths.forwarded.p50)} ms, ` +
+    `p90 ${fmt(paths.forwarded.p90)} ms, p99 ${fmt(paths.forwarded.p99)} ms.`;
 
   return (
     <svg className={s.svg} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
-      {Y_TICKS.map(t => (
+      {axis.ticks.map(t => (
         <g key={t}>
-          <line x1={LEFT} x2={RIGHT} y1={sy(t)} y2={sy(t)} className={s.grid} />
-          <text x={LEFT - 8} y={sy(t) + 4} className={s.tick} textAnchor="end">{pct(t)}</text>
+          <line x1={LEFT} x2={RIGHT} y1={r1(sy(t))} y2={r1(sy(t))} className={s.grid} />
+          <text x={LEFT - 8} y={r1(sy(t) + 4)} className={s.tick} textAnchor="end">{pct(t)}</text>
         </g>
       ))}
       {X_TICKS.map(t => (
@@ -168,22 +197,37 @@ function MixChart({paths, rustShare, stats, typeLabel}) {
       <text x={(LEFT + RIGHT) / 2} y={H - 8} className={s.tick} textAnchor="middle">
         Latency per request, ms (log scale)
       </text>
-      <text x={LEFT} y={H - 8} className={s.tick}>Vertical: share of requests finished</text>
+      <text x={LEFT} y={H - 8} className={s.tick}>Vertical: share of requests per bin</text>
 
-      <path d={bandPath(floor, rustTop)} className={s.areaRs} />
-      <path d={bandPath(rustTop, mixTop)} className={s.areaPy} />
-      <path d={linePath(reference)} className={`${s.line} ${s.lineRef}`} />
-      {rustShare > 0 && <path d={linePath(rustTop)} className={`${s.line} ${s.lineRs}`} />}
-      <path d={linePath(mixTop)} className={`${s.line} ${s.lineMix}`} />
+      {bins.map((b, i) => {
+        const x = r1(sx(b.lo) + BAR_GAP / 2);
+        const width = r1(sx(b.hi) - sx(b.lo) - BAR_GAP);
+        const rustTop = sy(b.rust);
+        const mixTop = sy(b.rust + b.forwarded);
+        return (
+          <g key={i}>
+            {b.rust > 0 && <rect x={x} y={r1(rustTop)} width={width} height={r1(BOTTOM - rustTop)} className={s.barRs} />}
+            {b.forwarded > 0 && (
+              <rect x={x} y={r1(mixTop)} width={width} height={r1(rustTop - mixTop)} className={s.barPy} />
+            )}
+          </g>
+        );
+      })}
+      <line x1={LEFT} x2={RIGHT} y1={BOTTOM} y2={BOTTOM} className={s.axis} />
+      <path d={stepPath(bins, 'reference', sy)} className={s.lineRef} />
 
-      {marks.map(m => (
-        <g key={m.key}>
-          <line x1={m.x} x2={m.x} y1={TOP} y2={BOTTOM} className={s.guide} />
-          <line x1={m.x} x2={m.lx} y1={TOP} y2={TOP - 8} className={s.guide} />
-          <circle cx={m.x} cy={sy(m.q)} r={3.6} className={s.dot} />
-          <text x={m.lx} y={TOP - 12} className={s.mark} textAnchor="middle">{m.key}</text>
-        </g>
-      ))}
+      {marks.map(m => {
+        const base = TOP - 8 - m.row * MARK_ROW;
+        return (
+          <g key={m.key}>
+            <line x1={r1(m.x)} x2={r1(m.x)} y1={base - 9} y2={BOTTOM} className={s.guide} />
+            <text x={r1(m.x + 5)} y={base} className={s.mark}>
+              {m.key}
+              <tspan className={s.markValue}> {fmt(m.ms)} ms</tspan>
+            </text>
+          </g>
+        );
+      })}
     </svg>
   );
 }
@@ -281,7 +325,11 @@ export default function TrafficMix({n, initialShare = DEFAULT_RUST_SHARE, initia
           </span>
           <span className={s.key}>
             <i className={`${s.swatch} ${s.swRef}`} />
-            Python alone, for reference
+            All requests on Python, outline
+          </span>
+          <span className={s.key}>
+            <i className={`${s.swatch} ${s.swGuide}`} />
+            p50, p90, p99 of the mix
           </span>
         </div>
         <div className={s.scroll}>
