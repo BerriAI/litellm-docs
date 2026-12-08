@@ -62,6 +62,16 @@ print(base64.urlsafe_b64encode(hmac.new(os.environ["LITELLM_SALT_KEY"].encode(),
 
 A compromised plugin holding only this scoped key cannot recover `LITELLM_SALT_KEY` or decrypt any other LiteLLM secret.
 
+With [FIPS mode](./fips_mode.md) on, the proxy derives the plugin's key with KBKDF (SP 800-108 counter mode with HMAC-SHA256) in the FIPS module instead, so the key above doesn't open its claims. Compute the plugin's key with this command on the proxy host, which needs OpenSSL 3.0 or newer, replacing `my-plugin` with the plugin's name:
+
+```bash
+openssl kdf -keylen 32 -binary -kdfopt mac:HMAC -kdfopt digest:SHA256 \
+  -kdfopt hexkey:$(printf %s "$LITELLM_SALT_KEY" | od -An -tx1 | tr -d ' \n') \
+  -kdfopt salt:litellm-plugin:session-claim: -kdfopt info:my-plugin KBKDF | base64 | tr '+/' '-_'
+```
+
+The plugin decrypts the claim the same way in both modes.
+
 Decrypt and validate the claim in the plugin:
 
 ```python
@@ -151,4 +161,4 @@ Responses are sandboxed with `Content-Security-Policy: sandbox` and `X-Content-T
 
 ## Security checklist
 
-Before exposing a plugin to your users, confirm that `LITELLM_SALT_KEY` is set on the proxy and is never shared with the plugin, that the plugin holds only its derived `HMAC(LITELLM_SALT_KEY, plugin_name)` key (provisioned as a dedicated secret), and that `plugin_key` is a dedicated credential scoped to the plugin rather than your LiteLLM master key. The plugin's `POST /api/plugin-auth` must enforce both the claim's `plugin` audience and its `exp` (30 second TTL). The plugin should treat `x-litellm-user-id` and `x-litellm-user-role` as identity hints, not as proof of authentication, and the plugin service URL should use HTTPS in production.
+Before exposing a plugin to your users, confirm that `LITELLM_SALT_KEY` is set on the proxy and is never shared with the plugin, that the plugin holds only its derived key (provisioned as a dedicated secret), and that `plugin_key` is a dedicated credential scoped to the plugin rather than your LiteLLM master key. The plugin's `POST /api/plugin-auth` must enforce both the claim's `plugin` audience and its `exp` (30 second TTL). The plugin should treat `x-litellm-user-id` and `x-litellm-user-role` as identity hints, not as proof of authentication, and the plugin service URL should use HTTPS in production.
