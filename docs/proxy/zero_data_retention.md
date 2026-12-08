@@ -4,7 +4,7 @@ title: Zero Data Retention
 
 <SinceVersion v="1.114.0" />
 
-LiteLLM Zero Data Retention (ZDR) applies provider-specific controls on supported inference requests. It also disables LiteLLM's response cache for those requests. Your provider account, project, models, and features must still meet the provider's retention requirements. Configure gateway logging, trace exports, and callbacks separately.
+LiteLLM Zero Data Retention (ZDR) applies provider-specific controls on supported inference requests and disables LiteLLM's response cache for those requests. Logging callbacks receive redacted request and response content with usage, cost, model, and call identifiers intact. Spend logs record `zdr: true` and `zdr_controls`. In-process streaming guardrails still receive content so they can evaluate it. Your provider account, project, models, and features must still meet the provider's retention requirements.
 
 ## Apply the policy to every deployment
 
@@ -15,7 +15,7 @@ litellm_settings:
 
 In a database-backed dashboard, open **Router Settings → General**, turn on **Zero Data Retention**, and click **Update** on that row. LiteLLM saves the setting in the database. Other workers pick it up through their settings refresh. Use `GET /zdr/status` to check the effective gateway setting.
 
-When the gateway setting is on, deployments cannot turn it off. A value of `zdr: false` on a deployment does not override it. LiteLLM rejects routed requests on endpoints outside the policy and deployments without a known control or an explicit administrator attestation. It also rejects provider pass-through, file uploads, and batch creation.
+When the gateway setting is on, deployments cannot turn it off. A value of `zdr: false` on a deployment does not override it. LiteLLM rejects routed requests on endpoints outside the policy and deployments without a known control or an explicit administrator attestation. It also rejects provider pass-through and provider resource creation, including RAG ingestion, file uploads, batches, vector stores, and fine-tuning jobs. Open WebSocket relays close with a policy violation before forwarding another client frame once gateway ZDR takes effect.
 
 ## Apply the policy to one deployment
 
@@ -29,7 +29,7 @@ model_list:
       zdr: true
 ```
 
-In the dashboard, open **Models + Endpoints**. Use **Zero Data Retention** when adding or editing a deployment. If gateway ZDR is on, the switch already shows on with **Inherited from gateway setting**. For providers that depend on an account-level agreement, explicitly enable ZDR on the deployment only after you verify eligibility.
+In the dashboard, open **Models + Endpoints**. Use **Zero Data Retention** when adding or editing a deployment. If gateway ZDR is on, the switch already shows on with **Inherited from gateway setting**. Only a proxy admin can set or retain an explicit deployment attestation. For providers that depend on an account-level agreement, verify eligibility before setting it.
 
 ## Provider controls
 
