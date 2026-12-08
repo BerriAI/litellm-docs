@@ -23,14 +23,14 @@ The local Docker quickstart uses Modal by default. In the AWS quickstart, you ru
 | Backend | Where the computer runs | How to select it |
 | --- | --- | --- |
 | Modal | A Modal sandbox | `SANDBOX_PROVIDER=modal`, the default in the [Docker quickstart](./setup.md) |
-| Lambda MicroVM | An AWS-managed MicroVM | Use `SANDBOX_PROVIDER=lambda` with the image and checkpoint settings. See the [EC2 quickstart](./aws.md#ec2-with-lambda-microvm-computers) or the [EKS Helm values for Lambda](./aws.md#eks-with-lambda-workspaces). |
-| EKS Kubernetes Job | An isolated pod per active workspace in a dedicated namespace in your EKS cluster | Apply the [in-cluster Helm preset](./aws.md#eks-with-kubernetes-computers) to enable `kubernetesSandbox.enabled` and pin both images. |
+| Lambda MicroVM | An AWS-managed MicroVM | Use `SANDBOX_PROVIDER=lambda` with the image and checkpoint settings. See the [EC2 quickstart](./aws.md) or the [EKS Helm values for Lambda](./helm.md#eks-with-lambda-workspaces). |
+| EKS Kubernetes Job | An isolated pod per active workspace in a dedicated namespace in your EKS cluster | Apply the [in-cluster Helm preset](./helm.md#eks-with-kubernetes-computers) to enable `kubernetesSandbox.enabled` and pin both images. |
 
 EKS computers use the `isolated-sandbox` RuntimeClass and require EKS 1.36+, Auto Mode and enforced network policy. They do not call the Lambda MicroVM service. A fresh Kubernetes-only installation needs no Modal credentials. [EKS prerequisites and recovery](https://github.com/BerriAI/moyai/blob/main/docs/kubernetes-sandboxes.md)
 
 Provider selection is an installation setting. Changing it affects new computers; existing computers and accepted checkpoints retain their original provider and image. Keep the credentials and images required to resume them. Changing the default does not migrate existing workspaces.
 
-Hosting Moyai on EKS does not automatically select Kubernetes computers or move its model gateway, database and Temporal service to AWS. Choose those components separately in the [AWS architecture guide](./aws.md#choose-the-supporting-services).
+Hosting Moyai on EKS does not automatically select Kubernetes computers or move its model gateway, database and Temporal service to AWS. Choose those components separately in the [AWS architecture guide](./helm.md#choose-the-supporting-services).
 
 ## What survives a restart {#state-and-checkpoints}
 
