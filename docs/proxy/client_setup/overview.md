@@ -23,6 +23,7 @@ Expand your harness under **Client Setup** in the sidebar, choose the client, th
 | Claude | Code | [SSO](../../tutorials/claude_code_gateway.md) | [Virtual keys](./claude_code.md) |
 | Codex | Desktop | [SSO](./codex_chatgpt_desktop_sso.md) | [Virtual keys](./codex_chatgpt_desktop.md) |
 | Codex | CLI | [SSO](./codex_cli_sso.md) | [Virtual keys](./codex_cli.md) |
+| Antigravity | CLI | [Google subscription](../../integrations/antigravity_subscription.md) or [pay-as-you-go gateway](../../integrations/antigravity_gateway.md) | [Virtual keys](../../integrations/antigravity_gateway.md#use-a-virtual-key) |
 | Hermes | CLI | [SSO](./hermes_sso.md) | [Virtual keys](./hermes.md) |
 
 The **Desktop & Cowork** guides use one shared gateway configuration, including Code sessions and Chat when enabled. See [Claude's official deployment overview](https://claude.com/docs/third-party/claude-desktop/overview). Other harness dropdowns link to their setup guides: [Cursor](../../tutorials/cursor_integration.md), [Gemini CLI](../../tutorials/litellm_gemini_cli.md), [GitHub Copilot](../../tutorials/github_copilot_integration.md), [OpenClaw](../../tutorials/openclaw_integration.md), [OpenCode](../../tutorials/opencode_integration.md), and [Qwen Code](../../tutorials/litellm_qwen_code_cli.md).
