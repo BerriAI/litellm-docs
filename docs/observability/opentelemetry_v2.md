@@ -1232,9 +1232,9 @@ If the incoming request has a W3C `traceparent` header, LiteLLM continues that t
 
 Set `LITELLM_OTEL_OPERATOR_EXCLUDED_SERVICES=redis,postgres` in the proxy environment, or set it as a string under the top-level `environment_variables` in `config.yaml`. An empty value, the default, leaves operator traces unchanged. The setting accepts `redis`, `redis_*` service names, `postgres`, `postgresql`, and `batch_write_to_db`. LiteLLM logs and ignores unknown names.
 
-This setting removes LiteLLM datastore spans from operator OTel v2 exporters, including generic OTLP collectors and vendor presets. It keeps request, auth, route, cache phase, and model spans under the default full scope. To suppress standalone LiteLLM service and job traces as well, set `LITELLM_OTEL_EMIT_BACKGROUND_SERVICE_SPANS=false`.
+Restart the proxy to apply changes. This setting filters LiteLLM datastore service spans from LiteLLM-managed operator OTel v2 exporters, including generic OTLP collectors and vendor presets. It does not cover OTel v1, third-party instrumentation, or caller-supplied tracer providers. It keeps request, auth, route, cache phase, and model spans under the default full scope. To suppress standalone LiteLLM service and job traces as well, set `LITELLM_OTEL_EMIT_BACKGROUND_SERVICE_SPANS=false`.
 
-Key and team destinations keep their own [exclusion settings](#keep-redis-and-postgres-spans-out-of-tenant-traces). If a tenant and the operator send to the same account, that account can still receive a tenant-authorized copy of a datastore span the operator excludes.
+Key and team destinations keep their own [exclusion settings](#keep-redis-and-postgres-spans-out-of-tenant-traces). If a tenant and the operator send to the same account, that account can still receive a copy through the tenant destination. Tenant exclusions rely on span attributes. If SDK limits drop or truncate the datastore attribute, the account can receive a tenant copy even when both settings exclude that datastore.
 
 ## Configuration reference
 
