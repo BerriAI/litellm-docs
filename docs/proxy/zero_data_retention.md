@@ -2,6 +2,8 @@
 title: Zero Data Retention
 ---
 
+<SinceVersion v="1.114.0" />
+
 LiteLLM Zero Data Retention (ZDR) applies provider-specific controls on supported inference requests. It also disables LiteLLM's response cache for those requests. Your provider account, project, models, and features must still meet the provider's retention requirements. Configure gateway logging, trace exports, and callbacks separately.
 
 ## Apply the policy to every deployment
