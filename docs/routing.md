@@ -1626,6 +1626,8 @@ stops a deployment `num_retries: N` from being applied twice and turning one req
 
 `RetryPolicy` takes one field per error type (`AuthenticationErrorRetries`, `TimeoutErrorRetries`, `RateLimitErrorRetries`, `ContentPolicyViolationErrorRetries`, `BadRequestErrorRetries`, `NotFoundErrorRetries`, `InternalServerErrorRetries`, `ServiceUnavailableErrorRetries`) plus `DefaultRetries` for every error none of those cover. The most specific field wins: `NotFoundErrorRetries` governs any 404 answer, whatever exception class the provider's error body mapped to, `BadRequestErrorRetries` then covers a 4xx the provider reported as an invalid request, and `DefaultRetries` applies last. A field left unset defers to the next one, so a policy that only sets `DefaultRetries` retries 404s too; set `NotFoundErrorRetries: 0` to leave them alone.
 
+A Gemini image request that comes back refused, or with text and no image, is not retried under any policy <SinceVersion v="1.115.0" />, because every retry is another billed Gemini call. The request fails after one call, and its `fallbacks` still run. On the 1.108 LTS line, a `ContentPolicyViolationErrorRetries` or `BadRequestErrorRetries` count still retries a refusal.
+
 [**See All Exception Types**](https://github.com/BerriAI/litellm/blob/ccda616f2f881375d4e8586c76fe4662909a7d22/litellm/types/router.py#L436)
 
 
