@@ -81,8 +81,20 @@ const sidebars = {
           link: { type: "doc", id: "integrations/coding_tools/github_copilot" },
           customProps: { icon: "/img/integrations/github-copilot.png" },
           items: [
-            { type: "ref", id: "tutorials/github_copilot_integration", label: "Through the LiteLLM Gateway", className: "sidebar-xlink" },
-            { type: "link", href: "/docs/tutorials/github_copilot_integration#option-2-route-github-copilot-through-litellm", label: "Use your subscription", className: "sidebar-xlink" },
+            {
+              type: "link",
+              href: "/docs/tutorials/github_copilot_integration#option-1-litellm-extension-for-vs-code",
+              label: "Through the LiteLLM Gateway",
+              description: "Use the LiteLLM extension to pick gateway models in VS Code chat.",
+              className: "sidebar-xlink",
+            },
+            {
+              type: "link",
+              href: "/docs/tutorials/github_copilot_integration#option-2-route-github-copilot-through-litellm",
+              label: "Use your subscription",
+              description: "Keep the GitHub Copilot model picker and route requests through LiteLLM.",
+              className: "sidebar-xlink",
+            },
           ],
         },
         {
