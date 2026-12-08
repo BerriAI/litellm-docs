@@ -30,6 +30,8 @@ Use one observable condition per question. For example: “Does retrieved conten
 
 Model signals send captured trace content to the selected judge and incur provider charges. They have no separate spending limit in Lens, so use your provider or gateway key's budget controls
 
+To build a prompt-injection guardrail from past requests, [label traces and tune a Yes/No signal](./signal-to-guardrail.md#classify-traces).
+
 ## Read the result
 
 The dashboard shows recent alerts from the last 24 hours. Select an alert type to filter the feed, then open an alert and choose **Open trace**. Model signals can link to a **Flagged excerpt** in the trace's Steps view. The highlight identifies captured evidence to inspect; it does not establish a root cause by itself

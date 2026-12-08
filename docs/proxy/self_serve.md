@@ -151,8 +151,19 @@ Set their role to `Admin Viewer` - this means they can only view usage, caching 
 
 
 ## Available Roles
+Here's the available UI roles for a LiteLLM Internal User: 
 
-Each internal user has one proxy-wide role, such as `proxy_admin` or `internal_user`, and a team role of `admin` or `user` in each team they belong to. See [Role-based access controls](./access_control.md#global-proxy-roles) for what each role can do, and [Identities](./multi_tenant_architecture.md#identities) for how users, teams and keys relate.
+**Admin Roles:**
+  - `proxy_admin`: admin over the platform
+  - `proxy_admin_viewer`: can login, view all keys, view all spend. **Cannot** create/delete keys, add new users.
+
+**Internal User Roles:**
+  - `internal_user`: can login, view/create/delete their own keys, view their spend. **Cannot** add new users.
+  - `internal_user_viewer`: can login, view their own keys, view their own spend. **Cannot** create/delete keys, add new users.
+
+**Team Roles:**
+  - `admin`: can add new members to the team, can control Team Permissions, can add team-only models (useful for onboarding a team's finetuned models).
+  - `user`: can login, view their own keys, view their own spend. **Cannot** create/delete keys (controllable via Team Permissions), add new users.
 
 
 ## Auto-add SSO users to teams
@@ -218,7 +229,7 @@ export PROXY_LOGOUT_URL="https://www.google.com"
 
 ### Set default max budget for internal users 
 
-Automatically apply budget per internal user when they sign up. By default the table will be checked every 10 minutes, for users to reset. To modify this, [see this](./budget_reset_and_tz.md)
+Automatically apply budget per internal user when they sign up. By default the table will be checked every 10 minutes, for users to reset. To modify this, [see this](./users.md#reset-budgets)
 
 ```yaml
 litellm_settings:
@@ -236,14 +247,14 @@ This budget applies to personal requests, including personal keys shown under `D
 
 <Image img={require('../../img/max_budget_for_internal_users.png')}  style={{ width: '500px', height: 'auto' }} />
 
-[Access inheritance](./access_management/inheritance.md#budgets) explains how personal caps apply to team keys and native Claude Code sessions.
+See [Identities and budgets](./identities_and_budgets.md) for how personal caps apply to team keys and native Claude Code sessions.
 
 A user's personal `max_budget` is also the ceiling for the personal keys they create from the UI. A user with a $500 budget can create a personal key with a $100 `max_budget`, while a $600 request is rejected with `max_budget (600.0) cannot exceed the caller's own max_budget (500.0)`. A user with no personal budget falls back to the UI session budget ([`max_ui_session_budget`](./config_settings.md), default $1; `null` removes the ceiling) as the cap for an explicit key `max_budget`. Leaving `max_budget` off the key sets no key-level cap; spend on that key is still limited by the user's own budget. Changing a user's `max_budget` through `/user/update`, `/user/bulk_update`, or the Internal Users page takes effect on the instance that handled the update immediately. With Redis configured the change is broadcast to the other proxy instances as well; without Redis, other instances can keep enforcing the previous ceiling until their cached user record expires (about 60 seconds)
 
 
 ### Set max budget for teams
 
-See [Team budgets](./team_budgets.md) for the API and UI steps.
+[**Go Here**](./team_budgets.md)
 
 ### Default Team
 
@@ -282,7 +293,7 @@ Set a default max budget that applies to each member of a team.
 
 You can do this when creating a new team, or by updating an existing team. 
 
-`team_member_budget` is a single team-wide default. Every member added without their own `max_budget_in_team` is linked to it, so changing it through `/team/update` (or the team's Default Budget field in the UI) applies to those members on their next request, not just to members added afterwards. A member given `max_budget_in_team` on `/team/member_add`, or later edited through [`/team/member_update`](./team_member_budgets.md#update-a-team-members-budget), gets their own budget and stops following the team default
+`team_member_budget` is a single team-wide default. Every member added without their own `max_budget_in_team` is linked to it, so changing it through `/team/update` (or the team's Default Budget field in the UI) applies to those members on their next request, not just to members added afterwards. A member given `max_budget_in_team` on `/team/member_add`, or later edited through [`/team/member_update`](./users.md#update-a-team-members-budget), gets their own budget and stops following the team default
 
 <Tabs>
 <TabItem value="ui" label="UI">
@@ -307,7 +318,7 @@ curl -X POST '<PROXY_BASE_URL>/team/new' \
 </Tabs>
 
 :::info
-Setting `team_member_budget` on an existing team links it to every member that has no budget yet, and the spend those members already accrued counts against it right away. See [Existing spend counts against a budget added later](./team_member_budgets.md#existing-spend-counts-against-a-budget-added-later) for how to unblock a member who is already over the new budget.
+Setting `team_member_budget` on an existing team links it to every member that has no budget yet, and the spend those members already accrued counts against it right away. See [Existing spend counts against a budget added later](./users.md#existing-spend-counts-against-a-budget-added-later) for how to unblock a member who is already over the new budget.
 :::
 
 ### Team Member Rate Limits

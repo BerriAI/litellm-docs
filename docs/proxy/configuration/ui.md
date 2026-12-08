@@ -30,7 +30,7 @@ Keep `LITELLM_SALT_KEY` unchanged after you save provider credentials. If you ch
 | Edit a model, change pricing, or test its connection | [Model Management](../model_management.md#inspect-and-edit-a-model) |
 | Reuse provider credentials across models | [Reusable provider credentials](../model_management.md#reusable-provider-credentials) |
 | Create a virtual key for an application | [Create a virtual key](../docker_quick_start.md#5-create-a-virtual-key) |
-| Set a team's budget | [Team budgets](../team_budgets.md#add-budgets-to-teams) |
+| Set a team's budget | [Team budgets](../team_budgets.md#setting-monthly-team-budgets) |
 | Set fallbacks, retries, and timeouts for a key or team | [Key and team router settings](../keys_teams_router_settings.md) |
 | Check the meaning and defaults of gateway settings | [Configuration reference](../config_settings.md) |
 

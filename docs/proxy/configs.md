@@ -743,6 +743,10 @@ NO_DOCS="True"
 
 in your environment, and restart the proxy. 
 
+On LiteLLM v1.111.1, the proxy serves Swagger UI at `/`. To disable it, unset `DOCS_URL`, set `NO_DOCS=true`, and restart the proxy. A custom `DOCS_URL` takes precedence over `NO_DOCS`.
+
+To also disable ReDoc (`/redoc`) and the raw schema (`/openapi.json`) on that version, unset `REDOC_URL` and `OPENAPI_URL` and set `NO_REDOC=true` and `NO_OPENAPI=true` before restarting.
+
 ### Disable OpenAPI schema
 
 To disable the raw OpenAPI schema (defaults to `<your-proxy-url>/openapi.json`), set 

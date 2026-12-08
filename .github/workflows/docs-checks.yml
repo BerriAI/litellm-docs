@@ -37,6 +37,7 @@ jobs:
       - run: npm run test:social-cards
       - run: npm run test:optimize-images
       - run: npm run test:llms
+      - run: npm run test:preview-links
       - run: npm run test:lens
       # Supported Endpoints page: warn only for now, never fail the job.
       - name: Check src/data/endpoints.js against the sidebar (warning only)
@@ -51,6 +52,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - run: npm run test:writing
       - run: node scripts/check-writing-style.js docs blog release_notes
   structure:
     runs-on: ubuntu-latest
