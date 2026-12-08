@@ -4,6 +4,8 @@ import TabItem from '@theme/TabItem';
 
 # Artifacts
 
+<SinceVersion v="1.114.0" />
+
 LiteLLM Artifacts lets an agent publish a self-contained HTML page (a report, a dashboard, a diagram, a prototype) to the gateway and get back a link that it can update in place and share. Any client connected to the gateway's MCP endpoint gets three tools for it: `publish_artifact`, `list_artifacts`, and `delete_artifact`. Pages are private to their owner until the owner shares them, and every view is checked against the gateway's own users and teams.
 
 Claude Code turns its built-in artifacts off whenever a session uses a gateway credential instead of a claude.ai login, so teams that route Claude Code through LiteLLM lose that feature. Artifacts on the gateway gives it back, and because the tools are plain MCP tools they work the same from Cursor, Codex, or a custom agent, with any model.
@@ -111,7 +113,7 @@ Invites work at any visibility. In the dashboard, the Share dialog has a people 
 
 Only the owner or a proxy admin can update, share, or delete an artifact. A user with a view-only role can open what they could already open and changes nothing. A request for an artifact that does not exist and one the viewer may not open get the same 404, and a browser with no session is sent to sign in for every ID, so neither answer says whether an ID exists. The dashboard list and `list_artifacts` use the same checks as opening a page.
 
-On a gateway where `scope_user_search_to_org` is on, organizations are kept apart. There, only a proxy admin can share a page with every signed-in user, pages shared that way earlier by anyone else stop opening for other users, and a user can only invite people who share an organization with them.
+On a gateway where `scope_user_search_to_org` is on, organizations are kept apart. There, only a proxy admin can share a page with every signed-in user, whether the page is their own or someone else's. A page that anyone else shared that way stops opening for other users until a proxy admin opens its Share dialog and saves it. Users can only invite people who share an organization with them.
 
 ## Which keys can use artifacts
 
@@ -123,11 +125,26 @@ A key bound to a team works for any current member of that team, whoever issued 
 
 A proxy admin's key acts on the admin's own artifacts through the tools, like anyone else's. Seeing and managing every user's artifacts is done from the dashboard.
 
+### Keys that other people issue
+
+These rules keep a key to the pages of its own team. They do not make a key weaker than its user for the rest of the gateway. By default, any key of a user can call `/key/generate` and create a personal key for that same user, and that personal key reaches the user's personal pages. So a team admin who issues or rotates a member's team key, or an organization admin who keeps the key that `/user/new` returned, can reach that member's personal pages in one more step, the same way they can already call models and read spend as that member.
+
+If the people who issue keys on your gateway should not have that reach, let only proxy admins create personal keys.
+
+```yaml title="config.yaml" showLineNumbers
+litellm_settings:
+  key_generation_settings:
+    personal_key_generation:
+      allowed_user_roles: ["proxy_admin"]
+```
+
+With this set, a team key reaches only its team's pages, and nobody but a proxy admin can turn it into a personal key.
+
 ## How pages are served
 
 A page is model-written HTML, so the gateway never serves it as the top-level document. The link opens a small page the gateway writes itself, which names the user who published the artifact, warns the viewer not to enter passwords or API keys, and frames the artifact. The frame runs in a sandbox with an opaque origin: it cannot read the viewer's gateway cookies or storage, cannot call gateway APIs as the viewer, cannot load anything from another site, cannot open popups or submit forms, and cannot navigate itself or the tab to another site. That last part is what stops a page from sending out what it shows or what a viewer types into it.
 
-Both page routes honor `allowed_ips` and `allowed_routes` the way the rest of the gateway does. If you set `allowed_routes`, add `/artifacts/{artifact_id}`.
+Both page routes honor `allowed_ips`, `allowed_routes`, and `admin_only_routes` the way the rest of the gateway does. If you set `allowed_routes`, add `/artifacts/{artifact_id}`. Listing that same route under `admin_only_routes` keeps artifact pages to proxy admins.
 
 Links are built from `PROXY_BASE_URL` when it is set, and otherwise from the address the client used to reach the gateway. Set `PROXY_BASE_URL` when the gateway sits behind a proxy that terminates TLS.
 
