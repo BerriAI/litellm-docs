@@ -1,6 +1,17 @@
 [
   {
     "folders": [
+      "v1.112.3"
+    ],
+    "title": "LiteLLM v1.112.3 fixes verify-ca database connections and spend writes",
+    "points": [
+      "Keyed requests no longer return 503 `no_db_connection` when the database URL uses `sslmode=verify-ca`, broken since v1.112.0.",
+      "`sslmode=verify-ca` keeps checking only the certificate chain after an IAM or Entra token refresh.",
+      "Proxy fleets sharing one Postgres no longer run out of connections while writing spend, broken since v1.111.0."
+    ]
+  },
+  {
+    "folders": [
       "v1.108.26"
     ],
     "title": "LiteLLM v1.108.26 (LTS) fixes Bedrock Invoke service tiers and lowercase bearer auth",
@@ -190,17 +201,6 @@
     "points": [
       "Restricted end-user refreshes read a small partial index instead of scanning the whole end-user table every minute on each worker.",
       "The standalone UI image moves to nginx 1.31.10 and zlib 1.4."
-    ]
-  },
-  {
-    "folders": [
-      "v1.108.16"
-    ],
-    "title": "LiteLLM v1.108.16 (LTS) adds Perplexity Orchestrator and fixes Codex on Bedrock",
-    "points": [
-      "Perplexity Orchestrator, Gradium text-to-speech, Gnani transcription and `gemini-decision-1` are new on the LTS line.",
-      "Codex over `ws /v1/responses` keeps working after its first tool call on Bedrock, Azure AI and OpenRouter, and Anthropic SDK 2.x calls stop failing under `anthropic-version: 2026-10-21`.",
-      "Set `LITELLM_MCP_DCR_GATEWAY_CLIENT=true` to keep automatic gateway-owned MCP DCR registration, and set `api_key` or `AZURE_API_KEY` on `azure` `/openai/v1` deployments that relied on `OPENAI_API_KEY`."
     ]
   },
   {
