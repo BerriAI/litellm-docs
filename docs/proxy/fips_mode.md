@@ -43,6 +43,25 @@ Currently, the following operations may fail:
 
 There is also a known issue with the startup check. It currently expects MD5 to be unavailable, but some FIPS environments allow MD5 for non-security purposes. As a result, the check rejects Chainguard FIPS images using their default `CHAINGUARD_LEGACY_ALLOWED=1` setting, even when the FIPS provider is enabled.
 
+### PostgreSQL logins
+
+SCRAM-SHA-256, the default Postgres password method, and MD5 compute their hashes outside the FIPS module in every database client LiteLLM uses: Prisma's engines, LiteLLM's Rust database pool, libpq for the migration lock at startup, and the in-container PgBouncer. For a FIPS deployment, have Postgres check LiteLLM's database user with the `password` method over TLS instead. The client then sends the password inside a TLS connection that the FIPS module encrypts, and computes no password hash of its own.
+
+In `pg_hba.conf`, allow that user only over TLS:
+
+```text
+hostssl  litellm  litellm_user  all  password
+host     litellm  litellm_user  all  reject
+```
+
+Then make `DATABASE_URL` verify the server's certificate, so the password only goes to your Postgres server. Prisma reads `sslcert` as the CA that signed the server's certificate:
+
+```bash
+DATABASE_URL="postgresql://<user>:<password>@<host>:5432/<dbname>?sslmode=require&sslcert=/path/to/ca.pem&sslaccept=strict"
+```
+
+TLS client certificates (`cert` in `pg_hba.conf` with `sslidentity` in `DATABASE_URL`) don't work yet. The migration lock connects through libpq without the certificate, so the proxy stops at startup with `connection requires a valid client certificate`. Also leave `LITELLM_PGBOUNCER_ENABLED` unset, because the in-container PgBouncer logs the workers in with SCRAM-SHA-256 and doesn't accept client certificates.
+
 ### Encrypted Redis client keys
 
 When Redis requires a client certificate and `ssl_keyfile` is a PKCS#8 `ENCRYPTED PRIVATE KEY` unlocked by `ssl_password`, the FIPS build of LiteLLM decrypts that key inside the FIPS module. It refuses a key that the module can't decrypt as an approved service. That covers keys encrypted with `des-ede3-cbc` or `scrypt`, keys whose PBKDF2 uses `hmacWithSHA224`, and keys whose PBKDF2 uses a salt under 16 bytes, fewer than 1,000 iterations, or an `ssl_password` under 14 bytes.
