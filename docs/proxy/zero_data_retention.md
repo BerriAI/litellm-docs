@@ -43,9 +43,9 @@ In the dashboard, open **Models + Endpoints**. Use **Zero Data Retention** when 
 
 ## Validate a response
 
-LiteLLM does not follow upstream redirects for ZDR requests.
+LiteLLM does not follow upstream redirects, mirror prompts to silent experimental deployments, or accept request-level destination overrides for ZDR requests. ZDR also rejects background Responses requests before allocating polling state.
 
-Successful ZDR-enforced responses include `x-litellm-zdr: enforced`, `x-litellm-zdr-controls` (for example, `elevenlabs:enable_logging=false`), and an Ed25519-signed compact JWS in `x-litellm-zdr-receipt`. If LiteLLM cannot verify the outbound provider request, it returns an error instead of an unsigned success. The receipt binds the call ID, model, provider, applied control, timestamp, and SHA-256 of the outbound URL and body. The hash input is the byte length of the UTF-8 URL as an eight-byte big-endian integer, the URL bytes, then the body bytes. A receipt attests to what LiteLLM sent upstream. It cannot prove the provider deleted the data or verify a provider agreement.
+Successful ZDR-enforced responses include `x-litellm-zdr: enforced`, `x-litellm-zdr-controls` (for example, `elevenlabs:enable_logging=false`), and an Ed25519-signed compact JWS in `x-litellm-zdr-receipt`. If LiteLLM cannot verify the outbound provider request, it returns an error instead of an unsigned success. The receipt includes `scope: "outbound_request_controls"` and binds the call ID, model, provider, applied control, timestamp, and SHA-256 of the outbound URL and body. The hash input is the byte length of the UTF-8 URL as an eight-byte big-endian integer, the URL bytes, then the body bytes. A receipt does not verify provider-side deletion, abuse-monitoring retention, or project eligibility. In particular, an OpenAI receipt can verify `store: false` without verifying whether the project has approved ZDR.
 
 Set `LITELLM_ZDR_SIGNING_KEY` to the contents of an unencrypted Ed25519 PEM private key. Use the same key on all workers if they must verify each other's receipts. If it is unset, each process generates its own key and logs a warning; those keys do not survive restarts.
 

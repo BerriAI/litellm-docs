@@ -16,6 +16,6 @@ Set `litellm_settings.zdr: true` in YAML to enforce the policy across the gatewa
 
 For ElevenLabs, LiteLLM sends `enable_logging=false` and preserves your EU endpoint. For OpenAI it sends `store: false`. For Vertex AI it rejects explicit caching and Google Search or Maps grounding. Anthropic deployments require an administrator to confirm their provider-side ZDR configuration.
 
-Read `x-litellm-zdr-controls` to see the policy action and `x-litellm-zdr-receipt` for signed evidence of the outbound request. If LiteLLM cannot verify the outbound request, it returns an error instead of an unsigned success. The signature lets you detect changes to the receipt; it cannot prove provider-side deletion. You still need the appropriate provider account settings and agreements.
+Read `x-litellm-zdr-controls` to see the policy action and `x-litellm-zdr-receipt` for signed evidence of the outbound request. If LiteLLM cannot verify the outbound request, it returns an error instead of an unsigned success. The receipt's scope is `outbound_request_controls`. It does not verify provider-side deletion, abuse-monitoring retention, or project eligibility. You still need the appropriate provider account settings and agreements.
 
 See [Zero Data Retention](/docs/proxy/zero_data_retention) for the configuration, coverage, and verification example.
