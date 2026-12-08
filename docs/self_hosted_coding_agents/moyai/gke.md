@@ -8,7 +8,7 @@ Use this guide if you want agents to run shell commands and browser tasks inside
 
 {/* keep-version-note */}
 :::note Preview
-Use [Moyai commit `27fcaa7`](https://github.com/BerriAI/moyai/tree/27fcaa7d394bd5d6829faf9987f3894425b71ef1) to build the images and install the chart. The signed v0.2.1 chart predates the `gvisor` setting. We verified local startup. We still need to verify browser tasks and checkpoint recovery on GKE.
+Build the images and install the chart from [Moyai commit `309e280`](https://github.com/BerriAI/moyai/tree/309e2802446a2e06a9383108d909b4b1a97b53f1). The signed v0.2.1 chart predates the `gvisor` setting. On GKE Standard 1.36.4, we opened a page in Chromium and recovered a workspace file with the same SHA-256 checksum in a new gVisor Job. [GKE test results](https://github.com/BerriAI/moyai/pull/898)
 :::
 
 ## Prepare the cluster
@@ -23,11 +23,13 @@ kubectl get nodes -l sandbox.gke.io/runtime=gvisor
 
 Enable network policy enforcement and allow the Moyai worker to reach workspace pod IPs on TCP 8443. With the default workspace size, allow 2 vCPUs, 8 GiB of memory, and 20 GiB of ephemeral storage per pod.
 
+For DNS, the chart permits TCP and UDP port 53 to `kube-dns` and `node-local-dns` pods in `kube-system`. If you host your checkpoint store on a private network, add its HTTPS destination to `kubernetesSandbox.extraEgress`. If you use a private certificate authority, configure both the worker and the workspace image to trust it.
+
 ## Install the chart
 
-For a fresh install, prepare the `moyai` namespace, HTTPS ingress, a storage class, PostgreSQL, Temporal, and a LiteLLM gateway model that supports the Responses API. Put credentials in the `moyai-runtime` and `moyai-database` Secrets. For checkpoints, use a private S3-compatible bucket with conditional writes, SSE-S3 encryption, and SHA-256 checksum support. [Chart prerequisites and Secret keys](https://github.com/BerriAI/moyai/blob/27fcaa7d394bd5d6829faf9987f3894425b71ef1/charts/moyai/README.md#prerequisites-and-secrets)
+For a fresh install, prepare the `moyai` namespace, HTTPS ingress, a storage class, PostgreSQL, Temporal, and a LiteLLM gateway model that supports the Responses API. Put credentials in the `moyai-runtime` and `moyai-database` Secrets. For checkpoints, use a private S3-compatible bucket with conditional writes, SSE-S3 encryption, and SHA-256 checksum support. [Chart prerequisites and Secret keys](https://github.com/BerriAI/moyai/blob/309e2802446a2e06a9383108d909b4b1a97b53f1/charts/moyai/README.md#prerequisites-and-secrets)
 
-[Build the application and workspace images](https://github.com/BerriAI/moyai/blob/27fcaa7d394bd5d6829faf9987f3894425b71ef1/docs/kubernetes-sandboxes.md#build-and-install-from-this-revision). Save your application settings in `installation.yaml`. Replace the registry path, image digest, HTTPS URL, storage class, and Temporal settings with yours.
+[Build the application and workspace images](https://github.com/BerriAI/moyai/blob/309e2802446a2e06a9383108d909b4b1a97b53f1/docs/kubernetes-sandboxes.md#build-and-install-from-this-revision). Save your application settings in `installation.yaml`. Replace the registry path, image digest, HTTPS URL, storage class, and Temporal settings with yours.
 
 ```yaml
 image:
@@ -68,7 +70,7 @@ Start a new conversation in Moyai. Ask the agent to open a page in its browser, 
 
 ```bash
 kubectl get pods -n moyai-workspaces -l moyai.ai/sandbox=true \
-  -o custom-columns='POD:.metadata.name,RUNTIME:.spec.runtimeClassName,NODE:.spec.nodeName,JOB:.metadata.ownerReferences[0].name'
+  -o custom-columns='POD:.metadata.name,RUNTIME:.spec.runtimeClassName,NODE:.spec.nodeName,JOB:.metadata.ownerReferences[0].name,JOB_UID:.metadata.ownerReferences[0].uid'
 ```
 
-Look for `gvisor` under `RUNTIME` and a node from the sandbox pool under `NODE`. After Moyai accepts the checkpoint, delete the **test session's Job**. In the same conversation, ask the agent to read the existing file and report its checksum without recreating it. Confirm that you see a new Job and the original checksum.
+Look for `gvisor` under `RUNTIME` and a node from the sandbox pool under `NODE`. Record the Job UID. After Moyai accepts the checkpoint, delete the **test session's Job**. In the same conversation, ask the agent to read the existing file and report its checksum without recreating it. Run the command again and check for a new Job UID and the original checksum.
