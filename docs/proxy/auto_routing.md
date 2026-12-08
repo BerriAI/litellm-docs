@@ -254,7 +254,7 @@ JEV shares the classifier context builder with the LLM classifier. `classifier_c
 
 Prior turns are sent to the configured TypeSafe endpoint by default, even if another provider serves the completion. Assistant turns are excluded unless enabled. Existing JEV routers gain this history behavior when upgrading to the [context integration](https://github.com/BerriAI/litellm/pull/41886). Set `classifier_context_window_size: 0` before upgrading to keep prior conversation out of JEV requests
 
-These bounds cover prior-turn text. The current ask and extracted system text are outside that budget, as is the numbering around quoted turns. Whether the caller's system text is sent at all follows [`classifier_caller_system_prompt`](#caller-system-prompt), and its default leaves Claude Code's harness system text out. A window size of `0` disables prior-turn context, and a character budget below `120` suppresses that block. Increasing context changes what is sent to TypeSafe and can change classification cost and tier choices
+These bounds cover prior turn text. The current ask and the extracted system text are outside that budget as is the numbering around the quoted turns. Whether the caller's system text is sent at all is governed by [`classifier_caller_system_prompt`](#caller-system-prompt) and the default for that is to leave Claude Code's harness system text out. A window size of `0` will disable prior turn context and a character budget below `120` will suppress that block. Changing the amount of context will determine what gets sent to TypeSafe and can impact classification cost and tier selection.
 
 #### Fallback and recovery
 
@@ -392,7 +392,7 @@ user:   Caller system prompt, quoted as task context:
         now do the same for the streaming path
 ```
 
-Set `classifier_context_window_size: 0` to disable prior-turn context and the depth line. The current ask and extracted system text remain outside the prior-turn budget, and [`classifier_caller_system_prompt`](#caller-system-prompt) decides whether that system text is sent. Raise `classifier_context_budget_chars` or an explicit per-turn cap if relevant context is clipped. These context controls also apply to JEV. Keyword matching still reads the human ask, and the heuristic scorer does not use this prior-turn window
+Set `classifier_context_window_size: 0` to disable prior turn context and the depth line. The current ask and extracted system text are both outside the prior turn budget and [`classifier_caller_system_prompt`](#caller-system-prompt) will determine whether that system text is sent. Raise `classifier_context_budget_chars` or an explicit per turn cap if relevant context is being clipped. These context controls also apply to JEV. Keyword matching still looks at the human ask and the heuristic scorer makes no use of the prior turn window.
 
 Note that `session_affinity` skips reclassification after a session's first turn, so on a router that turns it on the context window only comes into play on turn one, or on requests where no `session_id` is resolvable from metadata. It is off by default, so by default every turn is classified and the window applies throughout.
 
@@ -417,11 +417,11 @@ It ships off by default for two reasons: turning it on shifts tier decisions, an
 
 <SinceVersion v="1.115.0" />
 
-`classifier_caller_system_prompt` decides whether the LLM classifier and the open source classifiers (JEV, Laya, Bespoke, and Databricks) see the caller's system prompt. The routed model gets the full system prompt in every mode, and the classifier's conversation-size line still counts the whole request. The heuristic, capability, and custom classifiers never read the caller's system prompt, so the proxy rejects `omit` or `include` on them.
+`classifier_caller_system_prompt` decides whether the LLM classifier and the open source classifiers (JEV, Laya, Bespoke and Databricks) see the caller's system prompt. The routed model gets the full system prompt in all modes and the classifier's conversation size line still counts the full request. The heuristic, capability and custom classifiers never see the caller's system prompt so `omit` or `include` are rejected by the proxy on them.
 
 - `auto` (default) leaves the system prompt out for Claude Code, recognized by a `claude-cli/` or `claude-code/` user agent, and quotes the last system-role message of every other client. It does not quote the top-level `system` of a `/v1/messages` request.
 - `omit` never sends it. Use it when the router fronts coding agents such as OpenCode or Codex, whose system prompt is the same long block of instructions on every request. Quoting that block tells the classifier nothing about the request, costs tens of thousands of classifier tokens per call, and can push a short ask like "ok, go ahead" to a pricier tier.
-- `include` always sends every system and developer message, Claude Code included, and is the only mode that also quotes the top-level `system` of a `/v1/messages` request. Claude Code's `x-anthropic-billing-header` line is dropped first.
+- `include` sends every system and developer message (Claude Code included) and is the only mode that also quotes the top level `system` of a `/v1/messages` request. The `x-anthropic-billing-header` line of Claude Code is dropped first.
 
 ```yaml
 model_list:
@@ -442,9 +442,9 @@ model_list:
       complexity_router_default_model: {{openai_large}}
 ```
 
-With this config, OpenCode pointed at `coding-router` sends "fix the typo in README.md" with its usual system prompt. The classifier rates only that ask and the recent turns, so the request routes to `SIMPLE`, while the routed model still receives OpenCode's full system prompt.
+With that config OpenCode pointing at `coding-router` will send "fix the typo in README.md" with its standard system prompt. The classifier only looks at that request and the most recent turns so it will route to `SIMPLE`, the model that is being routed to still gets OpenCode's full system prompt.
 
-`include` sends the caller's system prompt, which for a coding agent carries file paths, environment details, and project notes, to the classifier model. That model may be a different provider than the routed one, such as TypeSafe for JEV. In the Admin UI the setting is Caller System Prompt in the classifier settings of a complexity router.
+`include` sends the caller's system prompt (for a coding agent this will contain the file paths, environment details and project notes) to the classifier model. That model could be a different provider to the one that the call is routed to (e.g. TypeSafe for JEV). In the Admin UI this is set as 'Caller System Prompt' in the classifier settings of a complexity router.
 
 ## Tier pools
 
