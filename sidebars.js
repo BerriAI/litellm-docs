@@ -18,10 +18,10 @@ const sidebars = {
     { type: "doc", id: "integrations/index" },
     {
       type: "category",
-      label: "Coding Agents & AI Tools",
+      label: "AI Coding Tools",
       link: {
         type: "generated-index",
-        title: "AI Tools",
+        title: "AI Coding Tools",
         description: "Integrate LiteLLM with AI tools like OpenWebUI, Claude Code, and more",
         slug: "/ai_tools"
       },
@@ -113,9 +113,9 @@ const sidebars = {
         {
           type: "doc",
           id: "tutorials/cost_tracking_coding",
-          customProps: { icon: "/img/integrations/litellm.png" },
+          customProps: { icon: "/img/brand/litellm-monogram-blue.svg" },
         },
-        { type: "doc", id: "tutorials/claude_code_skills", label: "Manage LiteLLM with AI Agents", customProps: { icon: "/img/integrations/litellm.png" } },
+        { type: "doc", id: "tutorials/claude_code_skills", label: "Manage LiteLLM with AI Agents", customProps: { icon: "/img/brand/litellm-monogram-blue.svg" } },
       ]
     },
     {
@@ -147,6 +147,7 @@ const sidebars = {
       label: "Observability",
       link: { type: "doc", id: "integrations/observability_index" },
       items: [
+        { type: "ref", id: "proxy/lens/index", label: "LiteLLM Lens (Native)", className: "sidebar-xlink", customProps: { icon: "/img/brand/litellm-monogram-blue.svg" } },
         {
           type: "category",
           label: "OpenTelemetry",
@@ -269,7 +270,7 @@ const sidebars = {
           { type: "doc", id: "proxy/guardrails/azure_content_guardrail", customProps: { icon: "/img/integrations/azure.png" } },
           { type: "doc", id: "proxy/guardrails/bedrock", customProps: { icon: "/img/integrations/aws.png" } },
           { type: "doc", id: "proxy/guardrails/compresr", customProps: { icon: "/img/integrations/compresr.png" } },
-          { type: "doc", id: "proxy/guardrails/decision_model", customProps: { icon: "/img/integrations/litellm.png" } },
+          { type: "doc", id: "proxy/guardrails/decision_model", customProps: { icon: "/img/brand/litellm-monogram-blue.svg" } },
           "proxy/guardrails/typesafe",
           { type: "doc", id: "proxy/guardrails/crowdstrike_aidr", customProps: { icon: "/img/integrations/crowdstrike.png" } },
           { type: "doc", id: "proxy/guardrails/enkryptai", customProps: { icon: "/img/integrations/enkrypt.png" } },
@@ -279,7 +280,7 @@ const sidebars = {
           { type: "doc", id: "proxy/guardrails/lasso_security", customProps: { icon: "/img/integrations/lasso.png" } },
           { type: "doc", id: "proxy/guardrails/guardrails_ai", customProps: { icon: "/img/integrations/guardrails-ai.png" } },
           { type: "doc", id: "proxy/guardrails/lakera_ai", customProps: { icon: "/img/integrations/lakera.png" } },
-          { type: "doc", id: "proxy/guardrails/llm_as_a_judge", customProps: { icon: "/img/integrations/litellm.png" } },
+          { type: "doc", id: "proxy/guardrails/llm_as_a_judge", customProps: { icon: "/img/brand/litellm-monogram-blue.svg" } },
           { type: "doc", id: "proxy/guardrails/microsoft_agent_365", customProps: { icon: "/img/integrations/microsoft.png" } },
           { type: "doc", id: "proxy/guardrails/microsoft_purview", customProps: { icon: "/img/integrations/microsoft.png" } },
           { type: "doc", id: "proxy/guardrails/model_armor", customProps: { icon: "/img/integrations/google.png" } },
@@ -293,12 +294,12 @@ const sidebars = {
           { type: "doc", id: "proxy/guardrails/promptguard", customProps: { icon: "/img/integrations/prompt-security.png" } },
           { type: "doc", id: "proxy/guardrails/pii_masking_v2", customProps: { icon: "/img/integrations/microsoft.png" } },
           { type: "doc", id: "proxy/guardrails/panw_prisma_airs", customProps: { icon: "/img/integrations/panw.png" } },
-          { type: "doc", id: "proxy/guardrails/secret_detection", customProps: { icon: "/img/integrations/litellm.png" } },
-          { type: "doc", id: "proxy/guardrails/sensitive_data_routing", customProps: { icon: "/img/integrations/litellm.png" } },
-          { type: "doc", id: "proxy/guardrails/custom_guardrail", customProps: { icon: "/img/integrations/litellm.png" } },
-          { type: "doc", id: "proxy/guardrails/custom_code_guardrail", customProps: { icon: "/img/integrations/litellm.png" } },
-          { type: "doc", id: "proxy/guardrails/prompt_injection", customProps: { icon: "/img/integrations/litellm.png" } },
-          { type: "doc", id: "proxy/guardrails/tool_permission", customProps: { icon: "/img/integrations/litellm.png" } },
+          { type: "doc", id: "proxy/guardrails/secret_detection", customProps: { icon: "/img/brand/litellm-monogram-blue.svg" } },
+          { type: "doc", id: "proxy/guardrails/sensitive_data_routing", customProps: { icon: "/img/brand/litellm-monogram-blue.svg" } },
+          { type: "doc", id: "proxy/guardrails/custom_guardrail", customProps: { icon: "/img/brand/litellm-monogram-blue.svg" } },
+          { type: "doc", id: "proxy/guardrails/custom_code_guardrail", customProps: { icon: "/img/brand/litellm-monogram-blue.svg" } },
+          { type: "doc", id: "proxy/guardrails/prompt_injection", customProps: { icon: "/img/brand/litellm-monogram-blue.svg" } },
+          { type: "doc", id: "proxy/guardrails/tool_permission", customProps: { icon: "/img/brand/litellm-monogram-blue.svg" } },
           { type: "doc", id: "proxy/guardrails/rubrik", customProps: { icon: "/img/integrations/rubrik.png" } },
           { type: "doc", id: "proxy/guardrails/zscaler_ai_guard", customProps: { icon: "/img/integrations/zscaler.png" } },
           { type: "doc", id: "proxy/guardrails/javelin", customProps: { icon: "/img/integrations/javelin.png" } },

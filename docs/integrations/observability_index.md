@@ -12,7 +12,21 @@ export const Logo = ({ src }) => (
   <img src={src} alt="" />
 );
 
-## Observability Integrations
+## Recommended observability
+
+<NavigationCards
+columns={1}
+items={[
+  {
+    icon: <Logo src="/img/brand/litellm-monogram-blue.svg" />,
+    title: "LiteLLM Lens (Native)",
+    description: "Trace AI sessions, investigate failures, and track spend by user and team.",
+    to: "/docs/proxy/lens",
+  },
+]}
+/>
+
+## Other observability options {#observability-integrations}
 
 <NavigationCards
 columns={3}
