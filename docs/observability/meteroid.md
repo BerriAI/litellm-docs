@@ -10,7 +10,7 @@ import TabItem from '@theme/TabItem';
 
 <SinceVersion v="1.113.0" />
 
-LiteLLM can bill every successful call in [Meteroid](https://meteroid.com), an open source billing platform. Each call becomes one usage event per token class (input, output, cache read, cache write, reasoning) on the customer that made it. Events are batched in the background, and each one carries an id derived from LiteLLM's call id, so a batch sent again after a timeout is billed once. Optionally, LiteLLM asks Meteroid before each call and refuses it when the customer is out of credit or over a limit of their plan.
+LiteLLM can bill every successful call in [Meteroid](https://meteroid.com), an open source billing platform. Each call becomes one usage event per token class (input, output, cache read, cache write, reasoning) on the customer that made it. Events are batched in the background, and each one carries an id made from LiteLLM's call id and the call's start time, so a batch sent again after a timeout is billed once, and two calls sharing a call id are billed separately. Optionally, LiteLLM asks Meteroid before each call and refuses it when the customer is out of credit or over a limit of their plan.
 
 ## Overview
 
@@ -18,7 +18,7 @@ LiteLLM can bill every successful call in [Meteroid](https://meteroid.com), an o
 |----------|---------|
 | Destination | Meteroid's event ingestion API, `POST /api/v2/events/ingest` |
 | Events | One per token class with tokens, on the event code `METEROID_EVENT_CODE` |
-| Idempotency | Event id `<litellm_call_id>:<token_class>` |
+| Idempotency | Event id `<litellm_call_id>:<start time in microseconds>:<token_class>` |
 | Delivery | Batched, retried while Meteroid is unreachable, refused the key (`401`, `403`), rate limits (`429`) or answers `5xx` |
 | Privacy | Usage metadata only. No prompt, completion, key or IP address leaves the gateway |
 
@@ -39,6 +39,7 @@ import os
 
 os.environ["METEROID_API_KEY"] = "<your-meteroid-api-key>"
 os.environ["METEROID_API_BASE"] = "https://api.meteroid.com"   # or your self-hosted instance
+os.environ["METEROID_CUSTOMER_FROM"] = "end_user"   # your app is the caller: bill the user it names
 os.environ["OPENAI_API_KEY"] = ""
 
 litellm.callbacks = ["meteroid"]
@@ -70,13 +71,27 @@ export METEROID_API_BASE="https://api.meteroid.com"   # or your self-hosted inst
 litellm --config /path/to/config.yaml
 ```
 
-Send a request for a customer, here an end user:
+Give the customer a team whose alias is its Meteroid alias, and a key of that team:
+
+```bash
+curl http://localhost:4000/team/new \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"team_alias": "acme"}'
+
+curl http://localhost:4000/key/generate \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"team_id": "<team_id from the answer above>"}'
+```
+
+Calls made with that key are billed to `acme`:
 
 ```bash
 curl http://localhost:4000/v1/chat/completions \
-  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -H "Authorization: Bearer $ACME_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"model": "{{openai_large}}", "user": "acme", "messages": [{"role": "user", "content": "Hello"}]}'
+  -d '{"model": "{{openai_large}}", "messages": [{"role": "user", "content": "Hello"}]}'
 ```
 
 </TabItem>
@@ -96,7 +111,7 @@ litellm_settings:
   meteroid_params:
     api_key: os.environ/METEROID_API_KEY
     api_base: https://api.meteroid.com
-    customer_from: ["customer_org_alias", "end_user"]
+    customer_from: ["customer_org_alias", "team_alias"]
     access_check: balance
 ```
 
@@ -105,12 +120,12 @@ litellm_settings:
 | `api_key` | `METEROID_API_KEY` | required | The Meteroid API key. The callback refuses to start without it |
 | `api_base` | `METEROID_API_BASE` | `https://api.meteroid.com` | Meteroid's REST API |
 | `event_code` | `METEROID_EVENT_CODE` | `llm_tokens` | Event code of the events. If you change it, your Meteroid metric must read the same code, or nothing is billed |
-| `customer_from` | `METEROID_CUSTOMER_FROM` | `customer_org_alias,end_user,team_alias` | Ordered identity sources for the customer, see below. The variable is comma separated, the param a list |
+| `customer_from` | `METEROID_CUSTOMER_FROM` | `customer_org_alias,team_alias` | Ordered identity sources for the customer, see below. The variable is comma separated, the param a list |
 | `batch_size` | `METEROID_BATCH_SIZE` | `100` | Events per request, at most 500. A full batch is sent at once |
 | `flush_interval` | `METEROID_FLUSH_INTERVAL` | `5` | Seconds between flushes of a partial batch |
 | `access_check` | `METEROID_ACCESS_CHECK` | `off` | What to check before each call: `off`, `balance`, `balance:<currency>` or `feature:<feature code>`. See [Refusing calls](#refusing-calls) |
 | `access_timeout` | `METEROID_ACCESS_TIMEOUT` | `1` | Seconds to wait for Meteroid's answer |
-| `access_fail_open` | `METEROID_ACCESS_FAIL_OPEN` | `true` | Whether calls go through while Meteroid cannot answer |
+| `access_fail_open` | `METEROID_ACCESS_FAIL_OPEN` | `false` | Whether calls go through while Meteroid cannot answer. Off, they are refused |
 
 ## Events
 
@@ -129,6 +144,8 @@ Events older than 23 hours when sent, after an outage, are sent with backfilling
 ## Customer resolution
 
 The customer is the first identity found among `METEROID_CUSTOMER_FROM`, sent to Meteroid as the customer's alias. A call that carries none of them is not billed, and LiteLLM logs a warning.
+
+By default, the customer is the customer organization, else the key's team. `end_user` reads the request's `user` field, which any caller can set to another customer's alias: add it only when your own app is the only caller, as with the SDK. A customer organization named in the request headers comes from the caller too: if your customers call the proxy directly, map it from a signed claim instead (see [Customer identity from JWT claims](../proxy/customer_management/jwt-customer-identity.md)).
 
 | Source | Identity |
 |--------|----------|
@@ -161,11 +178,14 @@ The customer is found the same way as for billing. What the caller gets back:
 
 | Meteroid's answer | Status | Message |
 |-------------------|--------|---------|
+| None asked: the call names no customer | `403` | `Meteroid: the call names no customer, looked at customer_org_alias, team_alias` |
 | Out of credit | `422` `budget_exceeded` | `Meteroid: the credit of acme is used up` |
 | Plan limit used up | `422` `budget_exceeded` | `Meteroid: acme reached the limit of llm_access on its plan until 2027-01-01` |
 | Feature not on the customer's plan | `403` | `Meteroid: llm_access is not on the plan of acme` |
 | Unknown customer (or feature) | `403` | `Meteroid: no customer acme` |
-| No answer in time, an error, or Meteroid can't decide | — | Goes through, or `503` with `METEROID_ACCESS_FAIL_OPEN=false` |
+| No answer in time, an error, or Meteroid can't decide | `503` | `Meteroid: the access of acme could not be checked`, or goes through with `METEROID_ACCESS_FAIL_OPEN=true` |
+
+With a check on, every call must name a customer. The master key belongs to no team, so its calls are refused unless they name a customer organization: test with a team's key.
 
 Used-up credit and limits are answered as [LiteLLM's own budgets](../proxy/error_reference.md) are, with `budget_exceeded_status_code` if you set it. Each answer is reused for one second per customer, except one Meteroid marks as close to the limit. Usage reaches Meteroid within seconds, so a burst of calls, or one long call, can go slightly past zero or past the limit.
 
