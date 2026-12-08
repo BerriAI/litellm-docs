@@ -129,9 +129,9 @@ A proxy admin's key acts on the admin's own artifacts through the tools, like an
 
 ### Keys that other people issue
 
-These rules keep a key to the pages of its own team. They do not make a key weaker than its user for the rest of the gateway. By default, any key of a user can call `/key/generate` and create a personal key for that same user, and that personal key reaches the user's personal pages. So a team admin who issues or rotates a member's team key, or an organization admin who keeps the key that `/user/new` returned, can reach that member's personal pages in one more step, the same way they can already call models and read spend as that member.
+These rules keep a key to the pages of its own team. They do not make a key weaker than its user for the rest of the gateway. A key created with the default key type can call `/key/generate` and create a personal key for that same user, and that personal key reaches the user's personal pages. A key limited to AI API routes (`key_type: llm_api`) cannot: it can chat and use the artifact tools, and `/key/generate` answers it with 403. So a team admin who issues or rotates a member's team key, or an organization admin who keeps the key that `/user/new` returned, can reach that member's personal pages in one more step, the same way they can already call models and read spend as that member.
 
-If the people who issue keys on your gateway should not have that reach, let only proxy admins create personal keys.
+Whoever issues a key picks its type, so key types do not stop an issuer who wants that reach. If the people who issue keys on your gateway should not have it, let only proxy admins create personal keys.
 
 ```yaml title="config.yaml" showLineNumbers
 litellm_settings:
