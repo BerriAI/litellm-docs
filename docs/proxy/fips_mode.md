@@ -7,7 +7,7 @@ description: Learn how to enable FIPS mode in LiteLLM, what it currently support
 <SinceVersion v="1.110.0" />
 
 :::danger[FIPS support is not yet complete]
-FIPS mode is still under development, and some of the changes on this page aren't in a stable release yet. A few features still fail with FIPS mode on, and a few run part of their cryptography outside the FIPS module. Both are listed under [Known Limitations](#known-limitations).
+FIPS mode is still under development, and some of the changes on this page aren't in a stable release yet. Some setups aren't supported with FIPS mode on, and a few features run part of their cryptography outside the FIPS module. Both are listed under [Known Limitations](#known-limitations).
 
 **FIPS mode is intended for new deployments only.** Enabling it on an existing deployment is not supported. Existing passwords, encrypted secrets, and tokens will not be migrated: password rows and secrets stored without FIPS mode can't be read with it on.
 
@@ -42,7 +42,7 @@ Outbound TLS from Python uses TLS 1.2 or newer without RSA key exchange or ChaCh
 
 ## Known Limitations
 
-FIPS support is still being implemented. Prompt cache alerts (`general_settings.prompt_cache_alerts`) and Kubernetes pod discovery (`kubernetes_pod_discovery`) fail with FIPS mode on, because they hash with BLAKE2b, which the FIPS image's Python blocks.
+FIPS support is still being implemented, so some setups aren't supported yet.
 
 ### PostgreSQL logins
 
