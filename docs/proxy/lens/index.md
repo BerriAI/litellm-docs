@@ -13,6 +13,10 @@ import {ReportScreenshot as LensScreenshot} from '@site/src/components/LensRepor
 Lens is in [Beta](../../development_stages.md#beta).
 :::
 
+Lens has two views of the same workspace. The **Developer** view is for developers building agents: inspect traces, track Signals, manage prompts, datasets, and evals, and compare models. The **Executive** view is for leaders who want to understand their AI usage: follow spend from a team to the work behind it, find savings, and spot workflows worth turning into skills. Switch between them from the top bar at any time; both read the same traces.
+
+The Developer view makes no background model calls, so it costs nothing beyond storing traces. The Executive view classifies traces in the background only after an administrator configures analysis models, and **Settings > Background analysis** turns that off again.
+
 See how teams use AI and where the money goes. Start with company spend, drill into the work behind it, and open the session that explains it. [Explore AI usage and efficiency](./company-usage.md)
 
 <LensScreenshot src="/img/lens/company-usage-demo.png" alt="The company dashboard shows daily AI spend, a breakdown by work type, and usage by team." maxWidth="min(94%, 960px)" />
@@ -43,6 +47,6 @@ To try Lens with sample sessions first, follow the [standalone Docker quickstart
 
 Choose **I want to improve agents I’m building.** to inspect runs, investigate failures, and test a change against saved examples. [Agent development guide](./agent-development.md)
 
-## Change workspaces
+## Switch views
 
-Upgraded installations with existing traces or configuration open in agent development. An administrator can open **Settings > Workspace experience > Run analysis for**, choose **Company usage only**, **Agent development only**, or **Both experiences**, and select **Save changes**. Lens only runs the analyses you enable. With both enabled, each person selects **My view** in the same settings.
+Select **Developer** or **Executive** in the top bar, in standalone Lens and inside the gateway. The dropdown beside the navigation follows the view: it filters by agent in the Developer view and by organization, team, or user in the Executive view. **Documentation** opens the [agent development guide](./agent-development.md) from the Developer view and the [AI usage guide](./company-usage.md) from the Executive view.
