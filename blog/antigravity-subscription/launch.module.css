@@ -1,0 +1,182 @@
+.hero {
+  --ink: #f1f4ff;
+  --muted: #a9b7da;
+  --accent: #9baeff;
+  --line: #2c3b66;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--ink);
+  background: #060a1f;
+  background-image: linear-gradient(#8fa3ff16 1px, transparent 1px), linear-gradient(90deg, #8fa3ff16 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+.hero::before {
+  position: absolute;
+  z-index: -1;
+  inset: -20% -10%;
+  content: '';
+  background: radial-gradient(ellipse at center, #1b3ee968, transparent 64%);
+  animation: drift 16s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes drift {
+  from { transform: translateX(-14%); }
+  to { transform: translateX(14%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero::before { animation: none; }
+}
+
+.inner {
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: clamp(24px, 4vw, 64px);
+}
+
+.masthead,
+.title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.masthead .litellmLogo { width: 118px; height: auto; }
+
+.antigravityBrand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.antigravityBrand img { width: clamp(26px, 4vw, 36px); height: auto; }
+
+.antigravityBrand,
+.eyebrow,
+.route li > span {
+  color: var(--accent);
+  font: 600 12px/1.4 var(--ifm-font-family-monospace);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.hero .title {
+  font: 600 clamp(42px, 8.9vw, 132px)/.98 var(--ifm-font-family-base);
+  letter-spacing: -.07em;
+  margin: clamp(52px, 8vw, 112px) 0 24px;
+  color: var(--ink);
+}
+
+.subtitle {
+  color: var(--muted);
+  text-align: center;
+  margin: 0 auto 32px;
+}
+
+.card,
+.identity,
+.route {
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+.card,
+.identity > div,
+.route li {
+  background: #0e1633;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.card { padding: clamp(14px, 3vw, 30px); }
+
+.switch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 20px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #060a1f;
+}
+
+.switch button {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 17px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.switch button[aria-pressed='true'] { color: #07102e; background: var(--accent); }
+.switch button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.comparison,
+.identity,
+.route {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.comparison > div {
+  min-width: 0;
+  min-height: 150px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 15px;
+}
+
+.hero .comparison > div > h2,
+.hero .identity > div > h2,
+.hero .route > li > h2 { color: var(--ink); font-size: 20px; margin: 6px 0 8px; }
+.comparison p, .identity p, .route p { margin: 0; color: var(--muted); }
+.comparison .eyebrow { color: var(--accent); }
+.note { margin: 14px 0 0; color: var(--muted); font-size: 13px; }
+
+.metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 10px 0 0;
+}
+
+.metrics dt { color: var(--muted); font-size: 12px; }
+.metrics dd { color: var(--ink); font: 600 18px/1.4 var(--ifm-font-family-monospace); margin: 0; }
+
+.signIns { --accent: #bcb1ff; --line: #473d69; }
+.signIns::before { background: radial-gradient(ellipse at 70% 30%, #6f43bd60, transparent 60%); }
+.identity > div, .route li { padding: 20px; }
+.identity > div:first-child { border-top: 3px solid #9baeff; }
+.identity > div:last-child { border-top: 3px solid #bcb1ff; }
+
+.request { --accent: #8dddde; --line: #315664; }
+.request::before { background: radial-gradient(ellipse at center, #0d7a8058, transparent 65%); }
+.route { padding: 0; grid-template-columns: repeat(3, 1fr); list-style: none; }
+.route li:nth-child(2) { background: #153747; }
+
+.body {
+  max-width: 630px;
+  margin-inline: auto;
+  padding: 36px 24px 72px;
+  font-size: 17px;
+  line-height: 1.65;
+}
+
+.body h2 { font-size: clamp(28px, 5vw, 42px); letter-spacing: -.035em; }
+.body img { display: block; width: 100%; height: auto; border-radius: 10px; }
+
+@media (max-width: 650px) {
+  .hero .title { display: block; }
+  .title span { display: block; }
+  .title span:last-child { text-align: right; }
+  .comparison, .identity, .route { grid-template-columns: 1fr; }
+  .comparison > div { min-height: 0; }
+}
