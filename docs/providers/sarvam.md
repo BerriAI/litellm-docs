@@ -1,7 +1,7 @@
 ---
 title: "Sarvam AI API with LiteLLM: Python SDK and Gateway"
 sidebar_label: "Sarvam.ai"
-description: "Send chat requests to Sarvam 105B and the GLM, Gemma, and DeepSeek models Sarvam serves with the sarvam/ prefix, then serve them to OpenAI clients and curl through the AI Gateway."
+description: "Use Sarvam chat and speech models from the LiteLLM Python SDK and AI Gateway. Configure Saaras transcription and Bulbul speech synthesis for OpenAI clients."
 ---
 
 # Sarvam.ai
@@ -35,7 +35,7 @@ Sarvam retired the legacy `sarvam-m` model on both `/v1` and `/v2`. If you are u
 
 On `/v1`, `sarvam-105b-conversations` returns at most 8,192 output tokens, and Sarvam rejects a larger `max_tokens` with a 400 error.
 
-All models support tool calling, streaming, structured output (`response_format`), system messages, `tool_choice`, and parallel tool calls. Prompt caching is supported on all seven models: `sarvam-105b`, `sarvam-105b-conversations`, `glm5.3`, `glm5.3-flash`, `gemma4`, `deepseekv4.1-flash-1017`, and `deepseekv4.1-flash-1017-interactive`.
+All chat models support tool calling, streaming, structured output (`response_format`), system messages, `tool_choice`, and parallel tool calls. Prompt caching is supported on all seven models: `sarvam-105b`, `sarvam-105b-conversations`, `glm5.3`, `glm5.3-flash`, `gemma4`, `deepseekv4.1-flash-1017`, and `deepseekv4.1-flash-1017-interactive`.
 
 ## Usage
 
@@ -55,6 +55,79 @@ response = completion(
 )
 print(response)
 ```
+
+## Speech recognition and synthesis
+
+Speech support is in development. Use a LiteLLM build that includes the integration for the endpoint you need. [Track the speech integrations](https://github.com/BerriAI/litellm/issues/52452).
+
+Use `sarvam/saaras:v4` or `sarvam/saaras:v3` to transcribe a recording. Use `sarvam/bulbul:v3` or `sarvam/bulbul:v4-flash` to synthesize speech. Set `SARVAM_API_KEY` in the SDK or proxy environment.
+
+```python
+from pathlib import Path
+
+from litellm import speech, transcription
+
+with Path("hindi.wav").open("rb") as audio:
+    transcript = transcription(model="sarvam/saaras:v4", file=audio, language="hi")
+print(transcript.text)
+
+reply = speech(
+    model="sarvam/bulbul:v3",
+    input="नमस्ते, आप कैसे हैं?",
+    voice="shubh",
+    language_code="hi-IN",
+    response_format="wav",
+)
+Path("reply.wav").write_bytes(reply.content)
+```
+
+The async SDK functions are `atranscription` and `aspeech`. For a proxy deployment, give each operation a model alias. Set `language_code` on a speech deployment to supply a default. Clients can override it per request. Without a deployment default, each synthesis request must include the language.
+
+```yaml
+model_list:
+  - model_name: sarvam-stt
+    litellm_params:
+      model: sarvam/saaras:v4
+      api_key: os.environ/SARVAM_API_KEY
+  - model_name: sarvam-tts
+    litellm_params:
+      model: sarvam/bulbul:v3
+      api_key: os.environ/SARVAM_API_KEY
+      language_code: hi-IN
+```
+
+With the proxy running locally, set `LITELLM_API_KEY` to a key with access to these aliases. Upload the recording as multipart form data. The synthesis endpoint returns audio bytes.
+
+```bash
+curl --fail-with-body http://localhost:4000/v1/audio/transcriptions \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -F model=sarvam-stt -F file=@hindi.wav -F language=hi
+
+curl --fail-with-body http://localhost:4000/v1/audio/speech \
+  -H "Authorization: Bearer $LITELLM_API_KEY" -H 'Content-Type: application/json' \
+  -d '{"model":"sarvam-tts","input":"नमस्ते, आप कैसे हैं?","voice":"shubh","response_format":"wav"}' \
+  -o reply.wav
+```
+
+### Transcription options
+
+Omit the language to let Saaras detect it. Use `mode` to select `transcribe`, `translate`, `verbatim`, `translit`, or `codemix`. Upload raw 16 kHz PCM with an explicit `input_audio_codec`. For word offsets on v4, request `timestamp_granularities=["word"]` and `response_format="verbose_json"`. Translation and v3 support segment offsets. On v4, pass `keywords=["New Delhi", "राहुल"]` in the SDK or send `keyterms` as a JSON array in a multipart field. [Saaras transcription reference](https://docs.sarvam.ai/api-reference/speech-to-text/transcribe)
+
+### Synthesis options
+
+Choose a speaker for the configured model. For example, use `shubh` with v3 or `shubh_enhi_ads` with v4-flash. Omit the speaker to use Sarvam's default. Use `response_format` for the audio format and `speed` for the speaking rate. The default format is MP3. Use the provider field `speech_sample_rate` when you need a specific sample rate. SDK callers can pass provider fields directly, and OpenAI client callers can pass them in `extra_body`. [Bulbul synthesis reference](https://docs.sarvam.ai/api-reference/text-to-speech/convert)
+
+### Speech usage
+
+LiteLLM calculates transcription cost from the uploaded audio duration. Sarvam lists standard transcription at ₹0.49 per minute. LiteLLM calculates buffered synthesis cost from the input characters, including spaces. Bulbul v3 costs ₹3 per 1,000 characters and v4-flash costs ₹2 per 1,000. The model registry converts these rates to USD at ₹94 per dollar. The REST synthesis response supplies the audio and a request ID. It does not include a billed-character count. [Sarvam pricing](https://docs.sarvam.ai/api/getting-started/pricing)
+
+These SDK functions and OpenAI-compatible routes serve one recording or one text input per request. The HTTP and WebSocket streaming transports require separate gateway support.
+
+### Account administration
+
+Proxy administrators can manage batch transcription jobs at `/sarvam/speech-to-text/job/v1`. Create a job, request upload URLs, upload directly to the returned storage URLs, start the job, and poll its status. A completed job can still contain failed files. Request download URLs only for the output file names whose per-file state is `Success`. Send the provider's required storage headers when transferring files. Keep gateway and provider credentials on their respective hosts. Sarvam bills these jobs to the proxy's provider account. [Batch transcription guide](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/batch-api)
+
+Use `/sarvam/text-to-speech/pronunciation-dictionary` to create, list, update, or delete dictionaries with a proxy admin key. Retrieve one with `GET /sarvam/text-to-speech/pronunciation-dictionary/{dict_id}`. Upload the JSON file as the `file` multipart field and use the `dict_id` query parameter for updates and deletes. To use a dictionary with ordinary gateway keys, set `dict_id` in the synthesis deployment's `litellm_params` and grant those keys access to its alias. [Pronunciation dictionary guide](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/pronunciation-dictionary)
 
 ## Responses API
 
