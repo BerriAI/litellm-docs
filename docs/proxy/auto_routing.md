@@ -420,7 +420,7 @@ It ships off by default for two reasons: turning it on shifts tier decisions, an
 `classifier_caller_system_prompt` decides whether the LLM classifier and the open source classifiers (JEV, Laya, Bespoke and Databricks) see the caller's system prompt. The routed model gets the full system prompt in all modes and the classifier's conversation size line still counts the full request. The heuristic, capability and custom classifiers never see the caller's system prompt so `omit` or `include` are rejected by the proxy on them.
 
 - `auto` (default) leaves the system prompt out for Claude Code, recognized by a `claude-cli/` or `claude-code/` user agent, and quotes the last system-role message of every other client. It does not quote the top-level `system` of a `/v1/messages` request.
-- `omit` never sends it. Use it when the router fronts coding agents such as OpenCode or Codex, whose system prompt is the same long block of instructions on every request. Quoting that block tells the classifier nothing about the request, costs tens of thousands of classifier tokens per call, and can push a short ask like "ok, go ahead" to a pricier tier.
+- `omit` never sends it. Use it when the router fronts coding agents such as OpenCode or Codex, whose system prompt is the same long block of instructions on every request. Quoting that block tells the classifier nothing about the request, costs thousands of classifier tokens per call, and can push a short ask like "ok, go ahead" to a pricier tier.
 - `include` sends every system and developer message (Claude Code included) and is the only mode that also quotes the top level `system` of a `/v1/messages` request. The `x-anthropic-billing-header` line of Claude Code is dropped first.
 
 ```yaml
