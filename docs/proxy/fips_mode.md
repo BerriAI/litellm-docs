@@ -36,13 +36,13 @@ The master key must also be at least 14 characters. Startup doesn't check it, bu
 
 ## What Changes in FIPS Mode
 
-With FIPS mode on, Admin UI passwords are hashed with PBKDF2, and logins are checked one at a time, so a burst of logins queues. Stored secrets are encrypted with AES-256-GCM, whatever `encryption_algorithm` says, under keys derived with KBKDF from `LITELLM_SALT_KEY`. MCP session and OAuth bridge keys are derived with KBKDF too, so rotating `LITELLM_SALT_KEY` ends open MCP sessions. HS256 tokens are signed with the FIPS provider's HMAC.
+With FIPS mode on, Admin UI passwords are hashed with PBKDF2, and logins are checked one at a time, so a burst of logins queues. Stored secrets are encrypted with AES-256-GCM, whatever `encryption_algorithm` says, under keys derived with KBKDF from `LITELLM_SALT_KEY`. MCP session and OAuth bridge keys are derived with KBKDF too, so rotating `LITELLM_SALT_KEY` ends open MCP sessions. HS256 tokens are signed with the FIPS provider's HMAC. [UI plugins](./plugins.md) get their session-claim key from KBKDF too, so compute it with the FIPS mode command on that page.
 
 Outbound TLS from Python uses TLS 1.2 or newer without RSA key exchange or ChaCha20. If `SSL_SECURITY_LEVEL` leaves no TLS 1.2 cipher, only TLS 1.3 is offered and servers that only speak TLS 1.2 fail. The Rust layer's TLS runs in the AWS-LC FIPS module and ignores `SSL_ECDH_CURVE=X25519` and ChaCha20 cipher suites. In the FIPS build, JWT authentication refuses RSA keys under 2048 bits or with an odd number of bits.
 
 ## Known Limitations
 
-FIPS support is still being implemented. Prompt cache alerts (`general_settings.prompt_cache_alerts`) and Kubernetes pod discovery (`kubernetes_pod_discovery`) fail with FIPS mode on, because they hash with BLAKE2b, which the FIPS image's Python blocks. [UI plugins](./plugins.md) that decrypt session claims don't work either: FIPS mode derives each plugin's key with KBKDF instead of `HMAC-SHA256(LITELLM_SALT_KEY, plugin_name)`, so a plugin given that key can't read its claims.
+FIPS support is still being implemented. Prompt cache alerts (`general_settings.prompt_cache_alerts`) and Kubernetes pod discovery (`kubernetes_pod_discovery`) fail with FIPS mode on, because they hash with BLAKE2b, which the FIPS image's Python blocks.
 
 ### PostgreSQL logins
 
