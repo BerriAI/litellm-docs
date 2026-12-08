@@ -227,6 +227,7 @@ const sidebars = {
           label: "LLM observability platforms",
           items: [
             "observability/agentops_integration",
+            "observability/agnost_integration",
             "observability/argilla",
             "observability/arize_integration",
             "observability/phoenix_integration",
