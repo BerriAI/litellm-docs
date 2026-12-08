@@ -462,6 +462,7 @@ With the deployment pointing at `openai/gpt-5.6` instead, the same configuration
 ## Related Documentation
 
 - [Manual Prompt Caching](../completion/prompt_caching.md) - Learn how to manually add `cache_control` directives to your messages
+- [Audit Prompt-Cache Breaks in CI](./prompt_cache_audit.md) - Detect silent prefix-cache breaks in LiteLLM SDK traces and proxy logs
 
 
 
