@@ -97,6 +97,8 @@ class OpenCodeOptions:
 
 The adapter writes an `opencode.json` with one provider, `litellm`, using `@ai-sdk/openai-compatible` with its base URL set to the session's local endpoint, and points `OPENCODE_CONFIG` at it. `XDG_CONFIG_HOME` and `XDG_DATA_HOME` point at temporary directories, so your own OpenCode providers and auth are never used. OpenCode speaks OpenAI Chat Completions. With a `litellm_proxy/` model the endpoint forwards `/v1/chat/completions` to the gateway with the `harness,opencode` tags; without a gateway it calls `litellm.acompletion`, so every LiteLLM provider works.
 
+The model is declared to OpenCode with image input unless LiteLLM's model map lists it without vision. OpenCode replaces every image with an error note for a model it treats as text only, so a model the map doesn't list is assumed to take images.
+
 ## Built-in tools
 
 `read`, `write`, `edit`, `bash`, `glob` and `grep` keep their names, and `webfetch` appears as `web_search`. Other tools keep their native names. `disable_tools=` turns tools off in the generated config.

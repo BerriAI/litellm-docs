@@ -34,6 +34,7 @@ class Harness(Enum):
 | Built-in tool filtering (`disable_tools=`) | yes | no | yes | yes | yes | no |
 | Custom Python tools (`tools=`) | no | no | no | no | yes | yes |
 | History (`s.history()`) | no | no | no | no | yes | yes |
+| Images in a prompt (`LocalImage`) | yes | yes | yes | no | no | no |
 | Permission modes | `read-only`, `edit`, `full` | `read-only`, `full` | `read-only`, `edit`, `full` | `read-only`, `edit`, `full` | `read-only`, `edit`, `full` | `ask`, `full` |
 
 `permissions="ask"` with interactive approval isn't available on the CLI harnesses in this release. Asking a harness for something it doesn't support raises `CapabilityUnsupported` before the runtime starts, and it never falls back to a looser mode. You can read the same table in code.

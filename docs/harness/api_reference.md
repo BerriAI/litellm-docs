@@ -20,7 +20,7 @@ from litellm import (
     ToolLoopOptions,
     sandbox,
 )
-from litellm.harness import Text, ToolCall, FileChange, Done, Result, State
+from litellm.harness import Text, ToolCall, FileChange, Done, Result, State, LocalImage
 ```
 
 ## Functions
@@ -74,7 +74,7 @@ All options are keyword-only, and only `sandbox` is required.
 ```python
 def agent(
     harness: Harness,
-    prompt: str,
+    prompt: str | Sequence[str | LocalImage],
     *,
     sandbox: Sandbox,
     model: str | None = None,                # "litellm_proxy/<group>" for the gateway, else any LiteLLM model
@@ -103,6 +103,22 @@ def agent(
     install: bool = False,                   # runtimes must already be in the sandbox
 ) -> Result | EventStream: ...
 ```
+
+## Prompt
+
+A prompt is a string, or a sequence of strings and `LocalImage(path)` parts when the model should see an image. The path is a file already inside the sandbox, and the strings are joined with a blank line.
+
+```python
+from litellm.harness import LocalImage
+
+litellm.agent(
+    Harness.CODEX,
+    ["What is in this screenshot?", LocalImage("/workspace/shot.png")],
+    sandbox=box,
+)
+```
+
+Each runtime gets the image through its own image input, so it is in the first request the model sees. Codex gets `--image`, OpenCode gets `--file`, and Claude Code gets an `@"path"` mention added to the prompt. Pi, Deep Agents and Tool Loop raise `CapabilityUnsupported`. `Session.run()`, `Session.stream()` and their async versions take the same prompt.
 
 ## `Result`
 
@@ -151,5 +167,6 @@ class Capabilities:
     custom_tools: bool
     skills: bool
     resume: bool
+    images: bool
     permission_modes: frozenset[str]
 ```
