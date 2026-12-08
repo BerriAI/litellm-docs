@@ -15,46 +15,40 @@ This section covers integrations with various tools and services that can be use
 
 ## AI Coding Tools {#ai-tools}
 
-Connect LiteLLM to AI-powered coding and productivity tools.
+Connect coding agents and editors to the LiteLLM Gateway.
 
 <NavigationCards
 columns={3}
 items={[
   {
-    icon: <Logo src="/img/integrations/openwebui.png" />,
-    title: "OpenWebUI",
-    description: "Self-hosted ChatGPT-style interface.",
-    to: "/docs/tutorials/openweb_ui",
-  },
-  {
     icon: <Logo src="/img/integrations/anthropic.png" />,
     title: "Claude Code",
     description: "Use LiteLLM with Claude Code.",
-    to: "/docs/tutorials/claude_responses_api",
+    to: "/docs/integrations/coding_tools/claude_code",
   },
   {
-    icon: <Logo src="/img/integrations/cursor.png" />,
-    title: "Cursor",
-    description: "AI code editor integration.",
-    to: "/docs/tutorials/cursor_integration",
-  },
-  {
-    icon: <Logo src="/img/integrations/github-copilot.png" />,
-    title: "GitHub Copilot",
-    description: "GitHub Copilot integration.",
-    to: "/docs/tutorials/github_copilot_integration",
+    icon: <Logo src="/img/cloud-agent-workshop/codex.svg" />,
+    title: "Codex",
+    description: "Connect the Codex CLI to LiteLLM.",
+    to: "/docs/integrations/coding_tools/codex",
   },
   {
     icon: <Logo src="/img/integrations/opencode.png" />,
     title: "OpenCode",
     description: "Open source coding assistant.",
-    to: "/docs/tutorials/opencode_integration",
+    to: "/docs/integrations/coding_tools/opencode",
   },
   {
-    icon: <Logo src="/img/integrations/retool.png" />,
-    title: "Retool Assist",
-    description: "Retool AI assistant.",
-    to: "/docs/tutorials/retool_assist",
+    icon: <Logo src="/img/integrations/github-copilot.png" />,
+    title: "GitHub Copilot",
+    description: "GitHub Copilot integration.",
+    to: "/docs/integrations/coding_tools/github_copilot",
+  },
+  {
+    icon: <Logo src="/img/integrations/cursor.png" />,
+    title: "Cursor",
+    description: "AI code editor integration.",
+    to: "/docs/integrations/coding_tools/cursor",
   },
 ]}
 />
@@ -361,6 +355,30 @@ items={[
     title: "LiteLLM Skills",
     description: "Manage LiteLLM via Claude Code: create keys, teams, models, and more using natural language commands.",
     to: "/docs/tutorials/claude_code_skills",
+  },
+]}
+/>
+
+---
+
+## Other Tools
+
+Connect chat interfaces and app-building tools to LiteLLM.
+
+<NavigationCards
+columns={2}
+items={[
+  {
+    icon: <Logo src="/img/integrations/openwebui.png" />,
+    title: "OpenWebUI",
+    description: "Self-hosted ChatGPT-style interface.",
+    to: "/docs/tutorials/openweb_ui",
+  },
+  {
+    icon: <Logo src="/img/integrations/retool.png" />,
+    title: "Retool Assist",
+    description: "Retool AI assistant.",
+    to: "/docs/tutorials/retool_assist",
   },
 ]}
 />
