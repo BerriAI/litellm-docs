@@ -959,6 +959,8 @@ callback_settings:
 
 `gen_ai.token.type` is never filtered out. It is stamped on `gen_ai.client.token.usage` after the filter runs, so the input/output split survives whatever list you set, and naming it in either `include_list` or `exclude_list` is rejected.
 
+v2 doesn't support a path inside a metadata field, such as `metadata.requester_metadata.component`, which [v1 accepts in `include_list`](./opentelemetry_integration#emit-one-value-from-a-metadata-field). v2 logs a warning, ignores the path, and emits the metrics without it.
+
 ## Which routes are traced
 
 High-frequency, non-LLM routes are **excluded by default** so they don't flood your traces: health checks (`/health*`), the Prometheus scrape (`/metrics`), and static UI/docs assets (`/ui`, `/docs`, `/scalar`, `/_next`, `/openapi.json`, favicons, …).
