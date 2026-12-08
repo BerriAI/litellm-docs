@@ -115,6 +115,8 @@ Only the owner or a proxy admin can update, share, or delete an artifact. A user
 
 On a gateway where `scope_user_search_to_org` is on, organizations are kept apart. There, only a proxy admin can share a page with every signed-in user, whether the page is their own or someone else's. A page that anyone else shared that way stops opening for other users until a proxy admin opens its Share dialog and saves it. Users can only invite people who share an organization with them.
 
+Sharing applies to the artifact, not to one version of its page. The owner can keep updating a page after it is shared, and that includes a page a proxy admin shared with every signed-in user.
+
 ## Which keys can use artifacts
 
 The artifact tools are listed for any key that belongs to a user, unless the key has opted out of MCP servers (`no-mcp-servers`) or the credential is an OAuth token scoped to named MCP servers. Keys with no user, such as service account keys, do not get the tools.
