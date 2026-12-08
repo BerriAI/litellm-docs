@@ -2104,7 +2104,7 @@ LiteLLM supports per-part media resolution control using OpenAI's `detail` param
 - `"medium"` - Maps to `media_resolution: "medium"`
 - `"high"` - Maps to `media_resolution: "high"` (1120 tokens for images)
 - `"ultra_high"` - Maps to `media_resolution: "ultra_high"`
-- `"original"` - Maps to `media_resolution: "ultra_high"` on Gemini 3+ for an image whose type LiteLLM can see, from a data URL, a file extension, or `format` (for example `"image/png"`). Videos, documents, and files with no type keep the default. On Gemini 2.x it sets no resolution. Codex and other OpenAI clients send `"original"` to ask for full resolution.
+- `"original"` - Maps to `media_resolution: "ultra_high"` on Gemini 3+ for an image whose type LiteLLM can see, from a data URL, a file extension, or `format` (for example `"image/png"`). Videos, documents, and files with no type keep the default. On Gemini 2.x it sets no resolution. Codex and other OpenAI clients send `"original"` to ask for full resolution. <SinceVersion v="1.115.0" />
 - `"auto"` or `None` - Model decides optimal resolution (no `media_resolution` set)
 
 **Usage Examples:**

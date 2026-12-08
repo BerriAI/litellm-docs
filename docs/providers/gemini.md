@@ -2023,7 +2023,7 @@ LiteLLM supports OpenAI's `detail` parameter for specifying the image resolution
 - `"medium"` - Maps to `MEDIA_RESOLUTION_MEDIUM`
 - `"high"` - Maps to `MEDIA_RESOLUTION_HIGH` (1120 tokens for images)
 - `"ultra_high"` - Maps to `MEDIA_RESOLUTION_ULTRA_HIGH`
-- `"original"` - Maps to `MEDIA_RESOLUTION_ULTRA_HIGH` on Gemini 3+ for an image whose type LiteLLM can see, from a data URL, a file extension, or `format` (for example `"image/png"`). Videos, documents, and Gemini Files API references with no `format` keep the default. On Gemini 2.x it sets no resolution. Codex and other OpenAI clients send `"original"` to ask for full resolution.
+- `"original"` - Maps to `MEDIA_RESOLUTION_ULTRA_HIGH` on Gemini 3+ for an image whose type LiteLLM can see, from a data URL, a file extension, or `format` (for example `"image/png"`). Videos, documents, and Gemini Files API references with no `format` keep the default. On Gemini 2.x it sets no resolution. Codex and other OpenAI clients send `"original"` to ask for full resolution. <SinceVersion v="1.115.0" />
 - `"auto"` or `None` - Model decides optimal resolution (no `media_resolution` set)
 
 **Usage Examples:**
@@ -2107,7 +2107,7 @@ response = completion(
 
 **Gemini 2.x Global Resolution:** When multiple images have different `detail` values, LiteLLM uses the highest resolution found and applies it globally via `mediaResolution` in `generationConfig` (e.g., if one image has `"low"` and another has `"high"`, all images will use `"high"`).
 
-**Gemini image generation models:** `gemini-3-pro-image`, `gemini-3.1-flash-image`, their previews, and `nano-banana-pro-preview` take no per-image resolution on Google AI Studio. On them, `"original"`, `"auto"`, and no `detail` send the default. Any other `detail` returns a 400 unless `drop_params` is set, which drops it.
+**Gemini image generation models:** `gemini-3-pro-image`, `gemini-3.1-flash-image`, their previews, and `nano-banana-pro-preview` take no per-image resolution on Google AI Studio. On them, `"original"`, `"auto"`, and no `detail` send the default. Any other `detail` returns a 400 unless `drop_params` is set, which drops it. <SinceVersion v="1.115.0" />
 :::
 
 ## Video Metadata Control
