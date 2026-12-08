@@ -8,7 +8,7 @@ Use this guide if you want agents to run shell commands and browser tasks inside
 
 {/* keep-version-note */}
 :::note Preview
-Use the source checkout from [Moyai PR #895](https://github.com/BerriAI/moyai/pull/895). The signed Moyai v0.2.1 chart predates the `gvisor` setting. We tested local startup and have yet to run the workspace and checkpoint recovery checks on GKE.
+Use [Moyai commit `27fcaa7`](https://github.com/BerriAI/moyai/tree/27fcaa7d394bd5d6829faf9987f3894425b71ef1) to build the images and install the chart. The signed v0.2.1 chart predates the `gvisor` setting. We verified local startup. We still need to verify browser tasks and checkpoint recovery on GKE.
 :::
 
 ## Prepare the cluster
@@ -25,9 +25,9 @@ Enable network policy enforcement and allow the Moyai worker to reach workspace 
 
 ## Install the chart
 
-For a fresh install, prepare the `moyai` namespace, HTTPS ingress, a storage class, PostgreSQL, Temporal, and a LiteLLM gateway model that supports the Responses API. Put credentials in the `moyai-runtime` and `moyai-database` Secrets. For checkpoints, use a private S3-compatible bucket with conditional writes, SSE-S3 encryption, and SHA-256 checksum support. [Chart prerequisites and Secret keys](https://github.com/BerriAI/moyai/blob/5070ef47ee4ed669502c98d4b8ca6a284313c6c2/charts/moyai/README.md#prerequisites-and-secrets)
+For a fresh install, prepare the `moyai` namespace, HTTPS ingress, a storage class, PostgreSQL, Temporal, and a LiteLLM gateway model that supports the Responses API. Put credentials in the `moyai-runtime` and `moyai-database` Secrets. For checkpoints, use a private S3-compatible bucket with conditional writes, SSE-S3 encryption, and SHA-256 checksum support. [Chart prerequisites and Secret keys](https://github.com/BerriAI/moyai/blob/27fcaa7d394bd5d6829faf9987f3894425b71ef1/charts/moyai/README.md#prerequisites-and-secrets)
 
-Build both images from the [same Moyai revision as the chart](https://github.com/BerriAI/moyai/blob/5070ef47ee4ed669502c98d4b8ca6a284313c6c2/docs/kubernetes-sandboxes.md#build-and-install-from-this-revision). Save your application settings in `installation.yaml`. Replace the registry path, image digest, HTTPS URL, storage class, and Temporal settings with yours.
+[Build the application and workspace images](https://github.com/BerriAI/moyai/blob/27fcaa7d394bd5d6829faf9987f3894425b71ef1/docs/kubernetes-sandboxes.md#build-and-install-from-this-revision). Save your application settings in `installation.yaml`. Replace the registry path, image digest, HTTPS URL, storage class, and Temporal settings with yours.
 
 ```yaml
 image:
