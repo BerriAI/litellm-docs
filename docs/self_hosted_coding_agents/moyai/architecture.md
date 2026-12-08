@@ -30,7 +30,7 @@ EKS computers use the `isolated-sandbox` RuntimeClass and require EKS 1.36+, Aut
 
 Provider selection is an installation setting. Changing it affects new computers; existing computers and accepted checkpoints retain their original provider and image. Keep the credentials and images required to resume them. Changing the default does not migrate existing workspaces.
 
-Hosting Moyai on EKS does not automatically select Kubernetes computers or move its model gateway, database and Temporal service to AWS. Choose those components separately in the [AWS architecture guide](./helm.md#choose-the-supporting-services).
+Hosting Moyai on EKS does not automatically select Kubernetes computers or move its model gateway, database and Temporal service to AWS. Choose those components separately in the [AWS supporting services table](#choose-the-supporting-services).
 
 ## What survives a restart {#state-and-checkpoints}
 
@@ -47,3 +47,28 @@ Temporal can resume work after a worker restart. A replacement sandbox can resto
 ## Model costs {#cost-accounting}
 
 In a split deployment, the broker authorizes and accounts for model requests. Moyai records the final charge LiteLLM reports. Missing charges stay unknown. Sandbox compute and storage appear on your infrastructure bill. [Check model usage](./setup.md#track-spend)
+
+## AWS-only target architecture {#eks-architecture}
+
+![AWS-only target with Moyai and isolated agent Jobs in separate EKS namespaces, AWS-hosted Temporal and LiteLLM, Bedrock inference, PostgreSQL, S3 and persistent installation state.](./aws-eks-infrastructure.svg)
+
+[Open the full-size EKS architecture diagram](./aws-eks-infrastructure.svg)
+
+This diagram describes a target where the application, agent computers, data and model inference stay on AWS. The chart installs the Moyai application and sandbox resources into an existing cluster. It does not provision the cluster, VPC, RDS, S3 bucket, Bedrock access, DNS or ingress controller.
+
+### Choose the supporting services
+
+| Component | AWS-only target | Configuration and alternatives |
+| --- | --- | --- |
+| Agent computers | EKS Jobs in a dedicated sandbox namespace | `kubernetesSandbox.enabled: true` generates `SANDBOX_PROVIDER=kubernetes` and installs RBAC, quota and network policy. Modal and Lambda remain separate [backend options](#computer-backends). |
+| Application database | PostgreSQL on AWS, such as RDS, with verified TLS | Set `MOYAI_DATABASE_URL` in the existing `databaseSecret`. `postgresql.enabled` selects the chart's bundled development database. |
+| Workflow service | Temporal hosted on AWS with durable persistence | Set `temporal.address`, `temporal.namespace` and `temporal.tls`. “External” means outside the chart, not necessarily outside AWS. `temporal.bundled` selects the development server; Temporal Cloud is another option. |
+| Files and checkpoints | Private S3 with scoped workload permissions | Supply `OBJECT_STORAGE_*` settings through `runtimeSecret`. Kubernetes checkpoints use that bucket and a dedicated `kubernetesSandbox.checkpointPrefix`. They require conditional writes, SSE-S3 and SHA-256 checksums. |
+| Installation state | Retained encrypted storage, such as EBS | Select `persistence.storageClass` or `persistence.existingClaim`. Preserve its signing/encryption keys as well as the database and objects. |
+| Model inference | AWS-hosted LiteLLM routing to an enabled Bedrock model/profile | Set `LITELLM_API_BASE`, `LITELLM_API_KEY` and `AGENT_MODEL`. The gateway must expose a compatible Responses API. This route still needs qualification with the signed EKS deployment. |
+| Ingress and identity | Authenticated HTTPS endpoints hosted on AWS | Configure `publicUrl`, optional `brokerUrl`, ingress and application authentication. The chart creates no ingress controller or DNS. Cloudflare is an optional integration. |
+| Artifact distribution | A separately qualified ECR mirror and verification path | The published chart and both application/workspace images use GHCR. The signed preset pins those references. ECR is not an already-validated toggle in that release workflow; also account for proxy and enabled dependency images. |
+
+Slack and other enabled integrations remain external services. Public package downloads, registry access and model routes also need review if the requirement excludes all non-AWS network traffic. EKS hosting alone does not establish an air-gapped deployment.
+
+For application replicas across nodes, see the [high availability guide](./high_availability.md).
