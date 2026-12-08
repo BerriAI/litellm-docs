@@ -1,34 +1,32 @@
 ---
 title: Antigravity subscription usage
-description: Track Google Antigravity requests, tokens, and estimated spend in LiteLLM while developers keep their existing Google subscriptions.
+description: Use your Google Antigravity subscription through LiteLLM and see requests, tokens, and spend attributed to your LiteLLM key.
 ---
 
 # Antigravity subscription usage
 
 <SinceVersion v="1.114.0" />
 
-Route Antigravity requests through LiteLLM AI Gateway while Google Code Assist serves the requests under the developer’s Google subscription. LiteLLM records requests and token usage alongside other AI tools. This integration is planned for an upcoming LiteLLM release.
+Route Antigravity CLI requests through LiteLLM AI Gateway while Google Code Assist serves them under your existing Google subscription. Google manages subscription quota and billing. LiteLLM records requests and token usage under your LiteLLM key.
 
-## Enable the relay
+## Before you start
 
-Use an HTTPS LiteLLM proxy connected to a database. Each developer needs a LiteLLM user whose email uniquely matches their verified Google account email. Set `general_settings.antigravity_subscription_google_client_ids` to the Google OAuth client IDs used by your Antigravity deployment. An empty list disables the relay.
-
-The relay uses `https://cloudcode-pa.googleapis.com` by default. If your Antigravity deployment uses Google's daily Code Assist endpoint, set `general_settings.antigravity_subscription_use_daily_upstream: true` to use `https://daily-cloudcode-pa.googleapis.com` instead. Neither setting takes a token or key.
+Install Antigravity (`agy`) and Lite CLI. Use an HTTPS LiteLLM gateway that supports Antigravity subscriptions, with a database for request logs in the dashboard. You need a LiteLLM login and a Google account with an Antigravity subscription. There is no subscription flag to enable on the gateway.
 
 ## Connect Antigravity with Lite CLI
 
-Install Antigravity and Lite CLI. Set the HTTPS LiteLLM proxy as your Lite CLI gateway and run `lite login`. Sign in as the LiteLLM user associated with your Google account. In the AI tool picker, select **Antigravity**, then **Keep my Google subscription**.
+1. Run `lite --base-url https://gateway.example.com login` in a terminal with your gateway URL. Complete the LiteLLM sign-in.
+2. In the tool picker, select **Antigravity**, then **Keep my Google subscription**. Lite starts `agy`. If Antigravity asks you to sign in, use the Google account that holds your subscription.
+3. Send a prompt in Antigravity, such as `Reply with ANTIGRAVITY-OK`. Open **Logs** in the LiteLLM dashboard and select the request to see the model, tokens, and spend for your LiteLLM key.
 
-Lite saves the routing configuration and starts `agy`. An existing Google session still works; if it needs renewal, Antigravity handles Google sign-in. In a new Bash or Zsh session, the saved shell setup routes `agy` through Lite again. Run `lite unconfigure antigravity` to remove the saved routing.
+When Lite saves setup, the shell profile routes `agy` through Lite again in a new Bash or Zsh session. Run `lite unconfigure antigravity` to remove the saved routing. During a running session, Lite renews a stored PKCE login's LiteLLM key as it approaches expiry. Antigravity handles Google sign-in separately.
 
-## How the two credentials move
+## How Lite routes requests
 
-The browser approval gives Lite CLI a LiteLLM credential. When Lite launches `agy`, it starts a temporary listener on `127.0.0.1`. Antigravity supplies its Google access token in `Authorization`. The listener keeps that header intact and adds the LiteLLM credential in `x-litellm-api-key` only on its HTTPS request to LiteLLM. The credential stays out of the URL and the saved shell profile.
+Lite chooses the Google Code Assist host. It defaults to `daily-cloudcode-pa.googleapis.com`. If you set `CLOUD_CODE_URL` before launch, use `https://cloudcode-pa.googleapis.com` or `https://daily-cloudcode-pa.googleapis.com`. Lite sends the selected host to the proxy, which accepts only those two hosts and uses the standard host for requests that omit the selection.
 
-The proxy accepts Code Assist requests at `POST /antigravity/code-assist/v1internal:{method}` and operation lookups at `GET /antigravity/code-assist/v1internal/operations/{operation}`. It authenticates the LiteLLM credential and calls `https://oauth2.googleapis.com/tokeninfo` to verify the Google token. The verified Google email must match the LiteLLM user who owns the credential. After that check, LiteLLM forwards the Google `Authorization` header to the corresponding `/v1internal` path on Code Assist. It never forwards the LiteLLM key to Google.
+The local forwarder sends the LiteLLM key in `x-litellm-api-key` and keeps Antigravity's Google `Authorization` header intact. The proxy authenticates and attributes usage to the LiteLLM key, then forwards the Google credential to Code Assist. The LiteLLM key stays out of the upstream request and the saved shell profile.
 
-## View usage and estimates
+## Read spend in Logs
 
-In **Usage → Client usage**, see requests, tokens, and spend split between **Subscription** and **API key**, per client and across all clients. Open **Logs** to see the Antigravity client and **Subscription** badge on individual requests.
-
-Subscription spend is an estimate based on Gemini list prices. It does not reflect Google charges or remaining Google quota, and does not count toward LiteLLM key, user, or team budgets. A model without a list-price entry can show zero estimated spend even when it used tokens.
+Subscription requests show $0 spend by default, even when they use tokens. If the gateway enables subscription pricing at API rates, the spend field reports a Gemini API-rate estimate where pricing is available. The estimate does not represent your Google bill or remaining quota. Check Antigravity for your Google quota.
