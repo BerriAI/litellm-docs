@@ -18,7 +18,7 @@ Claude Code turns its built-in artifacts off whenever a session uses a gateway c
 
 ## Quick start
 
-Artifacts need a gateway with a database. Turn them on with one line of config, then connect a client.
+Artifacts need a gateway with a database and the dashboard. Turn them on with one line of config, then connect a client.
 
 ```yaml title="1. config.yaml" showLineNumbers
 general_settings:
@@ -65,20 +65,20 @@ codex mcp add litellm --url https://<your-gateway>/mcp \
 Users who already have the gateway added as an MCP server get the tools with no change. The key has to belong to a user, see [Which keys can use artifacts](#which-keys-can-use-artifacts).
 
 ```text title="3. Ask for an artifact"
-> make an artifact of last quarter's churn numbers
+> make an artifact of last quarter's revenue numbers
 
 ● litellm - publish_artifact (MCP)
-  Published: https://<your-gateway>/artifacts/3f6f0c1e-...
+  Published: https://<your-gateway>/ui/artifact?id=3f6f0c1e-...
 ```
 
-Opening the link asks the viewer to sign in to the gateway if they have no dashboard session, then shows the page. Asking the agent to change the page republishes it under the same link.
+The link opens the page in the gateway's dashboard. A viewer with no dashboard session is asked to sign in first and is then returned to the page. Asking the agent to change the page republishes it under the same link.
 
 <Image
   img={require('../img/mcp_artifacts_page.png')}
   style={{width: '100%', display: 'block', margin: '2rem auto'}}
 />
 
-The **Artifacts** tab of the dashboard lists every page a user owns or was given access to, with search, tag, and visibility filters, a viewer, and a Share dialog.
+The **Artifacts** tab of the dashboard lists every page a user owns or was given access to, with a title search and Open, Copy link, Share, and Delete on each row.
 
 <Image
   img={require('../img/mcp_artifacts_tab.png')}
@@ -87,9 +87,9 @@ The **Artifacts** tab of the dashboard lists every page a user owns or was given
 
 ## Tools
 
-`publish_artifact` stores a page and returns its link. `html` and `title` are required. `description` and `tags` make the page easier to find later. `artifact_id` replaces the page of an artifact the caller owns and keeps its link. `visibility` and `share_with` set who can open it, and leaving them out on an update leaves the current sharing alone.
+`publish_artifact` stores a page and returns its link. `html` and `title` are required. `artifact_id` replaces the page of an artifact the caller owns and keeps its link. `visibility` and `share_with` set who can open it, and leaving them out on an update leaves the current sharing alone.
 
-`list_artifacts` returns pages newest first, 100 at a time, with `has_more` and an `offset` argument for the next page. `search` matches titles and descriptions, `tag` matches one tag, and `scope` picks `mine` (the default), `shared` (pages other people shared with the caller), or `all`. Titles and descriptions are written by whoever published a page, so the default keeps other people's text out of the agent's context unless it asks for it.
+`list_artifacts` returns the pages the caller published, newest first, 100 at a time, with `has_more` and an `offset` argument for the next page. Pages that other people shared with the caller are on the dashboard's Artifacts tab and are left out here, so text written by someone else does not enter the agent's context.
 
 `delete_artifact` deletes a page the caller owns. Its link stops working.
 
@@ -101,58 +101,49 @@ A page is one HTML document with its CSS and JavaScript inline, up to 3 MB. It c
 |---|---|
 | `private` (default) | The owner, and the people the owner invited. |
 | `team` | Members of the team of the key that published it. |
-| `org` | Every signed-in user of the gateway. The dashboard calls this "Everyone on this gateway". |
+| `everyone` | Every signed-in user of the gateway. The dashboard calls this "Everyone on this gateway". |
 | `public` | Anyone with the link, without signing in. Only when the admin sets `allow_public_links: true`. |
 
-Invites work at any visibility. In the dashboard, the Share dialog has a people picker that searches gateway users by email or user ID. From an agent, `share_with` takes gateway user IDs. An invite is tied to the account that was picked, so someone who later changes their profile email to an invited address gains nothing.
+Invites work at any visibility. In the dashboard, the Share dialog has a people picker that searches gateway users by email or user ID. From an agent, `share_with` takes gateway user IDs and replaces the current list. An invite is tied to the account that was picked, so someone who later changes their profile email to an invited address gains nothing.
 
 <Image
   img={require('../img/mcp_artifacts_share.png')}
   style={{width: '80%', display: 'block', margin: '2rem auto'}}
 />
 
-Only the owner or a proxy admin can update, share, or delete an artifact. A user with a view-only role can open what they could already open and changes nothing. A request for an artifact that does not exist and one the viewer may not open get the same 404, and a browser with no session is sent to sign in for every ID, so neither answer says whether an ID exists. The dashboard list and `list_artifacts` use the same checks as opening a page.
+Only the owner or a proxy admin can update, share, or delete an artifact. The view-only admin role cannot change anything from the dashboard, its own pages included, and manages those through the tools. A request for an artifact that does not exist and one the viewer may not open get the same 404, so neither answer says whether an ID exists. The dashboard list uses the same checks as opening a page.
 
-On a gateway where `scope_user_search_to_org` is on, organizations are kept apart. There, only a proxy admin can share a page with every signed-in user, whether the page is their own or someone else's. A page that anyone else shared that way stops opening for other users until a proxy admin opens its Share dialog and saves it. Users can only invite people who share an organization with them.
+A page belongs to the team of the key that first published it, and `team` shares it with that team. A page published with a key that has no team cannot be shared with a team, so invite people or republish it with a team key.
 
-Sharing applies to the artifact, not to one version of its page. The owner can keep updating a page after it is shared, and that includes a page a proxy admin shared with every signed-in user.
+On a gateway where `scope_user_search_to_org` is on, organizations are kept apart. There, sharing with every signed-in user is not offered, a page that was shared that way earlier opens only for its owner, the people invited to it, and proxy admins, and users can only invite people who share an organization with them. Invites made before the setting was turned on keep working, since each one names an account the owner picked. Turning the setting off makes the pages shared with everyone open again.
+
+Turning `allow_public_links` off closes every public link the same way. The pages stay, and they open again for visitors when the setting is turned back on.
+
+Sharing applies to the artifact, not to one version of its page. The owner can keep updating a page after it is shared.
 
 ## Which keys can use artifacts
 
-The artifact tools are listed for any key that belongs to a user, unless the key has opted out of MCP servers (`no-mcp-servers`) or the credential is an OAuth token scoped to named MCP servers. Keys with no user, such as service account keys, do not get the tools.
+The artifact tools are listed for any key that belongs to a gateway user, unless the key has opted out of MCP servers (`no-mcp-servers`) or the credential is an OAuth token scoped to named MCP servers. Keys with no user, such as service account keys, do not get the tools.
 
-An API key stands for its user inside the team it is bound to. A key bound to a team sees, updates, and deletes the artifacts its user published with keys of that same team, and sees that team's `team` pages. A key bound to no team does the same for what its user published with personal keys, and also opens pages shared with the user by name. The reason is that a team's admins can issue and rotate keys for the team's members, so a team key must not reach what the member did anywhere else. A signed-in user on the dashboard always sees everything of theirs.
+A key is its user. Every key of a user publishes as that user and can list, update, and delete all of that user's artifacts, whatever team the key belongs to. The key's team only decides which team a newly published page belongs to. This is the same rule the rest of the gateway follows, where a key calls models and spends budget as its user. It also means that whoever holds a key issued for a user, such as a team admin who created it, can reach that user's artifacts with it.
 
-A key bound to a team works for any current member of that team, whoever issued it. A key bound to no team has to be issued by its own user or by a proxy admin. The master key publishes as the built-in admin user.
+A proxy admin's key acts on the admin's own artifacts through the tools, like anyone else's, so an agent running with an admin key cannot replace or delete other people's pages. Seeing and managing every user's artifacts is done from the dashboard.
 
-A proxy admin's key acts on the admin's own artifacts through the tools, like anyone else's. Seeing and managing every user's artifacts is done from the dashboard.
+## How pages are shown
 
-### Keys that other people issue
+A page is model-written HTML, so the gateway never serves it to a browser as a document of its own. The link opens a page of the dashboard, which fetches the artifact as JSON after checking access, shows a notice that names the user who published it and warns the viewer not to enter passwords or API keys, and puts the artifact inside two nested sandboxed frames with a strict content policy.
 
-These rules keep a key to the pages of its own team. They do not make a key weaker than its user for the rest of the gateway. A key created with the default key type can call `/key/generate` and create a personal key for that same user, and that personal key reaches the user's personal pages. A key limited to AI API routes (`key_type: llm_api`) cannot: it can chat and use the artifact tools, and `/key/generate` answers it with 403. So a team admin who issues or rotates a member's team key, or an organization admin who keeps the key that `/user/new` returned, can reach that member's personal pages in one more step, the same way they can already call models and read spend as that member.
+Inside those frames a page cannot act as the viewer. It runs with an opaque origin, so it cannot read the viewer's gateway cookies or storage, cannot call gateway APIs with the viewer's session, and cannot read or navigate the dashboard page around it. It also cannot load scripts, styles, images, or fonts from other sites, send requests with `fetch` or WebSockets, submit forms, or open popups.
 
-Whoever issues a key picks its type, so key types do not stop an issuer who wants that reach. If the people who issue keys on your gateway should not have it, let only proxy admins create personal keys.
-
-```yaml title="config.yaml" showLineNumbers
-litellm_settings:
-  key_generation_settings:
-    personal_key_generation:
-      allowed_user_roles: ["proxy_admin"]
-```
-
-With this set, a team key reaches only its team's pages, and nobody but a proxy admin can turn it into a personal key.
-
-## How pages are served
-
-A page is model-written HTML, so the gateway never serves it as the top-level document. The link opens a small page the gateway writes itself, which names the user who published the artifact, warns the viewer not to enter passwords or API keys, and frames the artifact. The frame runs in a sandbox with an opaque origin: it cannot read the viewer's gateway cookies or storage, cannot call gateway APIs as the viewer, cannot load anything from another site, cannot open popups or submit forms, and cannot navigate itself or the tab to another site. That last part is what stops a page from sending out what it shows or what a viewer types into it.
-
-Both page routes honor `allowed_ips`, `allowed_routes`, and `admin_only_routes` the way the rest of the gateway does. If you set `allowed_routes`, add `/artifacts/{artifact_id}`. Listing that same route under `admin_only_routes` keeps artifact pages to proxy admins.
+The sandbox does not promise that a page can never make the browser contact another site. Chrome still lets a sandboxed page start a WebRTC connectivity check and follow a `<link rel="prerender">` hint, and either can carry a small amount of data to a server the page names. Treat an artifact like any other content a model wrote and someone shared: read it, and do not type secrets into it.
 
 Links are built from `PROXY_BASE_URL` when it is set, and otherwise from the address the client used to reach the gateway. Set `PROXY_BASE_URL` when the gateway sits behind a proxy that terminates TLS.
 
+If you restrict keys with `allowed_routes`, the dashboard needs `/artifact/list` and `/artifact/{artifact_id}`. Visitors of public links reach `/public/artifact`, which answers only for public pages while `allow_public_links` is on.
+
 ## Storage
 
-Pages are stored in Postgres by default. For heavier use, point artifacts at a bucket. The database then keeps one small row per artifact and the HTML lives in the bucket. The bucket stays private: viewers only ever reach a page through the gateway, which checks access before it reads the object.
+Pages are stored in Postgres by default, in the same row as the artifact. For heavier use, point artifacts at a bucket. The database then keeps one small row per artifact and the HTML lives in the bucket. The bucket stays private: viewers only ever reach a page through the gateway, which checks access before it reads the object.
 
 <Tabs>
 <TabItem value="s3" label="S3 and S3-compatible">
@@ -185,15 +176,19 @@ The account, container, and credentials are read from the same `AZURE_STORAGE_*`
 </TabItem>
 </Tabs>
 
-Pages already stored in Postgres stay readable after a switch to a bucket, and move to the bucket the next time they are republished. A switch away from a bucket, or to a different bucket, leaves the pages stored there unreadable until you switch back.
+Pages already stored in Postgres stay readable after a switch to a bucket, and move to the bucket the next time they are republished. A switch away from a bucket, or to a different bucket, leaves the pages stored there unreadable until you switch back or they are republished.
+
+The gateway deletes an object when its page is replaced or deleted. When that delete fails, it logs a warning and leaves the object. Deleting a user removes their artifacts from the database and leaves the objects of those pages in the bucket. To clean up, compare the objects under the prefix with the `storage_url` column of `LiteLLM_ArtifactTable`.
 
 ## Limits
 
-A page can be up to 3 MB. Each user can keep up to 200 artifacts per team they publish from (and 200 more with personal keys). Change that with `max_artifacts_per_user`. Updating an existing artifact does not count against the limit. A title can be 200 characters, a description 1,000, and an artifact can carry 20 tags and 100 invited users.
+A page can be up to 3 MB, a title 200 characters, and an artifact can have 100 invited users. Each user can keep up to 200 artifacts, which `max_artifacts_per_user` changes. Updating an existing artifact does not count against the limit, and publishes sent at the same moment are counted one at a time, so a burst cannot pass it.
 
 ## Guardrails, logs, and rate limits
 
-Artifact tool calls go through the same pipeline as calls to an upstream MCP tool. `pre_mcp_call` and `during_mcp_call` guardrails see the page before it is stored and can block or rewrite it, and `post_mcp_call` guardrails see the tool result. Each call writes a spend log entry with the model `MCP: publish_artifact`, `MCP: list_artifacts`, or `MCP: delete_artifact`. The log keeps the size of the page, not the HTML. Key, team, and user rate limits apply as they do to any other tool call.
+Artifact tool calls go through the same pipeline as calls to an upstream MCP tool. `pre_mcp_call` and `during_mcp_call` guardrails see the page before it is stored and can block or rewrite it, and `post_mcp_call` guardrails see the tool result. Each call writes a spend log entry with the model `MCP: publish_artifact`, `MCP: list_artifacts`, or `MCP: delete_artifact`, and a call the gateway refused is logged as a failure. The log keeps the size of the page, not the HTML. Key, team, and user rate limits apply as they do to any other tool call.
+
+Opening a public link is not counted against any key, since the visitor has none. Put the gateway's usual edge rate limiting in front of `/public/artifact` if you turn public links on.
 
 ## Settings reference
 
@@ -207,22 +202,22 @@ All settings go under `general_settings.artifact_settings`.
 | `s3_endpoint_url` | string | none | Endpoint of an S3-compatible store. |
 | `s3_path` | string | `artifacts` | Key prefix inside the bucket. |
 | `allow_public_links` | boolean | `false` | Whether a page can be opened by anyone with its link. |
-| `max_artifacts_per_user` | integer | `200` | How many artifacts one user can keep per team they publish from. |
+| `max_artifacts_per_user` | integer | `200` | How many artifacts one user can keep. |
 
 Settings that do not validate leave artifacts off, with an error in the proxy log, so a typo never half-enables the feature.
 
 ## When users and teams are deleted
 
-Deleting a user deletes the artifacts they own and withdraws the invites made out to them, in the same transaction that deletes the user. Deleting a team, or an organization and its teams, hands that team's artifacts back to their owners as private pages. User and team IDs can be reused, and this keeps whoever is given an old ID from inheriting pages.
+Deleting a user deletes the artifacts they own and the invites made out to them. The database does this through foreign keys, in the same statement that deletes the user, so a user created later under the same ID starts with nothing. Deleting a team leaves its artifacts with their owners. A page that was shared with that team no longer opens for its former members, and its owner can share it again another way.
 
 ## Troubleshooting
 
-**The tools are not listed.** Check that `artifact_settings` is set and the proxy was restarted, that the key belongs to a user, and that the key has not opted out of MCP servers.
+**The tools are not listed.** Check that `artifact_settings` is set and the proxy was restarted, that the key belongs to a user, and that the key has not opted out of MCP servers. A tool listing that fails because every MCP server granted to the key is unreachable does not list the artifact tools either.
 
-**"Artifacts need a key that belongs to a gateway user."** The key's user has no user row on the gateway, is not a member of the team the key is bound to, or the key is bound to no team and was issued by someone other than its user or a proxy admin. Have the user create their own key.
+**"Artifacts need a key that belongs to a gateway user."** The key names a user ID that has no user on the gateway. Create the user, or use a key of an existing user.
 
-**The link opens the sign-in page.** A page that is not public needs a dashboard session. Sign in and the gateway returns to the page.
+**The link opens the sign-in page.** A page that is not public needs a dashboard session. Sign in and the dashboard returns to the page.
 
-**The link returns 404 for someone it was shared with.** A 404 means the viewer may not open the page. Check the page's visibility and invite list in the Share dialog, and for `team` pages that the viewer is in the team of the key that published it.
+**"This artifact cannot be opened" for someone it was shared with.** The viewer may not open the page. Check the page's visibility and invite list in the Share dialog, and for `team` pages that the viewer is in the team of the key that published it.
 
-**The page shows a blank frame where a link or an image should be.** The page tried to load or open something on another site. Pages have to carry everything inline.
+**The page shows a blank space where a link or an image should be.** The page tried to load or open something on another site. Pages have to carry everything inline.
