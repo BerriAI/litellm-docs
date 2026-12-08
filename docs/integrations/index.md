@@ -15,7 +15,7 @@ This section covers integrations with various tools and services that can be use
 
 ## AI Coding Tools {#ai-tools}
 
-Connect coding agents and editors to the LiteLLM Gateway.
+Connect coding tools and AI apps to the LiteLLM Gateway.
 
 <NavigationCards
 columns={3}
@@ -49,6 +49,42 @@ items={[
     title: "Cursor",
     description: "AI code editor integration.",
     to: "/docs/integrations/coding_tools/cursor",
+  },
+  {
+    icon: <Logo src="/img/integrations/openwebui.png" />,
+    title: "OpenWebUI",
+    description: "Connect your self-hosted chat interface to LiteLLM.",
+    to: "/docs/integrations/coding_tools/openwebui",
+  },
+  {
+    icon: <Logo src="/img/integrations/anthropic.png" />,
+    title: "Claude Desktop & Cowork",
+    description: "Connect Claude Desktop and Cowork to your gateway.",
+    to: "/docs/integrations/coding_tools/claude_desktop_cowork",
+  },
+  {
+    icon: <Logo src="/img/integrations/openclaw.png" />,
+    title: "OpenClaw",
+    description: "Connect your OpenClaw assistant to LiteLLM.",
+    to: "/docs/integrations/coding_tools/openclaw",
+  },
+  {
+    icon: <Logo src="/img/integrations/google.png" />,
+    title: "Gemini CLI",
+    description: "Connect the Gemini CLI to LiteLLM.",
+    to: "/docs/integrations/coding_tools/gemini_cli",
+  },
+  {
+    icon: <Logo src="/img/integrations/qwen.png" />,
+    title: "Qwen Code CLI",
+    description: "Connect the Qwen Code CLI to LiteLLM.",
+    to: "/docs/integrations/coding_tools/qwen_code_cli",
+  },
+  {
+    icon: <Logo src="/img/integrations/retool.png" />,
+    title: "Retool Assist",
+    description: "Connect Retool Assist to LiteLLM.",
+    to: "/docs/integrations/coding_tools/retool_assist",
   },
 ]}
 />
@@ -355,30 +391,6 @@ items={[
     title: "LiteLLM Skills",
     description: "Manage LiteLLM via Claude Code: create keys, teams, models, and more using natural language commands.",
     to: "/docs/tutorials/claude_code_skills",
-  },
-]}
-/>
-
----
-
-## Other Tools
-
-Connect chat interfaces and app-building tools to LiteLLM.
-
-<NavigationCards
-columns={2}
-items={[
-  {
-    icon: <Logo src="/img/integrations/openwebui.png" />,
-    title: "OpenWebUI",
-    description: "Self-hosted ChatGPT-style interface.",
-    to: "/docs/tutorials/openweb_ui",
-  },
-  {
-    icon: <Logo src="/img/integrations/retool.png" />,
-    title: "Retool Assist",
-    description: "Retool AI assistant.",
-    to: "/docs/tutorials/retool_assist",
   },
 ]}
 />

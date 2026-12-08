@@ -22,7 +22,7 @@ const sidebars = {
       link: {
         type: "generated-index",
         title: "AI Coding Tools",
-        description: "Connect coding agents and editors to the LiteLLM Gateway.",
+        description: "Connect coding tools and AI apps to the LiteLLM Gateway.",
         slug: "/ai_tools"
       },
       items: [
@@ -96,31 +96,62 @@ const sidebars = {
           ],
         },
         {
-          type: "ref",
-          id: "tutorials/claude_desktop_cowork",
-          className: "sidebar-xlink",
-          customProps: { icon: "/img/integrations/anthropic.png" },
+          type: "category",
+          label: "OpenWebUI",
+          link: { type: "doc", id: "integrations/coding_tools/openwebui" },
+          customProps: { icon: "/img/integrations/openwebui.png" },
+          items: [
+            { type: "doc", id: "tutorials/openweb_ui", label: "Through the LiteLLM Gateway" },
+            { type: "doc", id: "tutorials/openwebui_org_rollout" },
+          ],
         },
         {
-          type: "ref",
-          id: "tutorials/openclaw_integration",
+          type: "category",
+          label: "Claude Desktop & Cowork",
+          link: { type: "doc", id: "integrations/coding_tools/claude_desktop_cowork" },
+          customProps: { icon: "/img/integrations/anthropic.png" },
+          items: [
+            { type: "ref", id: "proxy/client_setup/claude_desktop", label: "Through the LiteLLM Gateway", className: "sidebar-xlink" },
+            { type: "ref", id: "tutorials/claude_desktop_cowork", label: "SSO setup", className: "sidebar-xlink" },
+          ],
+        },
+        {
+          type: "category",
           label: "OpenClaw",
-          className: "sidebar-xlink",
+          link: { type: "doc", id: "integrations/coding_tools/openclaw" },
           customProps: { icon: "/img/integrations/openclaw.png" },
+          items: [
+            { type: "ref", id: "tutorials/openclaw_integration", label: "Through the LiteLLM Gateway", className: "sidebar-xlink" },
+          ],
+        },
+        {
+          type: "category",
+          label: "Gemini CLI",
+          link: { type: "doc", id: "integrations/coding_tools/gemini_cli" },
+          customProps: { icon: "/img/integrations/google.png" },
+          items: [
+            { type: "ref", id: "tutorials/litellm_gemini_cli", label: "Through the LiteLLM Gateway", className: "sidebar-xlink" },
+          ],
+        },
+        {
+          type: "category",
+          label: "Qwen Code CLI",
+          link: { type: "doc", id: "integrations/coding_tools/qwen_code_cli" },
+          customProps: { icon: "/img/integrations/qwen.png" },
+          items: [
+            { type: "ref", id: "tutorials/litellm_qwen_code_cli", label: "Through the LiteLLM Gateway", className: "sidebar-xlink" },
+          ],
+        },
+        {
+          type: "category",
+          label: "Retool Assist",
+          link: { type: "doc", id: "integrations/coding_tools/retool_assist" },
+          customProps: { icon: "/img/integrations/retool.png" },
+          items: [
+            { type: "doc", id: "tutorials/retool_assist", label: "Through the LiteLLM Gateway" },
+          ],
         },
         { type: "ref", id: "subscriptions", className: "sidebar-xlink" },
-        {
-          type: "ref",
-          id: "tutorials/litellm_gemini_cli",
-          className: "sidebar-xlink",
-          customProps: { icon: "/img/integrations/google.png" },
-        },
-        {
-          type: "ref",
-          id: "tutorials/litellm_qwen_code_cli",
-          className: "sidebar-xlink",
-          customProps: { icon: "/img/integrations/qwen.png" },
-        },
         {
           type: "doc",
           id: "tutorials/cost_tracking_coding",
@@ -346,27 +377,6 @@ const sidebars = {
         "proxy/prompt_management",
         "proxy/arize_phoenix_prompts"
       ]
-    },
-    {
-      type: "category",
-      label: "Other Tools",
-      items: [
-        {
-          type: "doc",
-          id: "tutorials/openweb_ui",
-          customProps: { icon: "/img/integrations/openwebui.png" },
-        },
-        {
-          type: "doc",
-          id: "tutorials/openwebui_org_rollout",
-          customProps: { icon: "/img/integrations/openwebui.png" },
-        },
-        {
-          type: "doc",
-          id: "tutorials/retool_assist",
-          customProps: { icon: "/img/integrations/retool.png" },
-        },
-      ],
     },
     {
       type: "category",
