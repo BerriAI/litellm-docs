@@ -52,7 +52,7 @@ Billing a user's own subscription is a separate, opt-in setup: [Claude Code Max]
 | Claude Desktop & Cowork | Gateway API key | [Interactive OIDC](../../tutorials/claude_desktop_cowork.md) | Enterprise (JWT auth) | None |
 | Codex CLI | Virtual key via `env_key` | [`lite auth print-token` as the provider `auth` command](./codex_cli_sso.md) | `lite login` through an IdP: free up to 5 SSO users, Enterprise beyond | `lite configure codex` |
 | Codex in ChatGPT Desktop | Virtual key via `env_key` and `~/.codex/.env` | [Same `auth` command](./codex_chatgpt_desktop_sso.md), since the app reads the same `config.toml` | `lite login` through an IdP: free up to 5 SSO users, Enterprise beyond | Same as Codex CLI |
-| Antigravity CLI | LiteLLM virtual key in gateway mode | Choose Antigravity after `lite login` | Google gateway mode does not use subscription quota | `lite configure antigravity` |
+| Antigravity CLI | LiteLLM virtual key | Choose Antigravity after `lite login` | Subscription mode uses your Google quota; gateway mode uses pay-as-you-go billing | `lite configure antigravity` |
 | Hermes CLI | Virtual key via `key_env` | [`lite auth print-token` as `key_cmd`](./hermes_sso.md) | `lite login` through an IdP: free up to 5 SSO users, Enterprise beyond | None |
 
 Each sign-in flow uses a short-lived token associated with the user's LiteLLM identity and team. These flows remove the long-lived virtual key an admin would otherwise have to issue, hand out, and rotate
@@ -63,7 +63,19 @@ For large rollouts, every sign-in path needs an Enterprise license. SSO through 
 
 ### Antigravity CLI
 
-Run `lite login` in a terminal. After signing in to LiteLLM, use the arrow keys and Enter to choose **Antigravity**. Choose **Route through LiteLLM** to select a Gemini model from your HTTPS gateway and open Antigravity with spend tracking and pay-as-you-go billing. **Keep my Google subscription** explains the Google sign-in requirement and returns to the picker without starting Antigravity.
+#### Keep your Google subscription
+
+Install Lite CLI and Antigravity (`agy`), and use an HTTPS LiteLLM gateway that supports Antigravity subscriptions. There is no subscription flag to enable on the gateway.
+
+1. Run `lite --base-url https://gateway.example.com login` in a terminal, using your gateway URL, and sign in to LiteLLM.
+2. Select **Antigravity**, then **Keep my Google subscription**. Lite starts `agy`. If Antigravity prompts you, sign in to the Google account that holds your subscription.
+3. Send a prompt in Antigravity. In LiteLLM, open **Logs** and select the request to see token usage and spend attributed to your LiteLLM key. Subscription requests show $0 by default. If the gateway prices subscriptions at API rates, spend is a Gemini API estimate. Google manages your actual subscription quota and billing.
+
+Lite chooses the Google Code Assist host from the client, using the daily host by default. During a running session, Lite renews the gateway key from a stored PKCE login as it approaches expiry.
+
+#### Route through LiteLLM with pay-as-you-go billing
+
+After `lite login`, choose **Antigravity**, then **Route through LiteLLM**. Select a Gemini model from your HTTPS gateway to open Antigravity with spend tracking and pay-as-you-go billing.
 
 If you use a LiteLLM virtual key instead, run `lite configure antigravity`. Lite passes the key to the Antigravity process without saving it to an Antigravity settings file. For scripts, set `LITELLM_PROXY_API_KEY` in the environment and supply the remaining options:
 
@@ -72,7 +84,7 @@ lite configure antigravity --auth gateway --gateway-url https://gateway.example.
   --model gemini-team -- -p "Reply with one sentence about this project"
 ```
 
-The `subscription` option leaves your Google sign-in and settings alone. [Google's enterprise gateway mode](https://docs.cloud.google.com/gemini/enterprise/docs/ai-developer-tools/connect-enterprise-gateway) does not support Google Account sign-in or use seat-based subscription quota.
+[Google's enterprise gateway mode](https://docs.cloud.google.com/gemini/enterprise/docs/ai-developer-tools/connect-enterprise-gateway) does not support Google Account sign-in or use seat-based subscription quota.
 
 ## Feature tradeoffs
 
