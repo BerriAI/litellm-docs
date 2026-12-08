@@ -1,5 +1,7 @@
 # Soniox realtime WebSocket passthrough
 
+<SinceVersion v="1.115.0" />
+
 Connect to `wss://<proxy>/soniox?model=soniox-rt` via a LiteLLM virtual key that can call `soniox-rt`. Send the standard Soniox setup frame with the backend model name (e.g. `stt-rt-v6`) followed by the audio and control frames. LiteLLM provides its Soniox API key and passes on the transcript and terminal frames.
 
 ```yaml
