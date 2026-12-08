@@ -18,13 +18,13 @@ The **worker runs the agent loop**. The **sandbox runs the commands the agent ch
 
 ## Computer backends
 
-Modal remains the quickstart default. The current runtime also supports EKS-hosted Kubernetes Jobs and AWS Lambda MicroVMs. The worker and Temporal own agent execution with all three providers; the computer runs workspace commands.
+The local Docker quickstart uses Modal by default. In the AWS quickstart, you run Moyai on EC2 and send workspace commands to Lambda MicroVMs. On EKS, you can use Lambda or run each workspace inside your cluster.
 
 | Backend | Where the computer runs | How to select it |
 | --- | --- | --- |
 | Modal | A Modal sandbox | `SANDBOX_PROVIDER=modal`, the default in the [Docker quickstart](./setup.md) |
-| EKS Kubernetes Job | One isolated Job per active computer in a dedicated namespace inside your EKS cluster | `kubernetesSandbox.enabled: true` in Helm; the [signed EKS preset](./aws.md#eks-with-kubernetes-computers) enables it and pins both images |
-| Lambda MicroVM | The AWS Lambda MicroVM service, separate from EKS | `SANDBOX_PROVIDER=lambda` and the required `LAMBDA_*` settings; see the [EC2/Lambda quickstart](./aws.md#ec2-with-lambda-microvm-computers) |
+| Lambda MicroVM | An AWS-managed MicroVM | Use `SANDBOX_PROVIDER=lambda` with the image and checkpoint settings. See the [EC2 quickstart](./aws.md#ec2-with-lambda-microvm-computers) or the [EKS Helm values for Lambda](./aws.md#eks-with-lambda-workspaces). |
+| EKS Kubernetes Job | An isolated pod per active workspace in a dedicated namespace in your EKS cluster | Apply the [in-cluster Helm preset](./aws.md#eks-with-kubernetes-computers) to enable `kubernetesSandbox.enabled` and pin both images. |
 
 EKS computers use the `isolated-sandbox` RuntimeClass and require EKS 1.36+, Auto Mode and enforced network policy. They do not call the Lambda MicroVM service. A fresh Kubernetes-only installation needs no Modal credentials. [EKS prerequisites and recovery](https://github.com/BerriAI/moyai/blob/main/docs/kubernetes-sandboxes.md)
 
