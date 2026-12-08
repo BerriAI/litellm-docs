@@ -99,7 +99,7 @@ curl http://localhost:4000/v1/chat/completions \
 
 The events reach Meteroid within the flush interval and show on the usage and draft invoice of the customer whose alias is `acme`. A model group the catalog doesn't know, such as `fast`, is listed on the AI models page, where you map it to a catalog model.
 
-Meteroid is also in the Admin UI's callback list, which asks for the API key, the API base, the event code and the customer identity sources. The callback rereads its settings at most every 30 seconds, so a key or base edited there applies without a restart. Added from the Admin UI, the callback bills calls but doesn't refuse them: to refuse calls, add it under `callbacks` in `config.yaml`.
+Meteroid is also in the Admin UI's callback list, which asks for the API key, the API base, the event code and the customer identity sources. The callback rereads its settings at most every 30 seconds, so a key or base edited there applies without a restart. Added from the Admin UI, it also refuses calls once a check is set.
 
 ## Settings
 
@@ -139,7 +139,7 @@ litellm_settings:
 | `cost_reported`, `cost_currency` | LiteLLM's computed cost of the call in USD, as plain decimal text, on the first event of the call only |
 | `payer` | `metadata.payer` of the request, when set |
 
-Events older than 23 hours when sent, after an outage, are sent with backfilling allowed. A batch Meteroid refuses with another `4xx` is dropped and logged. Events Meteroid rejects one by one, such as one naming an unknown customer, are logged and the rest of the batch is kept. The queue holds 50,000 events and drops the oldest unsent ones beyond that, never the batch being sent. Calls made with the synchronous SDK never wait on Meteroid: their events are batched and sent from a background thread, and what is still queued when the process exits is sent then.
+Events older than 23 hours when sent, after an outage, are sent with backfilling allowed. A batch Meteroid refuses with another `4xx` is dropped and logged. Events Meteroid rejects one by one, such as one naming an unknown customer, are logged and the rest of the batch is kept. The queue holds 50,000 events and drops the oldest unsent ones beyond that, never the batch being sent. Calls sent with `no-log` are billed too: only their logging is skipped. On LiteLLM Enterprise, callers can turn callbacks off with the `x-litellm-disable-callbacks` header, so set `allow_dynamic_callback_disabling: false` under `litellm_settings` to keep every call billed. Calls made with the synchronous SDK never wait on Meteroid: their events are batched and sent from a background thread, and what is still queued when the process exits is sent then.
 
 ## Customer resolution
 
@@ -174,7 +174,7 @@ For `feature:`, create a feature in Meteroid counted from the `llm_tokens` metri
 export METEROID_ACCESS_CHECK=feature:llm_access
 ```
 
-The customer is found the same way as for billing. What the caller gets back:
+The customer is found the same way as for billing. Customer metadata written in the request body is ignored. What the caller gets back:
 
 | Meteroid's answer | Status | Message |
 |-------------------|--------|---------|
