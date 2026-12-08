@@ -47,6 +47,6 @@ To try Lens with sample sessions first, follow the [standalone Docker quickstart
 
 Choose **I want to improve agents I’m building.** to inspect runs, investigate failures, and test a change against saved examples. [Agent development guide](./agent-development.md)
 
-## Switch views
+## Switch views {#change-workspaces}
 
 Select **Developer** or **Executive** in the top bar, in standalone Lens and inside the gateway. The dropdown beside the navigation follows the view: it filters by agent in the Developer view and by organization, team, or user in the Executive view. **Documentation** opens the [agent development guide](./agent-development.md) from the Developer view and the [AI usage guide](./company-usage.md) from the Executive view.

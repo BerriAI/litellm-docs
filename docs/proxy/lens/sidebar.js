@@ -98,7 +98,7 @@ module.exports = {
       type: 'category',
       label: 'Administration',
       items: [
-        {type: 'link', label: 'Workspace settings', href: '/docs/proxy/lens#change-workspaces'},
+        {type: 'link', label: 'Switch views', href: '/docs/proxy/lens#change-workspaces'},
         'proxy/lens/rbac',
         'proxy/lens/deployment/configuration',
         'proxy/lens/deployment/upgrades',
