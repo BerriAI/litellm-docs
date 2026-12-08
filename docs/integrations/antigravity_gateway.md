@@ -5,6 +5,8 @@ description: Connect Antigravity CLI to a Gemini model on LiteLLM AI Gateway, se
 
 # Route Antigravity through LiteLLM AI Gateway
 
+<SinceVersion v="1.114.0" />
+
 Run an Antigravity prompt against a Gemini model on your LiteLLM gateway. The request uses pay-as-you-go billing and does not consume Google subscription quota.
 
 ## Prerequisites
