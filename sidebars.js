@@ -28,6 +28,14 @@ const sidebars = {
       items: [
         {
           type: "category",
+          label: "Antigravity",
+          items: [
+            "integrations/antigravity_subscription",
+            "integrations/antigravity_gateway",
+          ],
+        },
+        {
+          type: "category",
           label: "Claude Code",
           link: { type: "doc", id: "integrations/coding_tools/claude_code" },
           customProps: { icon: "/img/integrations/anthropic.png" },
