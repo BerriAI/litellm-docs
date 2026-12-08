@@ -1236,6 +1236,8 @@ Restart the proxy to apply changes. This setting filters LiteLLM datastore servi
 
 Key and team destinations keep their own [exclusion settings](#keep-redis-and-postgres-spans-out-of-tenant-traces). If a tenant and the operator send to the same account, that account can still receive a copy through the tenant destination. Tenant exclusions rely on span attributes. If SDK limits drop or truncate the datastore attribute, the account can receive a tenant copy even when both settings exclude that datastore.
 
+With a low SDK span attribute limit, this can leave Postgres endpoint metadata, such as the database namespace, on a tenant copy when both settings exclude Postgres. The tenant export normally strips that metadata. Without operator filtering, the same account already receives that metadata in the operator copy.
+
 If you embed LiteLLM, keep this setting constant across operator logger instances. With different policies in one process, shared-account deduplication can skip the tenant copy based on a sibling logger that does not receive service events, leaving the account without that datastore span.
 
 ## Configuration reference
