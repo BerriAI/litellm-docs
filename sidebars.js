@@ -1077,6 +1077,7 @@ const sidebars = {
             "mcp_cost",
             "mcp_guardrail",
             "mcp_tool_search",
+            "mcp_artifacts",
             "mcp_rest_api",
             "mcp_semantic_filter",
           ],
