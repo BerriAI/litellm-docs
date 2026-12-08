@@ -169,6 +169,8 @@ general_settings:
 
 Credentials come from the usual AWS chain: environment variables, a profile, IRSA, or the instance role. The gateway needs `s3:PutObject`, `s3:GetObject`, and `s3:DeleteObject` on the prefix.
 
+If the bucket has versioning turned on, add a lifecycle rule that expires noncurrent versions under the prefix. Without one, every page that was replaced or deleted stays in the bucket as an old version.
+
 </TabItem>
 <TabItem value="azure" label="Azure Blob Storage">
 
