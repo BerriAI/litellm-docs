@@ -36,9 +36,20 @@ The master key must also be at least 14 characters. Startup doesn't check it, bu
 
 ## What Changes in FIPS Mode
 
-With FIPS mode on, Admin UI passwords are hashed with PBKDF2, and logins are checked one at a time, so a burst of logins queues. Stored secrets are encrypted with AES-256-GCM, whatever `encryption_algorithm` says, under keys derived with KBKDF from `LITELLM_SALT_KEY`. MCP session and OAuth bridge keys are derived with KBKDF too, so rotating `LITELLM_SALT_KEY` ends open MCP sessions. HS256 tokens are signed with the FIPS provider's HMAC. [UI plugins](./plugins.md) get their session-claim key from KBKDF too, so compute it with the FIPS mode command on that page.
+With FIPS mode on, Admin UI passwords are hashed with PBKDF2, and logins are checked one at a time, so a burst of logins queues. Stored secrets are encrypted with AES-256-GCM, whatever `encryption_algorithm` says, under keys derived with KBKDF from `LITELLM_SALT_KEY`. MCP session and OAuth bridge keys are derived with KBKDF too, so rotating `LITELLM_SALT_KEY` ends open MCP sessions. HS256 tokens are signed with the FIPS provider's HMAC.
 
 Outbound TLS from Python uses TLS 1.2 or newer without RSA key exchange or ChaCha20. If `SSL_SECURITY_LEVEL` leaves no TLS 1.2 cipher, only TLS 1.3 is offered and servers that only speak TLS 1.2 fail. The Rust layer's TLS runs in the AWS-LC FIPS module and ignores `SSL_ECDH_CURVE=X25519` and ChaCha20 cipher suites. In the FIPS build, JWT authentication refuses RSA keys under 2048 bits or with an odd number of bits.
+
+### UI plugin keys
+
+In FIPS mode, the proxy derives each [UI plugin](./plugins.md)'s session-claim key with KBKDF in the FIPS module, not with the `HMAC-SHA256(LITELLM_SALT_KEY, plugin_name)` key on the plugins page. On v1.112.0 and later, compute the plugin's key on the proxy host with this command, replacing `my-plugin` with the plugin's name, and give the result to the plugin as `PLUGIN_AUTH_KEY`:
+
+```bash
+python -c 'import base64,os; from cryptography.hazmat.primitives import hashes; from cryptography.hazmat.primitives.kdf.kbkdf import KBKDFHMAC, CounterLocation, Mode; \
+print(base64.urlsafe_b64encode(KBKDFHMAC(hashes.SHA256(), Mode.CounterMode, 32, 4, 4, CounterLocation.BeforeFixed, b"litellm-plugin:session-claim:", b"my-plugin", None).derive(os.environ["LITELLM_SALT_KEY"].encode())).decode())'
+```
+
+The plugin decrypts its claims the same way as without FIPS mode.
 
 ## Known Limitations
 
