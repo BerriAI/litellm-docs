@@ -1,6 +1,17 @@
 [
   {
     "folders": [
+      "v1.112.3"
+    ],
+    "title": "LiteLLM v1.112.3 fixes verify-ca database connections and spend writes",
+    "points": [
+      "Keyed requests no longer return 503 `no_db_connection` when the database URL uses `sslmode=verify-ca`, broken since v1.112.0.",
+      "`sslmode=verify-ca` keeps checking only the certificate chain after an IAM or Entra token refresh.",
+      "Proxy fleets sharing one Postgres no longer run out of connections while writing spend, broken since v1.111.0."
+    ]
+  },
+  {
+    "folders": [
       "v1.108.26"
     ],
     "title": "LiteLLM v1.108.26 (LTS) fixes Bedrock Invoke service tiers and lowercase bearer auth",
@@ -201,18 +212,6 @@
       "Perplexity Orchestrator, Gradium text-to-speech, Gnani transcription and `gemini-decision-1` are new on the LTS line.",
       "Codex over `ws /v1/responses` keeps working after its first tool call on Bedrock, Azure AI and OpenRouter, and Anthropic SDK 2.x calls stop failing under `anthropic-version: 2026-10-21`.",
       "Set `LITELLM_MCP_DCR_GATEWAY_CLIENT=true` to keep automatic gateway-owned MCP DCR registration, and set `api_key` or `AZURE_API_KEY` on `azure` `/openai/v1` deployments that relied on `OPENAI_API_KEY`."
-    ]
-  },
-  {
-    "folders": [
-      "v1.110.3",
-      "v1.109.4"
-    ],
-    "title": "LiteLLM v1.110.3 and v1.109.4 make gateway MCP DCR registration opt-in",
-    "points": [
-      "New clientless MCP DCR bridges relay the client's own registration again, which fixes `403 oauth_principal_mismatch` for shared service keys.",
-      "Set `LITELLM_MCP_DCR_GATEWAY_CLIENT=true` before you upgrade if you rely on automatic gateway-owned registration.",
-      "v1.110.3 also fixes `GET /audit` returning 500 after a key or team update and checks file ownership on `/gemini` pass-through files."
     ]
   }
 ]
