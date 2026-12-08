@@ -400,9 +400,29 @@ callback_settings:
 
 `gen_ai.token.type` cannot be filtered. It is a structural discriminator stamped onto the input and output token series after filtering so the two stay distinct, and listing it in either `include_list` or `exclude_list` is rejected at startup rather than silently ignored.
 
+### Emit one value from a metadata field
+
+Some `metadata.*` fields, such as `metadata.requester_metadata`, hold many values, and some of them change on every request. To keep a single value from inside one of these fields, add its dot path to `include_list`:
+
+```yaml
+callback_settings:
+  otel:
+    attributes:
+      include_list:
+        - gen_ai.request.model
+        - metadata.requester_metadata.component
+        - metadata.requester_metadata.context.platform
+```
+
+With this config, a request that sends `"metadata": {"component": "batch", "context": {"platform": "aws"}}` produces metrics with `metadata.requester_metadata.component="batch"` and `metadata.requester_metadata.context.platform="aws"`, and nothing else from that field.
+
+A path starts with one of the `metadata.*` names listed below and continues with the keys inside it, separated by dots. The value is emitted as a string. If a request doesn't have the path, or the path points to an object or a list, that request's metrics leave the attribute out. Paths work only in `include_list`; `exclude_list` rejects them, so exclude the whole field there instead.
+
+Each distinct value creates its own time series, so pick values that come from a small, fixed set, such as a component or region name. Values under `metadata.requester_metadata` come from the caller's request, and a value that changes on every request, such as a request ID, brings back one series per request.
+
 ### Valid attribute names
 
-Both lists are validated at startup against the set below. An unknown name raises a configuration error, so a typo can never silently fall back to emitting every attribute. The valid names are the `gen_ai.*` core attributes, `hidden_params`, and the `metadata.*` keys:
+Both lists are validated at startup against the set below, and `include_list` also accepts a [path inside a metadata field](#emit-one-value-from-a-metadata-field). An unknown name raises a configuration error, so a typo can never silently fall back to emitting every attribute. The valid names are the `gen_ai.*` core attributes, `hidden_params`, and the `metadata.*` keys:
 
 - `gen_ai.operation.name`
 - `gen_ai.system`
