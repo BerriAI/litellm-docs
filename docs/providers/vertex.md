@@ -2100,11 +2100,11 @@ assert isinstance(
 LiteLLM supports per-part media resolution control using OpenAI's `detail` parameter for all Gemini models. This allows you to specify different resolution levels for individual images and videos in your request, whether using `image_url` or `file` content types.
 
 **Supported `detail` values:**
-- `"low"` - Maps to `media_resolution: "low"` (280 tokens for images, 70 tokens per frame for videos)
-- `"medium"` - Maps to `media_resolution: "medium"`
-- `"high"` - Maps to `media_resolution: "high"` (1120 tokens for images)
-- `"ultra_high"` - Maps to `media_resolution: "ultra_high"`
-- `"original"` - Maps to `media_resolution: "ultra_high"` on Gemini 3+ for an image whose type LiteLLM can see, from a data URL, a file extension, or `format` (for example `"image/png"`). Videos, documents, and files with no type keep the default. On Gemini 2.x it sets no resolution. Codex and other OpenAI clients send `"original"` to ask for full resolution. <SinceVersion v="1.115.0" />
+- `"low"` - Maps to `MEDIA_RESOLUTION_LOW` (280 tokens for images, 70 tokens per frame for videos)
+- `"medium"` - Maps to `MEDIA_RESOLUTION_MEDIUM`
+- `"high"` - Maps to `MEDIA_RESOLUTION_HIGH` (1120 tokens for images)
+- `"ultra_high"` - Maps to `MEDIA_RESOLUTION_ULTRA_HIGH`
+- `"original"` - Maps to `MEDIA_RESOLUTION_ULTRA_HIGH` on Gemini 3+ for an image whose type LiteLLM can see, from a data URL, a file extension, the content type of an image URL it downloads, or `format` (for example `"image/png"`). Videos, documents, and files with no type keep the default. On Gemini 2.x it counts as no `detail`, so another image's `detail` sets the resolution for the whole request. Codex sends `"original"` for a model whose Codex model catalog entry sets `supports_image_detail_original: true`. <SinceVersion v="1.115.0" />, and in `v1.108.28` on the 1.108.x LTS line.
 - `"auto"` or `None` - Model decides optimal resolution (no `media_resolution` set)
 
 **Usage Examples:**
