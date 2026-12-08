@@ -1163,7 +1163,7 @@ LITELLM_OTEL_EXCLUDED_SERVICES=redis,postgres
 
 The config value wins over the env var when both are set. The accepted service names are `redis`, `postgres`, `batch_write_to_db` and `redis_*` names (`postgresql` works too), in any case. A span is dropped when its `db.system.name`, or the older `db.system`, is one of the listed systems. An unknown name such as `auth` is logged as an error and ignored; the valid names next to it still apply and the proxy starts normally. With neither set, nothing is dropped
 
-The global setting narrows key and team destinations, meaning a `langfuse_otel`, `arize`, `weave_otel`, `newrelic` or `mixpanel` callback set on a team or key as in [Set it on a team](#set-it-on-a-team). Your own exporters, the `otel` collector and any preset listed in `litellm_settings.callbacks` (a proxy-wide `langfuse_otel` included), keep receiving every span. Configure the global setting in proxy YAML or the environment.
+The global setting narrows key and team destinations, meaning a `langfuse_otel`, `arize`, `weave_otel`, `newrelic` or `mixpanel` callback set on a team or key as in [Set it on a team](#set-it-on-a-team). To filter your own exporters, use [the separate operator setting](#keep-redis-and-postgres-spans-out-of-operator-traces).
 
 ### Override exclusions for one team or key
 
@@ -1228,6 +1228,14 @@ This routing applies to traces only. The GenAI client metrics (see [Metrics](#me
 
 If the incoming request has a W3C `traceparent` header, LiteLLM continues that trace instead of starting a new one. Your LiteLLM spans then appear inline inside whatever distributed trace your application already has, so you can follow a request from your app, through the proxy, to the LLM provider, in one view.
 
+## Keep Redis and Postgres spans out of operator traces
+
+Set `LITELLM_OTEL_OPERATOR_EXCLUDED_SERVICES=redis,postgres` in the proxy environment, or set it as a string under the top-level `environment_variables` in `config.yaml`. An empty value, the default, leaves operator traces unchanged. The setting accepts `redis`, `redis_*` service names, `postgres`, `postgresql`, and `batch_write_to_db`. LiteLLM logs and ignores unknown names.
+
+This setting removes LiteLLM datastore spans from operator OTel v2 exporters, including generic OTLP collectors and vendor presets. It keeps request, auth, route, cache phase, and model spans under the default full scope. To suppress standalone LiteLLM service and job traces as well, set `LITELLM_OTEL_EMIT_BACKGROUND_SERVICE_SPANS=false`.
+
+Key and team destinations keep their own [exclusion settings](#keep-redis-and-postgres-spans-out-of-tenant-traces). If a tenant and the operator send to the same account, that account can still receive a tenant-authorized copy of a datastore span the operator excludes.
+
 ## Configuration reference
 
 All values are environment variables. Boolean flags accept `true`/`false`.
@@ -1239,6 +1247,7 @@ All values are environment variables. Boolean flags accept `true`/`false`.
 | `LITELLM_OTEL_LANGFUSE_SPAN_SCOPE` | `full` | `llm_only` sends just the model-call spans to your own Langfuse exporter and is the recommended setting; `full` can multiply the volume ingested into Langfuse. Tenants set theirs with `langfuse_span_scope` on the key or team. See [Send only the model calls to Langfuse](#send-only-the-model-calls-to-langfuse). |
 | `LITELLM_OTEL_LANGFUSE_DESTINATION_SPAN_SCOPE` | `full` | Default `langfuse_span_scope` for key and team `langfuse_otel` callbacks that do not set one. `callback_settings.otel.langfuse_destination_span_scope` overrides it. See [Send only the model calls to Langfuse](#send-only-the-model-calls-to-langfuse). |
 | `LITELLM_OTEL_EXCLUDED_SERVICES` | none | Comma-separated datastores, `redis` and `postgres`, whose spans are not forwarded to key and team destinations. `callback_settings.otel.excluded_services` overrides it. See [Keep Redis and Postgres spans out of tenant traces](#keep-redis-and-postgres-spans-out-of-tenant-traces). |
+| `LITELLM_OTEL_OPERATOR_EXCLUDED_SERVICES` | empty | Comma-separated datastore services to exclude from operator exporters. See [Keep Redis and Postgres spans out of operator traces](#keep-redis-and-postgres-spans-out-of-operator-traces). |
 | `OTEL_EXPORTER` (alias `OTEL_EXPORTER_OTLP_PROTOCOL`) | `console` | Exporter kind: `console`, `otlp_http`, `otlp_grpc`. |
 | `OTEL_ENDPOINT` (alias `OTEL_EXPORTER_OTLP_ENDPOINT`) | none | OTLP collector URL. Setting an endpoint implies `otlp_http` unless you override `OTEL_EXPORTER`. For traces, a `callback_settings.otel.exporters` list replaces it; see [Send to more than one collector](#send-to-more-than-one-collector). |
 | `OTEL_HEADERS` (alias `OTEL_EXPORTER_OTLP_HEADERS`) | none | Comma-separated `key=value` auth headers for your backend. |
