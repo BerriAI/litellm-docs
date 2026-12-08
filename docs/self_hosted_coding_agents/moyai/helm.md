@@ -8,6 +8,10 @@ description: Install Moyai on an existing EKS cluster with the signed Helm chart
 
 Use these steps for a fresh Moyai installation on EKS. Both workspace options use the same signed Helm chart. In step 5, choose whether agent commands run in Lambda MicroVMs or in pods inside your cluster.
 
+![Moyai runs on EKS and connects to PostgreSQL, Temporal, LiteLLM and S3. The worker sends commands to either an isolated Kubernetes Job or a Lambda MicroVM. Both use S3 for workspace checkpoints.](./helm-infrastructure.svg)
+
+[Open the full-size EKS deployment diagram](./helm-infrastructure.svg)
+
 ## 1. Prepare your EKS cluster {#deploy-moyai-on-eks}
 
 Use Helm 3.19 or later and EKS 1.29 or later. For in-cluster workspaces, use EKS 1.36 or later with Auto Mode. Check that `kubectl` points to the cluster you want.
