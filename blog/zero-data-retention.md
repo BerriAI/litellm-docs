@@ -12,7 +12,7 @@ An upcoming LiteLLM release adds one Zero Data Retention (ZDR) setting for the A
 
 An administrator should not need different application code to activate retention controls for each provider. That includes speech-to-text and text-to-speech on regional endpoints. Ishaan Jaffer drove the work to make this a gateway policy.
 
-Set `litellm_settings.zdr: true` in YAML to enforce the policy across the gateway. In **Models + Endpoints**, the Add Model and Edit Model forms show the inherited setting as on. With the gateway setting off, you can enable `litellm_params.zdr: true` on individual deployments.
+Set `litellm_settings.zdr: true` in YAML to enforce the policy across the gateway. In a database-backed dashboard, go to **Router Settings → General**, turn on **Zero Data Retention**, and click **Update**. In **Models + Endpoints**, the Add Model and Edit Model forms show the inherited setting as on. With the gateway setting off, you can enable `litellm_params.zdr: true` on individual deployments.
 
 For ElevenLabs, LiteLLM sends `enable_logging=false` and preserves your EU endpoint. For OpenAI it sends `store: false`. For Vertex AI it rejects explicit caching and Google Search or Maps grounding. Anthropic deployments require an administrator to confirm their provider-side ZDR configuration.
 

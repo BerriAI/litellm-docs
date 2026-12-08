@@ -13,7 +13,9 @@ litellm_settings:
   zdr: true
 ```
 
-When the gateway setting is on, deployments cannot turn it off. A value of `zdr: false` on a deployment does not override it. LiteLLM rejects routed requests on endpoints outside the policy and deployments without a known control or an explicit administrator attestation.
+In a database-backed dashboard, open **Router Settings → General**, turn on **Zero Data Retention**, and click **Update** on that row. LiteLLM saves the setting in the database. Other workers pick it up through their settings refresh. Use `GET /zdr/status` to check the effective gateway setting.
+
+When the gateway setting is on, deployments cannot turn it off. A value of `zdr: false` on a deployment does not override it. LiteLLM rejects routed requests on endpoints outside the policy and deployments without a known control or an explicit administrator attestation. It also rejects provider pass-through, file uploads, and batch creation.
 
 ## Apply the policy to one deployment
 
@@ -34,12 +36,14 @@ In the dashboard, open **Models + Endpoints**. Use **Zero Data Retention** when 
 | Provider | What LiteLLM applies | What you configure with the provider |
 | --- | --- | --- |
 | ElevenLabs | Sends `enable_logging=false` on HTTP speech (including streaming) and batch transcription. The configured EU hostname is preserved. | [Zero Retention Mode](https://elevenlabs.io/docs/overview/administration/zero-retention-mode) requires eligible Enterprise access; [EU residency](https://elevenlabs.io/docs/overview/administration/data-residency) is separate. |
-| OpenAI | Sends `store: false` on Chat Completions and Responses. | [Approved ZDR for the organization or project](https://platform.openai.com/docs/guides/your-data). The request field alone does not remove abuse-monitoring retention. |
-| Azure OpenAI | Sends `store: false` on Chat Completions and Responses. | Check [modified abuse monitoring](https://learn.microsoft.com/en-us/legal/cognitive-services/openai/data-privacy) and deployment eligibility. |
+| OpenAI | Sends `store: false` on Chat Completions and Responses, and rejects prompt cache retention other than the default in-memory mode. | [Approved ZDR for the organization or project](https://platform.openai.com/docs/guides/your-data). The request field alone does not remove abuse-monitoring retention. |
+| Azure OpenAI | Sends `store: false` on Chat Completions and Responses, and rejects prompt cache retention other than the default in-memory mode. | Check [modified abuse monitoring](https://learn.microsoft.com/en-us/legal/cognitive-services/openai/data-privacy) and deployment eligibility. |
 | Vertex AI and Gemini | Rejects explicit context caching and Google Search or Maps grounding on covered generation routes with HTTP 400. | Check [Vertex AI ZDR prerequisites](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/vertex-ai-zero-data-retention). Vertex AI and Gemini API have separate terms. |
 | Anthropic | Adds no request field. Requires `litellm_params.zdr: true` as an administrator attestation. | Verify [Anthropic's organization-level ZDR and exclusions](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention). |
 
 ## Validate a response
+
+LiteLLM does not follow upstream redirects for ZDR requests.
 
 Successful ZDR-enforced responses include `x-litellm-zdr: enforced`, `x-litellm-zdr-controls` (for example, `elevenlabs:enable_logging=false`), and an Ed25519-signed compact JWS in `x-litellm-zdr-receipt`. If LiteLLM cannot verify the outbound provider request, it returns an error instead of an unsigned success. The receipt binds the call ID, model, provider, applied control, timestamp, and SHA-256 of the outbound URL and body. The hash input is the byte length of the UTF-8 URL as an eight-byte big-endian integer, the URL bytes, then the body bytes. A receipt attests to what LiteLLM sent upstream. It cannot prove the provider deleted the data or verify a provider agreement.
 
