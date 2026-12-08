@@ -4,6 +4,8 @@ sidebar_label: Install with Helm
 description: Install Moyai on an existing EKS cluster with the signed Helm chart. Run agent commands in AWS Lambda MicroVMs or in isolated Kubernetes pods.
 ---
 
+{/* keep-version-note */}
+
 Install Moyai on your EKS cluster with one signed Helm chart. Choose [Lambda MicroVMs](#eks-with-lambda-workspaces) if you want AWS to manage workspace capacity. Choose [Kubernetes Jobs](#eks-with-kubernetes-computers) if agent commands must run inside your cluster.
 
 The API, broker, coordinator, and worker share one application pod. The worker calls your model through LiteLLM. The workspace settings apply to new workspaces. For application replicas across nodes, see the [high availability guide](./high_availability.md).
