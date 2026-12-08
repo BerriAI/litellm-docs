@@ -39,7 +39,7 @@ guardrails:
       api_key: os.environ/TMV1_API_KEY                         # Required; set environment variable
       app_name: litellm                                        # Optional; customize for your application
       default_on: true                                         # Optional; enable by default
-      fallback_on_error: block                                 # Optional; block requests on API errors
+      unreachable_fallback: fail_closed                        # Optional; block requests on API errors
       timeout: 5.0                                             # Optional; request timeout in seconds
 ```
 
@@ -65,7 +65,7 @@ curl -i http://localhost:4000/v1/chat/completions \
   }'
 ```
 
-Requests that violate an active Vision One policy return HTTP `400` with the violation reason from TrendAI. When PII redaction is enabled in your policy, allowed prompts and non-streamed responses are redacted in place.
+Requests that violate an active Vision One policy, including sensitive data rules, return HTTP `400` with the violation reason from TrendAI. Every message in a request is scanned by default. When PII redaction is enabled in your policy, allowed prompts and non-streamed responses are redacted in place.
 
 ```json
 {
@@ -78,7 +78,7 @@ Requests that violate an active Vision One policy return HTTP `400` with the vio
 }
 ```
 
-You can also confirm that `trendai-guard` is registered under **Guardrails** in the [LiteLLM Admin UI](../ui.md) and test prompts directly in the [Test Playground](./test_playground.md).
+You can also add or configure TrendAI under **Guardrails** in the [LiteLLM Admin UI](../ui.md) and test prompts directly in the [Test Playground](./test_playground.md).
 
 ## Parameters
 
@@ -97,9 +97,10 @@ You can also confirm that `trendai-guard` is registered under **Guardrails** in 
 |-----------|-------------|-----|
 | `app_name` | Application name for policy assignment and tracking in Vision One. | Falls back to `TMV1_APPLICATION_NAME`, then `litellm`. |
 | `default_on` | Whether the guardrail runs on every request without explicit selection. | Default: `false`. |
-| `fallback_on_error` | Policy for handling AI Guard API errors. | Specify `block` to reject with HTTP `503` or `allow` to permit requests. Default: `block`. |
+| `unreachable_fallback` | Policy for handling AI Guard API errors. | Specify `fail_closed` to reject with HTTP `503` or `fail_open` to permit requests. Default: `fail_closed`. |
 | `timeout` | Timeout for AI Guard API requests, in seconds. | Default: `5.0`. |
 | `streaming_buffer_until_moderated` | Buffer streamed `post_call` responses until moderation completes. | Set to `false` for incremental delivery. Default: `true`. |
+| `request_content_chunk_size_bytes` | Target UTF-8 byte size per request scan window. | Default: `49500`. |
 | `response_content_chunk_size_bytes` | Target UTF-8 byte size per response scan window. | Default: `49500`. |
-| `stream_overlap_size` | Character overlap between response scan windows. | Default: `256`. |
+| `stream_overlap_size` | Character overlap between scan windows. | Default: `256`. |
 
