@@ -966,6 +966,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | SERPER_API_BASE | Base URL for the Serper search provider
 | SONIOX_API_BASE | Base URL for Soniox. Default is https://api.soniox.com
 | SONIOX_API_KEY | API key for Soniox
+| SONIOX_REALTIME_API_BASE | The upstream WebSocket URL for the native `/soniox` route. Defaults to `wss://stt-rt.soniox.com/transcribe-websocket`. Must be a trusted endpoint as the proxy will send `SONIOX_API_KEY` in the setup frame.
 | SPACE_ID | Last of the four accepted names for the watsonx deployment space ID, after `WATSONX_DEPLOYMENT_SPACE_ID`, `WATSONX_SPACE_ID` and `WX_SPACE_ID`
 | STABILITY_API_BASE | Base URL for Stability AI image generation and editing
 | STRANDS_DECIDER_API_BASE | Base URL of a Strands Decider server, without `/v1/systemone`, for `strands_decider/*` [decision models](/docs/providers/strands_decider). There is no default host, so a deployment needs this or its own `api_base`
