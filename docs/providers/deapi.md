@@ -46,7 +46,7 @@ Use the deAPI model id with the `deapi/` prefix, for example `deapi/deepseek-v4.
 
 | Operation | Models (November 2026) |
 |-------|-------|
-| Chat | `deepseek-v4.1-flash`, `deepseek-v4.1-flash:economy`, `glm-5.3`, `glm-5.3-flash`, `gpt-6-luna`, `hy3`, `kimi-k3`, `qwen3.8-flash`, `qwen3.8-max`, `seed-2.0-lite`, `seed-2.0-mini`, `seed-2.0-pro`, `seed-2.1-turbo` |
+| Chat | `deepseek-v4.1-flash`, `deepseek-v4.1-flash:economy`, `gemini-3.8-flash`, `glm-5.3`, `glm-5.3-flash`, `gpt-6-luna`, `hy3`, `kimi-k3`, `qwen3.8-flash`, `qwen3.8-max`, `seed-2.0-lite`, `seed-2.0-mini`, `seed-2.0-pro`, `seed-2.1-turbo` |
 | Image generation | `Flux_2_Klein_4B_BF16`, `Flux1schnell`, `ZImageTurbo_INT8`, `ZAnimeDistill_8Step_INT8` |
 | Image editing | `Flux_2_Klein_4B_BF16`, `QwenImageEdit_Plus_NF4` |
 | Text to speech | `Kokoro`, `Chatterbox`, `Qwen3_TTS_12Hz_1_7B_CustomVoice`, `Qwen3_TTS_12Hz_1_7B_VoiceDesign` |
@@ -109,7 +109,7 @@ for chunk in response:
 
 ### Reasoning
 
-Every deAPI chat model takes `reasoning_effort` with one of `none`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`, and LiteLLM passes the value through unchanged. `none` turns reasoning off on most models. Two models accept fewer values: `glm-5.3` takes only `low`, `high` and `max`, and `gpt-6-luna` takes every value except `minimal`. A value a model does not accept comes back as a 400 that lists the supported values. Reasoning tokens count toward `max_tokens` and are billed as output, so leave room for them, and read the reasoning text from `reasoning_content` on the message or the stream delta.
+Every deAPI chat model takes `reasoning_effort` with one of `none`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`, and LiteLLM passes the value through unchanged. `none` turns reasoning off on most models. Three models accept fewer values: `glm-5.3` takes only `low`, `high` and `max`, `gpt-6-luna` takes every value except `minimal`, and `gemini-3.8-flash` takes every value except `none`, so `minimal` is its lowest level. A value a model does not accept comes back as a 400 that lists the supported values. Reasoning tokens count toward `max_tokens` and are billed as output, so leave room for them, and read the reasoning text from `reasoning_content` on the message or the stream delta.
 
 ```python showLineNumbers title="deAPI Reasoning"
 response = completion(
