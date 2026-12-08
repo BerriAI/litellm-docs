@@ -16,3 +16,10 @@
   color: var(--ifm-color-emphasis-700);
   font-size: 0.875rem;
 }
+
+.deploymentOptions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--ifm-spacing-horizontal);
+  margin-bottom: var(--ifm-paragraph-margin-bottom);
+}

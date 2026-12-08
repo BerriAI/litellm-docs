@@ -4,13 +4,26 @@ sidebar_label: Install with Helm
 description: Install Moyai on an existing EKS cluster with the signed Helm chart. Run agent commands in AWS Lambda MicroVMs or in isolated Kubernetes pods.
 ---
 
+import styles from '@site/src/components/Moyai/styles.module.css';
+
 {/* keep-version-note */}
 
-Install Moyai on your EKS cluster with one signed Helm chart. Choose [Lambda MicroVMs](#eks-with-lambda-workspaces) if you want AWS to manage workspace capacity. Choose [Kubernetes Jobs](#eks-with-kubernetes-computers) if agent commands must run inside your cluster.
+Both options use the same Helm chart. Choose where your agent runs commands.
 
-The API, broker, coordinator, and worker share one application pod. The worker calls your model through LiteLLM. The workspace settings apply to new workspaces. For application replicas across nodes, see the [high availability guide](./high_availability.md).
+<nav className={styles.deploymentOptions} aria-label="EKS deployment options">
+  <a className="pagination-nav__link" href="#eks-with-kubernetes-computers">
+    <div className="pagination-nav__sublabel">Run commands in pods inside your cluster.</div>
+    <div className="pagination-nav__label">AWS-only architecture</div>
+  </a>
+  <a className="pagination-nav__link" href="#eks-with-lambda-workspaces">
+    <div className="pagination-nav__sublabel">Run commands in AWS Lambda MicroVMs.</div>
+    <div className="pagination-nav__label">EKS + Lambda</div>
+  </a>
+</nav>
 
 ## Shared EKS setup {#deploy-moyai-on-eks}
+
+Moyai runs its API, broker, coordinator, and worker in one pod. The worker calls your model through LiteLLM. Your choice applies to new workspaces. To run Moyai across multiple nodes, see the [high availability guide](./high_availability.md).
 
 Use Helm 3.19 or later and an EKS cluster running Kubernetes 1.29 or later. Create the `moyai` namespace and configure HTTPS routes for the UI and broker. Create `moyai-runtime` with the object storage and model gateway settings and `moyai-database` with `MOYAI_DATABASE_URL`. Follow the [chart prerequisites](https://github.com/BerriAI/moyai/blob/v0.2.1/charts/moyai/README.md#prerequisites-and-secrets) for the Secret keys and ingress requirements.
 
@@ -30,11 +43,13 @@ persistence:
 
 Download the [Moyai v0.2.1 release](https://github.com/BerriAI/moyai/releases/tag/v0.2.1). Follow its Cosign instructions to verify the chart and image digests. Both installs below use the verified local archive at `./verified/moyai-0.2.1.tgz`.
 
-## EKS with Lambda workspaces
+## Deploy with EKS + Lambda {#eks-with-lambda-workspaces}
 
-We recommend Lambda MicroVMs if you want AWS to manage workspace capacity. You can use this option on an EKS cluster without the `isolated-sandbox` RuntimeClass. The [v0.2.1 release tests](https://github.com/BerriAI/moyai/releases/tag/v0.2.1) cover in-cluster Jobs. The Moyai team has yet to verify Lambda workspace recovery end to end from EKS for this release.
+We recommend Lambda MicroVMs if you want AWS to manage workspace capacity. You can skip the `isolated-sandbox` RuntimeClass for this option. We tested workspace recovery with Kubernetes Jobs in [v0.2.1](https://github.com/BerriAI/moyai/releases/tag/v0.2.1). We still need to test recovery end to end with EKS + Lambda for this release.
 
 ### Prepare the Lambda workspace
+
+Complete the [shared EKS setup](#deploy-moyai-on-eks) to create `installation.yaml` and download the signed chart.
 
 In an AWS region with MicroVM access, [build a Moyai guest image](https://github.com/BerriAI/moyai/blob/v0.2.1/docs/aws-lambda-microvms.md) from the `v0.2.1` source. Wait for the image version to report `SUCCESSFUL`. Copy its ARN and version into the values below. Use a private bucket that accepts S3-managed encryption (SSE-S3), with a checkpoint prefix dedicated to this installation.
 
@@ -60,7 +75,7 @@ config:
   LAMBDA_CHECKPOINT_PREFIX: moyai/lambda
 ```
 
-Install with your [shared EKS settings](#deploy-moyai-on-eks) and `lambda-values.yaml`. Leave out `eks-values.yaml`, which selects the in-cluster provider.
+Install with `installation.yaml` and `lambda-values.yaml`. Leave out `eks-values.yaml`, which selects the in-cluster provider.
 
 ```bash
 helm install moyai ./verified/moyai-0.2.1.tgz \
@@ -73,9 +88,9 @@ helm install moyai ./verified/moyai-0.2.1.tgz \
 
 Start a new conversation and ask the agent to write a file under `/workspace` and report its SHA-256 checksum. After the turn finishes, confirm that AWS shows the session's MicroVM and that Moyai accepted an S3 checkpoint. To test replacement, terminate that test VM and ask the agent to read the existing file in the same conversation. Check for a new VM ID and the same checksum. [Suspend, resume, and replacement checks](https://github.com/BerriAI/moyai/blob/v0.2.1/docs/aws-lambda-microvms.md#slack-and-checkpointrestore-acceptance)
 
-## EKS with in-cluster Kubernetes workspaces {#eks-with-kubernetes-computers}
+## Deploy the AWS-only architecture with Kubernetes Jobs {#eks-with-kubernetes-computers}
 
-Choose this option if agent commands must run inside your cluster. Moyai starts one Kubernetes Job per active workspace. Each Job runs one isolated pod in the sandbox namespace.
+Moyai starts one Kubernetes Job for each active workspace. The Job runs the agent's commands in an isolated pod in your sandbox namespace.
 
 ### EKS prerequisites
 
@@ -85,7 +100,7 @@ Application and sandbox namespaces must differ. Guests receive neither Kubernete
 
 ### Install the signed chart
 
-Complete the [shared EKS setup](#deploy-moyai-on-eks), then extract the in-cluster preset from the verified archive. Apply it after `installation.yaml`.
+Complete the [shared EKS setup](#deploy-moyai-on-eks) to create `installation.yaml` and download the signed chart. Extract the in-cluster preset from the verified archive and apply it after `installation.yaml`.
 
 ```bash
 tar -xOf ./verified/moyai-0.2.1.tgz moyai/files/eks-values.yaml > ./verified/eks-values.yaml
