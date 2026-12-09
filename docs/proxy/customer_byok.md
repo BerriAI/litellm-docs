@@ -1,5 +1,7 @@
 # Customer BYOK (Bring Your Own Key)
 
+{/* keep-version-note */}
+
 Customers can use their own provider credentials on a shared LiteLLM deployment. For example, your application sends the customer's Amazon Bedrock API key with each request. A separate LiteLLM virtual key controls which models the application can call and whether it can use fallbacks. You only need one LiteLLM deployment per Bedrock model, even if many customers use it.
 
 ## Configure a shared Bedrock deployment
