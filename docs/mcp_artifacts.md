@@ -23,10 +23,10 @@ Artifacts need a gateway with a database and the dashboard. Turn them on with on
 ```yaml title="1. config.yaml" showLineNumbers
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
-  artifact_settings: {}
+  artifacts_enabled: true
 ```
 
-Restart the proxy. An empty `artifact_settings` stores pages in the gateway's Postgres database, which needs no other setup. Without the key, the tools are not listed and the artifact routes return 404.
+Restart the proxy. Pages are stored in the gateway's Postgres database by default. When `artifacts_enabled` is false or omitted, the gateway hides the tools and the artifact routes return 404.
 
 <Tabs>
 <TabItem value="claude-code" label="Claude Code">
@@ -143,13 +143,14 @@ If you restrict keys with `allowed_routes`, the dashboard needs `/artifact/list`
 
 ## Storage
 
-Pages are stored in Postgres by default, in the same row as the artifact. For heavier use, point artifacts at a bucket. The database then keeps one small row per artifact and the HTML lives in the bucket. The bucket stays private: viewers only ever reach a page through the gateway, which checks access before it reads the object.
+Pages are stored in Postgres by default. For heavier use, point artifacts at a bucket. The database then keeps one small row per artifact and the HTML lives in the bucket. The bucket stays private: viewers only ever reach a page through the gateway, which checks access before it reads the object.
 
 <Tabs>
 <TabItem value="s3" label="S3 and S3-compatible">
 
 ```yaml title="config.yaml" showLineNumbers
 general_settings:
+  artifacts_enabled: true
   artifact_settings:
     storage_backend: s3
     s3_bucket_name: my-artifacts
@@ -167,6 +168,7 @@ If the bucket has versioning turned on, add a lifecycle rule that expires noncur
 
 ```yaml title="config.yaml" showLineNumbers
 general_settings:
+  artifacts_enabled: true
   artifact_settings:
     storage_backend: azure_storage
 ```
@@ -192,7 +194,7 @@ Opening a public link is not counted against any key, since the visitor has none
 
 ## Settings reference
 
-All settings go under `general_settings.artifact_settings`.
+Set `general_settings.artifacts_enabled: true` to turn artifacts on. Use the optional `general_settings.artifact_settings` mapping to override the defaults below.
 
 | Setting | Type | Default | Description |
 |---|---|---|---|
@@ -212,7 +214,7 @@ Deleting a user deletes the artifacts they own and the invites made out to them.
 
 ## Troubleshooting
 
-**The tools are not listed.** Check that `artifact_settings` is set and the proxy was restarted, that the key belongs to a user, that the key has not opted out of MCP servers, and that the client connects to `/mcp` and not to one server's or toolset's path. A tool listing that fails because every MCP server granted to the key is unreachable does not list the artifact tools either.
+**The tools are not listed.** Check that `artifacts_enabled` is true and the proxy was restarted, that the key belongs to a user, that the key has not opted out of MCP servers, and that the client connects to `/mcp` and not to one server's or toolset's path. A tool listing that fails because every MCP server granted to the key is unreachable does not list the artifact tools either.
 
 **"Artifacts need a key that belongs to a gateway user."** The key names a user ID that has no user on the gateway. Create the user, or use a key of an existing user.
 
