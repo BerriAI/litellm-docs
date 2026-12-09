@@ -104,10 +104,10 @@ A public `https` link whose file name ends in an extension Nace reads, such as `
 | `pages` | Zero-based page indices to parse. LiteLLM sends them to Nace as one-based `page_ranges`. |
 | `page_ranges` | One-based inclusive ranges, such as `[{"start": 1, "end": 3}]`. Do not combine with `pages`. |
 | `output` | Nace output settings such as `formats` and `table_format`. LiteLLM always requests markdown with page markers. |
-| `password` | Password for a protected document. Pass it at the top level, since LiteLLM refuses it inside `extra_body`. Call parameters given to logging callbacks mask it, but the raw provider request that pre-call loggers receive still contains it. |
+| `password` | Password for a protected document. Pass it at the top level, since LiteLLM refuses it inside `extra_body`. Logging callbacks receive it masked. |
 | `figures`, `diagrams`, `ocr`, `spreadsheet`, `chunking`, `quality`, `name`, `project_id` | Nace Parse options, passed through unchanged. |
 
-The model name sets the parse mode and the document sets the source, so `parse_mode`, `parser`, `source` and `corpus_sources` inside `extra_body` get a 400, and the SDK ignores them at the top level. Pass `output` at the top level, not in `extra_body`. `include_image_base64` and `output.include_images` get a 400 when true, because Nace returns images only as links that need the Nace API key and are deleted with the job. Set `litellm.drop_params = True` in the SDK, or `drop_params: true` under `litellm_settings` in the proxy config, to drop them and parse the document without images.
+The model name sets the parse mode and the document sets the source, so `parse_mode`, `parser`, `source` and `corpus_sources` inside `extra_body` get a 400, and LiteLLM ignores them at the top level. Pass `output` at the top level, not in `extra_body`. `include_image_base64` and `output.include_images` get a 400 when true, because Nace returns images only as links that need the Nace API key and are deleted with the job. Set `litellm.drop_params = True` in the SDK, or `drop_params: true` under `litellm_settings` in the proxy config, to drop them and parse the document without images.
 
 ## Pages and page ranges
 
