@@ -14,7 +14,7 @@ Right now, someone at your company is pasting a customer contract into ChatGPT. 
 
 In 2023 that was the price of good AI. In 2026 it's a choice, and for most teams it's the wrong one. You should be self-hosting your company's ChatGPT: a ChatGPT-style chat app, running open models, on hardware you control.
 
-**LiteLLM Chat** is that app. It ships inside the open source LiteLLM gateway, and it puts every prompt, reply and conversation in a database you own.
+**LiteLLM Chat** is that app. It ships inside the open source LiteLLM gateway, and it puts every prompt, reply and conversation in a database you own. If you'd rather build your own, the gateway speaks the Vercel AI SDK's chat protocol, so your existing `useChat` front end can run on it unchanged.
 
 Available in the upcoming [LiteLLM 1.115.0 release](https://github.com/BerriAI/litellm/releases). Upgrade to v1.115.0 or later to use these features.
 
@@ -43,6 +43,52 @@ The setup got easy, mostly because you no longer do it yourself. Your coding age
 Here's the honest objection: some work still wants a frontier model. Fine. Self-hosting doesn't mean giving that up.
 
 LiteLLM started as a gateway to 100+ model providers, and that is what makes its chat different. Local models are the default. Add OpenAI, Anthropic or anyone else with your own API key and those models appear in the same picker. People can switch models between turns in the same conversation, and the gateway checks every switch against what that person is allowed to use. Sensitive work stays on the box. Work that needs the biggest model goes out through one controlled, logged door instead of a hundred browser tabs.
+
+## Keep your Vercel stack. Swap the backend.
+
+Most teams building a chat product today reach for the Vercel AI SDK: `useChat` on the front end, AI Elements for the components, and a route handler that calls a model provider with a key from the environment. The front end is great. The backend is where the trouble starts, because it is where your provider keys, your users' conversations and your model choices end up living on someone else's terms.
+
+You can keep the front end and replace the backend with LiteLLM. The gateway serves the AI SDK UI message stream at `/v1/litellm-chat/vercel-ai/chat`, so `useChat` talks to it directly. Create a conversation, then point the transport at the gateway:
+
+```ts
+const res = await fetch(`${GATEWAY}/v1/litellm-chat/conversations`, {
+  method: "POST",
+  headers: { Authorization: `Bearer ${userKey}`, "Content-Type": "application/json" },
+  body: JSON.stringify({ default_model: "local-gpt-oss" }),
+});
+const { id } = await res.json();
+```
+
+```tsx
+import { useChat } from "@ai-sdk/react";
+import { DefaultChatTransport } from "ai";
+
+const { messages, sendMessage } = useChat({
+  id,
+  transport: new DefaultChatTransport({
+    api: `${GATEWAY}/v1/litellm-chat/vercel-ai/chat`,
+    headers: { Authorization: `Bearer ${userKey}` },
+  }),
+});
+
+sendMessage({ text: "Summarize this contract" }, { body: { model: "local-gpt-oss" } });
+```
+
+That's the whole migration. Your components, streaming UI and React code stay the same. What changes is everything behind them. Provider keys stay in the gateway and never reach your app or its hosting environment. Each user gets their own LiteLLM virtual key, scoped to the models they're allowed to use and capped by a budget. Conversations persist in your Postgres, so `GET /v1/litellm-chat/conversations` gives you history and reload without writing a storage layer. Every turn lands in LiteLLM's spend logs. And the model behind `local-gpt-oss` can be a Mac mini on your desk, a GPU server in your VPC or a frontier model, swapped in config without touching the front end.
+
+This is how we built LiteLLM Chat itself: the page in the dashboard is a `useChat` app on these same endpoints. If your backend is Python, the same pieces ship in the open source SDK as `litellm.chat`, with storage you can swap and a FastAPI router that mounts the same `useChat`-compatible routes in your own app:
+
+```python
+from fastapi import FastAPI
+from litellm.chat import Chat
+from litellm.chat.adapters.vercel_ai import create_chat_router
+from litellm.chat.stores import SQLiteChatStore
+
+# current_user_id is your app's FastAPI auth dependency; it returns the signed-in user's id.
+chat = Chat(default_model="ollama_chat/gpt-oss:20b", store=SQLiteChatStore("chats.db"))
+app = FastAPI()
+app.include_router(create_chat_router(chat=chat, principal=current_user_id), prefix="/api/chat")
+```
 
 ## What about Open WebUI and LibreChat?
 
@@ -81,7 +127,7 @@ For more setup prompts, skills and docs formatted for agents, see [Agent resourc
 
 ## Own the chat
 
-Conversations live in your own Postgres, under the backups and retention rules you already run. History follows each person across devices, and every read and write is checked against the conversation's owner. Developers who want their own front end can point a Vercel AI SDK `useChat` app at the gateway's `/v1/litellm-chat` endpoints, or run the same backend in their own FastAPI app with `litellm.chat`.
+Conversations live in your own Postgres, under the backups and retention rules you already run. History follows each person across devices, and every read and write is checked against the conversation's owner, whether they use the built-in Chat page or a front end you wrote.
 
 A chat window is easy to build. Owning everything people type into it used to be hard. In 2026 it takes an afternoon, so you should.
 
