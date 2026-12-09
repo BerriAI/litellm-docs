@@ -2084,6 +2084,7 @@ const providersSidebar = {
     "providers/minimax",
     "providers/moonshot",
     "providers/morph",
+    "providers/nace_ocr",
     "providers/nadir",
     "providers/nano-gpt",
     "providers/nebius",
