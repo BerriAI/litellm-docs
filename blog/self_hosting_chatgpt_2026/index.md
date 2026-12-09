@@ -14,7 +14,7 @@ Right now, someone at your company is pasting a customer contract into ChatGPT. 
 
 In 2026 that's a choice, and for most teams the wrong one. You should be self-hosting your company's ChatGPT, and **LiteLLM Chat** is the way to do it: a ChatGPT-style app inside the open source LiteLLM gateway that runs open models on hardware you control and keeps every conversation in a database you own. Building your own front end? The gateway speaks the Vercel AI SDK's chat protocol, so your `useChat` components work against it.
 
-LiteLLM Chat is on LiteLLM main today and ships in the upcoming v1.114.0 release.
+LiteLLM Chat is on LiteLLM main today and ships in the upcoming v1.115.0 release. It's off by default: an admin turns on **Use the new Chat** under Settings > UI in the dashboard.
 
 {/* truncate */}
 
@@ -46,7 +46,7 @@ LiteLLM started as a gateway to 100+ model providers, and that is what makes its
 
 Most teams building a chat product today reach for the Vercel AI SDK: `useChat` on the front end, AI Elements for the components, and a route handler that calls a model provider with a key from the environment. The front end is great. The backend is where the trouble starts, because it is where your provider keys, your users' conversations and your model choices end up living on someone else's terms.
 
-You can keep the front end and replace the backend with LiteLLM. The gateway serves the AI SDK UI message stream at `/v1/litellm-chat/vercel-ai/chat`, so `useChat` talks to it directly. Create a conversation, then point the transport at the gateway:
+You can keep the front end and replace the backend with LiteLLM. With the new Chat turned on (`enable_new_chat_ui`), the gateway serves the AI SDK UI message stream at `/v1/litellm-chat/vercel-ai/chat`, so `useChat` talks to it directly. Create a conversation, then point the transport at the gateway:
 
 ```ts
 const res = await fetch(`${GATEWAY}/v1/litellm-chat/conversations`, {
@@ -122,7 +122,8 @@ The fastest way to stand this up is to hand it to the agent you already use. Pas
 5. If this machine runs native Docker Engine on Linux rather than Docker Desktop, host.docker.internal doesn't resolve inside containers and Ollama listens only on 127.0.0.1. In that case, also add extra_hosts: ["host.docker.internal:host-gateway"] to the litellm service in the same compose file, set OLLAMA_HOST in Ollama's systemd service to the docker0 bridge address with port 11434 (never 0.0.0.0), restart Ollama, and recreate the litellm service. Confirm from inside the litellm container that http://host.docker.internal:11434 answers before going on. Then tell me the bridge address you chose and that later ollama commands on the host need OLLAMA_HOST set to it, for example OLLAMA_HOST=172.17.0.1:11434 ollama pull <model>.
 6. Add the model with POST /model/new using the master key from .env: model ollama_chat/<model>, api_base http://host.docker.internal:11434.
 7. Verify that POST /v1/chat/completions returns a reply from the local model.
-8. Tell me to open http://localhost:4000/ui, sign in, and choose Chat in the switcher at the top.`}
+8. Turn on the new Chat with PATCH /update/ui_settings, using the master key, with the body {"enable_new_chat_ui": true}.
+9. Tell me to open http://localhost:4000/ui, sign in, and choose Chat in the switcher at the top.`}
 />
 
 Under the hood it's one install command for the gateway, Postgres and the admin UI, plus one model:
