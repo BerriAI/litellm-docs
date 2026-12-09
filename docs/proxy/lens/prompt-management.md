@@ -1,6 +1,6 @@
 ---
 title: Prompt Management
-description: Version prompts, models, and runtime settings in Lens and resolve the production version from the LiteLLM SDK.
+description: Publish typed prompts in Lens and use the active version through LiteLLM without redeploying your application.
 ---
 
 # Prompt Management in Lens
@@ -9,7 +9,7 @@ Use Lens to change a prompt, model, or runtime setting without redeploying your 
 
 ## Create a prompt
 
-Sign in to the gateway dashboard as a proxy admin, then open **Lens → Prompt Management → New prompt**. Enter a stable name such as `card-status`. Leave **Linked agent** blank to start from scratch, or select an observed agent to use its trace context. Select the team that owns the runtime gateway key if Lens offers multiple teams.
+Sign in to the gateway dashboard as a proxy admin. Open Lens in **Developer** view, then choose **Prompt Management → New prompt**. Enter a stable name such as `card-status`. Leave **Linked agent** blank to start from scratch, or select an observed agent to use its trace context. Select the team that owns the runtime gateway key if Lens offers multiple teams.
 
 Choose a gateway model and set any runtime parameters your application uses. Under **Prompts**, edit the `system` template. For example:
 
@@ -27,7 +27,43 @@ Select an **Assistant model** and describe what to change, for example: “Set m
 
 Enter a **Version message** and select **Save as v1** in the header. It creates an immutable version without changing what your applications resolve. Select **staging** and choose **Promote latest**, review the diff against the current target, then confirm. To promote a different version, choose **Promote** on its row in **Version history**. Select **production** and repeat after verification. Choose **Rollback** on an older version to move the environment label back. **Deployment history** records who moved a label, when, which versions changed, and any reason supplied.
 
-## Resolve the version from Python
+## Use the production prompt through your gateway
+
+After publishing, open **Use in code** for examples with your prompt name and typed variables. Set `LITELLM_PROXY_API_BASE` to the gateway URL without `/v1` and `LITELLM_PROXY_API_KEY` to a key in the prompt's team. Install the OpenAI SDK with `pip install openai`.
+
+```python
+import os
+
+from openai import OpenAI
+
+client = OpenAI(
+    base_url=os.environ["LITELLM_PROXY_API_BASE"].rstrip("/") + "/v1",
+    api_key=os.environ["LITELLM_PROXY_API_KEY"],
+)
+response = client.chat.completions.create(
+    model="gpt-4.1-mini",
+    messages=[{"role": "user", "content": "Where is my card?"}],
+    extra_body={
+        "metadata": {
+            "lens_prompt": "card-status",
+            "lens_prompt_variables": {"customer_name": "Sam", "card_tier": "gold"},
+        },
+    },
+)
+print(response.choices[0].message.content)
+```
+
+Use a model alias from your gateway in the request. LiteLLM resolves the named prompt's current production revision for the authenticated team and applies its saved model, rendered system message, parameters, and output schema. The key must be authorized to use the resolved model. No SDK fetch is needed for this path. With gateway tracing configured, the request carries `lens.config.id` and `lens.config.version`; the Prompt Management page shows when the revision was last seen.
+
+### Gateway cache and release pickup
+
+Set `LENS_PROMPT_REDIS_URL` on Lens and every gateway worker to the same private Redis database. Each managed request checks the Redis generation marker, then reads the resolved config from memory or Redis. Payloads cache for five seconds before a refresh is required. Concurrent cold requests for the same prompt and generation share a Lens fetch within each worker.
+
+Lens writes a new marker after a promotion or rollback commits. If the marker write succeeds, the next request on any connected worker sees the new generation. If the write fails, existing fresh entries expire within five seconds. If Lens is unreachable or returns a server error, the gateway can use a cached revision for the current generation for up to 60 seconds from the original fetch. It never falls back on a missing prompt or an authorization failure. If Redis is not configured or the gateway cannot read the marker, the gateway reads Lens directly.
+
+## Resolve a version from Python
+
+Use the SDK to select staging, pin a version, or render the prompt for an integration outside the gateway's chat-completions path.
 
 Set `LITELLM_PROXY_API_BASE` to the gateway URL and `LITELLM_PROXY_API_KEY` to a gateway key in the prompt's team. Lookup defaults to the key's team. Use `team="your-team-id"` to select a team explicitly if the key has access. Production is the default; pass `label="staging"` to test the staged version or `version=2` to pin a revision. Catch `litellm.AgentConfigError` to inspect `status_code` and `reason` when a fetch fails.
 
