@@ -11,7 +11,7 @@ import {ReportScreenshot as LensScreenshot} from '@site/src/components/LensRepor
 
 In the Executive view, open **Work**. Choose **Work type** and **Spend** to see which activities cost the most for the selected user or team. Switch to **Sessions** to see which activities people do most often
 
-<LensScreenshot src="/img/lens/company-work-demo.png" alt="Technical documentation accounts for 38.1% of spend in the sample team. Classification and tagging has more sessions." maxWidth="min(100%, 960px)" />
+<LensScreenshot src="/img/lens/company-work-demo.png" alt="In the Work breakdown with Demo data on, code review accounts for 31.4% of spend across 32 sessions. Debugging has more sessions and a smaller share." maxWidth="min(100%, 960px)" />
 
 Select a work type to open its [traces](./traces.md#inspect-a-run). The date range and user or team selection carry over. To compare models, choose **Model** and rank them by **Spend**, **Tokens**, or **Sessions**
 

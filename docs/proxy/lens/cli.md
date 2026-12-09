@@ -82,7 +82,7 @@ Higher and farther left means more passes for less spend. Inspect failures befor
 
 Route the comparison through your Lens-enabled gateway to capture model calls, then open **Lens > Traces** and inspect the recent requests, prompts, responses, and spend. Full agent and tool trajectories require [agent tracing setup](./first-trace.md); the CLI keeps its report in `.lens/runs` rather than uploading it
 
-![Sample Lens Traces interface for opening a run and inspecting its details](/img/lens/overview-traces.webp)
+![Sample Lens Traces interface for opening a run and inspecting its details](/img/lens/traces-list-demo.png)
 
 Sample Lens UI, not a trace from the comparison above
 

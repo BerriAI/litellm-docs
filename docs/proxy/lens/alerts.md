@@ -11,7 +11,7 @@ slug: /proxy/lens/alerts
 
 In the Developer view, **Signals** lists alerts: individual runs that match a rule or a model signal. A rule detects a slow run or a failed model call without using a model. A model signal checks captured content for a condition you describe, such as prompt injection. The Executive view has its own [Signals page](./signals.md) for following a behavior across sessions
 
-![The Signals page shows recent alerts with controls to configure alerts and Slack delivery](/img/lens/alerts-demo.png)
+![The Signals page shows alerts from the last 24 hours, with Slack notifications and Configure alerts at the top](/img/lens/alerts-demo.png)
 
 *Demo data from the Lens UI preview*
 
