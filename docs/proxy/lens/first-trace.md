@@ -22,9 +22,9 @@ Open Lens through the place you intend to use it:
 | Connected to LiteLLM | Sign in to LiteLLM and select **Lens** in the sidebar. |
 | Standalone | Open your Lens URL at `/ui/` and sign in with `LENS_ADMIN_TOKEN`. |
 
-To stay in the **Executive** view, follow the [coding agent instructions](./coding-agents.md) for your agent, run one task, then [open the session](./company-usage.md#3-open-the-sessions).
+To stay in the **Internal** view, follow the [coding agent instructions](./coding-agents.md) for your agent, run one task, then [open the session](./company-usage.md#3-open-the-sessions).
 
-The steps below use the **Developer** view. A new installation opens in the Executive view, so select **Developer** in the top bar first, and turn off **Demo data**, which hides **Connect agent**. Then open **Agents > Connect agent**. If **Traces** is empty, you can also select **Connect agent** there. Lens selects a connection path for your setup.
+The steps below use the **Developer** view. A new installation opens in the Internal view, so select **Developer** in the top bar first, and turn off **Demo data**, which hides **Connect agent**. Then open **Agents > Connect agent**. If **Traces** is empty, you can also select **Connect agent** there. Lens selects a connection path for your setup.
 
 | Path | Use it when | Key the agent uses |
 | --- | --- | --- |

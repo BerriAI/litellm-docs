@@ -113,7 +113,7 @@ Verify that a test user's traces and logs arrive in Lens. With the same collecto
 
 ## Segment traffic in Lens
 
-Select **Open Lens** from the key's Lens tab to open **Traces** in Lens. Lens 0.13.0 does not preselect the key or team. To filter the loaded runs, type `key:`, `team:`, or `user:` in the Traces search. In the Executive view, proxy administrators and administrator viewers can also choose a team or person in the scope dropdown. The selectors below are the preview.
+Select **Open Lens** from the key's Lens tab to open **Traces** in Lens. Lens 0.13.0 does not preselect the key or team. To filter the loaded runs, type `key:`, `team:`, or `user:` in the Traces search. In the Internal view, proxy administrators and administrator viewers can also choose a team or person in the scope dropdown. The selectors below are the preview.
 
 ![Lens shows organization, team, project and key selectors, with the searchable Team menu open.](/img/lens/rbac/hierarchy-selectors.png)
 

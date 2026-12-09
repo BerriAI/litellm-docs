@@ -9,7 +9,7 @@ import {ReportScreenshot as LensScreenshot} from '@site/src/components/LensRepor
 
 {/* keep-version-note: Lens ships independently of the LiteLLM gateway. */}
 
-In the Executive view, open **Insights**. Lens ranks suggestions by estimated dollars saved for the selected people and date range. Expand a suggestion to see how Lens priced it and which teams account for the estimate.
+In the Internal view, open **Insights**. Lens ranks suggestions by estimated dollars saved for the selected people and date range. Expand a suggestion to see how Lens priced it and which teams account for the estimate.
 
 <LensScreenshot src="/img/lens/company-insights-demo.png" alt="Insights ranks potential savings in demo data. An expanded suggestion shows the estimate by team and a link to supporting traces." maxWidth="min(94%, 960px)" />
 
