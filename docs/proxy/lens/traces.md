@@ -8,11 +8,11 @@ slug: /proxy/lens/traces
 
 {/* keep-version-note: This walkthrough covers the Lens UI preview, which ships independently of LiteLLM releases. */}
 
-A trace records one agent run, including its input, response, model calls, and tool calls. Both workspaces use the same trace viewer. To investigate spend, open a session from the [usage overview](./company-usage.md) or [Insights](./insights.md). In [agent development](./agent-development.md), open **Traces** or browse by agent in **Agents**.
+A trace records one agent run, including its input, response, model calls, and tool calls. The Developer and Executive views use the same trace viewer. In the Executive view, open a session from the [usage overview](./company-usage.md) or [Insights](./insights.md) to investigate spend. In the [Developer view](./agent-development.md), open **Traces** or browse by agent in **Agents**.
 
 ## Check request timings
 
-1. Open the trace cited in your [slow request report](./reports.mdx#trace-a-slow-developer-request). You can also search **Traces** for the developer’s trace ID or find the run by agent and time.
+1. Search **Traces** for the developer’s trace ID, or find the run by agent and time.
 2. Select **Steps → Waterfall**. Follow the steps the response waited for. Select a bar to see its **Duration**. Overlapping bars ran in parallel. If a repository search took 8 seconds before the model could start, investigate the search tool.
 3. For a slow model call through LiteLLM, select the model step. Under **Request → Spend log**, copy the matched `request_id` if one appears. In the gateway’s **Logs**, filter by **Request ID** and open the entry. Compare **Duration** with **LiteLLM Overhead** and check **Retries**. If overhead accounts for most of the wait, investigate the gateway. For a slow-starting stream, check **Time to First Token** when available.
 
@@ -22,7 +22,7 @@ If you have only the model step’s duration, the split between gateway, provide
 
 ## Connect an agent
 
-In agent development, open **Agents > Connect agent** and choose your framework. Follow the generated tracing setup, then run your agent once. The [first-trace guide](./first-trace.md) has copyable examples and explains which tracing key and endpoint to use
+In the Developer view, open **Agents > Connect agent** and choose your framework. Follow the generated tracing setup, then run your agent once. The [first-trace guide](./first-trace.md) has copyable examples and explains which tracing key and endpoint to use
 
 When no agents are connected, **Traces > Connect agent** opens the same setup. A tracing key sends telemetry; it does not grant permission to read traces
 
@@ -36,6 +36,6 @@ Open a run in **Traces**. **Thread** is the default view and puts the conversati
 
 Opening a flag or cited span takes you directly to the relevant step. Earlier conversation turns appear only when the instrumentation recorded a shared session. Missing prompt text or cost is not reconstructed: content must be captured, and cost needs matched billing data
 
-In agent development, choose **Add to dataset** to save a useful run as a [test case](./datasets.md). The **Showing** filter above results makes the current agent scope visible across pages. Clear it to return to all agents
+In the Developer view, choose **Add to dataset** to save a useful run as a [test case](./datasets.md). The **Showing** filter above results makes the current agent scope visible across pages. Clear it to return to all agents
 
 If the list is empty, check your scope and date range, turn off **Demo data**, then follow [trace troubleshooting](./first-trace.md). Demo mode displays sample data and does not verify your tracing connection

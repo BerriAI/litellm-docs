@@ -1,3 +1,7 @@
+---
+keywords: [configure model prices, custom model pricing, custom pricing]
+---
+
 import Image from '@theme/IdealImage';
 
 # Custom LLM Pricing

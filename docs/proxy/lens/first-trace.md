@@ -22,9 +22,9 @@ Open Lens through the place you intend to use it:
 | Connected to LiteLLM | Sign in to LiteLLM and select **Lens** in the sidebar. |
 | Standalone | Open your Lens URL at `/ui/` and sign in with `LENS_ADMIN_TOKEN`. |
 
-In **Company usage**, follow the [coding agent instructions](./coding-agents.md) for your agent, run one task, then [open the session](./company-usage.md#3-open-the-sessions).
+In the **Executive** view, follow the [coding agent instructions](./coding-agents.md) for your agent, run one task, then [open the session](./company-usage.md#3-open-the-sessions).
 
-In **Agent development**, open **Agents > Connect agent**. If **Traces** is empty, you can also select **Connect agent** there. Lens selects a connection path for your setup.
+In the **Developer** view, open **Agents > Connect agent**. If **Traces** is empty, you can also select **Connect agent** there. Lens selects a connection path for your setup.
 
 | Path | Use it when | Key the agent uses |
 | --- | --- | --- |
@@ -187,7 +187,7 @@ Keep your agent's model connection and add instrumentation for its framework. If
 | Claude Code or Codex sessions | [Coding agent sessions](./coding-agents.md) |
 | Other frameworks through LiteLLM | [Complete framework examples](./framework-examples.md) |
 
-Run a real task, then open that trace and check its input, output, and expected steps. After traces arrive, you can [create an investigation](./investigations.md).
+Run a real task, then open that trace and check its input, output, and expected steps. After traces arrive, [save a run to a dataset](./datasets.md) or [flag runs with a signal](./alerts.md).
 
 ## If the trace does not appear {#troubleshooting}
 

@@ -22,7 +22,7 @@ Select **Save signal**. After Lens analyzes the sessions, open a few matches. To
 
 ## Tune a signal from examples {#tune-from-traces}
 
-In **Company usage > Signals**, choose **Tune** beside an existing decision signal or **Tune from traces** to start a new one. In the Developer view, find the same controls under **Alerts > Configure alerts > Model signals**. Tuning uses an analysis chat model to write the question.
+In the Executive view, open **Signals** and choose **Tune** beside an existing decision signal or **Tune from traces** to start a new one. In the Developer view, find the same controls under **Signals > Configure alerts > Model signals**. Tuning uses an analysis chat model to write the question.
 
 For a **Yes/No** signal, choose at least one trace that should match and one that should pass. Label each **Yes** or **No**, then select **Tune signal**. Lens drafts a question, scores the examples, and picks a cutoff for a match. Review disagreements and use **Try fresh traces** to check examples you haven't labeled before you select **Save signal**. You can also tune Choice and Score signals. Guardrail export requires Yes/No.
 
