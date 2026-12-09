@@ -21,7 +21,7 @@ Choose a model or agent before the first message. In a model chat, you can switc
 
 ## How it works
 
-The Gateway streams replies from a configured model or A2A agent and stores them in PostgreSQL. `LiteLLM_ChatConversation` stores ownership, titles, backend bindings, and turn state. `LiteLLM_ChatMessage` stores ordered messages, so a new turn appends rows rather than rewriting the transcript. Lists read only conversation metadata. A browser refresh or Gateway restart preserves history.
+The Gateway streams replies from a configured model or A2A agent and stores them in PostgreSQL. `LiteLLM_ChatUIConversation` stores ownership, titles, backend bindings, and turn state. `LiteLLM_ChatUIMessage` stores ordered messages, so a new turn appends rows rather than rewriting the transcript. Lists read only conversation metadata. A browser refresh or Gateway restart preserves history.
 
 Chat does not reconstruct conversations from spend logs. Spend logs can omit or truncate content, expire under retention rules, and do not track chat titles or A2A context. Model turns still use the Gateway's inference pipeline for authorization, guardrails, and spend tracking. The conversation ID links model spend records through `session_id`.
 
