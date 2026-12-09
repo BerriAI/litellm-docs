@@ -1,3 +1,7 @@
+---
+keywords: [budgets, spend limits, set spend limits, spend caps]
+---
+
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';

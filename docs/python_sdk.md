@@ -1,4 +1,5 @@
 ---
+keywords: [litellm python library, python sdk]
 id: python_sdk
 title: LiteLLM Python SDK
 sidebar_label: Overview

@@ -1,6 +1,28 @@
 [
   {
     "folders": [
+      "v1.113.0"
+    ],
+    "title": "LiteLLM v1.113.0 adds input and output token rate limits and LDAP group sync",
+    "points": [
+      "Keys and teams can set model input and output token limits (ITPM/OTPM) in the v3 rate limiter, and LDAP groups sync to team memberships.",
+      "Huawei Cloud MaaS is a new provider, and the semantic cache takes on/off, similarity threshold and TTL overrides per key, user and team.",
+      "Before you upgrade, add `/watsonx` and `/langfuse` to `allowed_passthrough_routes` for non-admin keys that use them, and move `/typesafe/...` callers to `/v1/systemone` or `/v1/decisions`."
+    ]
+  },
+  {
+    "folders": [
+      "v1.108.28"
+    ],
+    "title": "LiteLLM v1.108.28 (LTS) fixes Bedrock streaming, pass-through and tool calls",
+    "points": [
+      "Bedrock Mistral streams on `bedrock/invoke` return text, finish reason and usage, and Bedrock pass-through reaches the right model id.",
+      "Bedrock Mantle multi-turn tool calls stop failing with 400 `Invalid 'input'`, and Gemini thought signatures survive tuned Vertex endpoints.",
+      "Perplexity, Cohere v2 and Infinity calls stop failing or ignoring settings, and blocked `/v1/messages` streams are billed with their tokens."
+    ]
+  },
+  {
+    "folders": [
       "v1.108.27"
     ],
     "title": "LiteLLM v1.108.27 (LTS) adds scheduled pricing and fixes Vertex batch errors",
@@ -30,16 +52,6 @@
       "Bedrock Invoke calls now send the requested service tier and bill at the tier Bedrock served, instead of the default rate.",
       "Any casing of the `Bearer` scheme now authenticates on realtime and HTTP routes.",
       "Vertex streams with `streamFunctionCallArguments` on no longer fail with `KeyError: 'args'`."
-    ]
-  },
-  {
-    "folders": [
-      "v1.113.0rc2"
-    ],
-    "title": "LiteLLM v1.113.0rc2 moves the Gemini endpoint for /v1beta/agents to proxy config",
-    "points": [
-      "`/v1beta/agents` now answers 400 when a request sets `api_base`, so set `GEMINI_API_BASE` on the proxy instead.",
-      "It adds this one change on top of v1.113.0rc1, with no new database migrations."
     ]
   },
   {
@@ -94,17 +106,6 @@
       "Streamed `/v1/messages` with retries on sends `message_start` while the model thinks again, a regression since v1.106.0.",
       "MCP OAuth users no longer get stuck after concurrent token refreshes, provider outages or a dead refresh grant.",
       "Adaptive thinking with no effort now runs at `high` on non-Claude models, so set a default `reasoning_effort` to keep `medium`."
-    ]
-  },
-  {
-    "folders": [
-      "v1.113.0rc1"
-    ],
-    "title": "LiteLLM v1.113.0rc1 adds input and output token rate limits and LDAP group sync",
-    "points": [
-      "Keys and teams can set model input and output token limits (ITPM/OTPM) in the v3 rate limiter, and LDAP groups sync to team memberships.",
-      "Huawei Cloud MaaS is a new provider, and the semantic cache takes on/off, similarity threshold and TTL overrides per key, user and team.",
-      "Before you upgrade, add `/watsonx` and `/langfuse` to `allowed_passthrough_routes` for non-admin keys that use them, and move `/typesafe/...` callers to `/v1/systemone` or `/v1/decisions`."
     ]
   },
   {
