@@ -11,7 +11,7 @@ export function SmartApprovalsHero() {
     >
       <img
         src="/img/smart-budget-approvals/hero.png"
-        alt="Smart Budget Approvals in LiteLLM Lens showing Maya Lin ($25.50/PR, Approve $750 limit) vs Alex Rivera ($118/PR, Assign Autorouter)"
+        alt="Smart Budgets mockup showing Alex Rivera's budget request review and a cost-per-PR comparison chart"
         style={{
           display: 'block',
           width: '100%',
@@ -20,6 +20,9 @@ export function SmartApprovalsHero() {
           boxShadow: '0 18px 44px -18px rgba(1, 23, 190, 0.35)',
         }}
       />
+      <figcaption style={{marginTop: 8, textAlign: 'center'}}>
+        Preview mockup with sample data. The routing and savings shown are illustrative.
+      </figcaption>
     </figure>
   );
 }
@@ -74,7 +77,7 @@ const pings = [
     initials: 'ML',
     name: 'Maya Lin',
     meta: '5:02 PM · Core Platform',
-    text: 'Blocked on OAuth failover tests at $485 / $500. Need $750 to finish this week release.',
+    text: "Blocked on OAuth failover tests at $485 / $500. Need $750 to finish this week's release.",
   },
   {
     initials: 'JL',
@@ -112,7 +115,7 @@ export function InboundSlackRequests() {
             marginBottom: 18,
           }}
         >
-          Before Lens · Inbound #ai-budget-requests in Slack
+          Example budget requests in Slack
         </div>
         <div
           style={{
@@ -167,7 +170,7 @@ export function InboundSlackRequests() {
           </div>
 
           <div style={{textAlign: 'center', fontSize: 20, color: '#64748b', fontWeight: 600}}>
-            -&gt;
+            <span aria-hidden="true">›</span>
           </div>
 
           <div
@@ -179,7 +182,7 @@ export function InboundSlackRequests() {
             }}
           >
             <div style={{fontSize: 13.5, fontWeight: 700, color: '#0f172a', marginBottom: 10}}>
-              The Manager Blind Spot
+              What the reviewer still needs to know
             </div>
             <div
               style={{
@@ -197,10 +200,9 @@ export function InboundSlackRequests() {
               "Alex spent $50 on Opus at 5pm. What was he actually doing in there?"
             </div>
             <div style={{fontSize: 12.5, color: '#475569', lineHeight: 1.6}}>
-              <div>• No PR output or Cost per PR benchmark</div>
-              <div>• No visibility into what AI was used for</div>
-              <div>• No way to spot Opus on routine tasks</div>
-              <div>• Raw proxy logs = 1 GB / 3 days per user</div>
+              <div>• How does cost per PR compare across the team?</div>
+              <div>• What work accounted for the spend?</div>
+              <div>• Which models did the work use?</div>
             </div>
           </div>
         </div>
@@ -213,7 +215,7 @@ export function InboundSlackRequests() {
           marginTop: 10,
         }}
       >
-        Unstructured Slack requests force managers to rubber-stamp spend or blindly throttle productive engineers.
+        A Slack request explains why someone needs more budget, but it can leave the reviewer looking elsewhere for usage details.
       </figcaption>
     </figure>
   );
