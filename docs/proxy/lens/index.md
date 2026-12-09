@@ -31,6 +31,8 @@ Inspect what an agent did, save the runs that matter, and test a change against 
 
 **[Inspect a run](./traces.md#inspect-a-run).** Read the conversation in **Thread**, then open **Steps** for each model and tool call with its input, output, and timing.
 
+**[Flag runs with a signal](./alerts.md).** In **Signals**, flag a run that exceeds a duration, has a failed model call, or matches a condition you describe, such as prompt injection.
+
 **[Test a change with an eval](./evals.md).** Save representative runs to a [dataset](./datasets.md), add the response you expect, and run the same cases after you change the prompt, tools, or model.
 
 **[Compare models](./model-optimizations.md).** Compare answer quality, cost, and latency on your agent's work before you change its default model.

@@ -48,6 +48,6 @@ Use **Reset demo** on the Model optimizations list before presenting. It restore
 
 Comparisons, connections, dataset revisions, and eval definitions persist in the browser. Offline batches resume when Model optimizations is opened. Live and Shadow traffic advances while that section is open
 
-Datasets support edits, revision history, adding trace cases, and JSONL export. The existing Evals section includes a sample eval and a simulated **Run eval** action. Findings and signal settings can be changed within the demo session
+Datasets support edits, revision history, adding trace cases, and JSONL export. The existing Evals section includes a sample eval and a simulated **Run eval** action. Signal settings can be changed within the demo session
 
 The product changes live in the Lens UI package and load through the gateway's existing `EmbeddedLens` integration. Restart the launcher after editing Lens source to refresh the installed package

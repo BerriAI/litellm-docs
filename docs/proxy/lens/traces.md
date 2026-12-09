@@ -12,7 +12,7 @@ A trace records one agent run, including its input, response, model calls, and t
 
 ## Check request timings
 
-1. Open the trace cited in your [slow request report](./reports.mdx#trace-a-slow-developer-request). You can also search **Traces** for the developer’s trace ID or find the run by agent and time.
+1. Search **Traces** for the developer’s trace ID, or find the run by agent and time.
 2. Select **Steps → Waterfall**. Follow the steps the response waited for. Select a bar to see its **Duration**. Overlapping bars ran in parallel. If a repository search took 8 seconds before the model could start, investigate the search tool.
 3. For a slow model call through LiteLLM, select the model step. Under **Request → Spend log**, copy the matched `request_id` if one appears. In the gateway’s **Logs**, filter by **Request ID** and open the entry. Compare **Duration** with **LiteLLM Overhead** and check **Retries**. If overhead accounts for most of the wait, investigate the gateway. For a slow-starting stream, check **Time to First Token** when available.
 
