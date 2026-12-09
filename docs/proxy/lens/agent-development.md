@@ -14,7 +14,7 @@ Select **Developer** in the top bar and open **Traces**. Choose an agent in the 
 
 <LensScreenshot src="/img/lens/traces-demo.png" alt="A captured support conversation in Thread view, with Steps available for detailed inspection." caption="A support agent run with Demo data on." maxWidth="min(94%, 800px)" />
 
-Everyone with access to Lens sees **Traces** and **Agents**. **Signals**, **Datasets**, **Evals**, and **Model optimizations** need a proxy admin or admin viewer role, and changing them needs a proxy admin. They save and run only while [**Run analysis for**](./index.md#background-analysis) is set to **Agent development only** or **Both experiences**.
+Everyone with access to Lens sees **Traces** and **Agents**. **Signals**, **Datasets**, **Evals**, and **Model optimizations** need a proxy admin or admin viewer role, and changing them needs a proxy admin. They save and run only while [**Run analysis for**](./index.md#background-analysis) is set to **Agent development only** or **Both experiences**. **Prompt Management** also requires a proxy admin or admin viewer role (proxy admin to edit and promote) and works in any background analysis mode.
 
 ## Flag the runs to look at
 
@@ -28,4 +28,5 @@ Save a representative run to a [dataset](./datasets.md), add the response you ex
 | --- | --- |
 | Find where one slow request spent its time | [Traces](./traces.md#check-request-timings) |
 | Send matching runs to a Slack channel | [Slack notifications](./slack.md) |
+| Version and promote prompts without redeploying | [Prompt Management](./prompt-management.md) |
 | Compare quality, cost, and latency across models | [Model optimizations](./model-optimizations.md) |

@@ -54,6 +54,7 @@ module.exports = {
       items: [
         {type: 'doc', id: 'proxy/lens/alerts', label: 'Signals'},
         'proxy/lens/slack',
+        'proxy/lens/prompt-management',
         'proxy/lens/datasets',
         'proxy/lens/evals',
         {type: 'doc', id: 'proxy/lens/cli', label: 'Evaluate with the CLI'},
