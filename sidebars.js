@@ -715,6 +715,17 @@ const sidebars = {
             },
             {
               type: "category",
+              label: "Agent Identity",
+              items: [
+                { type: "doc", id: "proxy/agent_identity/overview", className: "sidebar-enterprise" },
+                { type: "doc", id: "proxy/agent_identity/okta_setup", className: "sidebar-enterprise" },
+                { type: "doc", id: "proxy/agent_identity/entra_setup", className: "sidebar-enterprise" },
+                { type: "doc", id: "proxy/agent_identity/subagents_and_mcp", className: "sidebar-enterprise" },
+                { type: "doc", id: "proxy/agent_identity/best_practices", className: "sidebar-enterprise" },
+              ],
+            },
+            {
+              type: "category",
               label: "ID-JAG",
               items: [
                 { type: "doc", id: "proxy/id_jag/overview", className: "sidebar-enterprise" },
