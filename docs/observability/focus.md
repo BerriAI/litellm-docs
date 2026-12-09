@@ -176,7 +176,7 @@ With `provider_entity_names` on, known providers get company and product names; 
 
 ### Per-deployment overrides
 
-A deployment can set columns of its own under `model_info.focus`. This requires `source: spend_logs`, because only the spend logs record which deployment served a request. LiteLLM checks every block when it registers the export job, and the proxy does not start while a block has an unknown key or an incomplete region, or while the source is not `spend_logs`.
+A deployment can set columns of its own under `model_info.focus`. This requires `source: spend_logs`, because only the spend logs record which deployment served a request. Only deployments without a `team_id` can set columns, because team admins can edit their own team's deployments and could otherwise move that team's spend to another account. LiteLLM logs a warning and ignores a block on a team deployment, a block with an unknown key or an incomplete region, and every block while the source is not `spend_logs`, so one deployment can't stop the proxy or the export.
 
 ```yaml
 model_list:
