@@ -21,9 +21,9 @@ An MCP client can call `tools/list` before it makes its first tool call. At 10 u
 
 ## What we measured in the AI Gateway
 
-![Paired bars show that median tools/list latency fell in all eight cases. At 10 servers with 50 tools each, the median dropped from 876.4 ms to 341.6 ms.](./latency.png)
+![Before and after lines show that median tools/list latency fell in all eight cases. At 10 servers with 50 tools each, the median dropped from 876.4 ms to 341.6 ms.](./latency.png)
 
-![Paired bars show that median gateway overhead fell in all eight cases. At 10 servers with 50 tools each, overhead fell from 700.8 ms to 165.9 ms.](./overhead.png)
+![Before and after lines show that median gateway overhead fell in all eight cases. At 10 servers with 50 tools each, overhead fell from 700.8 ms to 165.9 ms.](./overhead.png)
 
 Median latency fell in all eight cases. The biggest absolute drop came at 20 servers with 20 tools each: the median fell from 1,062.9 ms to 447.0 ms. The tail did not improve everywhere: at five servers with 10 tools each, p99 rose from 347.3 ms to 400.0 ms in this run.
 
