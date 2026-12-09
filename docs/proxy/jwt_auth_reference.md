@@ -69,7 +69,9 @@ A token's `kid` selects a key in the JWKS. A token without `kid` can match a key
 
 Set `general_settings.litellm_key_header_name` to the assertion header your identity-aware proxy sends. With JWT auth enabled, LiteLLM accepts either the raw JWT or `Bearer <JWT>` in that header. The same JWT validation, user and team mapping, and route permissions apply to inference and management APIs. The assertion takes precedence when present and is removed from upstream requests and redacted in logged headers. If it is absent, the usual LiteLLM credential headers still work.
 
-Restrict origin access to your identity-aware proxy, and configure it to replace any assertion header supplied by the client. Use the exact issuer and audience configured for your application. Map a stable identity claim to an authorized LiteLLM user or team.
+Use network rules or your identity-aware proxy's origin protection to make LiteLLM reachable only through the identity-aware proxy. This prevents someone with a leaked, still-valid assertion from replaying it directly against LiteLLM.
+
+Configure your identity-aware proxy to replace any assertion header supplied by the client. Use the exact issuer and audience configured for your application. Map a stable identity claim to an authorized LiteLLM user or team.
 
 The standalone Rust gateway does not yet support `litellm_key_header_name`. Use the Python-backed proxy for this setup.
 
