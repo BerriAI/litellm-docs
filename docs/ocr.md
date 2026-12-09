@@ -5,7 +5,7 @@
 | Cost Tracking | ✅ |
 | Logging | ✅ (Basic Logging not supported) |
 | Load Balancing | ✅ |
-| Supported Providers | `mistral`, `azure_ai`, `vertex_ai`, `cohere` |
+| Supported Providers | `mistral`, `azure_ai`, `vertex_ai`, `cohere`, `nace` |
 
 :::tip
 
@@ -353,4 +353,5 @@ Mistral OCR also runs through the [Batches API](./batches): upload a JSONL file 
 | Azure AI (Mistral, Cohere Parse) |   [Usage](../docs/providers/azure_ocr)                 |
 | Vertex AI   |   [Usage](../docs/providers/vertex_ocr)                 |
 | Cohere Parse |   [Usage](../docs/providers/cohere#parse-ocr)                 |
+| Nace NDI    |   [Usage](../docs/providers/nace_ocr)                 |
 
