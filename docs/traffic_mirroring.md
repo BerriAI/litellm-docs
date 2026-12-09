@@ -76,9 +76,15 @@ model_list:
 
 ## Streaming requests
 
-<SinceVersion v="1.103.0" />
+The endpoint determines whether the shadow streams, even when the primary request uses `stream: true`.
 
-The mirrored call follows the `stream` flag of the primary request. A streaming request is mirrored as a streaming call, and LiteLLM reads the mirrored stream to the end in the background, so the silent model's spend log row and logging callbacks get streaming timings such as time to first token. A non-streaming request is mirrored as a non-streaming call. Earlier versions always mirrored with `stream=False`.
+| Endpoint | Shadow behavior | What to compare between primary and shadow |
+|---|---|---|
+| Chat Completions (`POST /v1/chat/completions`) | <SinceVersion v="1.103.0" /> Follows the primary's `stream` flag. LiteLLM reads the full shadow stream in the background. | Response quality, total latency, and reported token usage and cost. Compare time to first token when both calls stream and report it. |
+| Responses (`POST /v1/responses`) | Uses a non-streaming shadow in builds that include [#57357](https://github.com/BerriAI/litellm/pull/57357). | Response quality and reported token usage and cost. Use a non-streaming primary for a total latency comparison under the same mode. |
+| Anthropic Messages (`POST /v1/messages`) | Uses a non-streaming shadow in builds that include [#57357](https://github.com/BerriAI/litellm/pull/57357). | Response quality and reported token usage and cost. Use a non-streaming primary for a total latency comparison under the same mode. |
+
+Use the same input and comparable generation settings. Pair calls by a unique comparison ID, then report the number of complete pairs alongside the quality and cost results. A successful primary response confirms only the primary call.
 
 ## Multiple silent models
 
@@ -107,7 +113,7 @@ model_list:
 1. **Request Received**: A request is made to a model group (e.g. `primary-model`).
 2. **Deployment Picked**: LiteLLM picks a deployment from the group.
 3. **Primary Call**: LiteLLM makes the call to the primary deployment.
-4. **Mirroring**: For each model in `silent_model`, LiteLLM triggers a background call to that model with the same `stream` flag as the primary request.
+4. **Mirroring**: For each model in `silent_model`, LiteLLM triggers a background call using the [streaming behavior for the endpoint](#streaming-requests).
    - For **Sync** calls: Starts one background thread per silent model.
    - For **Async** calls: Uses `asyncio.create_task`.
 5. **Isolation**: The background call uses a `deepcopy` of the original request parameters and sets `metadata["is_silent_experiment"] = True`. It also strips out logging IDs to prevent collisions in usage tracking. Spend logs and logging callbacks mark the call as mirrored, as [Find mirrored calls in logs](#find-mirrored-calls-in-logs) describes.
@@ -339,6 +345,19 @@ The script prints the primary answer before waiting for the callbacks. Pass a pa
 Use the printed trace ID to find the `primary` and `shadow` generations in Langfuse. The JSON uses the callback's mirror marker to assign each role. For OTLP inspection, each recorded `litellm_call_id` matches that generation's `langfuse.observation.id` attribute.
 
 Run this example as a standalone process. When the comparison finishes, `asyncio.run()` cancels tasks still pending on its event loop. On normal process exit, the preset's OpenTelemetry SDK shuts down its exporter and attempts to send the completed spans. The exporter uses the configured HTTP timeout. The JSON file is written before shutdown, so it is available even if export fails.
+
+### Diagnose a missing shadow result
+
+Start with the local JSON and the printed trace ID. The JSON records what the example's comparison callback observed. Langfuse shows the generations that reached the project.
+
+| Evidence | What it tells you | What to check next |
+|---|---|---|
+| Shadow status is `error` in the JSON | The shadow failure callback ran. | Check `error_type` and the LiteLLM logs for that call. Use its `litellm_call_id` to match records that carry the ID. |
+| Shadow status is `unobserved` in the JSON | The wait expired before the comparison callback recorded a shadow result. | Check whether the build and deployment support mirroring for the endpoint. Check LiteLLM logs for a skipped mirror and provider logs for an attempt. If an attempt started, allow more time for the response and callback on the next test. |
+| The JSON has a recorded shadow result and the OTLP exporter reports a timeout or rejection | LiteLLM observed the shadow result and telemetry export encountered an error. | Check the OTLP endpoint, exporter credentials, and collector or Langfuse logs. Then check the trace again after a test export succeeds. |
+| The JSON has a recorded shadow result but Langfuse has no matching generation and the exporter logs show no error | The generation's delivery is unconfirmed. | Verify the Langfuse project, search by trace ID, and allow for ingestion delay. If it is still missing, check that the Langfuse callback was enabled and that the collector received the span. |
+
+The example records callback status in the JSON. Use exporter logs for delivery errors and Langfuse for confirmation that the generation arrived.
 
 ### Verify with a coding agent
 
