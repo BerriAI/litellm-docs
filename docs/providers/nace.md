@@ -13,7 +13,7 @@
 | Image input | Every model id except `drex-v2.0`, up to 8 PNG, JPEG or WebP images per request |
 | Price | Nace bills $0.04 per million input tokens for `drex-max-v1.2` and the retired ids, and $0.03 for `drex-max-finance`. Output tokens are not billed. See [cost tracking](#cost-tracking) for the LiteLLM cost map |
 
-The provider first ships in [v1.109.0-dev.1](https://github.com/BerriAI/litellm/releases/tag/v1.109.0-dev.1) through [PR #46523](https://github.com/BerriAI/litellm/pull/46523). Image input, the `drex-max` and `drex-max-v1.1` cost map entries and the $0.03 price for every Nace model first ship in v1.111.0-dev.2 through [PR #48426](https://github.com/BerriAI/litellm/pull/48426) and are included <SinceVersion v="1.111.0-rc.1" />. Stable `v1.110.2` does not include them. Nace retired the earlier ids between 2026-11-08 and 2026-11-25 and forwards them to `drex-max-v1.2`, which needs no LiteLLM upgrade. Nace documents the models, prices and limits in the [Drex Max guide](https://console.nace.ai/docs/drex/guides/drex-max) and the [models reference](https://console.nace.ai/docs/drex/reference/models).
+The provider first ships in [v1.109.0-dev.1](https://github.com/BerriAI/litellm/releases/tag/v1.109.0-dev.1) through [PR #46523](https://github.com/BerriAI/litellm/pull/46523). Image input, the `drex-max` and `drex-max-v1.1` cost map entries and the $0.03 price for every Nace model first ship in v1.111.0-dev.2 through [PR #48426](https://github.com/BerriAI/litellm/pull/48426) and are included <SinceVersion v="1.111.0-rc.1" />. Nace retired the earlier ids between 2026-11-08 and 2026-11-25 and forwards them to `drex-max-v1.2`, which needs no LiteLLM upgrade. Nace documents the models, prices and limits in the [Drex Max guide](https://console.nace.ai/docs/drex/guides/drex-max) and the [models reference](https://console.nace.ai/docs/drex/reference/models).
 
 ## Environment variables
 
@@ -121,7 +121,7 @@ Response, with the probabilities rounded.
 
 ## /v1/systemone
 
-Ask questions in the System One format. Nace takes `noul`, `choice` and `score` questions. LiteLLM refuses a `box` question with a 400 before Nace is called, and `choice` criteria values must be strings or `null`.
+Ask questions in the System One format. Nace takes `noul`, `choice` and `score` questions. LiteLLM refuses a `box` question with a 400 before Nace is called, or drops it under `drop_params` when other questions remain.
 
 ```bash showLineNumbers
 curl -X POST 'http://0.0.0.0:4000/v1/systemone' \
