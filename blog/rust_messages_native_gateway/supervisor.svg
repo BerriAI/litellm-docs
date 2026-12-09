@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="650" viewBox="0 0 1040 650" role="img" aria-labelledby="title desc">
+<title id="title">The supervisor runs the Rust gateway beside the unchanged Python proxy</title>
+<desc id="desc">One host or container. A supervisor process, started by LITELLM_RUST_FIRST=1, has two child processes: the Rust gateway, which owns the public port, and the unchanged Python proxy with its uvicorn or gunicorn workers, which listens on a private loopback listener. Client requests arrive at the Rust gateway. Admitted requests go straight from Rust to the provider (Anthropic, Azure AI, Bedrock or Vertex AI) and the response carries the header x-litellm-gateway: rust. Requests that are not admitted are forwarded unchanged, with the same method, path, headers and body, to Python on the private listener; Python's answer returns to the client through Rust with a header such as x-litellm-gateway: python; reason=body, where the reason is an example. Notes: Python sees the real client address. Signals and exit status pass through as with Python alone. If the gateway cannot start, Python serves the public port alone.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L9 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.4" stroke-linejoin="round"/></marker></defs>
+<defs><pattern id="dots" x="28" y="28" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="0.75" fill="#8aa6cc"/></pattern></defs>
+<rect x="0" y="0" width="1040" height="650" rx="0" fill="#fbfcfe" stroke="#fbfcfe" stroke-width="1.3"/>
+<rect x="28" y="28" width="984" height="576" fill="url(#dots)" opacity="0.23" aria-hidden="true"/>
+<rect x="190" y="30" width="820" height="440" rx="8" fill="#f0f5fc" stroke="#a8bad3" stroke-width="1.3"/>
+<text x="214" y="60" font-family="monospace" font-size="17" font-weight="400" text-anchor="start" fill="#597189">ONE HOST OR CONTAINER</text>
+<rect x="214" y="76" width="772" height="70" rx="6" fill="white" stroke="#9db2ce" stroke-width="1.3"/>
+<text x="234" y="106" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="500" text-anchor="start" fill="#18334b">Supervisor</text>
+<text x="234" y="131" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#597189">Started by <tspan font-family="monospace">LITELLM_RUST_FIRST=1</tspan></text>
+<path d="M359 146V210" fill="none" stroke="#597189" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="371" y="184" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#597189">child process</text>
+<path d="M831 146V210" fill="none" stroke="#597189" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="843" y="184" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#597189">child process</text>
+<rect x="214" y="210" width="290" height="100" rx="6" fill="white" stroke="#123ec9" stroke-width="1.3"/>
+<text x="234" y="250" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="500" text-anchor="start" fill="#123ec9">Rust gateway</text>
+<text x="234" y="280" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#597189">Owns the public port</text>
+<rect x="676" y="210" width="310" height="100" rx="6" fill="white" stroke="#9db2ce" stroke-width="1.3"/>
+<text x="696" y="242" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="500" text-anchor="start" fill="#18334b">Python proxy, unchanged</text>
+<text x="696" y="268" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#597189">uvicorn or gunicorn workers</text>
+<text x="696" y="292" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#597189">Private loopback listener</text>
+<rect x="30" y="227" width="120" height="66" rx="6" fill="white" stroke="#9db2ce" stroke-width="1.3"/>
+<text x="90" y="267" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="#18334b">Client</text>
+<path d="M158 260H206" fill="none" stroke="#123ec9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+<text x="590" y="232" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#18334b">Not admitted</text>
+<path d="M504 244H668" fill="none" stroke="#18334b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M676 280H512" fill="none" stroke="#18334b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="590" y="304" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#597189">Python's answer</text>
+<path d="M250 310V512" fill="none" stroke="#123ec9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="268" y="348" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#123ec9">Admitted</text>
+<text x="268" y="372" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#597189">Straight to the provider</text>
+<rect x="268" y="388" width="258" height="34" rx="4" fill="white" stroke="#b9c9dd" stroke-width="1.3"/>
+<text x="280" y="411" font-family="monospace" font-size="17" font-weight="400" text-anchor="start" fill="#123ec9">x-litellm-gateway: rust</text>
+<text x="268" y="446" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#597189">Response header</text>
+<text x="560" y="348" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#597189">Forwarded unchanged to the private listener:</text>
+<text x="560" y="372" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#597189">same method, path, headers and body</text>
+<rect x="560" y="388" width="412" height="34" rx="4" fill="white" stroke="#b9c9dd" stroke-width="1.3"/>
+<text x="572" y="411" font-family="monospace" font-size="17" font-weight="400" text-anchor="start" fill="#18334b">x-litellm-gateway: python; reason=body</text>
+<text x="560" y="446" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#597189">Response header; the reason is an example</text>
+<rect x="214" y="520" width="386" height="84" rx="6" fill="white" stroke="#123ec9" stroke-width="1.3"/>
+<text x="234" y="554" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#123ec9">Providers</text>
+<text x="234" y="582" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#597189">Anthropic · Azure AI · Bedrock · Vertex AI</text>
+<rect x="650" y="495" width="7" height="7" fill="#9db2ce"/>
+<text x="668" y="506" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#597189">Python sees the real client address</text>
+<rect x="650" y="527" width="7" height="7" fill="#9db2ce"/>
+<text x="668" y="538" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#597189">Signals and exit status pass through</text>
+<text x="668" y="561" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#597189">as with Python alone</text>
+<rect x="650" y="582" width="7" height="7" fill="#9db2ce"/>
+<text x="668" y="593" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#597189">If the gateway cannot start, Python</text>
+<text x="668" y="616" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#597189">serves the public port alone</text>
+</svg>

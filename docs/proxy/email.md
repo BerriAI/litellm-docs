@@ -101,7 +101,7 @@ general_settings:
 
 **Max Budget Alerts**: Automatically triggered when a key reaches a specified percentage of its maximum budget (default: 80%). These alerts warn you when you're approaching budget exhaustion.
 
-Both alert types send a maximum of one email per 24-hour period to prevent spam.
+Each configured percentage has its own 24-hour suppression window. Fixed-dollar alerts have a separate suppression window.
 
 #### Per-key thresholds and recipients
 
@@ -127,7 +127,48 @@ With the key above, spend of $50 emails the owner, $75 emails the owner and fina
 
 Configuring `max_budget_alert_emails` on a key replaces the default 80% alert for that key. To change thresholds on an existing key, send the same `metadata` block to `/key/update`.
 
-There is no UI field for this yet, so set it through `/key/generate` or `/key/update`.
+Configure these thresholds in the key create/edit form, or through `/key/generate` or `/key/update`.
+
+#### Team budget thresholds and recipients
+
+<SinceVersion v="1.112.0" />
+
+<EnterpriseFeature>Email budget alerts require an enterprise license.</EnterpriseFeature>
+
+For alerts on a team's combined spend, use `metadata.max_budget_alert_emails`, the same field and percentage-to-recipient format as keys. Configure a positive `max_budget` on the team and at least one recipient for each threshold. Alerts use total team spend across all its keys, including service-account keys.
+
+```shell showLineNumbers
+curl -X POST 'http://0.0.0.0:4000/team/update' \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "team_id": "my-team",
+    "max_budget": 1000,
+    "metadata": {
+      "max_budget_alert_emails": {
+        "50": ["finance@your-company.com"],
+        "75": ["finance@your-company.com"],
+        "90": ["finance@your-company.com"]
+      }
+    }
+  }'
+```
+
+When you use `/team/update`, include any other metadata you want to keep. `/team/new` accepts the same configuration. In the Admin UI, open **Teams**, select the team, choose **Settings > Edit Settings**, set a positive **Max Budget (USD)**, and add percentages and recipients under **Team Budget Alerts**. Legacy dollar controls are under **Legacy dollar alerts (deprecated)**.
+
+In this example, alerts become eligible at $500, $750, and $900 of combined team spend. Recorded team spend is checked on the next inference request, so one request can send several levels at once. Non-inference checks, such as team eligibility and MCP grantor lookups, do not send these emails. Only the configured recipients are emailed; key owners are not added, and `default_key_max_budget_alert_emails` does not apply to teams.
+
+Each percentage sends at most once per team every `EMAIL_BUDGET_ALERT_TTL` (24 hours), however many keys the team has or rotates through. Key budget alerts are tracked separately. Budget resets do not clear this window, so an alert can repeat a day later while spend stays above its threshold.
+
+These alerts are email only. Hard-budget enforcement and its Slack, Microsoft Teams, and webhook notifications are unchanged.
+
+Team create and update requests are rejected if a percentage is not a plain whole number from 1 to 100 (for example, `"050"` is rejected), a percentage has no recipients, or `max_budget` is missing or not positive. To remove `max_budget`, remove the alerts in the same update. To turn off percentage alerts, remove `max_budget_alert_emails` from the team's metadata.
+
+##### Legacy fixed-dollar team alerts
+
+Fixed-dollar team alerts (`soft_budget` with `metadata.soft_budget_alerting_emails`) are deprecated in favor of percentage alerts. They still work and remain editable, and nothing is converted automatically.
+
+If both are configured, both send. Percentage alerts require `email` in `general_settings.alerting` and legacy alerts do not, so enable it before you migrate. To migrate, add the percentages and recipients, then remove `soft_budget_alerting_emails` from the team's metadata. Percentage alerts follow `max_budget`: a 75% alert fires at $750 on a $1,000 budget, but at $1,500 if the budget becomes $2,000. Teams without a maximum budget can keep using fixed-dollar alerts.
 
 #### Team member budget thresholds and recipients
 
@@ -303,9 +344,25 @@ LiteLLM allows you to customize various aspects of your email notifications. Bel
 | Invitation Subject | `EMAIL_SUBJECT_INVITATION` | string | "LiteLLM: New User Invitation" | `"Welcome to Your Company!"` | Subject line for invitation emails |
 | Key Creation Subject | `EMAIL_SUBJECT_KEY_CREATED` | string | "LiteLLM: API Key Created" | `"Your New API Key is Ready"` | Subject line for key creation emails |
 | Key Rotation Subject | `EMAIL_SUBJECT_KEY_ROTATED` | string | "LiteLLM: API Key Rotated" | `"Your API Key Has Been Rotated"` | Subject line for key rotation emails |
+| Invitation message | `EMAIL_MESSAGE_INVITATION` | plain text | Built-in message | | Opening paragraph |
+| Invitation instructions | `EMAIL_INSTRUCTIONS_INVITATION` | plain text | Built-in instructions | | Steps for the recipient |
+| Key creation message | `EMAIL_MESSAGE_KEY_CREATED` | plain text | Built-in message | | Opening paragraph |
+| Key creation instructions | `EMAIL_INSTRUCTIONS_KEY_CREATED` | plain text | Built-in instructions | | Steps for the recipient |
+| Key rotation message | `EMAIL_MESSAGE_KEY_ROTATED` | plain text | Built-in message | | Opening paragraph |
+| Key rotation instructions | `EMAIL_INSTRUCTIONS_KEY_ROTATED` | plain text | Built-in instructions | | Steps for the recipient |
 | Include API Key | `EMAIL_INCLUDE_API_KEY` | boolean | true | `"false"` | Whether to include the actual API key in emails (set to false for enhanced security) |
 | Proxy Base URL | `PROXY_BASE_URL` | string | http://0.0.0.0:4000 | `"https://proxy.your-company.com"` | Base URL for the LiteLLM Proxy (used in email links) |
 
+Set the message and instructions independently for each event. An unset, empty, or whitespace-only value uses the built-in copy. Custom instructions replace the stock guide and documentation links. The invitation button, key visibility setting, and rotation warning still apply.
+
+For example, a proxy administrator can configure the key creation email with:
+
+```dotenv
+EMAIL_MESSAGE_KEY_CREATED="Your internal platform key is ready."
+EMAIL_INSTRUCTIONS_KEY_CREATED="Follow the setup steps at https://docs.example.com/platform/keys"
+```
+
+These Enterprise settings accept literal text, including line breaks and URLs. HTML and braces are displayed as text. Email clients determine whether a plain-text URL is clickable.
 
 ## HTML Support in Email Signature
 

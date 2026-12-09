@@ -8,6 +8,12 @@ description: Manage independent LiteLLM deployments through one API, compare usa
 
 {/* keep-version-note */}
 
+:::tip TL;DR
+
+**Use this when you want to control settings across multiple data planes.** Manage keys, teams, and budgets for independent LiteLLM deployments through one API.
+
+:::
+
 The Global Control Plane provides one API to manage independent LiteLLM deployments across regions and clouds. Each deployment is a **data plane** that serves inference requests and keeps its own keys, teams, budgets, PostgreSQL database, and Redis.
 
 <EnterpriseFeature />
@@ -25,6 +31,16 @@ The Global Control Plane provides one API to manage independent LiteLLM deployme
 
 An operator or internal portal sends an authenticated request to the control plane. The control plane checks the caller's role and data-plane access, obtains a credential for the selected data plane, and calls its management API over HTTPS. The data plane checks its own permissions before it returns a result.
 
+```mermaid
+flowchart TD
+    accTitle: One Global Control Plane manages multiple regional data planes
+    accDescr: Operators use one API. The Global Control Plane sends management requests over HTTPS to the selected LiteLLM data plane in the US, Europe, or Asia Pacific.
+    Operator[Operator or internal portal] -->|Management request| Control[Global Control Plane]
+    Control -->|HTTPS| US[US data plane]
+    Control -->|HTTPS| Europe[Europe data plane]
+    Control -->|HTTPS| APAC[Asia Pacific data plane]
+```
+
 Applications send inference requests directly to their regional data plane. A control-plane outage stops central management and reporting. Data planes continue serving inference using their own configuration and dependencies.
 
 | Component | Responsibility | State |
@@ -34,7 +50,7 @@ Applications send inference requests directly to their regional data plane. A co
 
 PostgreSQL and Redis are not required for configuration-only operation. Enable [runtime configuration](./global_control_plane/configuration.md#runtime-configuration) to manage registry entries and roles through the API and propagate them across control-plane replicas.
 
-The control plane does not copy keys, synchronize data plane configuration, enforce a shared global budget, or fail over inference between data planes. Runtime configuration sharing only covers the control plane's own registry and roles. Use [Multi-Region Deployment](./multi_region.md) when regional gateways must share one database and the same keys.
+With runtime configuration enabled, operators can [adopt existing teams and manage their budgets across data planes](./global_control_plane/api_reference.md#adopted-team-budgets). Each data plane still enforces and accounts for its own budget. The control plane does not synchronize other data plane configuration, copy keys, enforce a shared global budget, or fail over inference. Use [Multi-Region Deployment](./multi_region.md) when regional gateways must share one database and the same keys.
 
 This implementation exposes REST APIs and interactive API documentation. It does not serve the Admin UI.
 

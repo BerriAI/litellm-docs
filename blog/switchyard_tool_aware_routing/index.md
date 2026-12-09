@@ -67,5 +67,5 @@ The window size and confidence threshold are configurable. Custom tool vocabular
 
 <div className="cost-launch-note">
 <p><strong>Available now</strong></p>
-<p>Switchyard is available as an auto-router strategy in LiteLLM. See the <a href="/docs/proxy/auto_routing">auto routing docs</a> to get started. We are building more with the Switchyard team, so tell us what your agents need next.</p>
+<p>Switchyard is available as an auto-router strategy in LiteLLM. See the <a href="/docs/auto_router/optimize_classifier#use-nvidia-nemo-switchyard">Switchyard setup guide</a> to get started. We are building more with the Switchyard team, so tell us what your agents need next.</p>
 </div>
