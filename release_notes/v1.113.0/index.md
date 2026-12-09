@@ -1,8 +1,8 @@
 ---
-title: "LiteLLM v1.113.0rc1 adds input and output token rate limits and LDAP group sync"
+title: "LiteLLM v1.113.0 adds input and output token rate limits and LDAP group sync"
 description: "Adds per-key and per-team input and output token limits, LDAP group sync to teams, semantic cache overrides per key, user and team, and the Huawei Cloud MaaS provider."
-slug: "v1-113-0-rc-1"
-date: 2026-12-02T08:28:38
+slug: "v1-113-0"
+date: 2026-12-08T22:14:56
 authors:
   - name: Krrish Dholakia
     title: CEO, LiteLLM
@@ -33,28 +33,28 @@ docker run \
 -e DATABASE_URL=postgresql://<user>:<password>@<host>:5432/<dbname> \
 -e STORE_MODEL_IN_DB=True \
 -p 4000:4000 \
-docker.litellm.ai/berriai/litellm:1.113.0-rc.1
+docker.litellm.ai/berriai/litellm:1.113.0
 ```
 
 </TabItem>
 <TabItem value="pip" label="Pip">
 
 ```bash
-pip install litellm==1.113.0rc1
+pip install litellm==1.113.0
 ```
 
 </TabItem>
 </Tabs>
 
-This release is published as [`ghcr.io/berriai/litellm:v1.113.0-rc.1`](https://github.com/BerriAI/litellm/pkgs/container/litellm). See the [GitHub release](https://github.com/BerriAI/litellm/releases/tag/v1.113.0-rc.1) and the full [releases page](https://github.com/BerriAI/litellm/releases).
+This release is published as [`ghcr.io/berriai/litellm:v1.113.0`](https://github.com/BerriAI/litellm/pkgs/container/litellm). See the [GitHub release](https://github.com/BerriAI/litellm/releases/tag/v1.113.0) and the full [releases page](https://github.com/BerriAI/litellm/releases).
 
-The published GitHub tag is `v1.113.0-rc.1`. These notes compare it with `v1.112.0-rc.2`, the previous release candidate. Changes backported onto `rc/1.112.0` and already shipped in `v1.112.0` are omitted.
+These notes compare `v1.113.0` with `v1.112.0`, the previous stable release. Changes added to the release line after rc.1, in rc.2 and the fixes backported before the stable tag, are under [Included after the v1.113.0-rc.1 cut](#included-after-the-v11130-rc1-cut).
 
 Customer-facing changes come first. Test, CI and internal changes are listed at the bottom.
 
 :::danger Breaking Changes
 
-Changes from [`v1.112.0`](/release_notes/v1.112.0/v1-112-0), the latest stable release, that need action when upgrading.
+Changes from [`v1.112.0`](/release_notes/v1.112.0/v1-112-0), the previous stable release, that need action when upgrading.
 
 **`/v1/messages` requests that route to OpenAI models now answer 400 when they send `container`, `top_k`, `inference_geo` or code execution `allowed_callers`.** Before, these fields were ignored. Remove them from `/v1/messages` requests that route to OpenAI models. In the same change, 1 hour cache marks write OpenAI's 12 hour cache at 2x, and key allowlists, tool policies and content guardrails now act on MCP on any model. See [PR #54173](https://github.com/BerriAI/litellm/pull/54173).
 
@@ -64,11 +64,11 @@ Changes from [`v1.112.0`](/release_notes/v1.112.0/v1-112-0), the latest stable r
 
 **The `/typesafe/...` pass-through route is removed and now returns 404.** Move callers to `/v1/systemone` for the native request body or to `/v1/decisions` for the OpenAI-shaped body. See [PR #52165](https://github.com/BerriAI/litellm/pull/52165).
 
+**`/v1beta/agents` answers 400 when a request sets the Gemini endpoint in `litellm_params_template`.** Set `GEMINI_API_BASE` on the proxy instead of sending `api_base` per request. See [PR #56319](https://github.com/BerriAI/litellm/pull/56319).
+
 :::
 
 ## Key Highlights
-
-`v1.113.0rc1` is the current release candidate for 1.113.0.
 
 - **Token rate limits**: per-key and per-team model input and output token limits (ITPM/OTPM) in the v3 rate limiter
 - **LDAP group sync**: LDAP groups sync to team memberships, with LDAP authoritative for matched teams when writes are on
@@ -80,6 +80,19 @@ Changes from [`v1.112.0`](/release_notes/v1.112.0/v1-112-0), the latest stable r
 - **Redis**: the Redis connection count no longer climbs every 10 minutes, because the async pool is reused
 - **Presidio**: PII in streamed and non-streamed tool calls is now masked
 - **Prometheus**: histograms and metrics are back with `PROMETHEUS_MULTIPROC_DIR` or a separate metrics port, broken since v1.110.0
+
+## Included after the v1.113.0-rc.1 cut
+
+- `/v1beta/agents` answers 400 when a request sets the Gemini endpoint in `litellm_params_template`, so set `GEMINI_API_BASE` on the proxy instead (rc.2) - [PR #56319](https://github.com/BerriAI/litellm/pull/56319)
+- Requests with a key no longer fail behind a self-managed PgBouncer that rejects the database startup parameters. This was broken since v1.112.0 - [PR #56231](https://github.com/BerriAI/litellm/pull/56231), [PR #56306](https://github.com/BerriAI/litellm/pull/56306)
+- Requests with a key no longer return 503 `no_db_connection` with `sslmode=verify-ca`, including after an IAM or Entra token refresh rebuilds the database URL. This was broken since v1.112.0 - [PR #56043](https://github.com/BerriAI/litellm/pull/56043), [PR #56307](https://github.com/BerriAI/litellm/pull/56307), [PR #56308](https://github.com/BerriAI/litellm/pull/56308)
+- Proxies that share a Postgres send at most two spend batches at a time, so spend delivery no longer overloads the database. This was broken since v1.111.0 - [PR #56511](https://github.com/BerriAI/litellm/pull/56511), [PR #56622](https://github.com/BerriAI/litellm/pull/56622)
+- The proxy and migration jobs start on pods with a read-only root filesystem and no writable temp directory - [PR #55719](https://github.com/BerriAI/litellm/pull/55719), [PR #55932](https://github.com/BerriAI/litellm/pull/55932)
+- MCP OAuth sessions no longer drop when several replicas refresh the same user token at once, and a revoked access token is refreshed once instead of failing - [PR #54808](https://github.com/BerriAI/litellm/pull/54808), [PR #54814](https://github.com/BerriAI/litellm/pull/54814), [PR #56934](https://github.com/BerriAI/litellm/pull/56934)
+- MCP OAuth refresh outages and bad client secrets no longer prompt sign-in or loop on 500 and 503 - [PR #54810](https://github.com/BerriAI/litellm/pull/54810), [PR #56934](https://github.com/BerriAI/litellm/pull/56934)
+- Dead MCP OAuth grants no longer show as connected, and a failed refresh or a slow disconnect no longer wipes a newer sign-in - [PR #54812](https://github.com/BerriAI/litellm/pull/54812), [PR #54816](https://github.com/BerriAI/litellm/pull/54816), [PR #56934](https://github.com/BerriAI/litellm/pull/56934)
+- Managed MCP OAuth reauthentication returns a sign-in challenge instead of a 200 tool error - [PR #54815](https://github.com/BerriAI/litellm/pull/54815), [PR #56934](https://github.com/BerriAI/litellm/pull/56934)
+- `runwayml/kling_4` 4K clips bill at the 4K rate instead of the expired 720p promo rate - [PR #56286](https://github.com/BerriAI/litellm/pull/56286), [PR #56985](https://github.com/BerriAI/litellm/pull/56985)
 
 ## New Providers and Endpoints
 
@@ -863,6 +876,10 @@ Fixes for regressions that never reached a release, test and CI changes, depende
 - Allow a 31 day month in the 30d budget reset window - [PR #55560](https://github.com/BerriAI/litellm/pull/55560)
 - Read the VTT transcription as plain text on rc/1.113.0 - [PR #55625](https://github.com/BerriAI/litellm/pull/55625)
 - Ship the Anthropic tokenizer in the litellm-proxy sdist on rc/1.113.0 - [PR #55643](https://github.com/BerriAI/litellm/pull/55643)
+- Add the reactive MCP OAuth token stores the refresh fixes build on - [PR #54813](https://github.com/BerriAI/litellm/pull/54813)
+- Expect an OAuth refresh and retry on an upstream 401 in the MCP tests - [PR #55638](https://github.com/BerriAI/litellm/pull/55638), [PR #56979](https://github.com/BerriAI/litellm/pull/56979)
+- Backport the MLflow and semver lock updates to rc/1.113.0 - [PR #55785](https://github.com/BerriAI/litellm/pull/55785), [PR #56891](https://github.com/BerriAI/litellm/pull/56891)
+- Refresh the Wolfi base image to OpenSSL 4.0.4 - [PR #56890](https://github.com/BerriAI/litellm/pull/56890)
 
 ### PR roll-up by ownership area
 
@@ -894,4 +911,4 @@ PRs by ownership area (total: 641)
 
 ## Full Changelog
 
-https://github.com/BerriAI/litellm/compare/v1.112.0-rc.2...v1.113.0-rc.1
+https://github.com/BerriAI/litellm/compare/v1.112.0...v1.113.0

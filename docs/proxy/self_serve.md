@@ -1,3 +1,7 @@
+---
+keywords: [self service virtual keys, self service keys]
+---
+
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';

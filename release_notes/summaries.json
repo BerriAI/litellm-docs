@@ -1,6 +1,17 @@
 [
   {
     "folders": [
+      "v1.113.0"
+    ],
+    "title": "LiteLLM v1.113.0 adds input and output token rate limits and LDAP group sync",
+    "points": [
+      "Keys and teams can set model input and output token limits (ITPM/OTPM) in the v3 rate limiter, and LDAP groups sync to team memberships.",
+      "Huawei Cloud MaaS is a new provider, and the semantic cache takes on/off, similarity threshold and TTL overrides per key, user and team.",
+      "Before you upgrade, add `/watsonx` and `/langfuse` to `allowed_passthrough_routes` for non-admin keys that use them, and move `/typesafe/...` callers to `/v1/systemone` or `/v1/decisions`."
+    ]
+  },
+  {
+    "folders": [
       "v1.108.28"
     ],
     "title": "LiteLLM v1.108.28 (LTS) fixes Bedrock streaming, pass-through and tool calls",
@@ -41,16 +52,6 @@
       "Bedrock Invoke calls now send the requested service tier and bill at the tier Bedrock served, instead of the default rate.",
       "Any casing of the `Bearer` scheme now authenticates on realtime and HTTP routes.",
       "Vertex streams with `streamFunctionCallArguments` on no longer fail with `KeyError: 'args'`."
-    ]
-  },
-  {
-    "folders": [
-      "v1.113.0rc2"
-    ],
-    "title": "LiteLLM v1.113.0rc2 moves the Gemini endpoint for /v1beta/agents to proxy config",
-    "points": [
-      "`/v1beta/agents` now answers 400 when a request sets `api_base`, so set `GEMINI_API_BASE` on the proxy instead.",
-      "It adds this one change on top of v1.113.0rc1, with no new database migrations."
     ]
   },
   {
@@ -105,17 +106,6 @@
       "Streamed `/v1/messages` with retries on sends `message_start` while the model thinks again, a regression since v1.106.0.",
       "MCP OAuth users no longer get stuck after concurrent token refreshes, provider outages or a dead refresh grant.",
       "Adaptive thinking with no effort now runs at `high` on non-Claude models, so set a default `reasoning_effort` to keep `medium`."
-    ]
-  },
-  {
-    "folders": [
-      "v1.113.0rc1"
-    ],
-    "title": "LiteLLM v1.113.0rc1 adds input and output token rate limits and LDAP group sync",
-    "points": [
-      "Keys and teams can set model input and output token limits (ITPM/OTPM) in the v3 rate limiter, and LDAP groups sync to team memberships.",
-      "Huawei Cloud MaaS is a new provider, and the semantic cache takes on/off, similarity threshold and TTL overrides per key, user and team.",
-      "Before you upgrade, add `/watsonx` and `/langfuse` to `allowed_passthrough_routes` for non-admin keys that use them, and move `/typesafe/...` callers to `/v1/systemone` or `/v1/decisions`."
     ]
   },
   {
@@ -201,6 +191,17 @@
       "Performance alerts flag spend and traffic spikes, slower responses and higher error rates against the previous seven days, and are on by default.",
       "Claude Fable 5.2 and Mythos 5.2, Gemini 4 Carbon and Hydrogen, and 1,020 new fal.ai and Replicate models join the model catalog.",
       "The Docker image now runs as non-root, `helm/litellm` is the only chart, and `LITELLM_EMAIL_FALLBACK_LINKS_ANY_USER=true` restores the old SSO email matching."
+    ]
+  },
+  {
+    "folders": [
+      "v1.108.17"
+    ],
+    "title": "LiteLLM v1.108.17 (LTS) fixes streamed OpenAI tool calls and adds MiniMax-H3-Image",
+    "points": [
+      "Streamed OpenAI tool calls keep their arguments when OpenAI sends them only at the end, and `chat-latest` models on OpenAI, Azure and Azure AI stop failing with 400.",
+      "MiniMax-H3-Image is new on `/v1/images/generations` and `/v1/images/edits`, and Gemini file inputs on chat completions take page and sheet ranges.",
+      "OpenAI Agents API sessions through `/openai` now count toward key and team budgets, and a Bedrock Claude tool with shared `$defs` no longer stalls a worker."
     ]
   },
   {
