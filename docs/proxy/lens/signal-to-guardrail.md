@@ -27,7 +27,9 @@ A **signal** is a check Lens runs on recorded traces. In **Signals**, select **A
 
 > Does the employee’s request include an email address?
 
-Select **Save signal**. If Lens asks you to set up models, open **Settings > Analysis models > Configure models** as a gateway admin and choose all four model roles. Analysis starts when all four are set. For the **Decision model**, choose one that supports the [Decisions API](../../decisions.md#add-a-decision-model).
+Select **Save signal**. If Lens asks you to set up models, open **Settings > Analysis models > Configure models** as a gateway admin and choose all four model roles. For the **Decision model**, choose one that supports the [Decisions API](../../decisions.md#add-a-decision-model).
+
+Lens evaluates decision signals only when all four model roles are configured and Executive analysis is enabled. As a gateway admin, check **Settings > Background analysis > Run analysis for** before looking for matches. If it is set to **Agent development only**, select **Company usage only** or **Both experiences**, then select **Save changes**. A new workspace selects **Company usage only** when you configure its models.
 
 <LensScreenshot src="/img/lens/expense-first-match.png" alt="The Email address in request signal has one match among twelve analyzed traces. View traces opens the list of matches." caption="Lens found an email address in 1 of 12 analyzed traces." maxWidth="min(96%, 725px)" />
 

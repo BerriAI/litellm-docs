@@ -8,7 +8,9 @@ slug: "/proxy/lens/deployment/upgrades"
 
 Select an available [Lens artifact](./releases.md) and read its migration requirements. Lens and gateway versions can differ when their contracts are compatible. For the dashboard build that can open your installed Lens UI using a gateway session, see [Add Lens to LiteLLM](./litellm.md).
 
-Before changing a persistent installation, [back up and rehearse recovery](https://github.com/BerriAI/lens/blob/main/docs/backup.md). Retain the exact installed image, source or installation bundle, environment file, ClickHouse data and Keeper state. Pause scheduled work before the maintenance window. Lens 0.13.0 does not show investigations in the UI. If an earlier release left one running, list them with `GET /lens` and cancel it with `POST /lens/admin/{id}/cancel`, using a proxy administrator credential
+Before changing a persistent installation, [back up and rehearse recovery](https://github.com/BerriAI/lens/blob/main/docs/backup.md). Retain the exact installed image, source or installation bundle, environment file, ClickHouse data and Keeper state.
+
+Pause scheduled investigations before the maintenance window. Lens 0.13.0 does not show investigations in the UI, so use a proxy administrator credential with the [Investigations API](../api.md#use-the-api). List investigations with `GET /lens` and read each investigation's saved settings with `GET /lens/{id}`. Send the full settings object with `enabled` set to `false` to `PUT /lens/admin/{id}`, then cancel any queued or running job with `POST /lens/admin/{id}/cancel`. Cancelling a job alone leaves its schedule enabled.
 
 ## Move from gateway-hosted Lens
 
