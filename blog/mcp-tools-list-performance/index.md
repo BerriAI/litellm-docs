@@ -4,6 +4,7 @@ title: "LiteLLM cuts MCP tool discovery latency"
 date: 2026-12-09T01:00:00
 authors:
   - ishaan
+  - shrey
 image: ./latency.png
 image_alt: "Before-and-after line chart of median MCP tools/list latency across eight configurations, including 876.4 ms before and 341.6 ms after at 10 servers with 50 tools each"
 description: "LiteLLM cuts AI Gateway tool discovery latency from 876 ms to 342 ms at 500 tools. See the MCP benchmark and which permission checks stay fresh."
