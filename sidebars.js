@@ -489,6 +489,7 @@ const sidebars = {
               label: "Reference Architectures",
               items: [
                 { type: "doc", id: "proxy/deploy/architecture", label: "Overview" },
+                "proxy/deploy/chat",
                 {
                   type: "category",
                   label: "Cloud Deployments",
