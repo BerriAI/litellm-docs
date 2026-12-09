@@ -6,6 +6,7 @@ image: /img/lens/company-usage-demo.png
 ---
 
 import {ReportScreenshot as LensScreenshot} from '@site/src/components/LensReports';
+import {LensHero} from '@site/blog/litellm_lens_launch/LensHero';
 
 # LiteLLM Lens
 
@@ -15,7 +16,7 @@ Lens is in [Beta](../../development_stages.md#beta).
 
 Lens is LiteLLM's tracing product. It records each agent run and coding session as a [trace](./traces.md) with its messages, model calls, tool calls, timing, and cost. Lens is built to work with the gateway. Connected to LiteLLM, it shows spend by user and team with your existing permissions, matches model calls to gateway spend logs, and lets an admin turn a behavior found in traces into a gateway guardrail.
 
-<LensScreenshot src="/img/lens/traces-demo.png" alt="A trace of a support agent run shows the conversation, a user rating, and the run's duration, steps, tokens, and cost." caption="One trace with Demo data on." maxWidth="min(94%, 960px)" />
+<LensHero />
 
 Lens has two views of the same traces. The **Developer** view is for people building agents. The **Executive** view is for people who need to know how their company uses AI and what it costs. [Switch between them](#change-workspaces) from the top bar at any time.
 
