@@ -3,7 +3,7 @@ slug: self-hosting-chatgpt-2026
 title: "You should be self-hosting ChatGPT in 2026"
 date: 2026-12-15
 authors: [alex]
-description: "Self-host ChatGPT on a Mac mini or your own servers with LiteLLM Chat. Open models, private chat history, nothing leaves your network unless you say so."
+description: "Self-host ChatGPT on a Mac mini or your own servers with LiteLLM Chat: open models and private chat history on hardware you control."
 tags: [chat, self-hosted, local-models, announcement]
 hide_table_of_contents: true
 ---
@@ -12,11 +12,9 @@ import {AgentPrompt} from '@site/src/components/Conversion';
 
 Right now, someone at your company is pasting a customer contract into ChatGPT. Someone else is asking Claude to clean up next quarter's pricing. Every one of those messages leaves your network, lands on a server you don't run, and stays there for as long as a policy you didn't write says it can.
 
-In 2023 that was the price of good AI. In 2026 it's a choice, and for most teams it's the wrong one. You should be self-hosting your company's ChatGPT: a ChatGPT-style chat app, running open models, on hardware you control.
+In 2026 that's a choice, and for most teams the wrong one. You should be self-hosting your company's ChatGPT, and **LiteLLM Chat** is the way to do it: a ChatGPT-style app inside the open source LiteLLM gateway that runs open models on hardware you control and keeps every conversation in a database you own. Building your own front end? The gateway speaks the Vercel AI SDK's chat protocol, so your `useChat` components work against it.
 
-**LiteLLM Chat** is that app. It ships inside the open source LiteLLM gateway, and it puts every prompt, reply and conversation in a database you own. If you'd rather build your own, the gateway speaks the Vercel AI SDK's chat protocol, so your existing `useChat` front end can run on it unchanged.
-
-Available in the upcoming [LiteLLM 1.115.0 release](https://github.com/BerriAI/litellm/releases). Upgrade to v1.115.0 or later to use these features.
+Available in an upcoming LiteLLM release.
 
 {/* truncate */}
 
@@ -24,9 +22,9 @@ Available in the upcoming [LiteLLM 1.115.0 release](https://github.com/BerriAI/l
 
 Think about what a year of a team's chat history contains. Customer names. Contract terms. Draft board decks. Bugs in production. The half-formed idea someone will turn into next year's roadmap. It is probably the most candid record of how your company thinks, and today it sits in accounts your people opened with a work email and a credit card.
 
-ChatGPT and Claude are excellent products, and OpenAI and Anthropic take security seriously. What matters is where the data lives and who sets the rules. Retention, training defaults and terms of service are decided by the vendor, on the vendor's schedule. On consumer plans, both have trained on user conversations unless the user opted out. Your security team usually can't see which plan each person is on, let alone what they pasted.
+ChatGPT and Claude are excellent products. What matters is where the data lives and who sets the rules. Retention, training defaults and terms of service are decided by the vendor, on the vendor's schedule. On consumer plans, both [OpenAI](https://help.openai.com/en/articles/5722486-how-your-data-is-used-to-improve-model-performance) and [Anthropic](https://www.anthropic.com/news/updates-to-our-consumer-terms) can train on conversations unless the user turns that setting off. Your security team usually can't see which plan each person is on, let alone what they pasted.
 
-Self-hosting flips the default. The conversation never leaves your network unless someone deliberately sends it out.
+Self-hosting flips the default. With local models, conversations stay on hardware you run. Switch to a frontier model and that conversation, including its earlier turns, goes to that provider, because you chose to send it.
 
 ## Why 2026 is the year
 
@@ -74,12 +72,12 @@ const { messages, sendMessage } = useChat({
 sendMessage({ text: "Summarize this contract" }, { body: { model: "local-gpt-oss" } });
 ```
 
-That's the whole migration. Your components, streaming UI and React code stay the same. What changes is everything behind them. Provider keys stay in the gateway and never reach your app or its hosting environment. Each user gets their own LiteLLM virtual key, scoped to the models they're allowed to use and capped by a budget. Conversations persist in your Postgres, so `GET /v1/litellm-chat/conversations` gives you history and reload without writing a storage layer. Every turn lands in LiteLLM's spend logs. And the model behind `local-gpt-oss` can be a Mac mini on your desk, a GPU server in your VPC or a frontier model, swapped in config without touching the front end.
+Your components, streaming UI and React code stay the same. The changes are small: create a conversation first, pass its `id` to `useChat`, and send `model` with each turn. Everything behind them is what changes. Provider keys stay in the gateway and never reach your app or its hosting environment. Each user gets their own LiteLLM virtual key, scoped to the models they're allowed to use and capped by a budget. Conversations persist in your Postgres without a storage layer of your own: `GET /v1/litellm-chat/conversations` lists a user's chats, and `GET /v1/litellm-chat/conversations/{id}` returns one chat's messages to pass to `useChat` on reload. Every turn lands in LiteLLM's spend logs. And the model behind `local-gpt-oss` can be a Mac mini on your desk, a GPU server in your VPC or a frontier model, swapped in config without touching the front end.
 
 This is how we built LiteLLM Chat itself: the page in the dashboard is a `useChat` app on these same endpoints. If your backend is Python, the same pieces ship in the open source SDK as `litellm.chat`, with storage you can swap and a FastAPI router that mounts the same `useChat`-compatible routes in your own app:
 
 ```python
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from litellm.chat import Chat
 from litellm.chat.adapters.vercel_ai import create_chat_router
 from litellm.chat.stores import SQLiteChatStore
@@ -88,7 +86,7 @@ ALLOWED_MODELS = {"ollama_chat/gpt-oss:20b"}
 
 async def allow_model(user_id: str, model: str) -> None:
     if model not in ALLOWED_MODELS:
-        raise PermissionError(model)
+        raise HTTPException(status_code=403, detail=f"model {model} not allowed")
 
 # current_user_id is your app's FastAPI auth dependency; it returns the signed-in user's id.
 chat = Chat(default_model="ollama_chat/gpt-oss:20b", store=SQLiteChatStore("chats.db"))
@@ -105,7 +103,7 @@ They're good projects, and plenty of LiteLLM users already run one of them in fr
 
 LiteLLM Chat removes the second system. The keys, teams, budgets and model access you already manage in LiteLLM are the ones chat uses. Every model turn shows up in the same spend logs as every other app in the company. MCP tools in chat obey the same per-key permissions. When a team needs more than a model, people can start a conversation with an [A2A agent](/docs/a2a) from the gateway's agent registry, which brings its own tools and credentials.
 
-Licensing matters for a company rollout too. LiteLLM Chat is MIT, like the rest of open source LiteLLM, including its branding. Open WebUI's license requires keeping its branding in deployments with more than 50 users unless you buy an enterprise license.
+Licensing matters for a company rollout too. LiteLLM Chat is MIT licensed like the rest of open source LiteLLM, with no conditions tied to user counts. [Open WebUI's license](https://docs.openwebui.com/license/) allows changing its branding only for deployments with 50 or fewer users in any 30-day window, unless you have an enterprise license.
 
 ## Let your agent set it up
 
@@ -118,7 +116,7 @@ The fastest way to stand this up is to hand it to the agent you already use. Pas
 1. Check that Docker and Ollama are installed and running. If Ollama is missing, tell me how to install it and stop.
 2. Ask me which open model to use, suggesting one that fits this machine's memory, then run ollama pull for it.
 3. Run the LiteLLM quickstart: curl -fsSL https://raw.githubusercontent.com/BerriAI/litellm/main/litellm/scripts/quickstart.sh | sh
-4. Add LITELLM_OFFLINE_MODE=true to the .env file the quickstart created and restart with litellm-gateway restart. Never print the keys in that file.
+4. In the docker-compose.quickstart.yml the quickstart created, add LITELLM_OFFLINE_MODE: "true" under the litellm service's environment, then recreate the service with docker compose -f docker-compose.quickstart.yml up -d. Tell me that litellm-gateway update downloads a fresh compose file, so this edit needs to be repeated after updates. Never print the keys in .env.
 5. Add the model with POST /model/new using the master key from .env: model ollama_chat/<model>, api_base http://host.docker.internal:11434.
 6. Verify that POST /v1/chat/completions returns a reply from the local model.
 7. Tell me to open http://localhost:4000/ui, sign in, and choose Chat in the switcher at the top.`}
