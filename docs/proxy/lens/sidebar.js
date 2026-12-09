@@ -71,6 +71,7 @@ module.exports = {
       items: [
         {type: 'doc', id: 'proxy/lens/reports', label: 'Generate Reports'},
         {type: 'ref', id: 'proxy/lens/traces', label: 'Traces'},
+        'proxy/lens/prompt-management',
         {type: 'html', value: 'Monitor agents', className: 'sidebar-group-label', defaultStyle: true},
         'proxy/lens/findings',
         'proxy/lens/investigations',
