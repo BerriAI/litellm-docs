@@ -14,7 +14,7 @@ Right now, someone at your company is pasting a customer contract into ChatGPT. 
 
 In 2026 that's a choice, and for most teams the wrong one. You should be self-hosting your company's ChatGPT, and **LiteLLM Chat** is the way to do it: a ChatGPT-style app inside the open source LiteLLM gateway that runs open models on hardware you control and keeps every conversation in a database you own. Building your own front end? The gateway speaks the Vercel AI SDK's chat protocol, so your `useChat` components work against it.
 
-Available in the [LiteLLM 1.114.x release](/release_notes/v1.114.0/v1-114-0). Upgrade to v1.114.0 or later to use these features.
+LiteLLM Chat is on LiteLLM main today and ships in the upcoming v1.114.0 release.
 
 {/* truncate */}
 
