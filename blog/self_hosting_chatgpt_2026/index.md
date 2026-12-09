@@ -69,7 +69,9 @@ const { messages, sendMessage } = useChat({
   }),
 });
 
-sendMessage({ text: "Summarize this contract" }, { body: { model: "local-gpt-oss" } });
+// Call this from your submit handler, not during render.
+const summarize = () =>
+  sendMessage({ text: "Summarize this contract" }, { body: { model: "local-gpt-oss" } });
 ```
 
 Your components, streaming UI and React code stay the same. The changes are small: create a conversation first, pass its `id` to `useChat`, and send `model` with each turn. Everything behind them is what changes. Provider keys stay in the gateway and never reach your app or its hosting environment. Each user gets their own LiteLLM virtual key, scoped to the models they're allowed to use and capped by a budget. Conversations persist in your Postgres without a storage layer of your own: `GET /v1/litellm-chat/conversations` lists a user's chats, and `GET /v1/litellm-chat/conversations/{id}` returns one chat's messages to pass to `useChat` on reload. Every turn lands in LiteLLM's spend logs. And the model behind `local-gpt-oss` can be a Mac mini on your desk, a GPU server in your VPC or a frontier model, swapped in config without touching the front end.
@@ -117,9 +119,10 @@ The fastest way to stand this up is to hand it to the agent you already use. Pas
 2. Ask me which open model to use, suggesting one that fits this machine's memory, then run ollama pull for it.
 3. Run the LiteLLM quickstart: curl -fsSL https://raw.githubusercontent.com/BerriAI/litellm/main/litellm/scripts/quickstart.sh | sh
 4. In the docker-compose.quickstart.yml the quickstart created, add LITELLM_OFFLINE_MODE: "true" under the litellm service's environment, then recreate the service with docker compose -f docker-compose.quickstart.yml up -d. Tell me that litellm-gateway update downloads a fresh compose file, so this edit needs to be repeated after updates. Never print the keys in .env.
-5. Add the model with POST /model/new using the master key from .env: model ollama_chat/<model>, api_base http://host.docker.internal:11434.
-6. Verify that POST /v1/chat/completions returns a reply from the local model.
-7. Tell me to open http://localhost:4000/ui, sign in, and choose Chat in the switcher at the top.`}
+5. If this machine runs native Docker Engine on Linux rather than Docker Desktop, host.docker.internal doesn't resolve inside containers and Ollama listens only on 127.0.0.1. In that case, also add extra_hosts: ["host.docker.internal:host-gateway"] to the litellm service in the same compose file, set OLLAMA_HOST in Ollama's systemd service to the docker0 bridge address with port 11434 (never 0.0.0.0), restart Ollama, and recreate the litellm service. Confirm from inside the litellm container that http://host.docker.internal:11434 answers before going on.
+6. Add the model with POST /model/new using the master key from .env: model ollama_chat/<model>, api_base http://host.docker.internal:11434.
+7. Verify that POST /v1/chat/completions returns a reply from the local model.
+8. Tell me to open http://localhost:4000/ui, sign in, and choose Chat in the switcher at the top.`}
 />
 
 Under the hood it's one install command for the gateway, Postgres and the admin UI, plus one model:
