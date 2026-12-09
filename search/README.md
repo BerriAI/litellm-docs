@@ -152,6 +152,8 @@ In the separate lab, Jev estimates which page best serves the likely task. Bare 
 
 Run `npm run build` and then `npm run test:search-rankings`. The audit loads the same `build/search-runtime.bin` that serves keyword search. It checks the two or three queries per page in `search/golden-queries.json`: a result for the page or one of its sections must appear in the top three, or top five where an ambiguous single-word query has an explicit `max_rank` of `5`.
 
+On pull requests, the `search-rankings` CI job downloads the index from the Vercel preview for the exact head commit instead of building the site again.
+
 The initial set covers the 100 most-visited live `/docs` pages from the December 2026 PostHog snapshot (30 days of pageviews). It combines observed searches with plausible ways to find each page. It skips the unavailable `/docs/proxy/enterprise` URL and uses the canonical budgets page, `/docs/proxy/users`, rather than the redirect at `/docs/proxy/budgets`.
 
 To examine the actual ranks without enforcing the thresholds, run `node search/golden-queries.js search/golden-queries.json`. A `null` rank means the page did not appear in the 100 results returned by keyword search.
