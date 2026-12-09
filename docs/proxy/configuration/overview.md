@@ -1,5 +1,6 @@
 ---
 title: Configuration
+keywords: [gateway configuration, proxy configuration overview]
 sidebar_label: Overview
 toc_max_heading_level: 2
 description: Choose YAML, the Admin UI, Management API, or Terraform to configure LiteLLM and manage models, teams, and virtual keys.
