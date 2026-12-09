@@ -87,13 +87,13 @@ Worker admission is bounded by `TOKEN_COUNTER_MAX_CONCURRENT_COUNTS`, which defa
 
 [AIPerf's Mooncake trace format](https://docs.nvidia.com/aiperf/dev/benchmark-modes/trace-replay-with-mooncake-traces) uses `timestamp` for arrival time in milliseconds, `input_length` and `output_length` for token counts, and optional integer `hash_ids`. Convert the hexadecimal IDs to integers rather than passing the strings through.
 
-The following script reads a JSON array of exported spend log rows from standard input and writes JSONL. It skips rows without IDs or billed prompt tokens, handles metadata exported as either an object or a JSON string, and makes timestamps relative to the first retained request. LiteLLM's tokenizer can count more or fewer blocks than the provider billed, and AIPerf rejects a trace when a request has more hash IDs than its `input_length` reaches, or when one hash ID is a full block in one request and a shorter last block in another. So the script sets `input_length` to the billed count, keeps only as many IDs as the billed tokens reach, and drops a request's last ID when another request uses that ID at a different block size. A trace that AIPerf already accepts comes out unchanged. Export rows from one model/tokenizer setup, secret, and block size for a comparable trace.
+The following script reads a JSON array of exported spend log rows from standard input and writes JSONL. It skips rows without IDs or billed prompt tokens, handles metadata exported as either an object or a JSON string, and makes timestamps relative to the first retained request. LiteLLM's tokenizer can count more or fewer blocks than the provider billed, and AIPerf rejects a trace when a request has more hash IDs than its `input_length` reaches, or when one hash ID has different block sizes in different requests. So the script sets `input_length` to the billed count and keeps only as many IDs as the billed tokens reach. It then keeps each ID at one block size, a full block when any request has it as one and otherwise the size most requests give it, and drops it as the last ID of any request that would need another size. A dropped block replays as fresh text, so a conversation's next turn can share up to one block less of the turn before than its spend rows suggest. A trace that AIPerf already accepts comes out unchanged. Export rows from one model/tokenizer setup, secret, and block size for a comparable trace.
 
 ```python
 import json
 import math
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import datetime
 
 records = []
@@ -109,15 +109,23 @@ for row in json.load(sys.stdin):
         last_block = min(row["prompt_tokens"] - (len(hash_ids) - 1) * block_size, block_size)
         records.append((started, row, hash_ids, block_size, last_block))
 
-block_sizes = defaultdict(set)
+block_sizes = defaultdict(Counter)
 for _, _, hash_ids, block_size, last_block in records:
     for hash_id in hash_ids[:-1]:
-        block_sizes[hash_id].add(block_size)
-    block_sizes[hash_ids[-1]].add(last_block)
+        block_sizes[hash_id][block_size] += 1
+    block_sizes[hash_ids[-1]][last_block] += 1
+
+
+def kept_size(hash_id, block_size):
+    sizes = block_sizes[hash_id]
+    if block_size in sizes:
+        return block_size
+    return max(sizes, key=lambda size: (sizes[size], size))
+
 
 records.sort(key=lambda record: record[0])
 for started, row, hash_ids, block_size, last_block in records:
-    if last_block < block_size and len(block_sizes[hash_ids[-1]]) > 1:
+    if last_block != kept_size(hash_ids[-1], block_size):
         hash_ids = hash_ids[:-1]
     print(json.dumps({
         "timestamp": (started - records[0][0]).total_seconds() * 1000,
@@ -131,6 +139,6 @@ Save it as `spend_to_mooncake.py` and run `python3 spend_to_mooncake.py < spend_
 
 ## Tokenizer and replay limits
 
-The callback serializes tools first as sorted-key JSON, then each message's role and text, plus `tool_calls`, `tool_call_id`, and `name` when present. It keeps text parts from list content and ignores non-text parts such as images. Requests that share text but carry different images get the same IDs, so a replay treats them as sharing that text's blocks in full. Tokenization uses LiteLLM's model-based `encode` selection with its default-encoding fallback.
+The callback serializes tools first as sorted-key JSON, then each message's role and text, plus `tool_calls`, `tool_call_id`, and `name` when present. It keeps text parts from list content and ignores non-text parts such as images. Requests that share text but carry different images get the same IDs, so a replay can treat them as sharing a whole block even when only a few tokens of text matched. Tokenization uses LiteLLM's model-based `encode` selection with its default-encoding fallback.
 
 This is a deterministic representation, not the provider's exact chat template. Provider input token counts can differ from the serialized token count, so `len(hash_ids)` need not equal the provider's `prompt_tokens` divided into blocks. Use the spend row's actual token counts for trace lengths and treat prefix IDs as an approximation of sharing, not a prediction of cache hits. Replay synthesizes content rather than recovering original prompts. Keep the tokenizer, serialization, block size, and secret consistent when comparing IDs.
