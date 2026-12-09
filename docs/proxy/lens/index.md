@@ -24,7 +24,7 @@ Lens has two views of the same traces. The **Developer** view is for people buil
 
 ## Developer view
 
-Inspect what an agent did, save the runs that matter, and test a change against them. The view opens on **Traces**. [Agent development guide](./agent-development.md)
+Inspect what an agent did, save the runs that matter, and test a change against them. The view opens on **Traces**. [Developer view guide](./agent-development.md)
 
 <LensScreenshot src="/img/lens/evals-demo.png" alt="An eval run shows its verdict, the result of each test case, and the recorded conversation for the selected case." maxWidth="min(94%, 960px)" />
 
@@ -66,7 +66,7 @@ To try Lens with sample sessions first, follow the [standalone Docker quickstart
 
 ## Switch views {#change-workspaces}
 
-Select **Developer** or **Executive** in the top bar, in standalone Lens and inside the gateway. Lens remembers your choice in the browser. The scope dropdown follows the view: it filters by agent in the Developer view and by team or person in the Executive view. The documentation link in the sidebar opens the [agent development guide](./agent-development.md) from the Developer view and the [AI usage guide](./company-usage.md) from the Executive view.
+Select **Developer** or **Executive** in the top bar, in standalone Lens and inside the gateway. Lens remembers your choice in the browser. The scope dropdown follows the view: it filters by agent in the Developer view and by team or person in the Executive view. The documentation link in the sidebar opens the [Developer view guide](./agent-development.md) from the Developer view and the [AI usage guide](./company-usage.md) from the Executive view.
 
 ## Background analysis {#background-analysis}
 

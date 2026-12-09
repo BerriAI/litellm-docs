@@ -201,7 +201,7 @@ Keep your usual Compose file and project flags. This restarts the selected servi
 
 ## 5. Open Lens in the gateway
 
-Sign in to your LiteLLM dashboard as a gateway administrator and select **Lens** in the sidebar. Your gateway session opens Lens. A new workspace opens in the Executive view on **Overview**. Select **Developer** in the top bar to inspect your own agents with the [agent development guide](../agent-development.md).
+Sign in to your LiteLLM dashboard as a gateway administrator and select **Lens** in the sidebar. Your gateway session opens Lens. A new workspace opens in the Executive view on **Overview**. Select **Developer** in the top bar to inspect your own agents with the [Developer view guide](../agent-development.md).
 
 To see your first session, [connect a coding agent](../coding-agents.md) and run one task with its gateway key. Open **Traces** with **Demo data** off. The gateway attributes new traces to the key’s user and team. Existing standalone traces keep their original attribution.
 

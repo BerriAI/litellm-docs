@@ -1,5 +1,6 @@
 ---
-title: Signals
+title: Signals in the Executive view
+sidebar_label: Signals
 description: Flag sessions by a recorded metric or a yes-or-no question, inspect matching traces, and turn a decision signal into a gateway guardrail.
 ---
 
