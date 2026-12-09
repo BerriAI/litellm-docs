@@ -57,17 +57,18 @@ You can enable the callback from the admin UI instead of `config.yaml`. Your dep
 | `CORVEIL_SESSION_IDLE_SECONDS` | No | `900` | Seconds a conversation must be quiet before it is sent |
 | `CORVEIL_MIN_USER_TURNS` | No | `2` | Shorter conversations are not sent |
 | `CORVEIL_TEAMS` | No | | Comma-separated LiteLLM team ids or aliases. When set, only their traffic is sent |
-| `CORVEIL_MAX_TOOL_RESULT_CHARS` | No | `2000` | Longer tool output is cut before upload |
+| `CORVEIL_MAX_TOOL_RESULT_CHARS` | No | `2000` | Longer tool output is cut when each request is recorded |
 | `CORVEIL_MAX_UPLOAD_BYTES` | No | `8000000` | Gzipped size limit per conversation. The oldest middle turns are dropped past it, and the upload is marked as truncated |
+| `CORVEIL_MAX_BUFFERED_BYTES` | No | `100000000` | Memory the waiting conversations may use in total. Past it, requests are not recorded until uploads make room, and the proxy logs one warning |
 | `CORVEIL_DRY_RUN` | No | | `1` logs what would be sent and sends nothing. No key is needed |
 
 ## How conversations are grouped
 
-Each request lands in the conversation named by its `session_id`, which LiteLLM fills from Claude Code's session id, from the `litellm_session_id` parameter, or from an `x-litellm-session-id` header. Without one, the request's `trace_id` is used. A client that replays the whole history on each turn, as chat clients do, and a client that sends only the new message both produce the same transcript. Each user turn is stamped when its request reached the proxy and each answer when the request that produced it finished. System prompts are left out.
+Each request lands in the conversation named by the session id the caller gave: Claude Code's own session id, the `litellm_session_id` parameter, or an `x-litellm-session-id` header. A request that names no session is not sent, since LiteLLM would otherwise give it an id of its own and every request would become a conversation of one. The proxy logs one warning the first time it sees such a request. A client that replays the whole history on each turn, as chat clients do, and a client that sends only the new message both produce the same transcript. Each user turn is stamped when its request reached the proxy and each answer when the request that produced it finished. System prompts are left out.
 
 The first line of each upload is the conversation's usage: prompt, completion and total tokens, the models it used and the number of requests, summed from what LiteLLM computed for each request. The cost is the sum of the costs LiteLLM knew. A request on a model LiteLLM has no price for adds tokens but no cost, so an unknown price never shows up as a free call, and a conversation with no known cost carries none.
 
-Conversations are held in memory until they are sent. Run one worker per proxy instance, or a conversation whose requests land on different workers is split into separate uploads.
+Conversations are held in memory until they are sent. Images, files and audio are replaced with a placeholder, and long tool output is cut, as each request is recorded, so the buffer holds what will be uploaded rather than every request as sent. Its total size is capped by `CORVEIL_MAX_BUFFERED_BYTES`, and the number of conversations it holds at 5000. Run one worker per proxy instance, or a conversation whose requests land on different workers is split into separate uploads.
 
 ## Delivery
 
