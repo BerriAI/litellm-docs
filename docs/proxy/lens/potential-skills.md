@@ -13,7 +13,7 @@ When Sales and Customer Success both prepare for a customer call, their agents m
 
 ## Find and review a skill
 
-Open **Potential Skills** in the Executive view and choose a date (UTC). Lens looks at traces from the preceding seven days. If you have access to organization-wide usage, choose **Everyone** to look across teams, or narrow the search to a team or person.
+Open **Potential Skills** in the Internal view and choose a date (UTC). Lens looks at traces from the preceding seven days. If you have access to organization-wide usage, choose **Everyone** to look across teams, or narrow the search to a team or person.
 
 Under **Supporting traces**, select **View trace** to read the original request. Open **Preview SKILL.md** to check that the suggested steps match what people asked for. The 30-day estimate shows how token usage could change if loading the skill replaces each repeated explanation.
 

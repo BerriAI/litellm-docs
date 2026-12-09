@@ -14,7 +14,7 @@ import {ReportScreenshot as LensScreenshot} from '@site/src/components/LensRepor
 
 ## 1. Choose whose usage to explore
 
-In the **Executive** view, open **Overview**. The dashboard starts with the past 7 days and shows recorded spend, sessions, tokens, and cached input share. Use the date picker to change the period. Gateway admins and admin viewers can open **All users** and choose a team or person. Other users see their own usage.
+In the **Internal** view, open **Overview**. The dashboard starts with the past 7 days and shows recorded spend, sessions, tokens, and cached input share. Use the date picker to change the period. Gateway admins and admin viewers can open **All users** and choose a team or person. Other users see their own usage.
 
 <LensScreenshot src="/img/lens/company-usage-demo.png" alt="The company Overview shows recorded spend, usage by team, and the work types behind it with Demo data on." maxWidth="min(100%, 960px)" />
 

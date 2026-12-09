@@ -1,5 +1,5 @@
 ---
-title: Signals in the Executive view
+title: Signals in the Internal view
 sidebar_label: Signals
 description: Flag sessions by a recorded metric or a yes-or-no question, inspect matching traces, and turn a decision signal into a gateway guardrail.
 ---
@@ -8,7 +8,7 @@ description: Flag sessions by a recorded metric or a yes-or-no question, inspect
 
 {/* keep-version-note: Lens ships independently of the LiteLLM gateway. */}
 
-In the Executive view, open **Signals** to see which sessions match a rule. Select **View traces** beside a signal to inspect the matches for your date range and user or team. Select the signal name to see its definition. The Developer view has its own [Signals page](./alerts.md) for alerting on individual agent runs
+In the Internal view, open **Signals** to see which sessions match a rule. Select **View traces** beside a signal to inspect the matches for your date range and user or team. Select the signal name to see its definition. The Developer view has its own [Signals page](./alerts.md) for alerting on individual agent runs
 
 ## Add a signal
 
@@ -23,7 +23,7 @@ Select **Save signal**. After Lens analyzes the sessions, open a few matches. To
 
 ## Tune a signal from examples {#tune-from-traces}
 
-In the Executive view, open **Signals** and choose **Tune** beside an existing decision signal or **Tune from traces** to start a new one. In the Developer view, an admin can open **Signals > Configure alerts > Model signals** and select **Tune from traces**, or open an existing signal and select **Tune from traces** there. Tuning uses an analysis chat model to write the question.
+In the Internal view, open **Signals** and choose **Tune** beside an existing decision signal or **Tune from traces** to start a new one. In the Developer view, an admin can open **Signals > Configure alerts > Model signals** and select **Tune from traces**, or open an existing signal and select **Tune from traces** there. Tuning uses an analysis chat model to write the question.
 
 For a **Yes/No** signal, choose at least one trace that should match and one that should pass. Label each **Yes** or **No**, then select **Tune signal**. Lens drafts a question, scores the examples, and picks a cutoff for a match. Review disagreements and use **Try fresh traces** to check examples you haven't labeled before you select **Save signal**. You can also tune Choice and Score signals. Guardrail export requires Yes/No.
 

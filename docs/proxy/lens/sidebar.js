@@ -67,7 +67,7 @@ module.exports = {
     },
     {
       type: 'category',
-      label: 'Executive view',
+      label: 'Internal view',
       items: [
         {type: 'doc', id: 'proxy/lens/company-usage', label: 'Overview'},
         'proxy/lens/work',

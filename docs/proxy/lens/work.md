@@ -9,7 +9,7 @@ import {ReportScreenshot as LensScreenshot} from '@site/src/components/LensRepor
 
 {/* keep-version-note: Lens ships independently of the LiteLLM gateway. */}
 
-In the Executive view, open **Work**. Choose **Work type** and **Spend** to see which activities cost the most for the selected user or team. Switch to **Sessions** to see which activities people do most often
+In the Internal view, open **Work**. Choose **Work type** and **Spend** to see which activities cost the most for the selected user or team. Switch to **Sessions** to see which activities people do most often
 
 <LensScreenshot src="/img/lens/company-work-demo.png" alt="In the Work breakdown with Demo data on, code review accounts for 31.4% of spend across 32 sessions. Debugging has more sessions and a smaller share." maxWidth="min(100%, 960px)" />
 
