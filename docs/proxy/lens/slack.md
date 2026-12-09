@@ -24,7 +24,7 @@ Lens stores the webhook encrypted. Connecting it does not turn on notifications.
 
 ## Choose what to send
 
-**Configure findings** opens the switch for new findings. It covers open issue findings from all agents and teams in this Lens deployment. Use a channel authorized for that scope. Messages include the issue title, agent, supporting-run count, and a link to Lens; captured prompts and responses stay in Lens. Existing findings are not sent when you enable it. Lens 0.13.0 no longer shows the Findings page. Findings notifications still send for investigations that already exist, and the link in the message opens **Traces** for that agent
+**Configure findings** opens the switch for new findings. It covers open issue findings from all agents and teams in this Lens deployment. Use a channel authorized for that scope. Messages include the issue title, agent, supporting-run count, and a link to Lens; captured prompts and responses stay in Lens. Existing findings are not sent when you enable it. Lens 0.13.0 still sends new findings from existing investigations, but no longer shows the Findings page. If the link does not open the relevant traces, open **Traces** and search for the agent named in the message.
 
 **Configure alerts** opens **Signals** with the **Slack notifications** panel. Choose which model signals to send and enable notifications. Enabled rules use the same connection. Configure the rules and model signals in [Signals](./alerts.md) under **Configure alerts**
 

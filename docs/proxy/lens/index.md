@@ -14,7 +14,7 @@ import {LensHero} from '@site/blog/litellm_lens_launch/LensHero';
 Lens is in [Beta](../../development_stages.md#beta).
 :::
 
-Lens is LiteLLM's tracing product. It records each agent run and coding session as a [trace](./traces.md) with its messages, model calls, tool calls, timing, and cost. Lens is built to work with the gateway. Connected to LiteLLM, it shows spend by user and team with your existing permissions, matches model calls to gateway spend logs, and lets an admin turn a behavior found in traces into a gateway guardrail.
+Lens is the intelligence layer for your LiteLLM gateway. [Set up tracing](./first-trace.md) to record agent runs and coding sessions as [traces](./traces.md) with their messages, model calls, tool calls, timing, and cost. Use those traces to inspect failures, compare changes, and apply what you learn. Connected to LiteLLM, Lens shows spend by user and team with your existing permissions, matches model calls to gateway spend logs, and lets an admin turn a behavior found in traces into a gateway guardrail.
 
 <LensHero />
 
