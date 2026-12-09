@@ -960,7 +960,29 @@ callback_settings:
 
 `gen_ai.token.type` is never filtered out. It is stamped on `gen_ai.client.token.usage` after the filter runs, so the input/output split survives whatever list you set, and naming it in either `include_list` or `exclude_list` is rejected.
 
-v2 doesn't support a path inside a metadata field, such as `metadata.requester_metadata.component`, which [v1 accepts in `include_list`](./opentelemetry_integration#emit-one-value-from-a-metadata-field). v2 logs a warning, ignores the path, and emits the metrics without it.
+v2 doesn't support a path inside a metadata field, such as `metadata.requester_metadata.component`, which [v1 accepts in `include_list`](./opentelemetry_integration#emit-one-value-from-a-metadata-field). v2 logs a warning, ignores the path, and emits the metrics without it. Use [`metric_metadata_keys`](#add-caller-metadata-keys-to-metrics) instead.
+
+### Add caller metadata keys to metrics
+
+<SinceVersion v="1.115.0" /> To group metrics by a value your callers send in request `metadata`, such as `{"metadata": {"component": "gateway"}}`, list the key in `metric_metadata_keys`. Each listed key is added to every metric sample as `litellm.metadata.<key>`, on failed calls too. Nothing is added by default, and a request that does not send the key gets no attribute for it.
+
+```yaml title="config.yaml"
+litellm_settings:
+  callbacks: ["otel"]
+
+callback_settings:
+  otel:
+    metric_metadata_keys:
+      - requester_metadata.component
+```
+
+The env var form is `LITELLM_OTEL_METRIC_METADATA_KEYS=requester_metadata.component`, comma-separated for more than one key. Each entry has the form `requester_metadata.<key>`, the same form `baggage_metadata_keys` uses for spans. A path inside the value, such as `requester_metadata.service.name`, reads `{"metadata": {"service": {"name": "..."}}}` and is added as `litellm.metadata.service.name`.
+
+A number or `true`/`false` value is sent as text, such as `123` or `True`. A list, an object, or an empty string adds nothing.
+
+Every distinct value of a listed key starts a new time series, and your callers choose the values, so list only keys whose values come from a small, fixed set. To keep one caller from flooding your backend, each proxy worker keeps the first 100 distinct combinations of the listed values and records every listed key of a later new combination as `_OTHER`, and logs a warning when it reaches that limit. The 100 combinations are shared by all callers, first come first served, until the worker restarts. A value longer than 128 characters is also recorded as `_OTHER`. LiteLLM drops and logs an entry that is not of the form `requester_metadata.<key>`, an entry named like a proxy identity field such as `requester_metadata.user_api_key_alias`, and every entry after the first 20.
+
+`include_list` and `exclude_list` do not apply to these keys: they are added after the filter runs, so `metric_metadata_keys` alone decides whether they are sent. Don't name `litellm.metadata.<key>` in either list, since an unknown name there turns off the metrics. The YAML key is read by the `otel` callback. Preset destinations such as `arize` and `langfuse_otel` read only the env var.
 
 ## Which routes are traced
 
