@@ -11,7 +11,7 @@ description: Choose Docker Compose, Helm, or the AWS Terraform deployment for a 
 | A server with Docker Compose | [Docker release bundle](#docker-compose) | Modal by default, or AWS Lambda MicroVMs |
 | An AWS account with Lambda MicroVM and Bedrock access | [EC2 quickstart](./aws.md) | Lambda MicroVMs in your AWS account |
 | An EKS cluster | [Install with Helm](./helm.md) | [Lambda MicroVMs](./helm.md#eks-with-lambda-workspaces) or [isolated pods inside the cluster](./helm.md#eks-with-kubernetes-computers) |
-| A GKE Standard cluster with a gVisor node pool | [GKE with gVisor (preview)](./gke.md) | One gVisor pod per active workspace |
+| A GKE Standard cluster | [Install with a gVisor node pool (preview)](./gke.md) | One gVisor pod per active workspace |
 | Another Kubernetes cluster | [Moyai Helm chart](#kubernetes) | Modal by default |
 
 The Docker and Helm examples below use the older [Moyai v0.1.6 release](https://github.com/BerriAI/moyai/releases/tag/v0.1.6). Both packages pin an application image from the same revision. For the signed EKS release, use the [EKS installation guide](./helm.md).
