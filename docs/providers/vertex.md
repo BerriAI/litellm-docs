@@ -2104,7 +2104,7 @@ LiteLLM supports media resolution control using OpenAI's `detail` parameter. On 
 - `"medium"` - Maps to `MEDIA_RESOLUTION_MEDIUM`
 - `"high"` - Maps to `MEDIA_RESOLUTION_HIGH` (1120 tokens for images)
 - `"ultra_high"` - Maps to `MEDIA_RESOLUTION_ULTRA_HIGH`
-- `"original"` - Maps to `MEDIA_RESOLUTION_ULTRA_HIGH` on Gemini 3+ <SinceVersion v="1.115.0" /> (and `v1.108.28` on the 1.108.x LTS line) for an image whose type LiteLLM can see, from a data URL, a file extension, the content type of an image URL it downloads, or `format` (for example `"image/png"`). Videos, documents, and files with no type keep the default. On Gemini 2.x it counts as no `detail`, so another image's `detail` sets the resolution for the whole request. Codex replaces `"original"` with `"high"` unless its model catalog entry for the model sets `supports_image_detail_original: true`, which is off for models Codex does not know, so add an entry with that flag through Codex's `model_catalog_json` setting.
+- `"original"` - Maps to `MEDIA_RESOLUTION_ULTRA_HIGH` on Gemini 3+ <SinceVersion v="1.115.0" /> for an image whose type LiteLLM can see, from a data URL, a file extension, the content type of an image URL it downloads, or `format` (for example `"image/png"`). Videos, documents, and files with no type keep the default. On Gemini 2.x it counts as no `detail`, so another image's `detail` sets the resolution for the whole request. Codex replaces `"original"` with `"high"` unless its model catalog entry for the model sets `supports_image_detail_original: true`, which is off for models Codex does not know, so add an entry with that flag through Codex's `model_catalog_json` setting.
 - `"auto"` or `None` - Model decides optimal resolution (no `media_resolution` set)
 
 **Usage Examples:**
@@ -2183,7 +2183,7 @@ response = completion(
 </Tabs>
 
 :::info
-**Per-Part Resolution:** Each image or video in your request can have its own `detail` setting, allowing mixed-resolution requests (e.g., a high-res chart alongside a low-res icon). This feature works with both `image_url` and `file` content types on Gemini 3+ models. On Gemini 3.x, Vertex AI ignores the resolution of an image nested inside a tool result, so when a tool-result image's `detail` sets a resolution, LiteLLM sends the tool responses in one user turn and the image in the next user turn, where Vertex AI reads it. Gemini 4 reads the resolution inside the tool result, so the image stays nested there.
+**Per-Part Resolution:** Each image or video in your request can have its own `detail` setting, allowing mixed-resolution requests (e.g., a high-res chart alongside a low-res icon). This feature works with both `image_url` and `file` content types on Gemini 3+ models. An image inside a tool result keeps its `detail` too <SinceVersion v="1.115.0" />, and LiteLLM sends it nested in the tool response, the same way a direct Vertex AI call does. Some Gemini 3.x models on Vertex AI, such as Gemini 3.5 Flash and Gemini 3.8 Flash, ignore that nested resolution and read the image at the default, while Gemini 4 reads it.
 :::
 
 ## Video Metadata Control
