@@ -123,7 +123,7 @@ Sharing applies to the artifact, not to one version of its page. The owner can k
 
 ## Which keys can use artifacts
 
-The artifact tools are listed for any key that belongs to a gateway user, unless the key has opted out of MCP servers (`no-mcp-servers`) or the credential is an OAuth token scoped to named MCP servers. Keys with no user, such as service account keys, do not get the tools.
+The artifact tools are listed for any key that belongs to a gateway user, unless the key has opted out of MCP servers (`no-mcp-servers`) or the credential is an OAuth token scoped to named MCP servers. Keys with no user, such as service account keys, do not get the tools. The tools are on the gateway's main `/mcp` endpoint. A connection that asks for particular servers, through a server path, a toolset path, or the `x-mcp-servers` header, gets those servers' tools only.
 
 A key is its user. Every key of a user publishes as that user and can list, update, and delete all of that user's artifacts, whatever team the key belongs to. The key's team only decides which team a newly published page belongs to. This is the same rule the rest of the gateway follows, where a key calls models and spends budget as its user. It also means that whoever holds a key issued for a user, such as a team admin who created it, can reach that user's artifacts with it.
 
@@ -158,7 +158,7 @@ general_settings:
     # s3_endpoint_url: https://<account>.r2.cloudflarestorage.com   # MinIO, R2, and other S3-compatible stores
 ```
 
-Credentials come from the usual AWS chain: environment variables, a profile, IRSA, or the instance role. The gateway needs `s3:PutObject`, `s3:GetObject`, and `s3:DeleteObject` on the prefix.
+The gateway uses the AWS SDK, so credentials come from its usual chain: environment variables, a profile, IRSA, or the instance role. The gateway needs `s3:PutObject`, `s3:GetObject`, and `s3:DeleteObject` on the prefix.
 
 If the bucket has versioning turned on, add a lifecycle rule that expires noncurrent versions under the prefix. Without one, every page that was replaced or deleted stays in the bucket as an old version.
 
@@ -212,7 +212,7 @@ Deleting a user deletes the artifacts they own and the invites made out to them.
 
 ## Troubleshooting
 
-**The tools are not listed.** Check that `artifact_settings` is set and the proxy was restarted, that the key belongs to a user, and that the key has not opted out of MCP servers. A tool listing that fails because every MCP server granted to the key is unreachable does not list the artifact tools either.
+**The tools are not listed.** Check that `artifact_settings` is set and the proxy was restarted, that the key belongs to a user, that the key has not opted out of MCP servers, and that the client connects to `/mcp` and not to one server's or toolset's path. A tool listing that fails because every MCP server granted to the key is unreachable does not list the artifact tools either.
 
 **"Artifacts need a key that belongs to a gateway user."** The key names a user ID that has no user on the gateway. Create the user, or use a key of an existing user.
 
