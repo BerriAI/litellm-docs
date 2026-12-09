@@ -10,7 +10,7 @@ slug: "/proxy/lens/rbac"
 
 :::info Workspace controls
 
-The team and key tracing switches are available in the [LiteLLM v1.113.0-dev.2 gateway build](https://github.com/BerriAI/litellm/releases/tag/v1.113.0-dev.2). The organization, team, project and key filters shown below are a preview. Lens 0.13.0 does not include those selectors.
+Team and key tracing switches <SinceVersion v="1.113.0" />. The organization, team, project and key filters shown below are a preview. Lens 0.13.0 does not include those selectors.
 
 :::
 
@@ -69,7 +69,7 @@ Lens uses the Gateway's existing trace permissions. Nothing in this table is con
 | Organization administrator or project owner | The same user/team rules. Organization or project ownership alone does not grant all related traces. |
 | Non-admin key without a user identity | No trace reads; the request returns `403`. |
 
-One Lens setting narrows these rows. When **Run analysis for** under **Settings > Background analysis** is **Company usage only**, everyone except proxy administrators and administrator viewers reads only their own traces. Lens selects that option when an admin finishes **Set up models** in a new workspace. Team traces are visible again when the setting is **Agent development only** or **Both experiences**. See [Background analysis](./index.md#background-analysis).
+When **Run analysis for** under **Settings > Background analysis** is **Company usage only**, the Lens UI and Lens service's public trace API limit non-admin readers to their own traces. Proxy administrators and administrator viewers can still read all traces. LiteLLM's own trace API continues to honor the gateway's team permissions. Lens selects **Company usage only** when an admin finishes **Set up models** in a new workspace. Switch to **Agent development only** or **Both experiences** to restore permitted team traces in Lens. See [Background analysis](./index.md#background-analysis).
 
 To share a team's traces, open **Teams**, select the team, then select **Member Permissions**. Grant the `/spend/logs` permission. A team administrator can read that team's traces without this member grant. See [Share a team's traces](./api.md#trace-access) for the API and default-team configuration.
 

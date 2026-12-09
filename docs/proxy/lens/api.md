@@ -359,12 +359,15 @@ Later SCIM updates to a group keep the team's permissions. The same permission l
 
 These endpoints on your LiteLLM proxy manage investigations. Send a proxy administrator key in the `Authorization: Bearer <key>` header.
 
+To update settings, queue another run, or cancel a run, set **Run analysis for** to **Agent development only** or **Both experiences** in [Background analysis](./index.md#background-analysis). Otherwise Lens returns `409` for those requests.
+
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /lens` | List investigations under `lenses`, plus `workers` and `tracing_enabled`. |
 | `POST /lens` | Create an investigation and queue its first run. Send `name`, `model`, and `context` or `checks`; returns the investigation `id` and `jobs`. |
 | `GET /lens/{id}` | Read saved `settings`, recent `jobs`, and `findings`. Each job includes `status`, `stage`, `coverage`, and `cost`. |
+| `PUT /lens/admin/{id}` | Replace the saved settings. To pause the schedule, send the full `settings` object from `GET /lens/{id}` as the request body with `enabled` set to `false`. |
 | `POST /lens/admin/{id}/runs` | Queue another run. Send `{}` to reuse saved settings, or a `settings` object for a one-time override. |
-| `POST /lens/admin/{id}/cancel` | Cancel the current run. A watching investigation runs again at its next interval. |
+| `POST /lens/admin/{id}/cancel` | Cancel the queued or running job. An enabled schedule still runs at its next interval. |
 
 Read-only proxy administrators can preview activity and read investigations, findings, and history. Team and ordinary virtual keys cannot use this API.
