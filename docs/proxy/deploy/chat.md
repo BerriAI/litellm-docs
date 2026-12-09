@@ -5,7 +5,7 @@ description: Deploy the LiteLLM dashboard chat with persistent Gateway conversat
 
 # Chat
 
-<SinceVersion v="1.114.0" />
+<SinceVersion v="1.115.0" />
 
 Use Chat when you want conversations with Gateway models or registered Agent-to-Agent (A2A) agents to survive a browser refresh or Gateway restart.
 
@@ -15,7 +15,16 @@ It ships in the LiteLLM dashboard. The previous chat remains available at `/ui/c
 
 Run the [LiteLLM Gateway](./cloud/overview.md) with PostgreSQL and the Gateway database migrations applied. Configure a model the user can access or [register an A2A agent](../../a2a.md). For A2A, grant non-admin users access to the agent. If a key is restricted to specific routes, allow both the Chat routes it needs and the agent's `/a2a/{agent_id}/message/stream` route.
 
-With `enable_chat_ui` on (the default), sign in at `/ui` and select **Chat** in the workspace selector to open `/ui/conversations`.
+Chat is off by default. A proxy admin turns it on with **Use the new Chat** under Settings > UI in the Admin UI, or through the API:
+
+```bash
+curl -X PATCH 'http://localhost:4000/update/ui_settings' \
+  -H 'Authorization: Bearer <your-master-key>' \
+  -H 'Content-Type: application/json' \
+  -d '{"enable_new_chat_ui": true}'
+```
+
+While `enable_new_chat_ui` is off, the `/v1/litellm-chat` endpoints return 404 and **Chat** in the workspace selector opens the previous chat. With it on, and `enable_chat_ui` on (the default), sign in at `/ui` and select **Chat** in the workspace selector to open `/ui/conversations`.
 
 Choose a model or agent before the first message. In a model chat, you can switch models between turns. An A2A conversation stays bound to its original agent, which supplies its own tools and tool authentication. If the agent becomes unavailable or your access is revoked, you can still read the existing transcript but cannot send another message.
 
