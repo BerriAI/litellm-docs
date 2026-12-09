@@ -137,7 +137,7 @@ When Codex's model calls already go through a LiteLLM gateway connected to Lens,
 
 ## OpenCode
 
-In **Agents > Connect agent**, choose **OpenCode** and copy its setup instructions. OpenCode 2.3.2 and later use the Lens plugin. OpenCode 1.x uses built-in telemetry. The [OpenCode setup guide](https://github.com/BerriAI/lens/blob/v0.8.0/docs/opencode.md) has the commands for each version. Run a task, then open its session in **Traces**.
+In **Agents > Connect agent**, choose **OpenCode** and copy its setup instructions. OpenCode 2.3.2 and later use the Lens plugin. OpenCode 1.x uses built-in telemetry. The [OpenCode setup guide](https://github.com/BerriAI/lens/blob/main/docs/opencode.md) has the commands for each version. Run a task, then open its session in **Traces**.
 
 ## Coverage and troubleshooting
 
