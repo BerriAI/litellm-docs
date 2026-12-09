@@ -1,4 +1,5 @@
 ---
+keywords: [gateway guides, litellm guides, feature guides]
 title: Features
 sidebar_label: Overview
 ---

@@ -5,6 +5,8 @@ description: Publish typed prompts in Lens and use the active version through Li
 
 # Prompt Management in Lens
 
+<SinceVersion v="1.114.0" />
+
 Use Lens to change a prompt, model, or runtime setting without redeploying your application. Prompt Management works without traces or an agent. [Connect your LiteLLM gateway to Lens](./deployment/litellm.md) first. A proxy admin can edit, save, and promote prompts; a proxy admin viewer can inspect them. Team-scoped developer keys can edit and save prompts through the API for their own team. Promotion requires a proxy admin.
 
 ## Create a prompt

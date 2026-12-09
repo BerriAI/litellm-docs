@@ -8,7 +8,7 @@ slug: /proxy/lens/alerts
 
 {/* keep-version-note: This walkthrough covers the Lens UI preview, which ships independently of LiteLLM releases. */}
 
-Alerts flag individual runs that match a rule or model signal. A rule can detect a slow run or failed model call without using a model. A model signal checks captured content for a condition you describe, such as prompt injection
+In the Developer view, **Signals** opens the Alerts page. Alerts flag individual runs that match a rule or model signal. A rule can detect a slow run or failed model call without using a model. A model signal checks captured content for a condition you describe, such as prompt injection
 
 ![Alerts dashboard showing recent matches and controls to configure alerts or Slack delivery](/img/lens/alerts-demo.png)
 
@@ -18,7 +18,7 @@ Alerts flag individual runs that match a rule or model signal. A rule can detect
 
 You need [agent traces](./first-trace.md) and administrator access to change alert settings. Start with a rule if you do not have an evaluation model
 
-Open **Alerts > Configure alerts > Rules**. Enable **Run exceeds** and enter a duration in whole minutes, or enable **A model call fails**. Choose **Save rules**, then run your agent. Rules apply to runs started after you enable them, across agents and teams
+Open **Signals > Configure alerts > Rules**. Enable **Run exceeds** and enter a duration in whole minutes, or enable **A model call fails**. Choose **Save rules**, then run your agent. Rules apply to runs started after you enable them, across agents and teams
 
 A duration alert uses the elapsed time recorded in received spans. If your integration only sends spans when the run ends, Lens cannot alert before those spans arrive. A failed tool call alone does not trigger the model-call error rule
 
@@ -38,4 +38,4 @@ The dashboard shows recent alerts from the last 24 hours. Select an alert type t
 
 Alerts cover the agents and teams you can access. Failed or partial evaluations do not establish that a trace is clear. If evidence was not captured, Lens cannot reconstruct it
 
-Slack delivery is optional. [Connect Slack](./slack.md), then choose which model signals to send. Enabled rules use the same alert notification connection. For recurring problems across multiple runs, use [Findings](./findings.md)
+Slack delivery is optional. [Connect Slack](./slack.md), then choose which model signals to send. Enabled rules use the same alert notification connection.

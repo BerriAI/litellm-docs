@@ -1,3 +1,7 @@
+---
+keywords: [oauth mcp servers, mcp oauth]
+---
+
 # MCP OAuth
 
 LiteLLM supports several OAuth 2.0 patterns for MCP servers. Every `auth_type: oauth2` server in `config.yaml` must declare its flow via `oauth2_flow`; the passthrough modes are their own `auth_type` values, documented in [MCP OAuth Passthrough](./mcp_oauth_passthrough.md):

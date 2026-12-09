@@ -1,4 +1,5 @@
 ---
+keywords: [decisions api, decision api, decision models]
 title: "/v1/decisions and /v1/systemone"
 ---
 
