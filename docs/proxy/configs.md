@@ -776,7 +776,7 @@ Set [`LITELLM_LICENSE`](#litellm-license-key-enterprise) on the proxy. Without a
 
 </EnterpriseFeature>
 
-The proxy serves a Scalar API reference at `/` and Swagger UI at `/swagger`, both built from `/openapi.json`. Three environment variables change what those pages show. They are read once at startup, so restart the proxy after changing them.
+The proxy serves a Scalar API reference at `/` and Swagger UI at `/swagger` <SinceVersion v="1.114.0" />, both built from `/openapi.json`. Earlier releases serve Swagger UI at `/`. Three environment variables change what those pages show. They are read once at startup, so restart the proxy after changing them.
 
 #### Set the title and description
 
@@ -802,7 +802,7 @@ LITELLM_DISABLE_LAZY_ROUTES="true"
 
 `DOCS_FILTERED="True"` removes the key, team, user, spend, health, `/public/*` and other management endpoints from `/openapi.json`, and so from both pages. The value must be exactly `True`. The list of endpoints that stay is fixed. You cannot choose individual endpoints to show or hide.
 
-Set `LITELLM_DISABLE_LAZY_ROUTES="true"` together with it. Optional features such as guardrails, policies, agents, MCP management, SCIM and provider pass-through load on first use, and by default the filtered schema still lists their endpoints. On LiteLLM v1.114.0 a proxy with `DOCS_FILTERED="True"` alone listed 416 paths, 283 of them from those optional features. With `LITELLM_DISABLE_LAZY_ROUTES="true"` as well it listed 139 paths: the OpenAI-compatible endpoints plus six MCP endpoints (`/mcp`, `/mcp/proxy` and four under `/mcp-rest/`) that are always listed. An unfiltered proxy listed 823. `LITELLM_DISABLE_LAZY_ROUTES` loads every optional feature at startup, which uses more memory at idle.
+Set `LITELLM_DISABLE_LAZY_ROUTES="true"` <SinceVersion v="1.105.0" /> together with it. Optional features such as guardrails, policies, agents, MCP management, SCIM and provider pass-through load on first use, and by default the filtered schema still lists their endpoints. In one test, a proxy with `DOCS_FILTERED="True"` alone listed 416 paths, 283 of them from those optional features. With `LITELLM_DISABLE_LAZY_ROUTES="true"` as well it listed 139 paths: the OpenAI-compatible endpoints plus six MCP endpoints (`/mcp`, `/mcp/proxy` and four under `/mcp-rest/`) that are always listed. An unfiltered proxy listed 823. `LITELLM_DISABLE_LAZY_ROUTES` loads every optional feature at startup, which uses more memory at idle.
 
 `DOCS_FILTERED` only changes what is documented. Hidden endpoints still exist and still answer requests, with the same authentication as before. To block endpoints, use [route access controls](./public_routes.md), not this setting.
 
