@@ -697,6 +697,7 @@ const sidebars = {
               label: "Single sign-on (SSO)",
               items: [
                 { type: "doc", id: "proxy/admin_ui_sso", label: "OpenID Connect (OIDC)", className: "sidebar-enterprise" },
+                { type: "doc", id: "proxy/okta_oin", label: "Okta OIN setup", className: "sidebar-enterprise" },
                 { type: "doc", id: "proxy/saml_sso", label: "SAML 2.0", className: "sidebar-enterprise" },
                 { type: "doc", id: "proxy/custom_sso", className: "sidebar-enterprise" },
               ],
