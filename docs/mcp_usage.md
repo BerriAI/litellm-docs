@@ -1,3 +1,7 @@
+---
+keywords: [mcp tool calls, use mcp tools, call mcp tools]
+---
+
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';

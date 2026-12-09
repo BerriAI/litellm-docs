@@ -148,6 +148,16 @@ Search shows translucent placeholder cards while a query is pending, with a redu
 
 In the separate lab, Jev estimates which page best serves the likely task. Bare product concepts favor their canonical documentation; broad external integrations favor direct setup guides; specific qualifiers take precedence. Scores are model judgments, not click analytics or measured user percentages. The candidate pool comes from lexical search, so reranking cannot recover a missing candidate. Explicit chronological browsing, such as “latest blog posts”, keeps its existing date/version ordering.
 
+## Search ranking audit
+
+Run `npm run build` and then `npm run test:search-rankings`. The audit loads the same `build/search-runtime.bin` that serves keyword search. It checks the two or three queries per page in `search/golden-queries.json`: a result for the page or one of its sections must appear in the top three, or top five where an ambiguous single-word query has an explicit `max_rank` of `5`.
+
+On pull requests, the `search-rankings` CI job downloads the index from the Vercel preview for the exact head commit instead of building the site again.
+
+The initial set covers the 100 most-visited live `/docs` pages from the December 2026 PostHog snapshot (30 days of pageviews). It combines observed searches with plausible ways to find each page. It skips the unavailable `/docs/proxy/enterprise` URL and uses the canonical budgets page, `/docs/proxy/users`, rather than the redirect at `/docs/proxy/budgets`.
+
+To examine the actual ranks without enforcing the thresholds, run `node search/golden-queries.js search/golden-queries.json`. A `null` rank means the page did not appear in the 100 results returned by keyword search.
+
 ## Search analytics in PostHog
 
 The search dialog sends events to the existing docs PostHog project when its SDK is available. No additional key is needed. Events include `schema_version`, `environment` (`production`, `preview`, or `local`), `surface: dialog`, the current page path, and a `search_session_id` for each dialog opening. Query events also share a `search_id`, normalized query, and content filter. Each non-empty query starts a request event immediately. Common email, API-token, and Bearer-token patterns are redacted from query text. These events do not include Ask AI questions or answers.
