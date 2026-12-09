@@ -1,16 +1,16 @@
 ---
-title: Best practices and troubleshooting
-sidebar_label: Best practices and troubleshooting
+title: Best Practices and Troubleshooting
+sidebar_label: Best Practices and Troubleshooting
 description: Production security practices, blocking new calls from a managed agent, retired identity protection, and exact error fixes for Okta and Microsoft Entra Agent Identity.
 ---
 
-# Best practices and troubleshooting
+# Best Practices and Troubleshooting
 
 <SinceVersion v="1.114.0" />
 
 This guide covers production security settings, how to block calls from a managed agent, common configuration pitfalls, and exact fixes for Okta and Microsoft Entra Agent Identity errors.
 
-## Production checklist
+## Production Checklist
 
 Follow these five practices before running Agent Identity in production:
 
@@ -20,7 +20,7 @@ Follow these five practices before running Agent Identity in production:
 4. **Keep `object_permission` narrow.** Give each agent only the models and MCP tools its workflow needs. Delegated calls never widen the agent's allowlist with an employee's admin permissions.
 5. **Preserve existing lists on `/team/update`.** Fetch the team's current `team_info.object_permission` before calling `POST /team/update` so you do not overwrite existing `agents` or `mcp_access_groups`.
 
-## Block new calls from a managed agent
+## Block New Calls from a Managed Agent
 
 LiteLLM validates JWT signatures locally using cached JWKS keys. If you only deactivate an app in Okta or Microsoft Entra, tokens already in flight stay valid until they expire.
 
@@ -38,7 +38,7 @@ where:
 - `<AGENT_ID>` is the agent ID returned when you registered the agent.
 - `<LITELLM_MASTER_KEY>` is your LiteLLM proxy master key.
 
-### Disabling vs. unbinding
+### Disabling vs. Unbinding
 
 Choose **disable** to pause an agent temporarily, or **unbind** to detach its identity permanently:
 
@@ -48,11 +48,11 @@ Choose **disable** to pause an agent temporarily, or **unbind** to detach its id
 
 Neither disabling nor unbinding cancels a request already admitted to LiteLLM, and neither revokes the original IdP token on other services.
 
-## Common pitfalls
+## Common Pitfalls
 
 ### Okta: Direct tokens from `https://<org>.okta.com` do not bind to an agent
 
-LiteLLM resolves direct Okta access tokens only from a custom authorization server (`https://<org>.okta.com/oauth2/<server-id>`). An org authorization server (`https://<org>.okta.com`) works only for [inbound ID-JAG](./subagents_and_mcp.md#call-litellm-with-inbound-okta-cross-app-access-id-jag) at `POST /token`.
+LiteLLM resolves direct Okta access tokens only from a custom authorization server (`https://<org>.okta.com/oauth2/<server-id>`). An org authorization server (`https://<org>.okta.com`) works only for [inbound ID-JAG](./subagents_and_mcp.md#call-litellm-with-inbound-okta-cross-app-access-id-jag-okta-only) at `POST /token`.
 
 ### Entra: New API apps emit v1 tokens unless manifest version is set to 2
 
@@ -74,7 +74,7 @@ An admin's own permissions never widen a delegated agent's allowlist. Check all 
 2. The agent's own `object_permission` includes the requested model or MCP tool.
 3. For delegated MCP tool calls, the employee also has access to that MCP server.
 
-## Error reference
+## Error Reference
 
 Use the following table to resolve exact errors returned by LiteLLM:
 

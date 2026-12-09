@@ -8,29 +8,32 @@ description: Configure multi-agent delegation with Okta token exchange, upstream
 
 <SinceVersion v="1.114.0" />
 
-This guide is for platform administrators who already have a working Okta or Microsoft Entra agent in LiteLLM. It covers three production patterns:
+This guide is for platform administrators who already have a working Okta or Microsoft Entra agent in LiteLLM. Use the following table to see which sections apply to your identity provider:
 
-- Handing off work from an assistant to a subagent using Okta token exchange.
-- Connecting managed agents to external and internal MCP servers with separate upstream credentials.
-- Calling LiteLLM through Okta Cross App Access (ID-JAG) instead of a custom authorization server token.
+| Pattern | Okta | Microsoft Entra |
+| --- | --- | --- |
+| [Connect an External MCP Server with Per-User OAuth](#connect-an-external-mcp-server-with-per-user-oauth-okta-and-microsoft-entra) | Supported | Supported |
+| [Delegate Work to Subagents with Okta `act` Chains](#delegate-work-to-subagents-with-okta-act-chains-okta-only) | Supported | Not supported |
+| [Connect an Internal MCP Server with Okta ID-JAG](#connect-an-internal-mcp-server-with-okta-id-jag-okta-only) | Supported | Not supported |
+| [Call LiteLLM with Inbound Okta Cross App Access (ID-JAG)](#call-litellm-with-inbound-okta-cross-app-access-id-jag-okta-only) | Supported | Not supported |
 
-If you have not registered your first agent yet, complete [Okta setup](./okta_setup.md) or [Microsoft Entra setup](./entra_setup.md) first.
+If you have not registered your first agent yet, complete [Okta Setup](./okta_setup.md) or [Microsoft Entra Setup](./entra_setup.md) first.
 
-## Before you begin
+## Before You Begin
 
 Make sure you have:
 
 - A working LiteLLM Enterprise proxy with PostgreSQL and Agent Identity enabled.
 - Your LiteLLM master key (`<LITELLM_MASTER_KEY>`).
-- At least one registered agent from [Okta setup](./okta_setup.md) or [Microsoft Entra setup](./entra_setup.md).
+- At least one registered agent from [Okta Setup](./okta_setup.md) or [Microsoft Entra Setup](./entra_setup.md).
 
-## Delegate work to subagents with Okta `act` chains
+## Delegate Work to Subagents with Okta `act` Chains (Okta Only)
 
 When a chat app calls an assistant and the assistant calls a research subagent, each hop exchanges the parent token with Okta using RFC 8693 token exchange. Okta keeps the original employee on the token and stacks each calling agent's client ID inside a nested `act` claim.
 
 ![Multi-agent delegation chain: Chat App exchanges to Assistant, Assistant exchanges to Research Subagent, and LiteLLM enforces the bound subagent's own permissions while logging up to 5 token actor IDs in agent_actor_chain.](./subagent-chain.svg)
 
-### How LiteLLM checks a bound subagent chain
+### How LiteLLM Checks a Bound Subagent Chain
 
 When LiteLLM receives a token with an `act` chain, it runs the following checks:
 
@@ -39,7 +42,7 @@ When LiteLLM receives a token with an `act` chain, it runs the following checks:
 3. **Caller access:** The signed-in employee must have permission to invoke the subagent, either directly on their user account or through their team.
 4. **Audit chain logging:** LiteLLM records up to 5 caller IDs from the token's `act` claim in Spend Logs under `metadata.agent_actor_chain`. LiteLLM stores this field as a comma-separated string, for example `"0oa1research,0oa1assistant,0oa1chatapp"`.
 
-### Register an assistant and subagent pair
+### Register an Assistant and Subagent Pair
 
 To configure a two-hop assistant and subagent flow, follow these steps:
 
@@ -47,14 +50,14 @@ To configure a two-hop assistant and subagent flow, follow these steps:
 2. Register the subagent with its own Okta `client_id` (`0oa1research`), `execution_mode: "delegated"`, and a narrower `object_permission`.
 3. Grant both `agent_id` values to the employee directly, or add both IDs to `object_permission.agents` on a team the employee belongs to.
 
-### Verify subagent Spend Logs
+### Verify Subagent Spend Logs
 
 Send a request through the assistant and a second request through the subagent, then inspect LiteLLM Spend Logs:
 
 - Assistant calls record `metadata.actor_agent_id` set to the assistant's `agent_id`.
 - Subagent calls record `metadata.actor_agent_id` set to the subagent's `agent_id`, the same `metadata.verified_human_user_id`, and `metadata.agent_actor_chain` with up to 5 hops as a comma-separated string.
 
-## Connect agents to MCP servers
+## Connect Agents to MCP Servers
 
 In the two credential modes below, LiteLLM checks MCP permissions first and then acquires a separate upstream credential for the MCP server. The upstream MCP server receives that acquired resource token rather than the agent's gateway token.
 
@@ -62,7 +65,7 @@ This guide covers per-user OAuth and Okta `oauth2_id_jag`. Other MCP auth modes 
 
 ![MCP credential boundary at LiteLLM for per-user OAuth and Okta ID-JAG: LiteLLM checks agent and user MCP permissions, acquires a separate upstream credential (per-user OAuth or Okta ID-JAG resource token), and sends that acquired token to the MCP server.](./mcp-credential-boundary.svg)
 
-### Connect an external MCP server with per-user OAuth
+### Connect an External MCP Server with Per-User OAuth (Okta and Microsoft Entra)
 
 Use per-user OAuth when each employee authorizes their own account on an external tool such as Linear or GitHub.
 
@@ -71,7 +74,7 @@ Use per-user OAuth when each employee authorizes their own account on an externa
 3. Grant that same MCP server or `mcp_access_groups` to the employee directly or through their team. Delegated MCP tool calls require both the agent and the verified employee to have access.
 4. Send a tool call through the delegated agent. LiteLLM verifies both grants and sends the employee's stored OAuth token to the MCP server.
 
-### Connect an internal MCP server with Okta ID-JAG
+### Connect an Internal MCP Server with Okta ID-JAG (Okta Only)
 
 Use Okta Cross App Access (`oauth2_id_jag`) when LiteLLM exchanges a user identity assertion for an upstream token at an internal MCP server's Okta authorization server.
 
@@ -110,11 +113,11 @@ Note the boundary between the IdP token exchange and the MCP server call:
 
 For the full Okta requesting-app configuration, see [LiteLLM as requesting app](../id_jag/requesting_app.md) and [MCP ID-JAG](../../mcp_id_jag.md).
 
-## Call LiteLLM with inbound Okta Cross App Access (ID-JAG)
+## Call LiteLLM with Inbound Okta Cross App Access (ID-JAG) (Okta Only)
 
 Instead of sending a custom authorization server access token on every request, an Okta agent can redeem an ID-JAG assertion at LiteLLM `POST /token`. For the org JWKS URL and client authentication configuration, see [LiteLLM as resource app](../id_jag/resource_app.md).
 
-### Prerequisites for inbound ID-JAG
+### Prerequisites for Inbound ID-JAG
 
 Verify all of the following before redeeming assertions at `POST /token`:
 
@@ -124,7 +127,7 @@ Verify all of the following before redeeming assertions at `POST /token`:
 - **No JWT-to-Virtual-Key mapping:** Disable JWT-to-Virtual-Key mapping on the deployment. Deployments that map IdP JWTs to Virtual Keys cannot use this grant.
 - **Matching resource and scopes:** The `litellm.invoke` scope from a direct Okta binding alone does not pass inbound redemption for chat calls. Request the bare `PROXY_BASE_URL` resource and include `litellm:llm` alongside any binding-required scopes in the assertion, or register a separate binding with matching scope expectations.
 
-### How LiteLLM stamps and validates redeemed tokens
+### How LiteLLM Stamps and Validates Redeemed Tokens
 
 When an inbound ID-JAG assertion matches a registered delegated agent binding, LiteLLM runs the following steps:
 
@@ -132,7 +135,7 @@ When an inbound ID-JAG assertion matches a registered delegated agent binding, L
 2. LiteLLM stamps the issued LiteLLM access token with the `agent_id` and the binding's current `revision`.
 3. On every subsequent request using that stamped token, LiteLLM checks that the agent is enabled and that `binding.revision` still matches.
 
-### Disabling vs. unbinding for inbound ID-JAG
+### Disabling vs. Unbinding for Inbound ID-JAG
 
 Disabling an agent and unbinding its identity have different effects on stamped ID-JAG tokens:
 
@@ -143,7 +146,7 @@ Disabling an agent and unbinding its identity have different effects on stamped 
 
 Neither action cancels a request already admitted to LiteLLM or revokes the original IdP token on other services.
 
-## What's next?
+## What's Next?
 
-- Review production security and error fixes in [Best practices and troubleshooting](./best_practices.md).
+- Review production security and error fixes in [Best Practices and Troubleshooting](./best_practices.md).
 - Configure full Okta Cross App Access in [LiteLLM as resource app](../id_jag/resource_app.md) and [LiteLLM as requesting app](../id_jag/requesting_app.md).

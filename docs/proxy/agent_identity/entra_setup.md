@@ -1,16 +1,16 @@
 ---
-title: Microsoft Entra setup
-sidebar_label: Microsoft Entra setup
+title: Microsoft Entra Setup
+sidebar_label: Microsoft Entra Setup
 description: Click-by-click guide to connect Microsoft Entra agents to LiteLLM for autonomous and delegated workflows.
 ---
 
-# Microsoft Entra setup
+# Microsoft Entra Setup
 
 <SinceVersion v="1.105.0" />
 
 This guide walks you through connecting a Microsoft Entra AI agent to LiteLLM (shipped in v1.105.0 and available on v1.108.28 LTS). You will configure Microsoft Entra to emit v2 access tokens, connect LiteLLM to your tenant, register your agent, get an Entra token, and confirm a `200` completion with Spend Log attribution.
 
-## Before you begin
+## Before You Begin
 
 Make sure you have:
 
@@ -20,15 +20,15 @@ Make sure you have:
 - At least one model configured in LiteLLM (called `my-allowed-model` in the examples below).
 - For **delegated** agents: working Microsoft SSO on LiteLLM for the same tenant (see [Admin UI SSO (Microsoft)](../admin_ui_sso.md)).
 
-## Step 1: Set up your apps in Microsoft Entra
+## Step 1: Set Up Your Apps in Microsoft Entra
 
-### 1a. Copy your Tenant ID
+### 1a. Copy Your Tenant ID
 
 1. Sign in to the **Microsoft Entra admin center**.
 2. Open **Identity > Overview**.
 3. Copy your **Tenant ID** (a UUID such as `11111111-2222-3333-4444-555555555555`).
 
-### 1b. Register an API app for LiteLLM
+### 1b. Register an API App for LiteLLM
 
 This app represents your LiteLLM gateway and defines the audience, access token version, and permissions that agents request.
 
@@ -41,7 +41,7 @@ This app represents your LiteLLM gateway and defines the audience, access token 
    - **For delegated agents:** On **Expose an API**, click **Add a scope**, set **Scope name** to `user_impersonation`, choose **Admins and users**, and click **Add scope**.
    - **For autonomous agents:** Open **App roles > Create app role**, set **Allowed member types** to **Applications**, set **Value** to `Agent.Invoke`, and click **Apply**.
 
-### 1c. Register an app for your agent
+### 1c. Register an App for Your Agent
 
 1. Open **App registrations > New registration**, name it (for example `entra-batch-agent` or `entra-copilot`), and click **Register**.
 2. Copy **Application (client) ID**. This is your agent's `client_id`.
@@ -52,7 +52,7 @@ This app represents your LiteLLM gateway and defines the audience, access token 
 5. Open **Certificates & secrets > New client secret** and copy the secret value so your agent can request tokens.
 6. **Delegated agents only:** Open **Authentication > Add a platform** and add the Redirect URI your chat app uses for the OAuth 2.0 Authorization Code flow.
 
-### 1d. Copy the Enterprise Application Object ID (autonomous agents only)
+### 1d. Copy the Enterprise Application Object ID (Autonomous Agents Only)
 
 Skip this step if your agent is delegated-only.
 
@@ -64,7 +64,7 @@ Skip this step if your agent is delegated-only.
 Entra shows one Object ID under **App registrations** and a different Object ID under **Enterprise applications**. Always copy the **Enterprise applications > Overview > Object ID** for `service_principal_id`. Entra puts that Enterprise Application Object ID in the access token's `oid` claim.
 :::
 
-## Step 2: Connect LiteLLM to your Entra tenant
+## Step 2: Connect LiteLLM to Your Entra Tenant
 
 Open your LiteLLM `config.yaml`. Enable JWT auth and add your Entra v2.0 issuer using the Tenant ID and the API app's **Application (client) ID** (`<LITELLM_API_APP_ID>`) from Step 1b:
 
@@ -109,11 +109,11 @@ Expected output (the list includes all configured agent issuers; confirm your En
 
 If your issuer is missing, check that `litellm_jwtauth` is indented under `general_settings`, and that `enable_jwt_auth: true` and `audience` are set, then restart LiteLLM.
 
-## Step 3: Register your agent in LiteLLM
+## Step 3: Register Your Agent in LiteLLM
 
 All Entra IDs (`tenant_id`, `client_id`, `service_principal_id`) must be UUIDs. Choose **Option A** for an autonomous agent or **Option B** for a delegated agent.
 
-### Option A: Autonomous agent (no human)
+### Option A: Autonomous Agent (No Human)
 
 ```bash
 curl -X POST "http://localhost:4000/v1/agents" \
@@ -138,7 +138,7 @@ curl -X POST "http://localhost:4000/v1/agents" \
 
 To also grant MCP tools, add `"mcp_access_groups": ["<GROUP_NAME>"]` inside `object_permission`. Copy the `agent_id` from the response.
 
-### Option B: Delegated agent (acting for an employee)
+### Option B: Delegated Agent (Acting for an Employee)
 
 By default, `required_scopes` is `["user_impersonation"]`. Pass `"required_scopes": []` if you want LiteLLM to accept any non-empty scope granted for your LiteLLM API app.
 
@@ -166,7 +166,7 @@ If you set `execution_mode: "both"`, include `service_principal_id` as well.
 
 Copy the `agent_id` from the response.
 
-## Step 4: Sign in via Microsoft SSO and grant caller access (delegated only)
+## Step 4: Sign In via Microsoft SSO and Grant Caller Access (Delegated Only)
 
 Skip this step if you created an autonomous agent.
 
@@ -192,9 +192,9 @@ curl -X POST "http://localhost:4000/team/update" \
   }'
 ```
 
-## Step 5: Get an Entra token and send a test request
+## Step 5: Get an Entra Token and Send a Test Request
 
-### Get a token
+### Get a Token
 
 - **Autonomous agent:** Request an Entra v2.0 access token using the agent's Client ID, Client secret, and the Application ID URI scope (`api://<LITELLM_API_APP_ID>/.default`):
 
@@ -211,7 +211,7 @@ Copy the `access_token` value from the response.
 
 - **Delegated agent:** Have the employee sign in to your app via Entra Authorization Code flow requesting `api://<LITELLM_API_APP_ID>/user_impersonation`, and copy the returned access token.
 
-### Call LiteLLM with the Entra token
+### Call LiteLLM with the Entra Token
 
 ```bash
 curl -X POST "http://localhost:4000/v1/chat/completions" \
@@ -236,7 +236,7 @@ curl -s "http://localhost:4000/v1/agents/<AGENT_ID>/identity" \
 
 Confirm that `identity.active` is `true` and `last_authenticated_at` matches the time of your test call. In LiteLLM Spend Logs for that request, confirm `metadata.actor_agent_id` (always set) and `metadata.verified_human_user_id` (set on delegated calls).
 
-## Next steps
+## Next Steps
 
 - Connect agents to MCP servers in [Subagents and MCP](./subagents_and_mcp.md).
 - Review production security and Entra error fixes in [Best practices and troubleshooting](./best_practices.md).

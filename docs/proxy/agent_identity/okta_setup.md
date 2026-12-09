@@ -1,16 +1,16 @@
 ---
-title: Okta setup
-sidebar_label: Okta setup
+title: Okta Setup
+sidebar_label: Okta Setup
 description: Click-by-click guide to connect Okta agents to LiteLLM for autonomous and delegated workflows.
 ---
 
-# Okta setup
+# Okta Setup
 
 <SinceVersion v="1.114.0" />
 
 This guide walks you through connecting an Okta AI agent to LiteLLM from start to finish (available in v1.114.0 and dev releases). You will configure Okta, connect LiteLLM to Okta, register your agent, get a real Okta token, and confirm a `200` completion with Spend Log attribution.
 
-## Before you begin
+## Before You Begin
 
 Make sure you have:
 
@@ -19,9 +19,9 @@ Make sure you have:
 - Access to the **Okta Admin Console** with permission to create apps and edit an Authorization Server.
 - At least one model configured in LiteLLM (called `my-allowed-model` in the examples below).
 
-## Step 1: Set up your Authorization Server and app in Okta
+## Step 1: Set Up Your Authorization Server and App in Okta
 
-### 1a. Copy your Authorization Server details
+### 1a. Copy Your Authorization Server Details
 
 1. Sign in to the **Okta Admin Console**.
 2. Open **Security > API > Authorization Servers**.
@@ -31,24 +31,24 @@ Make sure you have:
    - **Audience** (for example `api://litellm-gateway`)
 
 :::tip Custom authorization server required for direct tokens
-Direct Okta access tokens require a custom authorization server URL with `/oauth2/<server-id>` (such as `https://acme.okta.com/oauth2/default`). An org URL without `/oauth2/<server-id>` (`https://acme.okta.com`) only works for [inbound Okta Cross App Access (ID-JAG)](./subagents_and_mcp.md#call-litellm-with-inbound-okta-cross-app-access-id-jag).
+Direct Okta access tokens require a custom authorization server URL with `/oauth2/<server-id>` (such as `https://acme.okta.com/oauth2/default`). An org URL without `/oauth2/<server-id>` (`https://acme.okta.com`) only works for [inbound Okta Cross App Access (ID-JAG)](./subagents_and_mcp.md#call-litellm-with-inbound-okta-cross-app-access-id-jag-okta-only).
 :::
 
-### 1b. Add a scope for LiteLLM
+### 1b. Add a Scope for LiteLLM
 
 1. Inside that same Authorization Server, open the **Scopes** tab.
 2. Click **Add Scope**.
 3. Set **Name** to `litellm.invoke`, then click **Create**.
 4. Open the **Access Policies** tab, open your policy rule (for example **Default Policy > Default Policy Rule**), and make sure **Client Credentials** (for autonomous) or **Authorization Code** (for delegated) is checked and **Scopes requested** allows `litellm.invoke` (or **Any scopes**).
 
-### 1c. Create an Okta app for your agent
+### 1c. Create an Okta App for Your Agent
 
 Open **Applications > Applications > Create App Integration**:
 
 - **For an autonomous agent (no human):** Select **API Services**, name it (for example `nightly-triage-agent`), and click **Save**. Copy **Client ID** (`0oa...`) and **Client secret**.
 - **For a delegated agent (acting for an employee):** Select **OIDC - OpenID Connect** (Web or Native App), enable **Authorization Code**, configure your chat app's **Sign-in redirect URI**, assign the employees or groups who will use it, and click **Save**. Copy **Client ID** (`0oa...`).
 
-## Step 2: Connect LiteLLM to your Okta server
+## Step 2: Connect LiteLLM to Your Okta Server
 
 Open your LiteLLM `config.yaml`. Enable JWT auth and add the Okta issuer you copied in Step 1a:
 
@@ -95,11 +95,11 @@ Expected output:
 
 If you get `[]`, check that `litellm_jwtauth` is indented under `general_settings`, and that `enable_jwt_auth: true`, `audience`, `agent_identity_provider: okta`, and `okta_org` are all set, then restart LiteLLM.
 
-## Step 3: Register your agent in LiteLLM
+## Step 3: Register Your Agent in LiteLLM
 
 Choose **Option A** for a background agent or **Option B** for an employee-facing assistant.
 
-### Option A: Autonomous agent (no human)
+### Option A: Autonomous Agent (No Human)
 
 ```bash
 curl -X POST "http://localhost:4000/v1/agents" \
@@ -125,7 +125,7 @@ To also grant MCP tools, add `"mcp_access_groups": ["<GROUP_NAME>"]` inside `obj
 
 Copy the `agent_id` from the response.
 
-### Option B: Delegated agent (acting for an employee)
+### Option B: Delegated Agent (Acting for an Employee)
 
 ```bash
 curl -X POST "http://localhost:4000/v1/agents" \
@@ -149,7 +149,7 @@ curl -X POST "http://localhost:4000/v1/agents" \
 
 Copy the `agent_id` from the response.
 
-## Step 4: Provision the employee and grant caller access (delegated only)
+## Step 4: Provision the Employee and Grant Caller Access (Delegated Only)
 
 Skip this step if you created an autonomous agent.
 
@@ -187,9 +187,9 @@ curl -X POST "http://localhost:4000/team/update" \
   }'
 ```
 
-## Step 5: Get an Okta token and send a test request
+## Step 5: Get an Okta Token and Send a Test Request
 
-### Get a token
+### Get a Token
 
 - **Autonomous agent:** Request a token directly from Okta using the Client ID and Client secret from Step 1c:
 
@@ -204,7 +204,7 @@ Copy the `access_token` value from the response. If Okta returns `The NHI Authen
 
 - **Delegated agent:** Have the employee sign in to your app via Okta Authorization Code flow (using the redirect URI from Step 1c and requesting `litellm.invoke`) and copy the returned Okta access token.
 
-### Call LiteLLM with the Okta token
+### Call LiteLLM with the Okta Token
 
 ```bash
 curl -X POST "http://localhost:4000/v1/chat/completions" \
@@ -229,7 +229,7 @@ curl -s "http://localhost:4000/v1/agents/<AGENT_ID>/identity" \
 
 Confirm that `identity.active` is `true` and `last_authenticated_at` matches the time of your test call. In LiteLLM Spend Logs for that request, confirm `metadata.actor_agent_id` (always set) and `metadata.verified_human_user_id` (set on delegated calls).
 
-## Next steps
+## Next Steps
 
 - Set up multi-agent chains or MCP tools in [Subagents and MCP](./subagents_and_mcp.md).
 - Review production security and error fixes in [Best practices and troubleshooting](./best_practices.md).

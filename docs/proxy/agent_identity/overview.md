@@ -12,18 +12,18 @@ Use Agent Identity when a gateway caller needs its own identity provider credent
 
 <EnterpriseFeature feature="Agent Identity">Requires a PostgreSQL database and JWT authentication (`general_settings.enable_jwt_auth: true`). Microsoft Entra support shipped in v1.105.0 (and v1.108.28 LTS); Okta support is in v1.114.0 (including dev releases).</EnterpriseFeature> {/* keep-version-note */}
 
-## How it works
+## How It Works
 
 1. **Create an app for the agent** in Okta or Microsoft Entra.
 2. **Register that app in LiteLLM** and choose which models and MCP tools the agent can call.
 3. **Send the Okta or Entra token** in the `Authorization: Bearer` header when the agent calls LiteLLM. You do not need a LiteLLM Virtual Key.
 
-## Two ways agents run
+## Two Ways Agents Run
 
 - **Autonomous (no human involved):** A background job or pipeline gets its own token from Okta or Microsoft Entra and calls LiteLLM. LiteLLM verifies the token, enforces the agent's permissions, and logs `metadata.actor_agent_id`.
 - **Delegated (acting for a signed-in employee):** A chat assistant acts on behalf of an employee. The token identifies both the agent and the employee. LiteLLM verifies the token, checks that the employee can invoke the agent, applies the agent's permissions, and logs both `metadata.actor_agent_id` and `metadata.verified_human_user_id`.
 
-## How agent permissions work
+## How Agent Permissions Work
 
 On every delegated call, LiteLLM runs three checks in order:
 
@@ -35,7 +35,7 @@ An admin who talks to a narrow assistant never widens the agent's own allowlist 
 
 ![How Agent Identity permissions work in LiteLLM: LiteLLM first verifies the Okta or Entra token, then checks caller access (user or team grant) and enforces the agent's model and MCP permissions (intersected with user MCP grants on delegated calls), and records both IDs in Spend Logs.](./permissions-model.svg)
 
-## Choose your setup guide
+## Choose Your Setup Guide
 
 Start with the guide for your identity provider. Each guide walks through the identity provider console, `config.yaml`, agent registration, and how to confirm a `200` completion, updated identity timestamp, and Spend Log IDs.
 

@@ -38,7 +38,7 @@
 
   <rect x="392" y="216" width="236" height="60" rx="6" fill="#ffffff" stroke="#b5c9f3" stroke-width="1.2"/>
   <text x="406" y="240" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#18334b">3. Checks model &amp; MCP</text>
-  <text x="406" y="261" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#597189">MCP intersects agent + user grants</text>
+  <text x="406" y="261" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#597189">Agent + user grants on MCP</text>
 
   <!-- Arrow 2a: LiteLLM -> Allowed Models & MCP -->
   <path d="M 648 136 C 696 136, 700 104, 748 104" fill="none" stroke="#2e55b9" stroke-width="2" marker-end="url(#arrow-blue)"/>
