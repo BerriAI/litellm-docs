@@ -7,13 +7,13 @@
 | Property | Details |
 |----------|---------|
 | Provider route on LiteLLM | `nace/` |
-| Models | `nace/drex-max-v1.2` (recommended), `nace/drex-max-finance`, `nace/drex-latest` (points to `drex-max-v1.2`). The retired ids `nace/drex-max-v1.1`, `nace/drex-max`, `nace/drex-v2.0` and `nace/drex-v1.5` still work, and Nace answers them with `drex-max-v1.2` |
+| Models | `nace/drex-max-v1.2` (recommended), `nace/drex-max-finance`, `nace/drex-latest` (points to `drex-max-v1.2`). The retired ids `nace/drex-max-v1.1`, `nace/drex-max`, `nace/drex-v2.0`, `nace/drex-v1.5`, `nace/drex-v1.1` and `nace/drex-v1.0` still work, and Nace answers them with `drex-max-v1.2` |
 | LiteLLM endpoints | `/v1/decisions`, `/v1/systemone` |
 | Question types | `predicate` or `noul`, `choice`, `score` |
 | Image input | Every model id except `drex-v2.0`, up to 8 PNG, JPEG or WebP images per request |
 | Price | Nace bills $0.04 per million input tokens for `drex-max-v1.2` and the retired ids, and $0.03 for `drex-max-finance`. Output tokens are not billed. See [cost tracking](#cost-tracking) for the LiteLLM cost map |
 
-The provider first ships in [v1.109.0-dev.1](https://github.com/BerriAI/litellm/releases/tag/v1.109.0-dev.1) through [PR #46523](https://github.com/BerriAI/litellm/pull/46523). Image input first ships in v1.111.0-dev.2 through [PR #48426](https://github.com/BerriAI/litellm/pull/48426) and is included <SinceVersion v="1.111.0-rc.1" />. Nace retired the earlier ids between 2026-11-08 and 2026-11-25 and forwards them to `drex-max-v1.2`, which needs no LiteLLM upgrade. Nace documents the models, prices and limits in the [Drex Max guide](https://console.nace.ai/docs/drex/guides/drex-max) and the [models reference](https://console.nace.ai/docs/drex/reference/models).
+The provider first ships in [v1.109.0-dev.1](https://github.com/BerriAI/litellm/releases/tag/v1.109.0-dev.1) through [PR #46523](https://github.com/BerriAI/litellm/pull/46523). Image input first ships in v1.111.0-dev.2 through [PR #48426](https://github.com/BerriAI/litellm/pull/48426) and is included <SinceVersion v="1.111.0-rc.1" />. Nace retired the earlier ids between 2026-09-28 and 2026-11-25 and forwards them to `drex-max-v1.2`, which needs no LiteLLM upgrade. Nace documents the models, prices and limits in the [Drex Max guide](https://console.nace.ai/docs/drex/guides/drex-max) and the [models reference](https://console.nace.ai/docs/drex/reference/models).
 
 ## Environment variables
 
@@ -22,7 +22,7 @@ The provider first ships in [v1.109.0-dev.1](https://github.com/BerriAI/litellm/
 | `NACE_API_KEY` | Yes | API key from the [Nace console](https://console.nace.ai) |
 | `NACE_API_BASE` | No | Defaults to `https://console.nace.ai`. `NACE_BASE_URL` is read as well |
 
-LiteLLM removes a trailing `/` or `/v1` from the base and adds `/v1/systemone`, so `https://console.nace.ai/v1` reaches the same route. Releases from v1.111.0-dev.2 on send an `X-Nace-Client: litellm/<version>` header with every request to Nace. Pass `api_key` and `api_base` on the deployment to override the environment.
+LiteLLM removes a trailing `/` or `/v1` from the base and adds `/v1/systemone`, so `https://console.nace.ai/v1` reaches the same route. Releases from v1.111.0-dev.2 on send an `X-Nace-Client: litellm/<version>` header with every Drex request. Pass `api_key` and `api_base` on the deployment to override the environment.
 
 ## Proxy setup
 
@@ -242,7 +242,7 @@ print(response.answers["red"].noul)
 
 ## Cost tracking
 
-The LiteLLM cost map prices `nace/drex-max`, `nace/drex-max-v1.1`, `nace/drex-latest`, `nace/drex-v1.0`, `nace/drex-v1.5` and `nace/drex-v2.0` at $0.03 per million input tokens with no output price. LiteLLM downloads the current cost map when it starts, so older releases use these prices too. A release uses [the copy bundled with it](../proxy/custom_model_cost_map.md) instead when `LITELLM_LOCAL_MODEL_COST_MAP=True` or `LITELLM_OFFLINE_MODE=true` is set or the download fails, and `LITELLM_MODEL_COST_MAP_URL` loads the map from another URL. Releases up to v1.111.0-dev.1 bundle $0.04 for `nace/drex-v1.0`, $0.05 for `nace/drex-v1.5`, and $0.06 for `nace/drex-v2.0` and `nace/drex-latest`. LiteLLM prices a call by the model Nace reports in the response when the cost map has that model, and otherwise by the requested model. The cost map has no `drex-max-v1.2` or `drex-max-finance` entry, so a call to the retired ids or to `drex-latest` is recorded at $0.03 while Nace bills $0.04, and a call to `nace/drex-max-v1.2` or `nace/drex-max-finance` is recorded with no cost. Set `input_cost_per_token` in the deployment's `litellm_params`, as in [proxy setup](#proxy-setup), to record the Nace price: `0.00000004` for `drex-max-v1.2`, `drex-latest` and the retired ids, `0.00000003` for `drex-max-finance`. When LiteLLM has a price, the proxy returns the cost in the `x-litellm-response-cost` header and writes it to spend logs. Without one, the header is left out.
+The LiteLLM cost map prices `nace/drex-max`, `nace/drex-max-v1.1`, `nace/drex-latest`, `nace/drex-v1.0`, `nace/drex-v1.5` and `nace/drex-v2.0` at $0.03 per million input tokens with no output price. LiteLLM downloads the current cost map when it starts, so older releases use these prices too. A release uses [the copy bundled with it](../proxy/custom_model_cost_map.md) instead when `LITELLM_LOCAL_MODEL_COST_MAP=True` or `LITELLM_OFFLINE_MODE=true` is set or the download fails, and `LITELLM_MODEL_COST_MAP_URL` loads the map from another URL. Releases up to v1.111.0-dev.1 bundle $0.04 for `nace/drex-v1.0`, $0.05 for `nace/drex-v1.5`, and $0.06 for `nace/drex-v2.0` and `nace/drex-latest`. LiteLLM prices a call by the model Nace reports in the response when the cost map has that model, and otherwise by the requested model. The cost map has no `drex-max-v1.2`, `drex-max-finance` or `drex-v1.1` entry, so a call to `drex-latest` or another retired id is recorded at $0.03 while Nace bills $0.04, and a call to `nace/drex-max-v1.2`, `nace/drex-max-finance` or `nace/drex-v1.1` is recorded with no cost. Set `input_cost_per_token` in the deployment's `litellm_params`, as in [proxy setup](#proxy-setup), to record the Nace price: `0.00000004` for `drex-max-v1.2`, `drex-latest` and the retired ids, `0.00000003` for `drex-max-finance`. When LiteLLM has a price, the proxy returns the cost in the `x-litellm-response-cost` header and writes it to spend logs. Without one, the header is left out.
 
 ## Use it as the Auto Router classifier
 
