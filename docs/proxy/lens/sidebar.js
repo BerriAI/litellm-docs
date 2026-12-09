@@ -72,6 +72,7 @@ module.exports = {
       items: [
         {type: 'doc', id: 'proxy/lens/company-usage', label: 'Overview'},
         'proxy/lens/work',
+        'proxy/lens/autorouter',
         'proxy/lens/insights',
         'proxy/lens/potential-skills',
         {

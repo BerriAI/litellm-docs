@@ -10,7 +10,7 @@ slug: "/proxy/lens/rbac"
 
 :::info Workspace controls
 
-The team and key tracing switches are available in the [LiteLLM v1.113.0-dev.2 gateway build](https://github.com/BerriAI/litellm/releases/tag/v1.113.0-dev.2). The organization, team, project and key filters shown below are a preview. Lens 0.8.0 does not include those selectors.
+Team and key tracing switches <SinceVersion v="1.113.0" />. The organization, team, project and key filters shown below are a preview. Lens 0.13.0 does not include those selectors.
 
 :::
 
@@ -69,6 +69,8 @@ Lens uses the Gateway's existing trace permissions. Nothing in this table is con
 | Organization administrator or project owner | The same user/team rules. Organization or project ownership alone does not grant all related traces. |
 | Non-admin key without a user identity | No trace reads; the request returns `403`. |
 
+When **Run analysis for** under **Settings > Background analysis** is **Company usage only**, the Lens UI and Lens service's public trace API limit non-admin readers to their own traces. Proxy administrators and administrator viewers can still read all traces. LiteLLM's own trace API continues to honor the gateway's team permissions. Lens selects **Company usage only** when an admin finishes **Set up models** in a new workspace. Switch to **Agent development only** or **Both experiences** to restore permitted team traces in Lens. See [Background analysis](./index.md#background-analysis).
+
 To share a team's traces, open **Teams**, select the team, then select **Member Permissions**. Grant the `/spend/logs` permission. A team administrator can read that team's traces without this member grant. See [Share a team's traces](./api.md#trace-access) for the API and default-team configuration.
 
 Dedicated Lens tracing keys upload telemetry and check their own delivery receipts; they do not read traces. See [Upload traces](./api.md#upload).
@@ -101,7 +103,7 @@ Proxy admins can turn on **Allow users to opt out of Lens collection** under **A
 
 Under **Admin Settings > Lens Settings**, a proxy admin can enter a **User ID** and choose **Add exclusion**, or choose **Remove** next to an excluded user. **Excluded by an admin** appears separately from the user's preference in the account menu. Removing the exclusion does not clear the user's own opt-out.
 
-These controls do not change trace access or hide or delete existing traces, logs, findings, or investigations. They do not apply to telemetry sent directly to Lens.
+These controls do not change trace access or hide or delete existing traces, logs, or analysis results already stored in Lens. They do not apply to telemetry sent directly to Lens.
 
 ### Route a collector through the gateway
 
@@ -111,7 +113,7 @@ Verify that a test user's traces and logs arrive in Lens. With the same collecto
 
 ## Segment traffic in Lens
 
-Select **Open Lens** from the key's Lens tab. Lens opens with that key selected and its team when assigned. The left sidebar contains Lens pages; the hierarchy controls sit above the content.
+Select **Open Lens** from the key's Lens tab to open **Traces** in Lens. Lens 0.13.0 does not preselect the key or team. To filter the loaded runs, type `key:`, `team:`, or `user:` in the Traces search. In the Executive view, proxy administrators and administrator viewers can also choose a team or person in the scope dropdown. The selectors below are the preview.
 
 ![Lens shows organization, team, project and key selectors, with the searchable Team menu open.](/img/lens/rbac/hierarchy-selectors.png)
 

@@ -26,13 +26,13 @@ You need Docker with Docker Compose 2.24 or newer, and Docker must be running. Y
 
 ## See traces
 
-Turn on **Demo data** in the top right. Lens opens **Traces** with sample runs to look around. To record your own agent, follow [Send your first trace](../first-trace.md).
+Turn on **Demo data** in the top right, then select **Developer** in the view switch beside it. Lens opens **Traces** with sample runs to look around. A new installation starts in the **Executive** view, which shows sample company usage with **Demo data** on. To record your own agent, follow [Send your first trace](../first-trace.md).
 
-![Lens Traces page with Demo data turned on, listing sample support agent runs.](/img/lens/quickstart-demo-traces.webp)
+![The Lens Traces page in the Developer view with Demo data turned on, listing sample agent runs.](/img/lens/traces-list-demo.png)
 
-Select a run to see its steps, input, and output.
+Select a run to see its conversation. **Steps** shows each model and tool call with its input and output.
 
-![A sample run open in Lens, showing its steps, the user input, and the assistant output.](/img/lens/quickstart-demo-trace.webp)
+![A sample run open beside the Traces list, showing the user's question and the agent's answer in Thread view.](/img/lens/quickstart-demo-trace.png)
 
 Stop Lens with `docker compose down`. Your data is kept; adding `--volumes` deletes it.
 

@@ -11,14 +11,14 @@ Record [Claude Code](#claude-code), [Codex](#codex), or [OpenCode](#opencode) se
 
 You need a running Lens installation. If you are starting from scratch, follow the [Lens deployment guide](./deployment/local.md).
 
-In company usage, go straight to the instructions for [Claude Code](#claude-code), [Codex](#codex), or [OpenCode](#opencode). Choose the address and key for your setup.
+In the **Executive** view, go straight to the instructions for [Claude Code](#claude-code), [Codex](#codex), or [OpenCode](#opencode). Choose the address and key for your setup.
 
 | How the agent connects | Address the plugin uses | Key the plugin uses |
 | --- | --- | --- |
 | **Through the LiteLLM gateway**: the agent's model calls already go through a gateway [connected to Lens](./deployment/litellm.md) | Your gateway address, such as `http://localhost:4000` | The LiteLLM key the agent already uses for model calls |
 | **Standalone Lens**: the agent does not use LiteLLM | Your Lens address, such as `http://localhost:4318` | A dedicated Lens tracing key |
 
-In agent development, open **Agents > Connect agent**, choose your coding agent, and copy its setup instructions. Paste them into the agent to configure tracing and run a task. On the standalone path, **Copy instructions with new key** creates the tracing key for you. To install a plugin by hand, follow the section for your agent.
+In the **Developer** view, open **Agents > Connect agent**, choose your coding agent, and copy its setup instructions. Paste them into the agent to configure tracing and run a task. On the standalone path, **Copy instructions with new key** creates the tracing key for you. To install a plugin by hand, follow the section for your agent.
 
 Through a gateway, the gateway stamps each trace with the key's user and team and forwards it to Lens. A tracing key uploads telemetry. It does not call models or read traces. Keep it private. Replace the example addresses with your own and keep any `/lens-ingest` prefix.
 
@@ -119,7 +119,7 @@ On macOS, Codex opens a private Terminal setup window. On Linux, Codex prints a 
 | --- | --- |
 | Lens ingestion URL | `http://localhost:4318`, or the address copied from Lens. A trailing `/v1/traces` is accepted |
 | Lens tracing key | The dedicated tracing key, entered at the hidden prompt |
-| Agent name | `codex` |
+| Agent name | `codex-cli`, the name the **Connect agent** instructions use |
 
 Confirm recording, then start **another new chat** so its hooks load. For a CLI check, run this from your project:
 
@@ -127,7 +127,7 @@ Confirm recording, then start **another new chat** so its hooks load. For a CLI 
 codex exec "Reply with exactly: Lens Codex telemetry check."
 ```
 
-Open **Traces** in standalone Lens or **Lens > Traces** in LiteLLM, filter by **codex**, and open the chat trace in **Conversation**. Do not paste your tracing key into a Codex prompt or use it as your model key. The plugin handles telemetry; do not enable a second exporter for the same recording.
+Open **Traces** in standalone Lens or **Lens > Traces** in LiteLLM, filter by **codex-cli**, and open the chat trace in **Thread**. Do not paste your tracing key into a Codex prompt or use it as your model key. The plugin handles telemetry; do not enable a second exporter for the same recording.
 
 CLI capture was checked with Codex **0.171.0** and plugin **0.5.2**. If you installed the plugin from `BerriAI/litellm-lens-codex-integration`, run `codex plugin marketplace remove berriai-lens` first, then the two commands above and setup once more. Each chat has one trace, updated after completed or interrupted turns. Reopening a chat continues its trace. Only activity after setup is recorded.
 
@@ -137,7 +137,7 @@ When Codex's model calls already go through a LiteLLM gateway connected to Lens,
 
 ## OpenCode
 
-In **Agents > Connect agent**, choose **OpenCode** and copy its setup instructions. OpenCode 2.3.2 and later use the Lens plugin. OpenCode 1.x uses built-in telemetry. The [OpenCode setup guide](https://github.com/BerriAI/lens/blob/v0.8.0/docs/opencode.md) has the commands for each version. Run a task, then open its session in **Traces**.
+In **Agents > Connect agent**, choose **OpenCode** and copy its setup instructions. OpenCode 2.3.2 and later use the Lens plugin. OpenCode 1.x uses built-in telemetry. The [OpenCode setup guide](https://github.com/BerriAI/lens/blob/main/docs/opencode.md) has the commands for each version. Run a task, then open its session in **Traces**.
 
 ## Coverage and troubleshooting
 

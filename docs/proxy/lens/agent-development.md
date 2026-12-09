@@ -1,18 +1,20 @@
 ---
-title: Agent development
+title: Developer view
 description: Inspect an agent run, flag runs with signals, and test a change with saved traces in the Lens Developer view.
 slug: /proxy/lens/agent-development
 ---
 
 import {ReportScreenshot as LensScreenshot} from '@site/src/components/LensReports';
 
-# Agent development
+# Developer view
 
 {/* keep-version-note: This overview links existing Lens features that ship independently of the LiteLLM gateway. */}
 
-In the **Developer** view, open **Traces**, choose an agent, and open a run. Look at the messages, tool calls, latency, and cost to see what happened. If the list is empty, turn on **Demo data** to explore a sample or [send your first trace](./first-trace.md).
+Select **Developer** in the top bar and open **Traces**. Choose an agent in the dropdown and open a run. Look at the messages, tool calls, latency, and cost to see what happened. If the list is empty, turn on **Demo data** to explore a sample or [send your first trace](./first-trace.md).
 
 <LensScreenshot src="/img/lens/traces-demo.png" alt="A captured support conversation in Thread view, with Steps available for detailed inspection." caption="A support agent run with Demo data on." maxWidth="min(94%, 800px)" />
+
+Everyone with access to Lens sees **Traces** and **Agents**. **Signals**, **Datasets**, **Evals**, and **Model optimizations** need a proxy admin or admin viewer role, and changing them needs a proxy admin. They save and run only while [**Run analysis for**](./index.md#background-analysis) is set to **Agent development only** or **Both experiences**.
 
 ## Flag the runs to look at
 

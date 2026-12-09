@@ -32,7 +32,7 @@ codex --version
 
 Download <a href="/examples/lens-cli/evals.py" download>evals.py</a> and <a href="/examples/lens-cli/tasks.csv" download>tasks.csv</a> into one directory. The configuration includes real model calls, explicit pass checks, and a custom `EvalAgent`
 
-Set your gateway root, without `/v1`, and replace `model-a` and `model-b` with exact **Model Name** values from your gateway's **Models** page. In Bash or Zsh, enter a virtual key allowed to call those models:
+Set your gateway root, without `/v1`, and replace `model-a` and `model-b` with exact **Public Model Name** values from your gateway's **Model Management** page. In Bash or Zsh, enter a virtual key allowed to call those models:
 
 ```bash
 export LITELLM_PROXY_API_BASE="https://gateway.example.com"
@@ -45,11 +45,13 @@ export LENS_MODEL_B="litellm_proxy/model-b"
 The configuration compares both models through Tool Loop and Codex, plus your custom agent:
 
 ```python
-models = [os.environ["LENS_MODEL_A"], os.environ["LENS_MODEL_B"]]
-
-targets = [EvalTarget(Harness.TOOL_LOOP, model) for model in models]
-targets += [EvalTarget(Harness.CODEX, model) for model in models]
-targets += [MyAgent("my-agent")]
+targets = [
+    EvalTarget(Harness.TOOL_LOOP, MODEL_A, label="fast/tool_loop"),
+    EvalTarget(Harness.CODEX, MODEL_A, label="fast/codex"),
+    EvalTarget(Harness.TOOL_LOOP, MODEL_B, label="accurate/tool_loop"),
+    EvalTarget(Harness.CODEX, MODEL_B, label="accurate/codex"),
+    MyAgent("my-agent"),
+]
 ```
 
 Replace `MyAgent.run` in the download with your agent's execution code. Keep per-attempt state inside `run`, since attempts can run concurrently. When a gateway alias has no local price mapping, the custom agent keeps its answer and usage and reports cost as unknown. Other [supported harnesses](/docs/harness) include Claude Code, OpenCode, Pi, and Deep Agents, with their own runtime dependencies
@@ -80,13 +82,13 @@ Higher and farther left means more passes for less spend. Inspect failures befor
 
 Route the comparison through your Lens-enabled gateway to capture model calls, then open **Lens > Traces** and inspect the recent requests, prompts, responses, and spend. Full agent and tool trajectories require [agent tracing setup](./first-trace.md); the CLI keeps its report in `.lens/runs` rather than uploading it
 
-![Sample Lens Traces interface for opening a run and inspecting its details](/img/lens/overview-traces.webp)
+![Sample Lens Traces interface for opening a run and inspecting its details](/img/lens/traces-list-demo.png)
 
 Sample Lens UI, not a trace from the comparison above
 
 ### Bring your gateway datasets into the next run
 
-In **Lens > Datasets**, open your dataset, select a fixed revision, and click **Export JSONL**. Save it as `dataset.jsonl` beside the example files
+In the Lens **Developer** view, open **Datasets**, open your dataset, select a fixed revision, and click **Export JSONL**. Save it as `dataset.jsonl` beside the example files
 
 Download <a href="/examples/lens-cli/dataset_to_csv.py" download>dataset_to_csv.py</a>, then run:
 

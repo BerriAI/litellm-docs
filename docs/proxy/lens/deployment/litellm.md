@@ -11,7 +11,7 @@ import TabItem from '@theme/TabItem';
 
 Connect Lens once so people can open it from the LiteLLM sidebar with their existing login and team permissions. When their apps or coding agents send traces through the gateway, Lens attributes sessions to the user and team on the key and matches model calls to gateway spend records. [Gateway permissions](../rbac.md#gateway-permissions)
 
-You need a running Lens service and access to both deployments’ settings. Gateway admins become Lens admins. For the company usage workspace in the dashboard, Lens 0.10.0 works with [LiteLLM v1.114.0-dev.1](https://github.com/BerriAI/litellm/releases/tag/v1.114.0-dev.1). LiteLLM v1.111.1 bundles an older Lens UI. You can open the standalone Lens address to use the features in your installed Lens release. {/* keep-version-note: The gateway and Lens builds differ in their embedded authentication support. */}
+You need a running Lens service and access to both deployments’ settings. Gateway admins become Lens admins. To open the Developer and Executive views in the dashboard, use Lens 0.13.0 with [LiteLLM v1.113.0](https://github.com/BerriAI/litellm/releases/tag/v1.113.0), which loads the UI from your Lens service. LiteLLM v1.111.1 bundles an older Lens UI. You can open the standalone Lens address to use the features in your installed Lens release. {/* keep-version-note: The gateway and Lens builds differ in their embedded authentication support. */}
 
 ## 1. Get the Lens address
 
@@ -72,7 +72,7 @@ If you started Lens with the [quickstart](./local.md), add the two variables to 
 docker compose up -d --wait
 ```
 
-If you run the [release bundle](./server.md), add them to `deploy/lens/.env` instead. From the `lens-0.8.0` directory, apply them:
+If you run the [release bundle](./server.md), add them to `deploy/lens/.env` instead. From the `lens-0.13.0` directory, apply them:
 
 ```sh
 docker compose -f deploy/lens/compose.yaml up -d --wait
@@ -123,7 +123,7 @@ LENS_GATEWAY_SECRET=YOUR_SIGNING_SECRET
 
 Use your Lens URL and the same two secrets from step 2. Neither URL ends in `/ui/` or `/v1/traces`.
 
-`LITELLM_LENS_URL` is the address the gateway calls. `LITELLM_LENS_PUBLIC_URL` is the address shown to agent exporters. They can be the same HTTPS URL. If you use a private address for the first value, the second must still be reachable by your agents.
+`LITELLM_LENS_URL` is the address the gateway calls. `LITELLM_LENS_PUBLIC_URL` is the Lens address that browsers and agent exporters use. They can be the same HTTPS URL. If you use a private address for the first value, the second must still be reachable from browsers and agents.
 
 For Kubernetes, use the private Lens Service address for the gateway connection and a reachable HTTPS origin for exporters
 
@@ -201,7 +201,7 @@ Keep your usual Compose file and project flags. This restarts the selected servi
 
 ## 5. Open Lens in the gateway
 
-Sign in to your LiteLLM dashboard as a gateway administrator and select **Lens** in the sidebar. Your gateway session opens Lens. A new workspace opens in the Executive view on **Overview**. Select **Developer** in the top bar to inspect your own agents with the [agent development guide](../agent-development.md).
+Sign in to your LiteLLM dashboard as a gateway administrator and select **Lens** in the sidebar. Your gateway session opens Lens. A new workspace opens in the Executive view on **Overview**. Select **Developer** in the top bar to inspect your own agents with the [Developer view guide](../agent-development.md).
 
 To see your first session, [connect a coding agent](../coding-agents.md) and run one task with its gateway key. Open **Traces** with **Demo data** off. The gateway attributes new traces to the key’s user and team. Existing standalone traces keep their original attribution.
 
@@ -213,7 +213,7 @@ People who open the Lens address directly can also sign in with their LiteLLM lo
 LENS_GATEWAY_PUBLIC_URL=https://litellm.example.com
 ```
 
-On the Lens Helm chart, set it through `extraEnv`. The gateway's `LITELLM_LENS_PUBLIC_URL` must be the address browsers use for Lens, since the gateway sends the browser back there after sign-in. The Lens sign-in page then shows **Log in with LiteLLM**. Use a gateway build with Lens browser sign-in support, such as [v1.113.0-dev.2](https://github.com/BerriAI/litellm/releases/tag/v1.113.0-dev.2). {/* keep-version-note: The gateway build must implement the Lens sign-in flow. */}
+On the Lens Helm chart, set it through `extraEnv`. The gateway's `LITELLM_LENS_PUBLIC_URL` must be the address browsers use for Lens, since the gateway sends the browser back there after sign-in. **Log in with LiteLLM** on the Lens sign-in page then sends people to the gateway to sign in. Use a gateway build with Lens browser sign-in support, such as [LiteLLM v1.113.0](https://github.com/BerriAI/litellm/releases/tag/v1.113.0). {/* keep-version-note: The gateway build must implement the Lens sign-in flow. */}
 
 Make one normal model request through your gateway to check that its existing model connection still works. Lens setup does not require changing the model endpoint or model keys used by your agents.
 
@@ -223,7 +223,7 @@ Make one normal model request through your gateway to check that its existing mo
 | --- | --- |
 | Lens still shows installation instructions | Confirm that all four gateway variables reached the running service, then check its version. |
 | Lens is configured but unavailable | Check `/health/ready`, gateway-to-Lens network access, and that both secrets match. |
-| You can open Lens but cannot send traces | Check the public ingestion URL and use an agent tracing key, not either connection secret. |
+| You can open Lens but new traces do not appear | If the agent sends telemetry through the gateway, check that its OTLP endpoint is the gateway address and that it sends its LiteLLM key. If it sends straight to Lens, check the public ingestion URL and use a tracing key. Neither connection secret works for uploads. |
 | An existing trace is absent for one user | Check the tracing key's user/team scope. Use an administrator account to inspect the workspace. |
 
 For an API connection check, call `GET /lens/service` on the gateway with a LiteLLM administrator credential. A ready connection reports `connected: true`, `status.storage_ready: true`, `status.credentials_ready: true`, and `status.public_contract: 1`. Keep that credential private. On the LiteLLM Helm chart, send this request through the ingress or to the backend Service; the gateway Service returns 404 for this path.
