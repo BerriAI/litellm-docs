@@ -66,8 +66,12 @@ To try Lens with sample sessions first, follow the [standalone Docker quickstart
 
 ## Switch views {#change-workspaces}
 
-Select **Developer** or **Executive** in the top bar, in standalone Lens and inside the gateway. Lens remembers your choice in the browser. The scope dropdown follows the view: it filters by agent in the Developer view and by team or person in the Executive view. **Documentation** opens the [agent development guide](./agent-development.md) from the Developer view and the [AI usage guide](./company-usage.md) from the Executive view.
+Select **Developer** or **Executive** in the top bar, in standalone Lens and inside the gateway. Lens remembers your choice in the browser. The scope dropdown follows the view: it filters by agent in the Developer view and by team or person in the Executive view. The documentation link in the sidebar opens the [agent development guide](./agent-development.md) from the Developer view and the [AI usage guide](./company-usage.md) from the Executive view.
 
 ## Background analysis {#background-analysis}
 
-Both views read recorded traces, which needs no model. Work types, Potential Skills, and decision signals come from an analysis model. An administrator chooses which analyses can make model calls: open **Settings > Background analysis**, set **Run analysis for** to **Company usage only**, **Agent development only**, or **Both experiences**, and select **Save changes**. The choice applies to everyone in the workspace.
+Both views read recorded traces, which needs no model. Work types, Potential Skills, and decision signals come from the analysis models. An administrator chooses which analyses can make model calls: open **Settings > Background analysis**, set **Run analysis for** to **Company usage only**, **Agent development only**, or **Both experiences**, and select **Save changes**. The choice applies to everyone in the workspace.
+
+The setting also decides what each view can save. With **Company usage only**, Lens refuses changes to signals, datasets, evals, and model optimizations in the Developer view and answers **Enable developer analysis in workspace Settings**. With **Agent development only**, Lens stops classifying work, drafting Potential Skills, and evaluating decision signals in the Executive view. To use both views, choose **Both experiences**.
+
+A new installation has neither enabled. Setting up the four analysis models in the Executive view turns on **Company usage only**. An upgraded installation that already had tracing keys or signal settings starts as **Agent development only**.
