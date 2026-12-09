@@ -87,7 +87,7 @@ Worker admission is bounded by `TOKEN_COUNTER_MAX_CONCURRENT_COUNTS`, which defa
 
 [AIPerf's Mooncake trace format](https://docs.nvidia.com/aiperf/dev/benchmark-modes/trace-replay-with-mooncake-traces) uses `timestamp` for arrival time in milliseconds, `input_length` and `output_length` for token counts, and optional integer `hash_ids`. Convert the hexadecimal IDs to integers rather than passing the strings through.
 
-The following script reads a JSON array of exported spend log rows from standard input and writes JSONL. It skips rows without IDs, handles metadata exported as either an object or a JSON string, and makes timestamps relative to the first retained request. Export rows from one model/tokenizer setup, secret, and block size for a comparable trace.
+The following script reads a JSON array of exported spend log rows from standard input and writes JSONL. It skips rows without IDs, handles metadata exported as either an object or a JSON string, and makes timestamps relative to the first retained request. When LiteLLM's tokenizer counted more blocks than the provider billed, the script raises `input_length` just enough to reach the last hashed block, because AIPerf rejects a trace whose last hash block would be empty. Export rows from one model/tokenizer setup, secret, and block size for a comparable trace.
 
 ```python
 import json
@@ -106,9 +106,10 @@ for row in json.load(sys.stdin):
 
 records.sort(key=lambda record: record[0])
 for started, row, hashes in records:
+    min_input_length = (len(hashes["hash_ids"]) - 1) * hashes["block_size"] + 1
     print(json.dumps({
         "timestamp": (started - records[0][0]).total_seconds() * 1000,
-        "input_length": row["prompt_tokens"],
+        "input_length": max(row["prompt_tokens"], min_input_length),
         "output_length": row["completion_tokens"],
         "hash_ids": [int(value, 16) for value in hashes["hash_ids"]],
     }))
