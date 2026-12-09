@@ -18,10 +18,10 @@ Teams and Virtual Keys are available in open source, and Teams alone can serve a
 
 LiteLLM models tenancy as four nested levels: Organizations contain Teams, Teams contain Users, and Users and Teams own Keys. Each level is a boundary for isolation and for spend attribution.
 
-- Organizations are the top-level tenant and can hold multiple teams. [API Reference](https://docs.litellm.ai/api-reference/#/organization%20management)
-- Teams are collections of users and can hold multiple users. [API Reference](https://docs.litellm.ai/api-reference/#/team%20management)
-- Users belong to teams (possibly several at once) and can own multiple keys. [API Reference](https://docs.litellm.ai/api-reference/#/Internal%20User%20management)
-- Keys authenticate requests and belong to a user, a team, or both. [API Reference](https://docs.litellm.ai/api-reference/#/key%20management)
+- Organizations are the top-level tenant and can hold multiple teams. [API Reference](https://docs.litellm.ai/api-reference/#tag/organization~20management)
+- Teams are collections of users and can hold multiple users. [API Reference](https://docs.litellm.ai/api-reference/#tag/team~20management)
+- Users belong to teams (possibly several at once) and can own multiple keys. [API Reference](https://docs.litellm.ai/api-reference/#tag/Internal~20User~20management)
+- Keys authenticate requests and belong to a user, a team, or both. [API Reference](https://docs.litellm.ai/api-reference/#tag/key~20management)
 
 ### Organizations
 
@@ -45,7 +45,7 @@ Isolation only works if administration can be delegated along the same hierarchy
 
 ## Spend and Budgets
 
-Spend flows up the hierarchy, so every request's cost is attributed to its key, its user, its team, and its organization at once. Budgets can be set at each level and are enforced inward: a team budget cannot exceed its organization's, a user budget cannot exceed the team's, and a request is blocked once any level along its path is over budget. This is what makes per-tenant chargeback and showback possible from a shared instance. See [Team Budgets](./team_budgets.md) for configuring budgets across the hierarchy and [Cost Tracking](./cost_tracking.md) for how spend is attributed and reported.
+LiteLLM attributes spend to the relevant key, user, team and organization. Any applicable hard cap can block a request, but a team-scoped request skips the personal cap by default. See [Identities and budgets](./identities_and_budgets.md) for the caps that apply to personal keys, team keys and SSO sessions, and [Cost Tracking](./cost_tracking.md) for spend attribution and reporting.
 
 ## Common Tenancy Patterns
 

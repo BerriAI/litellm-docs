@@ -1,4 +1,5 @@
 ---
+keywords: [litellm overview, litellm documentation, getting started with litellm]
 id: index
 title: Getting Started
 sidebar_label: Quickstart
@@ -409,7 +410,7 @@ print(response.choices[0].message.content)
 Use **`/utils/transform_request`** to inspect exactly what LiteLLM sends to any provider. It helps when debugging prompt formatting, header issues, and provider-specific parameters.
 :::
 
-[Interactive API explorer (Swagger) →](https://docs.litellm.ai/api-reference/)
+[API reference →](https://docs.litellm.ai/api-reference/)
 
 ---
 

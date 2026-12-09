@@ -276,8 +276,8 @@ The **Default** column is the value LiteLLM uses when the setting is omitted fro
 | enable_key_alias_format_validation | boolean | `false` | If true, validates `key_alias` format on `/key/generate` and `/key/update`. Must be 2-255 chars, start/end with alphanumeric, only allow `a-zA-Z0-9_-/.@`. |
 | key_alias_pattern | string | `None` | Regex every `key_alias` must fully match on `/key/generate`, `/key/update`, and `/key/{key}/regenerate`. Replaces the built-in rule `enable_key_alias_format_validation` turns on. Aliases are capped at 255 characters. A non-matching alias is rejected with a `400` that names the pattern. [Further docs](./virtual_keys#enforce-a-key_alias-naming-pattern) |
 | require_managed_files | boolean | `false` | When `true`, `POST /v1/files` requires `target_model_names` and rejects classic provider file uploads with `400`. Use to enforce LiteLLM managed files for file ownership and access control. [Further docs](./litellm_managed_files#optional-enforce-managed-files-on-upload) |
-| user_url_validation | boolean | `true` | When `true`, the proxy validates user-controlled URLs (e.g. OpenAPI `spec_path` when it is an `http(s)` URL, image URLs, and similar) before fetching: DNS is resolved and connections to non–globally-routable addresses (RFC1918, loopback, link-local, etc.) are blocked unless the **hostname in the URL** is listed in `user_url_allowed_hosts`. Set to `false` to skip validation (only if you trust who can supply URLs). **Must be set under `litellm_settings`**, not `general_settings`. |
-| user_url_allowed_hosts | array of strings | `[]` | Hostnames allowed to resolve to private/internal IPs when `user_url_validation` is `true`. Match the host **as it appears in the URL** (e.g. `api.corp.internal`, `127.0.0.1`, `127.0.0.1:8080`, `[::1]:443`). For split-horizon DNS, allowlist the public hostname, not the resolved `10.x` address. **Must be set under `litellm_settings`**, not `general_settings`. See [MCP from OpenAPI](../mcp_openapi#internal-spec-urls-ssrf) and the [custom code guardrail](guardrails/custom_code_guardrail#blocked-destinations). |
+| user_url_validation | boolean | `true` | When `true`, the proxy validates user-controlled URLs before fetching them and blocks private or internal addresses unless the URL hostname is allowlisted. Set this in `litellm_settings` or `general_settings`. If both sections set it, the boolean in `general_settings` wins. Set to `false` to skip validation only if you trust everyone who can supply URLs. |
+| user_url_allowed_hosts | array of strings | `[]` | Configure trusted internal hosts under `general_settings.user_url_allowed_hosts`. This list replaces the entire list in `litellm_settings`, even if it is empty. If you move an existing list, copy every host you still need. The proxy uses `litellm_settings` as a fallback when `general_settings` omits the key. Enter the hostname from the URL, with an optional port, such as `api.corp.internal:8443`. Use brackets for IPv6 addresses, such as `[::1]:443`. See [MCP from OpenAPI](../mcp_openapi#internal-spec-urls-ssrf) and the [custom code guardrail](guardrails/custom_code_guardrail#blocked-destinations). |
 | disable_copilot_system_to_assistant | boolean | `false` | **DEPRECATED** - GitHub Copilot API supports system prompts. |
 | default_team_params | object | `null` | Default parameters applied to every new team created via `/team/new` (including SSO auto-created teams). Fills in fields that are omitted or `null` in the request, except `budget_duration`: an explicit `"budget_duration": null` skips the default and creates a never-resetting budget. Sub-fields: `max_budget` (float), `budget_duration` (string, e.g. `"30d"`), `tpm_limit` (integer), `rpm_limit` (integer), `team_member_permissions` (array of strings, e.g. `["/team/daily/activity", "/key/generate"]`), `access_group_ids` (array of strings, access group ids attached to teams created without their own `access_group_ids`, the ids must exist when the setting is saved), `models` (array of strings, only applied to SSO auto-created teams). |
 | budget_reset_time | string | `null` (midnight) | <SinceVersion v="1.95.0" /> Wall-clock time of day (in the configured `timezone`) that day/week/month budgets reset at, as a quoted 24-hour `"HH:MM"` or `"HH:MM:SS"` string, e.g. `"09:00"`. Defaults to midnight when unset; sub-day durations ignore it. A malformed value fails config load at startup. [Further docs](./budget_reset_and_tz#configuring-the-reset-time-of-day) |
@@ -420,7 +420,7 @@ The **Default** column is the value LiteLLM uses when the setting is omitted fro
 | use_azure_key_vault | boolean | `false` | If true, load keys from azure key vault |
 | use_google_kms | boolean | `false` | If true, load keys from google kms |
 | spend_report_frequency | str | `7d` | Specify how often you want a Spend Report to be sent (e.g. "1d", "2d", "30d") [More on this](./alerting.md) |
-| spend_capture_rate_check | object | `null` (off) | Daily check of LiteLLM captured spend against the provider bill, alerting when the rate is under `threshold` (default 0.9). Keys: `providers`, `threshold`, `lookback_days`, `openai_project_ids`. Needs `OPENAI_ADMIN_KEY`. [Doc on spend capture rate](./spend_capture_rate.md) |
+| spend_capture_rate_check | object | `null` (off) | Daily check of LiteLLM captured spend against the provider bill, alerting when the rate is under `threshold` (default 0.9) or over `upper_threshold` (default 1.1). Keys include `providers`, `threshold`, `upper_threshold`, `lookback_days`, `settle_days` and per-provider billing filters. [Doc on provider cost reconciliation](./spend_capture_rate.md) |
 | key_expiry_alert_days | integer | `null` (off) | <SinceVersion v="1.111.0" /> Emails a key's owner once when the key has this many days or fewer left before it expires, from 1 to 365. Applies to every key with an expiry date and an owner email. A key's `metadata.key_expiry_alert_days` overrides it. Needs the `Virtual Key Expiring` email event turned on. [Doc on key expiry alerts](./email.md#4-configure-key-expiry-alerts-optional) |
 | ui_access_mode | Literal["admin_only"] | `all` | If set, restricts access to the UI to admin users only. [Docs](./ui.md#disable-admin-ui) |
 | max_failed_login_attempts_per_source | integer | `10` | Failed Admin UI sign-in attempts allowed from one source address, across all usernames, within `failed_login_window_seconds`; exceeding it blocks the address for `failed_login_block_seconds`. Half this value (rounded down, at least 1) is the allowance for a single username from that address, which blocks only that address and username pair. The per-address limit only applies when `trusted_proxy_ranges` is set (`[]` when clients connect directly); left unset, only the per-username half applies. IPv6 addresses are grouped by /64. [Docs](./ui#limit-failed-sign-in-attempts) |
@@ -461,6 +461,7 @@ The **Default** column is the value LiteLLM uses when the setting is omitted fro
 | enforce_rbac | boolean | `false` | If true, enables role-based access control (RBAC) for all proxy operations |
 | forward_llm_provider_auth_headers | boolean | `false` | If true, forwards provider-specific auth headers to LLM API calls |
 | health_check_concurrency | integer | `null` (unbounded) | Maximum number of concurrent health check operations |
+| health_check_skip_blocked_background_models | boolean | `false` | If true, the background health check loop skips deployments paused with `model_info.blocked: true`, including public models that only a paused wildcard serves <SinceVersion v="1.113.0" />. [Doc on health checks](health#skip-paused-models) |
 | health_check_skip_disabled_background_models | boolean | `false` | If true, skips health probes for deployments with `model_info.disable_background_health_check: true` on on-demand `GET /health` and related health runs (not only the background loop). [Doc on health checks](health) |
 | health_check_staleness_threshold | integer | `600` (seconds) | Maximum age in seconds for health check results before marking deployments as stale |
 | maximum_spend_logs_cleanup_batch_size | integer | `1000` | Rows deleted per `DELETE` statement during spend log cleanup. Default is 1000. Overrides the `SPEND_LOG_CLEANUP_BATCH_SIZE` environment default when both are set. See [spend log deletion](spend_logs_deletion) |
@@ -482,6 +483,10 @@ The **Default** column is the value LiteLLM uses when the setting is omitted fro
 | role_permissions | list | `null` | List of role-based permission configurations |
 | search_tools | list | `null` | List of search tool configurations for enabling web search capabilities |
 | safeguards_classifier_model | string | `null` (off) | A `model_name` from `model_list` that judges Claude Code auto mode tool calls for models without their own `safeguard_results`, such as open models on Fireworks. <SinceVersion v="1.107.0" /> [Doc on Claude Code auto mode](../claude_code_auto_mode) |
+| safeguards_classifier_prompt | string | Built-in policy | Replaces the policy part of the system prompt sent to the Claude Code auto mode classifier. The JSON reply format is always appended. <SinceVersion v="1.114.0" /> [Doc on tuning the classifier](../claude_code_auto_mode#tune-the-classifier) |
+| safeguards_classifier_tool_result_char_limit | integer | 500 | Characters of each tool result sent to the Claude Code auto mode classifier. <SinceVersion v="1.114.0" /> [Doc on tuning the classifier](../claude_code_auto_mode#tune-the-classifier) |
+| safeguards_classifier_transcript_char_budget | integer | 24000 | Total characters of conversation sent to the Claude Code auto mode classifier. <SinceVersion v="1.114.0" /> [Doc on tuning the classifier](../claude_code_auto_mode#tune-the-classifier) |
+| safeguards_classifier_transcript_entry_char_limit | integer | 2000 | Characters of each message, earlier tool call, and compaction summary sent to the Claude Code auto mode classifier. <SinceVersion v="1.114.0" /> [Doc on tuning the classifier](../claude_code_auto_mode#tune-the-classifier) |
 | token_rate_limit_type | string | `total` | Rate limit counting method: "total", "output", or "input" tokens |
 | use_redis_transaction_buffer | boolean | `false` | If true, buffers database transactions in Redis before writing |
 | use_shared_health_check | boolean | `false` | If true, uses Redis-backed shared health check state across multiple proxy instances |
@@ -675,6 +680,9 @@ Size for the total number of waiting requests across deployments and workers. Te
 | ANTHROPIC_AWS_API_KEY | API key for Claude on AWS. When it is set, requests carry the key instead of being signed with AWS SigV4
 | ANTHROPIC_AWS_BASE_URL | Base URL for Claude on AWS, read before `ANTHROPIC_AWS_API_BASE`. When neither is set the endpoint is derived from the resolved AWS region
 | ANTHROPIC_AWS_WORKSPACE_ID | Anthropic workspace ID sent with Claude on AWS requests, unless a workspace ID is passed per request. `ANTHROPIC_WORKSPACE_ID` is accepted as a fallback
+| ANTHROPIC_GOOGLE_CLOUD_BASE_URL | <SinceVersion v="1.114.0" /> Full `.../invoke` base URL for Claude on Google Cloud (Anthropic managed), used when a deployment sets none of `api_base`, `vertex_project` and `workspace_id`. It replaces the URL LiteLLM builds from the project and workspace
+| ANTHROPIC_GOOGLE_CLOUD_PROJECT | <SinceVersion v="1.114.0" /> Google Cloud project for Claude on Google Cloud (Anthropic managed), used when a deployment sets no `vertex_project`. Without it, the project of the credentials is used
+| ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID | <SinceVersion v="1.114.0" /> Claude workspace ID for Claude on Google Cloud (Anthropic managed), used when a deployment sets no `workspace_id`
 | ANTHROPIC_WORKSPACE_ID | Fallback for `ANTHROPIC_AWS_WORKSPACE_ID`
 | ANYSCALE_API_BASE | Base URL for Anyscale. Default is https://api.endpoints.anyscale.com/v1
 | APISERPENT_API_BASE | Base URL for the APISerpent search provider
@@ -958,6 +966,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | SERPER_API_BASE | Base URL for the Serper search provider
 | SONIOX_API_BASE | Base URL for Soniox. Default is https://api.soniox.com
 | SONIOX_API_KEY | API key for Soniox
+| SONIOX_REALTIME_API_BASE | <SinceVersion v="1.115.0" /> The upstream WebSocket URL for the native `/soniox` route. Defaults to `wss://stt-rt.soniox.com/transcribe-websocket`. Must be a trusted endpoint as the proxy will send `SONIOX_API_KEY` in the setup frame. LiteLLM closes native `/soniox` streams after around 59 minutes when the virtual key has a parallel request limit. LiteLLM uses a WebSocket close code of `4001` when that session deadline is hit or when the key/JWT has expired.
 | SPACE_ID | Last of the four accepted names for the watsonx deployment space ID, after `WATSONX_DEPLOYMENT_SPACE_ID`, `WATSONX_SPACE_ID` and `WX_SPACE_ID`
 | STABILITY_API_BASE | Base URL for Stability AI image generation and editing
 | STRANDS_DECIDER_API_BASE | Base URL of a Strands Decider server, without `/v1/systemone`, for `strands_decider/*` [decision models](/docs/providers/strands_decider). There is no default host, so a deployment needs this or its own `api_base`
@@ -1001,6 +1010,8 @@ Size for the total number of waiting requests across deployments and workers. Te
 | ZAI_API_BASE | Base URL for Z.ai
 | ZEROGPU_API_BASE | Base URL for ZeroGPU. Default is https://api.zerogpu.ai/v1
 | ZEROGPU_API_KEY | API key for ZeroGPU
+| ZOOM_AI_API_BASE | <SinceVersion v="1.114.0" /> Base URL for Zoom AI Services. Default is https://api.zoom.us/v2/aiservices
+| ZOOM_AI_API_KEY | <SinceVersion v="1.114.0" /> API key for Zoom AI Services
 | DD_AGENT_HOST | Hostname or IP of DataDog agent (e.g., "localhost"). When set, logs are sent to agent instead of direct API
 | DD_AGENT_PORT | Port of DataDog agent for log intake. Default is 10518
 | DD_API_KEY | API key for Datadog integration
@@ -1048,7 +1059,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | DEFAULT_MCP_SEMANTIC_FILTER_SIMILARITY_THRESHOLD | Default similarity threshold for MCP semantic tool filtering. Default is 0.3
 | DEFAULT_MCP_SEMANTIC_FILTER_TOP_K | Default number of top results to return for MCP semantic tool filtering. Default is 10
 | MCP_NPM_CACHE_DIR | Directory for npm cache used by STDIO MCP servers. In containers the default (~/.npm) may not exist or be read-only. Default is `/tmp/.npm_mcp_cache`
-| LITELLM_MCP_DCR_GATEWAY_CLIENT | <SinceVersion v="1.112.0" /> Set to `true` to let the proxy register its own gateway-owned OAuth client for new MCP DCR bridges that have no client of their own (`oauth_delegate` or `true_passthrough`). Needs `PROXY_BASE_URL` and a database. Tokens from that flow are bound to the browser user, not the calling key. Default is `false`: new clientless bridges relay the client's own registration upstream, and clients that are already configured or saved keep their current flow
+| LITELLM_MCP_DCR_GATEWAY_CLIENT | <SinceVersion v="1.111.0" /> Set to `true` to let the proxy register its own gateway-owned OAuth client for new MCP DCR bridges that have no client of their own (`oauth_delegate` or `true_passthrough`). Needs `PROXY_BASE_URL` and a database. Tokens from that flow are bound to the browser user, not the calling key. Default is `false`: new clientless bridges relay the client's own registration upstream, and clients that are already configured or saved keep their current flow
 | LITELLM_MCP_CLIENT_TIMEOUT | MCP client connection timeout in seconds (stdio and HTTP/SSE transports). Default is 60
 | LITELLM_MCP_TOOL_LISTING_TIMEOUT | Timeout in seconds for listing tools from an MCP server. Default is 30
 | LITELLM_MCP_METADATA_TIMEOUT | HTTP client timeout in seconds for OAuth metadata fetching. Default is 10
@@ -1117,7 +1128,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | DOCS_DESCRIPTION | Description text for documentation pages
 | DOCS_FILTERED | Flag indicating filtered documentation
 | DOCS_TITLE | Title of the documentation pages
-| DOCS_URL | The path to the Swagger API documentation. **By default this is "/"**
+| DOCS_URL | Path to the Scalar API reference. Defaults to `/`.
 | EMAIL_LOGO_URL | URL for the logo used in emails
 | EMAIL_BUDGET_ALERT_TTL | Time-to-live for email budget alerts in seconds
 | EMAIL_BUDGET_ALERT_MAX_SPEND_ALERT_PERCENTAGE | Maximum spend percentage for triggering email budget alerts
@@ -1221,10 +1232,10 @@ Size for the total number of waiting requests across deployments and workers. Te
 | GITHUB_COPILOT_TOKEN_DIR | Directory to store GitHub Copilot token for `github_copilot` llm provider
 | GITHUB_COPILOT_API_KEY_FILE | File to store GitHub Copilot API key for `github_copilot` llm provider
 | GITHUB_COPILOT_ACCESS_TOKEN_FILE | File to store GitHub Copilot access token for `github_copilot` llm provider
-| GITHUB_COPILOT_API_BASE | Base URL for GitHub Copilot API. For GitHub Enterprise subscriptions with custom host, it is similar to https://copilot-api.my-company.ghe.com. Default is https://api.githubcopilot.com
+| GITHUB_COPILOT_API_BASE | Fallback base URL for the shared GitHub Copilot sign-in (used when the Copilot user lookup returns no usable API host). The default is https://api.githubcopilot.com, or https://copilot-api.my-company.ghe.com when the shared sign-in is on a GitHub Enterprise Cloud tenant
 | GITHUB_COPILOT_DEVICE_CODE_URL | URL for GitHub Copilot device code authentication. For GitHub Enterprise subscriptions with custom host, it is similar to https://my-company.ghe.com/login/device/code. Default is https://github.com/login/device/code
 | GITHUB_COPILOT_ACCESS_TOKEN_URL | URL for GitHub Copilot access token retrieval. For GitHub Enterprise subscriptions with custom host, it is similar to https://my-company.ghe.com/login/oauth/access_token. Default is https://github.com/login/oauth/access_token
-| GITHUB_COPILOT_API_KEY_URL | URL for GitHub Copilot API key retrieval. For GitHub Enterprise subscriptions with custom host, it is similar to https://my-company.ghe.com/api/v3/copilot_internal/v2/token. Default is https://api.github.com/copilot_internal/v2/token
+| GITHUB_COPILOT_API_KEY_URL | Legacy.  LiteLLM no longer calls that URL.  If GITHUB_COPILOT_ACCESS_TOKEN_URL is unset or names neither github.com nor a GHE.com host then a URL on api.my-company.ghe.com will point the shared sign-in's Copilot user lookup at that GitHub Enterprise Cloud tenant.
 | GITHUB_COPILOT_CLIENT_ID | Client ID for GitHub Copilot device flow authentication. This is used by the `github_copilot` provider for device code authentication. Default is "Iv1.b507a08c87ecfe98"
 | GREENSCALE_API_KEY | API key for Greenscale service
 | GREENSCALE_ENDPOINT | Endpoint URL for Greenscale service
@@ -1285,6 +1296,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | LANGFUSE_DEBUG | Toggle debug mode for Langfuse. Only `true` or `1` enable it; any other value is off
 | LANGFUSE_FLUSH_AT | Number of spans the Langfuse callback batches per OTLP export request; defaults to `512`. Values that are not a whole number between `1` and `100000` log a warning and use the default
 | LANGFUSE_FLUSH_INTERVAL | Seconds the Langfuse callback waits between OTLP export batches; defaults to `1`. Values that are not a whole number above `0` log a warning and use the default
+| LANGFUSE_MEDIA_QUEUE_MAX_BYTES | Memory budget, in bytes, for base64 media the `langfuse` callback holds while it waits to upload it to Langfuse media storage, for each set of Langfuse credentials in each worker; defaults to `104857600` (100 MB). Media that does not fit is skipped with a warning and its trace keeps a reference with no file. Values below `1` are treated as `1`
 | LANGFUSE_PROMPT_CACHE_DEFAULT_TTL_SECONDS | How long the Langfuse callback caches a fetched prompt before refreshing it on the next request; defaults to `60`. A refresh that fails keeps serving the cached prompt. Must be a whole number of seconds: the Langfuse SDK reads it as an integer when it is imported, so any other value (for example `abc` or `2.5`) fails the callback with an error naming this variable; a negative value logs a warning and uses the default
 | LANGFUSE_TRACING_ENVIRONMENT | Environment for Langfuse tracing. On OTel v2, keys and teams without their own `langfuse_environment` use it too
 | LANGFUSE_HOST | Host URL for Langfuse service. Takes precedence over `LANGFUSE_BASE_URL` |
@@ -1331,6 +1343,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | LITELLM_BLOG_POSTS_URL | Custom URL for fetching LiteLLM blog posts JSON. Default is the GitHub main branch URL
 | LITELLM_CLI_DISABLE_KEYRING | Set on the machine running the `lite` CLI to `1`, `true`, `yes`, or `on` to keep the CLI away from the OS keychain, so the credential from `lite login` stays in `~/.litellm/token.json` (`0600`) instead. Unset by default, which stores the credential in the keychain whenever one is reachable
 | LITELLM_CLI_JWT_EXPIRATION_HOURS | Expiration time in hours for CLI-generated JWT tokens. Default is 24 hours
+| LITELLM_ENABLE_CLI_LOCAL_PROXY | <SinceVersion v="1.115.0" /> On gateways that support `lite local-proxy`, set to `true` in order to allow the command to sign in with PKCE and renew its inference-only gateway credential. Disabled by default. Requires [CLI browser sign-in with PKCE](./cli_sso.md#browser-sign-in-with-pkce) |
 | LITELLM_PROXY_API_OAUTH_REDIRECT_URIS | Comma-separated exact HTTPS callbacks trusted for hosted `proxy:read` grants, which permit model listings and aggregate usage reports. Empty by default. Does not permit admin operations or model calls. See [hosted app sign-in](./cli_sso.md#hosted-app-sign-in)
 | LITELLM_PROXY_API_OAUTH_ADMIN_REDIRECT_URIS | Comma-separated exact HTTPS callbacks trusted to request hosted `proxy:admin` grants. Requires explicit consent from a current `proxy_admin`; the gateway rechecks the role and existing policies on use. Empty by default. Listed apps can also request `proxy:read`. See [hosted app sign-in](./cli_sso.md#hosted-app-sign-in)
 | LITELLM_CLI_SSO_CLAIM_MAP | Alias for `CLI_SSO_CLAIM_MAP` — allowlisted OIDC claims for CLI SSO attribution metadata
@@ -1411,7 +1424,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | LITELLM_MAX_STREAMING_DURATION_SECONDS | Maximum duration in seconds allowed for a streaming response. Streams exceeding this duration are terminated with a Timeout error. Default is None (no limit)
 | LITELLM_STORE_AUDIT_LOGS | Flag to record an audit log entry for every create, update and delete performed on management objects such as keys, teams and users. Environment equivalent of `litellm_settings.store_audit_logs`, read only when the config leaves that setting unset, and writing the entries requires an enterprise license. **Defaults to True on an enterprise license, False otherwise**
 | LITELLM_MODE | Operating mode for LiteLLM (e.g., production, development)
-| LITELLM_NON_ROOT | Flag to run LiteLLM in non-root mode for enhanced security in Docker containers
+| LITELLM_NON_ROOT | When `true`, the proxy defaults to `/var/lib/litellm/ui` and `/var/lib/litellm/assets` instead of the packaged paths. Before v1.111.0, the `litellm-non_root` image set it by default; the standard image did not. The v1.111.0 consolidation moved that default to the [standard image](./docker_quick_start.md#non-root-docker-image). The variable does not change the container's UID.
 | LITELLM_OFFLINE_MODE | Set to `true` to stop every request LiteLLM makes on its own, such as fetching the model cost map, Anthropic beta headers, auto router presets, policy templates, blog posts and the latest release, the breached password check and Hugging Face tokenizer downloads. Bundled copies are used instead. Requests to providers and other destinations you configure are unaffected. Default is `false`. See [Outbound requests and offline mode](./outbound_requests).
 | LITELLM_PREFIX_BLOCK_HASHES_SECRET | <SinceVersion v="1.111.0" /> Dedicated HMAC secret for prompt-prefix block hash IDs when the `prefix_block_hashes` callback is enabled, with hashing skipped when unset and no fallback to the salt or master key. See [Prefix Block Hash IDs](./prefix_block_hashes.md).
 | LITELLM_RATE_LIMIT_WINDOW_SIZE | Rate limit window size for LiteLLM. Default is 60
@@ -1447,7 +1460,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | LOGGING_WORKER_MAX_QUEUE_SIZE | Maximum size of the logging worker queue. When the queue is full, the worker aggressively clears tasks to make room instead of dropping logs. Default is 50,000
 | LOGGING_WORKER_MAX_TIME_PER_COROUTINE | Maximum time in seconds allowed for each coroutine in the logging worker before timing out. Default is 20.0
 | LOGGING_WORKER_CLEAR_PERCENTAGE | Percentage of the queue to extract when clearing. Default is 50% 
-| MAX_BASE64_LENGTH_FOR_LOGGING | Maximum number of base64 characters to keep in logging payloads. Data URIs exceeding this are replaced with a size placeholder. Set to 0 to disable truncation. Default is 64
+| MAX_BASE64_LENGTH_FOR_LOGGING | Maximum number of base64 characters to keep in logging payloads. Data URIs and Anthropic base64 source data exceeding this are replaced with a size placeholder. Set to 0 to disable truncation. Default is 64
 | MAX_BASE64_LENGTH_STDOUT_LOG | Maximum length, in characters, of a base64 run kept as is in a log line written to stdout, at every log level including DEBUG. A longer run is replaced with a size placeholder such as `[base64_data truncated: 2.86MB]`, in the message and in any traceback, and the text around it stays. Hex and decimal runs (digests, numeric ids) are left alone. Logging callbacks (OTEL, Datadog, etc.) still receive the full record. Set to 0 to disable. Default is 4096
 | MAX_COMPETITOR_NAMES | Maximum number of competitor names allowed in policy template enrichment. Default is 100
 | MAX_DECOMPRESSED_REQUEST_BODIES_IN_FLIGHT_MB | <SinceVersion v="1.108.0" /> Maximum total size in MB of the decoded request bodies one proxy worker holds at a time for requests sent with `Content-Encoding: gzip` or `zstd`. Each compressed request counts the decoded size its gzip or zstd data declares, or the largest size it may decode to when it declares none. A request that would take the worker past this limit gets a 503 with `Retry-After: 1` before it reaches auth or the route. A single request is always let through when no other decoded body is held. Default is 200
@@ -1457,7 +1470,8 @@ Size for the total number of waiting requests across deployments and workers. Te
 | MAX_REQUEST_HEADER_SIZE | {/* keep-version-note: unversioned reference requested by maintainer */} Positive integer byte size for Uvicorn's h11 incomplete HTTP header buffer. **Default is 16384** (16 KiB). For example, set `MAX_REQUEST_HEADER_SIZE=131072` for 128 KiB. Applies to the default server and `--run_gunicorn` when h11 is used. Preserves automatic parser selection and is ignored by httptools, Hypercorn, and Granian. `--max_request_header_size` takes precedence. Export this variable before starting the proxy. This is not a strict total-header limit. [Further docs](./cli#--max_request_header_size). |
 | MAX_TIME_TO_CLEAR_QUEUE | Maximum time in seconds to spend clearing the logging worker queue during shutdown. Default is 5.0
 | LOGGING_WORKER_AGGRESSIVE_CLEAR_COOLDOWN_SECONDS | Cooldown time in seconds before allowing another aggressive clear operation when the queue is full. Default is 0.5 
-| MAX_STRING_LENGTH_PROMPT_IN_DB | Maximum length for strings in spend logs when sanitizing request bodies. Strings longer than this will be truncated. Default is 1000
+| MAX_STRING_LENGTH_PROMPT_IN_DB | Maximum length for strings in spend logs when sanitizing request bodies. Strings longer than this will be truncated. Provider-signed reasoning fields of `/v1/responses` calls served through chat completions follow `MAX_STRING_LENGTH_PROVIDER_SIGNED_IN_DB` when it is larger. Default is 2048
+| MAX_STRING_LENGTH_PROVIDER_SIGNED_IN_DB | <SinceVersion v="1.113.0" /> Maximum length of a provider-signed reasoning field (a signed Claude thinking block with its text, `redacted_thinking` data, `encrypted_content`, a Gemini thought signature) kept in a spend log row of a `/v1/responses` call that LiteLLM serves through chat completions, so a `previous_response_id` follow-up sends it back unchanged. A cut signature makes the provider reject the follow-up. A larger `MAX_STRING_LENGTH_PROMPT_IN_DB` wins, and a smaller one does not lower this limit. The 1.108 LTS line has it in releases after 1.108.15. Default is 1048576 (1 MiB)
 | MAX_STRING_LENGTH_STDOUT_LOG | Maximum number of characters an INFO-or-higher log line (message or traceback) may write to stdout. A longer line keeps its head and tail around a `litellm_truncated skipped N chars` marker, which counts toward the cap. DEBUG lines are never cut, so `--detailed_debug` still prints whole payloads, and logging callbacks (OTEL, Datadog, etc.) still receive the full record. Set to 0 to disable. Default is 4096
 | MAX_IN_MEMORY_QUEUE_FLUSH_COUNT | Maximum count for in-memory queue flush operations. Default is 1000
 | MAX_IMAGE_URL_DOWNLOAD_SIZE_MB | Maximum size in MB for downloading images from URLs. Prevents memory issues from downloading very large images. Images exceeding this limit will be rejected before download. Set to 0 to completely disable image URL handling (all image_url requests will be blocked). Default is 50MB (matching [OpenAI's limit](https://platform.openai.com/docs/guides/images-vision?api-mode=chat#image-input-requirements))
@@ -1475,7 +1489,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | MAX_TOKEN_TRIMMING_ATTEMPTS | Maximum number of attempts to trim a token message. Default is 10
 | MAXIMUM_TRACEBACK_LINES_TO_LOG | Maximum number of lines to log in traceback in LiteLLM Logs UI. Default is 100
 | MAX_RETRY_DELAY | Maximum delay in seconds for retrying requests. Default is 8.0
-| MAX_LANGFUSE_INITIALIZED_CLIENTS | Maximum number of Langfuse clients to initialize on proxy. Default is 50. This is set since langfuse initializes 1 thread everytime a client is initialized. We've had an incident in the past where we reached 100% cpu utilization because Langfuse was initialized several times.
+| MAX_LANGFUSE_INITIALIZED_CLIENTS | Maximum number of Langfuse clients to initialize on proxy. Default is 50. This is set since langfuse initializes 1 thread every time a client is initialized. We've had an incident in the past where we reached 100% cpu utilization because Langfuse was initialized several times.
 | MAX_MCP_SEMANTIC_FILTER_TOOLS_HEADER_LENGTH | Maximum header length for MCP semantic filter tools. Default is 150
 | MAX_POLICY_ESTIMATE_IMPACT_ROWS | Maximum number of rows returned when estimating the impact of a policy. Default is 1000
 | MAX_PAYLOAD_SIZE_FOR_DEBUG_LOG | Maximum payload size in bytes for full DEBUG serialization. Payloads exceeding this will be truncated in logs. Default is 102400 (100 KB)
@@ -1502,11 +1516,12 @@ Size for the total number of waiting requests across deployments and workers. Te
 | MS_TEAMS_WEBHOOK_URL | Incoming webhook URL for Microsoft Teams alerts, used when `ms_teams` is in `general_settings.alerting`. See [MS Teams alerting](./alerting#ms-teams-webhooks)
 | NEW_RELIC_APP_NAME | Application name for New Relic AI Monitoring integration |
 | NEW_RELIC_LICENSE_KEY | License key for New Relic authentication |
-| NO_DOCS | Flag to disable Swagger UI documentation
+| NO_DOCS | Disables the API reference
 | NO_MAX_TOKENS_TPM_RESERVATION_FRACTION | <SinceVersion v="1.109.0" /> Share of a TPM limit reserved for a request that sets no output cap, as a fraction from 0.01 to 1. On a deployment with `otpm`, a request without `max_tokens` reserves the smaller of the model's max output and this share of `otpm`. On the proxy, it also sets the `max_tokens` written into a request without one when its key, team, or project has a TPM limit under 4096. A value outside the range logs a warning and uses the default. Default is 0.25. [Docs](./io_token_rate_limits.md#pre-call-admission)
 | NO_OPENAPI | Flag to disable the /openapi.json endpoint
-| NO_REDOC | Flag to disable Redoc documentation
 | NO_PROXY | List of addresses to bypass proxy
+| NO_REDOC | Set to `true` to disable ReDoc unless `REDOC_URL` is set to a nonempty value {/* keep-version-note */}
+| NO_SWAGGER | <SinceVersion v="1.112.0" /> Set to `true` to disable Swagger UI unless `SWAGGER_URL` is set.
 | NON_LLM_CONNECTION_TIMEOUT | Timeout in seconds for non-LLM service connections. Default is 15
 | OAUTH_TOKEN_INFO_ENDPOINT | Endpoint for OAuth token info retrieval
 | OPENAI_BASE_URL | Base URL for OpenAI API
@@ -1541,6 +1556,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | OTEL_SERVICE_NAME | Service name identifier for OpenTelemetry
 | OTEL_TRACER_NAME | Tracer name for OpenTelemetry tracing
 | OTEL_LOGS_EXPORTER | Exporter type for OpenTelemetry logs (e.g., console)
+| OTEL_METRIC_EXPORT_INTERVAL | <SinceVersion v="1.114.0" /> How often OpenTelemetry metrics are exported, in milliseconds. Default `5000`. A value that is not a finite number of at least `1000` keeps `5000` and logs a warning. See [OpenTelemetry v2](/docs/observability/opentelemetry_v2#how-often-metrics-are-exported).
 | OTEL_IGNORE_CONTEXT_PROPAGATION | When true, ignore parent span context propagation (inbound `traceparent` headers and any active span) so every LiteLLM trace is its own root. Default `false`
 | OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT | Controls whether prompts and completions are captured in OpenTelemetry traces. Accepts `NO_CONTENT` (default per spec), `SPAN_ONLY`, `EVENT_ONLY`, `SPAN_AND_EVENT`, or the boolean form (`true` maps to `EVENT_ONLY`, `false` to `NO_CONTENT`)
 | OTEL_SEMCONV_STABILITY_OPT_IN | Set to `gen_ai_latest_experimental` to emit spans following the latest [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-spans/). Renames the LLM-call span to `{operation} {model}`, suppresses `raw_gen_ai_request`, adds `gen_ai.provider.name`, and consolidates events. Comma-separable per OTEL spec
@@ -1613,7 +1629,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | REDIS_TIMEOUT_LOG_INTERVAL | Seconds between Redis timeout log lines. The first timeout of a streak logs at the normal level, later ones log at DEBUG, and once the interval passes one line reports how many were suppressed. Non-timeout Redis errors are not throttled. Default is 5.0
 | REDIS_GCP_SERVICE_ACCOUNT | GCP service account for IAM authentication with Redis. Format: "projects/-/serviceAccounts/name@project.iam.gserviceaccount.com"
 | REDIS_GCP_SSL_CA_CERTS | Path to SSL CA certificate file for secure GCP Memorystore Redis connections
-| REDOC_URL | The path to the Redoc Fast API documentation. **By default this is "/redoc"**
+| REDOC_URL | Custom path for ReDoc. Defaults to `/redoc` unless `NO_REDOC` is true. A nonempty value overrides `NO_REDOC` {/* keep-version-note */}
 | REPEATED_STREAMING_CHUNK_LIMIT | Limit for repeated streaming chunks to detect looping. Default is 100
 | REALTIME_CREDENTIAL_RESOLUTION_TIMEOUT_SECONDS | Timeout in seconds for fetching the Vertex AI access token before a realtime session starts. Default is 20.0
 | REALTIME_WEBSOCKET_MAX_MESSAGE_SIZE_BYTES | Maximum size in bytes for WebSocket messages in realtime connections. Default is None.
@@ -1670,6 +1686,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | SUPABASE_URL | Base URL for Supabase instance
 | STORE_MODEL_IN_DB | If true, enables storing model + credential information in the DB. 
 | STORE_PROMPTS_IN_SPEND_LOGS | Flag to persist the request and response payloads of each call on its SpendLogs row, so prompts and completions are visible in the logs UI. Environment equivalent of `general_settings.store_prompts_in_spend_logs`; either source enabling it is enough. **Default is False**
+| SWAGGER_URL | <SinceVersion v="1.112.0" /> Path to Swagger UI. Defaults to `/swagger`, or `/swagger/ui` if Scalar or the OpenAPI schema already uses `/swagger`.
 | SYSTEM_MESSAGE_TOKEN_COUNT | Token count for system messages. Default is 4
 | TEST_EMAIL_ADDRESS | Email address used for testing purposes
 | TOGETHER_AI_4_B | Size parameter for Together AI 4B model. Default is 4

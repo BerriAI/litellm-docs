@@ -1,4 +1,5 @@
 ---
+keywords: [opentelemetry, otel observability, gateway otel tracing]
 title: "OpenTelemetry v2 Tracing for LiteLLM AI Gateway"
 sidebar_label: "OpenTelemetry v2"
 description: "Get one trace per request from the LiteLLM AI Gateway with OpenTelemetry v2: HTTP, auth, guardrail and LLM spans, sent to any OTLP collector."
@@ -10,7 +11,7 @@ import TabItem from '@theme/TabItem';
 
 OpenTelemetry v2 (OTel v2) is LiteLLM Proxy's next-generation tracing. It gives you **one clean trace per request** covering the incoming HTTP call, authentication, guardrails, the LLM call itself, and the internal database/cache work, all nested in a single tree.
 
-It follows standard [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/), so the traces it produces are readable in any OTel backend (Grafana Tempo, Jaeger, Honeycomb, Datadog, …) and come with ready-made presets for popular LLM observability tools (Arize, Phoenix, Langfuse, Weave, Langtrace, Levo, AgentOps, SigNoz).
+It follows standard [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/), so the traces it produces are readable in any OTel backend (Grafana Tempo, Jaeger, Honeycomb, Datadog, …) and come with ready-made presets for popular LLM observability tools (Arize, Phoenix, Langfuse, Weave, Langtrace, Levo, AgentOps, SigNoz, Mixpanel).
 
 :::info[Opt-in feature]
 
@@ -37,7 +38,7 @@ Highlights:
 - **One trace, end to end** — the HTTP request, auth, guardrails, the LLM call, and DB writes all live in the same trace, correctly nested.
 - **Rich GenAI attributes** — every LLM-call span carries `gen_ai.*` attributes: model, provider, token usage, cost, finish reasons, request parameters, and more.
 - **Standards-based** — built on the official OpenTelemetry GenAI semantic conventions, so it works with any OTel-compatible backend.
-- **Vendor presets** — one line to ship traces to Arize, Phoenix, Langfuse, Weave, Langtrace, Levo, AgentOps, or SigNoz in the format each tool expects.
+- **Vendor presets** — one line to ship traces to Arize, Phoenix, Langfuse, Weave, Langtrace, Levo, AgentOps, SigNoz, or Mixpanel in the format each tool expects.
 - **Safe by default** — prompts and responses are **not** captured unless you explicitly opt in. Noisy routes (health checks, metrics scrapes, UI assets) are excluded automatically.
 - **Distributed tracing** — if your client sends a `traceparent` header, LiteLLM's spans nest inside your existing trace.
 
@@ -298,6 +299,21 @@ SIGNOZ_INGESTION_KEY="your-ingestion-key"                              # omit fo
 
 </TabItem>
 
+<TabItem value="mixpanel" label="Mixpanel">
+
+```yaml title="config.yaml"
+litellm_settings:
+  callbacks: ["mixpanel"]
+```
+
+```shell
+LITELLM_OTEL_V2=true
+MIXPANEL_PROJECT_TOKEN="your-mixpanel-project-token"
+MIXPANEL_REGION="us"   # optional: "us" (default), "eu", or "in"
+```
+
+</TabItem>
+
 </Tabs>
 
 :::tip[Send to several backends at once]
@@ -327,6 +343,7 @@ Every preset turns into one exporter on a single shared tracer. The table lists,
 | Levo | `levo` | `LEVOAI_API_KEY`, `LEVOAI_ORG_ID`, `LEVOAI_WORKSPACE_ID`, `LEVOAI_COLLECTOR_URL` | — | Levo collector | canonical `gen_ai.*` only | No |
 | AgentOps | `agentops` | `AGENTOPS_API_KEY` | `AGENTOPS_SERVICE_NAME` (default `agentops`), `AGENTOPS_ENVIRONMENT` (no default) | AgentOps (`https://otlp.agentops.ai/v1/traces`) | canonical `gen_ai.*` only | No |
 | SigNoz | `signoz` | `SIGNOZ_INGESTION_ENDPOINT` (OTLP base URL; `/v1/traces` is appended) | `SIGNOZ_INGESTION_KEY` (sent as `signoz-ingestion-key`; omit for self-hosted) | SigNoz Cloud or self-hosted SigNoz, OTLP HTTP | canonical `gen_ai.*` only | Yes |
+| Mixpanel | `mixpanel` | `MIXPANEL_PROJECT_TOKEN` | `MIXPANEL_REGION` (`us` default, `eu`, or `in`), `MIXPANEL_ENDPOINT` | Mixpanel OTLP traces (`https://ingestion-<region>.mixpanel.com/v1/ai/otel/traces`) | canonical `gen_ai.*` + `user.id` | Yes |
 
 Notes:
 
@@ -542,6 +559,27 @@ No vendor mapper is added. Spans carry only the canonical keys from [Span attrib
 - `SIGNOZ_INGESTION_ENDPOINT` is the OTLP base URL for both SigNoz Cloud (`https://ingest.<region>.signoz.cloud:443`) and a self-hosted collector (`http://<host>:4318`). The preset appends `/v1/traces`; a value that already ends in `/v1/traces` is used as is. An unset or empty value fails at startup with an error naming the variable, and nothing is exported.
 - `SIGNOZ_INGESTION_KEY` is optional. When set it is sent as the `signoz-ingestion-key` header; when unset no auth header is sent, which is the self-hosted case.
 - Per-team and per-key routing is supported, including a per-tenant endpoint. See [SigNoz](./signoz#per-team-and-per-key-routing).
+
+</TabItem>
+
+<TabItem value="mixpanel-shot" label="Mixpanel">
+
+#### What Mixpanel renders
+
+Open Mixpanel; spans arrive at Mixpanel's regional OTLP traces endpoint (`/v1/ai/otel/traces`) with standard `gen_ai.*` attributes and `user.id` mapped to Mixpanel's `distinct_id`.
+
+#### Attributes added by the `mixpanel` mapper
+
+| Attribute | Purpose |
+|---|---|
+| `user.id` | End-user identifier mapped to Mixpanel `distinct_id` on every span |
+
+#### Setup notes
+
+- Auth is HTTP Basic (`Authorization: Basic <base64(project_token:)>`), built automatically from `MIXPANEL_PROJECT_TOKEN`.
+- Mixpanel requires a non-empty `user.id` attribute on every span and drops spans without one. LiteLLM adds `user.id` to the spans it sends to Mixpanel, and to no other backend, from the sources listed in [Setting `user.id`](./mixpanel#setting-userid).
+- Set `MIXPANEL_REGION` to `us` (default), `eu`, or `in` to select `https://ingestion-<region>.mixpanel.com/v1/ai/otel/traces`.
+- Per-team and per-key routing is supported via `mixpanel_project_token` and `mixpanel_region`. See [Mixpanel](./mixpanel).
 
 </TabItem>
 
@@ -836,7 +874,6 @@ Identity is attached right after the key is authenticated, and the root HTTP ser
 Datastore spans also set `litellm.metadata.table_name` and `litellm.metadata.db_operation` themselves. Those two come from the span mapper, not from `baggage_metadata_keys`, so they appear whatever the allowlist holds.
 
 ## Metrics
-## Metrics
 
 Alongside traces, OTel v2 can emit GenAI **client metrics**: histograms for call latency, token usage, and cost that your backend aggregates across requests. Like the rest of OTel v2 they stay off until you turn them on.
 
@@ -848,6 +885,18 @@ LITELLM_OTEL_INTEGRATION_ENABLE_METRICS=true
 ```
 
 Metrics ship through the exporter you already configured for traces. `OTEL_EXPORTER` (`console`, `otlp_http`, `otlp_grpc`), `OTEL_ENDPOINT`, and `OTEL_HEADERS` decide where the metric stream goes exactly as they do for spans, so the collector that receives your traces receives the metrics too. A `callback_settings.otel.exporters` list does not change this: it routes traces only, and metrics keep following the `OTEL_*` variables.
+
+### How often metrics are exported
+
+<SinceVersion v="1.114.0" /> LiteLLM exports metrics every 5 seconds by default. With the default cumulative temporality, each proxy worker's export resends every series that worker has recorded so far, so on a backend that bills per datapoint the cost grows with the export rate, the number of series, and the number of workers. Set the standard `OTEL_METRIC_EXPORT_INTERVAL` variable, in milliseconds, to export less often, and see [Control metric attribute cardinality](#control-metric-attribute-cardinality) to keep the number of series down:
+
+```shell
+OTEL_METRIC_EXPORT_INTERVAL=60000
+```
+
+An unset or empty value keeps the 5 second default. Any other value that is not a finite number of at least `1000` keeps it too and logs a warning. So `OTEL_METRIC_EXPORT_INTERVAL=60`, meant as a minute, keeps exporting every 5 seconds and warns that the value is in milliseconds. A value of `1000` or more is always read as milliseconds, so `3600` meant as an hour exports every 3.6 seconds. The same variable sets the interval for the [v1 OpenTelemetry integration](./opentelemetry_integration), and a value already set for other services applies to LiteLLM too.
+
+When the app already set up its own OpenTelemetry `MeterProvider`, for example under `opentelemetry-instrument`, LiteLLM reuses it. That provider's own reader then sets the interval, so the 5 second default and the fallback rules above do not apply. The reader `opentelemetry-instrument` sets up reads `OTEL_METRIC_EXPORT_INTERVAL` itself, with the OpenTelemetry SDK's 60 second default and no 1 second minimum.
 
 ### What's recorded
 
@@ -911,9 +960,11 @@ callback_settings:
 
 `gen_ai.token.type` is never filtered out. It is stamped on `gen_ai.client.token.usage` after the filter runs, so the input/output split survives whatever list you set, and naming it in either `include_list` or `exclude_list` is rejected.
 
+v2 doesn't support a path inside a metadata field, such as `metadata.requester_metadata.component`, which [v1 accepts in `include_list`](./opentelemetry_integration#emit-one-value-from-a-metadata-field). v2 logs a warning, ignores the path, and emits the metrics without it.
+
 ## Which routes are traced
 
-High-frequency, non-LLM routes are **excluded by default** so they don't flood your traces: health checks (`/health*`), the Prometheus scrape (`/metrics`), and static UI/docs assets (`/ui`, `/docs`, `/redoc`, `/_next`, `/openapi.json`, favicons, …).
+High-frequency, non-LLM routes are **excluded by default** so they don't flood your traces: health checks (`/health*`), the Prometheus scrape (`/metrics`), and static UI/docs assets (`/ui`, `/docs`, `/scalar`, `/_next`, `/openapi.json`, favicons, …).
 
 To change the set, use the standard OpenTelemetry env var (comma-separated paths, substring-matched):
 
@@ -929,7 +980,7 @@ Excluding a route drops its server span only. `/health/liveliness` and `/health/
 
 ## Per-key / per-team credentials (multi-tenant)
 
-One proxy can serve many tenants: a team or a virtual key carries its own backend credentials, so its traces land in that tenant's own Langfuse project, Arize space, Weave project, New Relic account, or SigNoz account instead of the proxy-wide one. The credentials come from the key and the team the proxy resolved at auth, never from the request body, so a caller cannot pick another tenant's backend.
+One proxy can serve many tenants: a team or a virtual key carries its own backend credentials, so its traces land in that tenant's own Langfuse project, Arize space, Weave project, New Relic account, SigNoz account, or Mixpanel project instead of the proxy-wide one. The credentials come from the key and the team the proxy resolved at auth, never from the request body, so a caller cannot pick another tenant's backend.
 
 This is the same key/team callback mechanism described in [Team/Key based logging](../proxy/team_logging); v2 applies it to the OTel presets. There is no separate admin-owned "destination" object, and `/credentials` holds LLM provider credentials, not logging ones.
 
@@ -942,6 +993,7 @@ This is the same key/team callback mechanism described in [Team/Key based loggin
 | Weave (W&B) | `weave_otel` | `wandb_api_key`, `weave_project_id` | The W&B account and Weave project |
 | New Relic | `newrelic` | `newrelic_api_key`, `newrelic_region` (`us` or `eu`, default `us`) | The New Relic account and its data center |
 | SigNoz | `signoz` | `signoz_ingestion_key`, `signoz_ingestion_endpoint` | The SigNoz account, and optionally the SigNoz Cloud region or self-hosted collector it is sent to |
+| Mixpanel | `mixpanel` | `mixpanel_project_token`, `mixpanel_region` (`us`, `eu`, or `in`, default `us`) | The Mixpanel project and regional ingestion endpoint |
 
 Every other preset (`arize_phoenix`, `langtrace`, `levo`, `agentops`) and the plain `otel` OTLP exporter has no per-request credentials, so those always export with the proxy-wide configuration. For Phoenix, split tenants by project instead of by backend, with [`phoenix_project_name` on the team or key](./phoenix_integration#route-traces-to-a-phoenix-project-per-team-or-key). To keep one backend but label a tenant's spans with its own `service.name`, set `otel_service_name` in the key's or team's `metadata` instead.
 
@@ -1062,7 +1114,7 @@ Guardrail and MCP spans are dropped under `llm_only`, so a guardrail block that 
 
 ### Choose prompt capture per tenant
 
-A team or key can choose whether its own destination receives prompts and responses, independent of what the proxy captures globally. Set `capture_message_content` in a `langfuse_otel`, `arize`, `weave_otel` or `newrelic` callback next to its credentials:
+A team or key can choose whether its own destination receives prompts and responses, independent of what the proxy captures globally. Set `capture_message_content` in a `langfuse_otel`, `arize`, `weave_otel`, `newrelic` or `mixpanel` callback next to its credentials:
 
 ```shell
 curl -X POST 'http://localhost:4000/team/<team-id>/callback' \
@@ -1112,13 +1164,13 @@ LITELLM_OTEL_EXCLUDED_SERVICES=redis,postgres
 
 The config value wins over the env var when both are set. The accepted service names are `redis`, `postgres`, `batch_write_to_db` and `redis_*` names (`postgresql` works too), in any case. A span is dropped when its `db.system.name`, or the older `db.system`, is one of the listed systems. An unknown name such as `auth` is logged as an error and ignored; the valid names next to it still apply and the proxy starts normally. With neither set, nothing is dropped
 
-The global setting narrows key and team destinations, meaning a `langfuse_otel`, `arize`, `weave_otel` or `newrelic` callback set on a team or key as in [Set it on a team](#set-it-on-a-team). Your own exporters, the `otel` collector and any preset listed in `litellm_settings.callbacks` (a proxy-wide `langfuse_otel` included), keep receiving every span. Configure the global setting in proxy YAML or the environment.
+The global setting narrows key and team destinations, meaning a `langfuse_otel`, `arize`, `weave_otel`, `newrelic` or `mixpanel` callback set on a team or key as in [Set it on a team](#set-it-on-a-team). Your own exporters, the `otel` collector and any preset listed in `litellm_settings.callbacks` (a proxy-wide `langfuse_otel` included), keep receiving every span. Configure the global setting in proxy YAML or the environment.
 
 ### Override exclusions for one team or key
 
 Set `excluded_services` in the destination's `callback_vars` to replace the global exclusion set. The accepted values are the same datastore names as the global setting, supplied as a comma-separated string. For example, `"redis,postgres"` excludes Redis and PostgreSQL spans from that destination, even when the global setting is empty. `"none"` excludes no database spans, even when the global setting excludes them. Omitting the variable follows the global setting. Values replace the global set rather than merging with it.
 
-The override requires `LITELLM_OTEL_V2=true` and a destination-capable callback: `langfuse_otel`, `arize`, `weave_otel` or `newrelic`. It is available on `success` and `success_and_failure` entries, not failure-only entries. For example, register it on a team's New Relic destination:
+The override requires `LITELLM_OTEL_V2=true` and a destination-capable callback: `langfuse_otel`, `arize`, `weave_otel`, `newrelic` or `mixpanel`. It is available on `success` and `success_and_failure` entries, not failure-only entries. For example, register it on a team's New Relic destination:
 
 ```shell
 curl -X POST 'http://localhost:4000/team/<team-id>/callback' \
@@ -1196,6 +1248,7 @@ All values are environment variables. Boolean flags accept `true`/`false`.
 | `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` | `no_content` | Prompt/response capture: `no_content`, `span_only`, `event_only`, `span_and_event`. |
 | `OTEL_PYTHON_FASTAPI_EXCLUDED_URLS` | health/metrics/UI routes | Comma-separated paths to exclude from tracing (substring match). Set to `""` to trace everything. |
 | `LITELLM_OTEL_INTEGRATION_ENABLE_METRICS` | `false` | Also emit the GenAI client metrics (duration, token usage, cost, streaming timings). See [Metrics](#metrics). |
+| `OTEL_METRIC_EXPORT_INTERVAL` | `5000` | How often metrics are exported, in milliseconds. See [How often metrics are exported](#how-often-metrics-are-exported). |
 | `LITELLM_OTEL_LEGACY_COMPAT` | `true` | Also emit attributes under the older Traceloop key names. See [Attribute conventions](#attribute-conventions). |
 | `LITELLM_OTEL_BAGGAGE_PROMOTED_KEYS` | see [Settings](#settings) | Identity attributes stamped on every span, comma-separated. Also `callback_settings.otel.baggage_promoted_keys`. |
 | `LITELLM_OTEL_BAGGAGE_METADATA_KEYS` | see [Settings](#settings) | Request-metadata keys stamped as `litellm.metadata.<key>`, comma-separated. Also `callback_settings.otel.baggage_metadata_keys`. |

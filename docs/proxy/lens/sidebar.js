@@ -2,7 +2,7 @@ const imported = require('./imported/sidebar.json');
 
 module.exports = {
   type: 'category',
-  label: 'LiteLLM Lens',
+  label: 'LiteLLM Lens (Beta)',
   link: {type: 'doc', id: 'proxy/lens/index'},
   items: [
     {
@@ -10,40 +10,113 @@ module.exports = {
       label: 'Set up Lens',
       link: {type: 'doc', id: 'proxy/lens/deployment'},
       items: [
-        'proxy/lens/deployment/local',
-        'proxy/lens/deployment/litellm',
-        'proxy/lens/deployment/kubernetes',
+        {type: 'doc', id: 'proxy/lens/deployment/litellm', label: 'Connect your gateway'},
+        {type: 'doc', id: 'proxy/lens/deployment/local', label: 'Try locally with Docker'},
         'proxy/lens/deployment/server',
-        'proxy/lens/deployment/storage',
+        'proxy/lens/deployment/kubernetes',
+        {
+          type: 'category',
+          label: 'Storage and secrets',
+          link: {type: 'doc', id: 'proxy/lens/deployment/storage'},
+          items: ['proxy/lens/deployment/managed-clickhouse'],
+        },
+      ],
+    },
+    {
+      type: 'category',
+      label: 'Send your first trace',
+      link: {type: 'doc', id: 'proxy/lens/first-trace'},
+      items: [
+        {
+          type: 'category',
+          label: 'Coding agents',
+          link: {type: 'doc', id: 'proxy/lens/coding-agents'},
+          items: imported['coding-agents'],
+        },
+        {
+          type: 'category',
+          label: 'Frameworks & SDKs',
+          items: [
+            'proxy/lens/framework-examples',
+            'proxy/lens/integrations/litellm-python-sdk',
+            ...imported.integrations,
+            'proxy/lens/integrations/openclaw',
+            'proxy/lens/integrations/hermes',
+          ],
+        },
+      ],
+    },
+    'proxy/lens/traces',
+    {
+      type: 'category',
+      label: 'Developer view',
+      link: {type: 'doc', id: 'proxy/lens/agent-development'},
+      items: [
+        {type: 'doc', id: 'proxy/lens/alerts', label: 'Signals'},
+        'proxy/lens/slack',
+        'proxy/lens/datasets',
+        'proxy/lens/evals',
+        {type: 'doc', id: 'proxy/lens/cli', label: 'Evaluate with the CLI'},
+        {
+          type: 'category',
+          label: 'Model optimizations',
+          link: {type: 'doc', id: 'proxy/lens/model-optimizations'},
+          items: ['proxy/lens/model-optimizations-demo'],
+        },
+      ],
+    },
+    {
+      type: 'category',
+      label: 'Executive view',
+      items: [
+        {type: 'doc', id: 'proxy/lens/company-usage', label: 'Overview'},
+        'proxy/lens/work',
+        'proxy/lens/autorouter',
+        'proxy/lens/insights',
+        'proxy/lens/potential-skills',
+        {
+          type: 'category',
+          label: 'Signals',
+          link: {type: 'doc', id: 'proxy/lens/signals'},
+          items: ['proxy/lens/signal-to-guardrail'],
+        },
+      ],
+    },
+    {
+      type: 'category',
+      label: 'Administration',
+      items: [
+        {type: 'link', label: 'Background analysis', href: '/docs/proxy/lens#background-analysis'},
+        'proxy/lens/rbac',
         'proxy/lens/deployment/configuration',
-        'proxy/lens/deployment/releases',
         'proxy/lens/deployment/upgrades',
+        'proxy/lens/deployment/releases',
+      ],
+    },
+    {
+      type: 'category',
+      label: 'Reference',
+      items: [
+        'proxy/lens/api',
+        {type: 'doc', id: 'proxy/lens/mcp', label: 'MCP server'},
+        'proxy/lens/scalability',
         'proxy/lens/deployment/development',
       ],
     },
-    {type: 'doc', id: 'proxy/lens/first-trace', label: 'Send your first trace'},
-    {type: 'doc', id: 'proxy/lens/cli', label: 'Evaluate with the CLI'},
-    {type: 'doc', id: 'proxy/lens/rbac', label: 'Access control and workspace filters'},
     {
       type: 'category',
-      label: 'Integrations',
-      items: ['proxy/lens/framework-examples', ...imported.integrations, 'proxy/lens/integrations/openclaw', 'proxy/lens/integrations/hermes'],
+      label: 'Removed in Lens 0.13.0',
+      items: [
+        'proxy/lens/reports',
+        'proxy/lens/findings',
+        'proxy/lens/investigations',
+        {
+          type: 'category',
+          label: 'Profiles',
+          link: {type: 'doc', id: 'proxy/lens/profiles'},
+          items: ['proxy/lens/token-flow'],
+        },
+      ],
     },
-    {
-      type: 'category',
-      label: 'Coding agent sessions',
-      link: {type: 'doc', id: 'proxy/lens/coding-agents'},
-      items: imported['coding-agents'],
-    },
-    'proxy/lens/investigations',
-    {
-      type: 'category',
-      label: 'Model optimizations',
-      link: {type: 'doc', id: 'proxy/lens/model-optimizations'},
-      items: ['proxy/lens/model-optimizations-demo'],
-    },
-    'proxy/lens/api',
-    {type: 'doc', id: 'proxy/lens/mcp', label: 'MCP server'},
-    {type: 'doc', id: 'proxy/lens/scalability', label: 'Scalability design'},
   ],
 };

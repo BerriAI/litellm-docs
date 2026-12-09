@@ -6,7 +6,7 @@ Litellm Proxy has the following release cycle:
 - `1.x.x-rc.N` (release candidate): Releases which pass ci/cd + [manual review](https://github.com/BerriAI/litellm/discussions/8495#discussioncomment-12180711) + performance testing (pending, being implemented soon) + a 7-day window for early testers to submit issues. Published on PyPI as `1.x.xrcN`.
 - `1.x.x` (stable): An `rc` that has passed everything above, then promoted to stable after a second round of manual testing.
 
-In production, we recommend pinning to the latest stable `1.x.x` release.
+In production, we recommend pinning to the latest stable `1.x.x` release. To stay on one version and keep getting fixes, use the [LTS line](../enterprise/lts_pilot.md).
 
 :::info[Versioning changed with the 1.84.0 release]
 
