@@ -68,6 +68,40 @@ curl 'http://0.0.0.0:4000/key/generate' \
 --data-raw '{"models": ["{{openai_small}}", "{{openai_large}}"], "metadata": {"user": "ishaan@berri.ai"}}'
 ```
 
+## Restrict a key by client IP
+
+Set `allowed_ips` to limit where a virtual key can be used. Each entry is an exact IPv4 or IPv6 address or a CIDR range. IPv4-mapped IPv6 addresses are treated as IPv4. If the list is non-empty, LiteLLM returns HTTP 403 when the client IP does not match any entry, or when the client IP is missing or invalid.
+
+Create a restricted key:
+
+```shell
+curl -X POST 'http://localhost:4000/key/generate' \
+  -H 'Authorization: Bearer <ADMIN_API_KEY>' \
+  -H 'Content-Type: application/json' \
+  -d '{"allowed_ips": ["192.0.2.7", "198.51.100.0/24", "2001:db8::7", "2001:db8:1::/48"]}'
+```
+
+Replace the list on an existing key:
+
+```shell
+curl -X POST 'http://localhost:4000/key/update' \
+  -H 'Authorization: Bearer <ADMIN_API_KEY>' \
+  -H 'Content-Type: application/json' \
+  -d '{"key": "<VIRTUAL_KEY>", "allowed_ips": ["192.0.2.0/24"]}'
+```
+
+On update or regeneration, omit `allowed_ips` or send `null` to keep the existing list. A proxy admin can send `"allowed_ips": []` to clear the per-key restriction.
+
+When a non-admin caller uses a restricted key to create another key, omitting `allowed_ips` or sending `null` makes the new key inherit the caller's list. For creation, update, or regeneration, every entry in an explicit list must be within the caller's allowed networks. A restricted caller cannot clear the list, and cannot regenerate a key that would remain unrestricted or broader than the caller's scope. A non-admin caller without an allowlist cannot set or change this field explicitly. These rules do not grant permission to manage a key.
+
+In the Admin UI, proxy admins can enter comma-separated addresses or CIDRs in the **Allowed IPs** field when creating or editing a virtual key. Clear the field when editing to remove the restriction.
+
+:::warning Forwarded client IPs
+
+Enable `general_settings.use_x_forwarded_for` for per-key IP checks only behind a trusted Layer 7 proxy. It must set or overwrite `X-Forwarded-For` with a single verified client IP, and clients must not have direct network access to the LiteLLM service. Otherwise, clients can spoof the source IP used for the allowlist check.
+
+:::
+
 ## What a key inherits from its owner
 
 A key's owner is whoever its `user_id` points at, and that is not always the person who created it. `/key/generate` stamps the caller's `user_id` on the new key automatically only when the caller is *not* a proxy admin; a proxy admin has to pass `user_id` explicitly, so an admin-created key with no `user_id` has no owner and inherits nothing from the admin. Keys minted from the Admin UI for a specific user, and [service account keys](./service_accounts.md) (whose `user_id` is always `null`), follow the same rule.

@@ -1,6 +1,27 @@
 [
   {
     "folders": [
+      "v1.113.1"
+    ],
+    "title": "LiteLLM v1.113.1 fixes /v1/messages fallback pricing and delegated agent access",
+    "points": [
+      "Retries and fallbacks on `/v1/messages` are billed at the price of the deployment they reached.",
+      "Delegated managed agents stop returning 403 when role-based access control is on, and Bedrock `/v1/messages` stops failing near container credential expiry.",
+      "OTel v2 keeps the server span under `ddtrace-run`, and the Docker image starts faster with precompiled Python bytecode."
+    ]
+  },
+  {
+    "folders": [
+      "v1.108.29"
+    ],
+    "title": "LiteLLM v1.108.29 (LTS) pages the customer lists so the Usage page stops spiking memory",
+    "points": [
+      "`/customer/list` and `/end_user/list` return 50 customers per page, and the Usage page loads customer choices on demand.",
+      "Before you upgrade, page through both routes with `page` and `page_size` (1 to 100) wherever you list every customer."
+    ]
+  },
+  {
+    "folders": [
       "v1.113.0"
     ],
     "title": "LiteLLM v1.113.0 adds input and output token rate limits and LDAP group sync",
@@ -191,28 +212,6 @@
       "Performance alerts flag spend and traffic spikes, slower responses and higher error rates against the previous seven days, and are on by default.",
       "Claude Fable 5.2 and Mythos 5.2, Gemini 4 Carbon and Hydrogen, and 1,020 new fal.ai and Replicate models join the model catalog.",
       "The Docker image now runs as non-root, `helm/litellm` is the only chart, and `LITELLM_EMAIL_FALLBACK_LINKS_ANY_USER=true` restores the old SSO email matching."
-    ]
-  },
-  {
-    "folders": [
-      "v1.108.17"
-    ],
-    "title": "LiteLLM v1.108.17 (LTS) fixes streamed OpenAI tool calls and adds MiniMax-H3-Image",
-    "points": [
-      "Streamed OpenAI tool calls keep their arguments when OpenAI sends them only at the end, and `chat-latest` models on OpenAI, Azure and Azure AI stop failing with 400.",
-      "MiniMax-H3-Image is new on `/v1/images/generations` and `/v1/images/edits`, and Gemini file inputs on chat completions take page and sheet ranges.",
-      "OpenAI Agents API sessions through `/openai` now count toward key and team budgets, and a Bedrock Claude tool with shared `$defs` no longer stalls a worker."
-    ]
-  },
-  {
-    "folders": [
-      "v1.110.4",
-      "v1.109.5"
-    ],
-    "title": "LiteLLM v1.110.4 and v1.109.5 speed up restricted end-user refreshes",
-    "points": [
-      "Restricted end-user refreshes read a small partial index instead of scanning the whole end-user table every minute on each worker.",
-      "The standalone UI image moves to nginx 1.31.10 and zlib 1.4."
     ]
   }
 ]

@@ -34,7 +34,7 @@ docker compose up -d --wait
 
 For Helm, retain your release name, namespace and values and update the Lens image or chart through the [Lens Helm guide](https://github.com/BerriAI/lens/blob/main/helm/lens/README.md). Generated credentials are reused by Helm with cluster access; GitOps uses [pre-provisioned secrets](./storage.md#gitops)
 
-Complete the [first-trace check](../deployment.md#check-the-installation), open a previously stored trace and dataset, and confirm analysis still works before resuming schedules. In the Developer view, open **Settings > Models & analysis** and select **Check configuration**; a working setup reports **Analysis is configured**. In the Executive view, confirm that **Settings > Analysis models** reports all four model roles configured. When connected to LiteLLM, also verify ordinary inference and existing user scopes in the embedded page
+Complete the [first-trace check](../deployment.md#check-the-installation), open a previously stored trace and dataset, and confirm analysis still works before resuming schedules. In the Developer view, open **Settings > Models & analysis** and select **Check configuration**; a working setup reports **Analysis is configured**. In the Internal view, confirm that **Settings > Analysis models** reports all four model roles configured. When connected to LiteLLM, also verify ordinary inference and existing user scopes in the embedded page
 
 ## Roll back with the matching data
 

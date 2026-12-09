@@ -11,7 +11,7 @@ import TabItem from '@theme/TabItem';
 
 Connect Lens once so people can open it from the LiteLLM sidebar with their existing login and team permissions. When their apps or coding agents send traces through the gateway, Lens attributes sessions to the user and team on the key and matches model calls to gateway spend records. [Gateway permissions](../rbac.md#gateway-permissions)
 
-You need a running Lens service and access to both deployments’ settings. Gateway admins become Lens admins. To open the Developer and Executive views in the dashboard, use Lens 0.13.0 with [LiteLLM v1.113.0](https://github.com/BerriAI/litellm/releases/tag/v1.113.0), which loads the UI from your Lens service. LiteLLM v1.111.1 bundles an older Lens UI. You can open the standalone Lens address to use the features in your installed Lens release. {/* keep-version-note: The gateway and Lens builds differ in their embedded authentication support. */}
+You need a running Lens service and access to both deployments’ settings. Gateway admins become Lens admins. To open the Developer and Internal views in the dashboard, use Lens 0.13.0 with [LiteLLM v1.113.0](https://github.com/BerriAI/litellm/releases/tag/v1.113.0), which loads the UI from your Lens service. LiteLLM v1.111.1 bundles an older Lens UI. You can open the standalone Lens address to use the features in your installed Lens release. {/* keep-version-note: The gateway and Lens builds differ in their embedded authentication support. */}
 
 ## 1. Get the Lens address
 
@@ -201,7 +201,7 @@ Keep your usual Compose file and project flags. This restarts the selected servi
 
 ## 5. Open Lens in the gateway
 
-Sign in to your LiteLLM dashboard as a gateway administrator and select **Lens** in the sidebar. Your gateway session opens Lens. A new workspace opens in the Executive view on **Overview**. Select **Developer** in the top bar to inspect your own agents with the [Developer view guide](../agent-development.md).
+Sign in to your LiteLLM dashboard as a gateway administrator and select **Lens** in the sidebar. Your gateway session opens Lens. A new workspace opens in the Internal view on **Overview**. Select **Developer** in the top bar to inspect your own agents with the [Developer view guide](../agent-development.md).
 
 To see your first session, [connect a coding agent](../coding-agents.md) and run one task with its gateway key. Open **Traces** with **Demo data** off. The gateway attributes new traces to the key’s user and team. Existing standalone traces keep their original attribution.
 

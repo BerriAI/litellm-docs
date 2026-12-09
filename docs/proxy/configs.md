@@ -768,6 +768,44 @@ NO_OPENAPI="True"
 
 Restart the proxy after setting these. `/openapi.json` then returns 404, `/` returns the `"LiteLLM: RUNNING"` status string, and inference and management routes are unaffected.
 
+### Customize the API docs page
+
+<EnterpriseFeature feature="Customizing the API docs page">
+
+Set [`LITELLM_LICENSE`](#litellm-license-key-enterprise) on the proxy. Without a valid license the proxy ignores `DOCS_TITLE`, `DOCS_DESCRIPTION` and `DOCS_FILTERED` and serves the default page.
+
+</EnterpriseFeature>
+
+The proxy serves a Scalar API reference at `/` and Swagger UI at `/swagger` <SinceVersion v="1.114.0" />, both built from `/openapi.json`. Earlier releases serve Swagger UI at `/`. Three environment variables change what those pages show. They are read once at startup, so restart the proxy after changing them.
+
+#### Set the title and description
+
+```env
+LITELLM_LICENSE="eyJ..."
+DOCS_TITLE="Acme Gateway"
+DOCS_DESCRIPTION="Internal AI gateway"
+```
+
+`DOCS_TITLE` replaces `LiteLLM API` as the heading of both pages, as the browser tab title (`Acme Gateway` on the Scalar page, `Acme Gateway - Swagger UI` on Swagger UI), and as `info.title` in `/openapi.json`.
+
+`DOCS_DESCRIPTION` replaces the whole introduction under the heading, and `info.description` in `/openapi.json`. The default introduction contains the "Enterprise Edition" line and links to the Admin UI, the model cost map and the model hub, so setting `DOCS_DESCRIPTION` to your own text is how you remove them. The value is rendered as Markdown.
+
+`DOCS_DESCRIPTION` only changes the introduction. Descriptions of individual endpoints and schemas are not rewritten, and a few of them still mention Enterprise features or the model cost map.
+
+#### Show only the OpenAI-compatible endpoints
+
+```env
+LITELLM_LICENSE="eyJ..."
+DOCS_FILTERED="True"
+LITELLM_DISABLE_LAZY_ROUTES="true"
+```
+
+`DOCS_FILTERED="True"` removes the key, team, user, spend, health, `/public/*` and other management endpoints from `/openapi.json`, and so from both pages. The value must be exactly `True`. The list of endpoints that stay is fixed. You cannot choose individual endpoints to show or hide.
+
+Set `LITELLM_DISABLE_LAZY_ROUTES="true"` <SinceVersion v="1.105.0" /> together with it. Optional features such as guardrails, policies, agents, MCP management, SCIM and provider pass-through load on first use, and by default the filtered schema still lists their endpoints. In one test, a proxy with `DOCS_FILTERED="True"` alone listed 416 paths, 283 of them from those optional features. With `LITELLM_DISABLE_LAZY_ROUTES="true"` as well it listed 139 paths: the OpenAI-compatible endpoints plus six MCP endpoints (`/mcp`, `/mcp/proxy` and four under `/mcp-rest/`) that are always listed. An unfiltered proxy listed 823. `LITELLM_DISABLE_LAZY_ROUTES` loads every optional feature at startup, which uses more memory at idle.
+
+`DOCS_FILTERED` only changes what is documented. Hidden endpoints still exist and still answer requests, with the same authentication as before. To block endpoints, use [route access controls](./public_routes.md), not this setting.
+
 ### Use CONFIG_FILE_PATH for proxy (Easier Azure container deployment)
 
 1. Setup config.yaml

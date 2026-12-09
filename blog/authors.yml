@@ -150,3 +150,9 @@ nate:
   title: Lead Rust Engineer, LiteLLM
   url: https://www.linkedin.com/in/naterarmstrong/
   image_url: /img/authors/nate.jpeg
+
+alex:
+  name: Alex Chen
+  title: SWE, LiteLLM
+  url: https://github.com/BerriAI
+  image_url: /img/authors/alex.png

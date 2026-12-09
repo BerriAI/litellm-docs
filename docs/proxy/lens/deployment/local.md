@@ -26,7 +26,7 @@ You need Docker with Docker Compose 2.24 or newer, and Docker must be running. Y
 
 ## See traces
 
-Turn on **Demo data** in the top right, then select **Developer** in the view switch beside it. Lens opens **Traces** with sample runs to look around. A new installation starts in the **Executive** view, which shows sample company usage with **Demo data** on. To record your own agent, follow [Send your first trace](../first-trace.md).
+Turn on **Demo data** in the top right, then select **Developer** in the view switch beside it. Lens opens **Traces** with sample runs to look around. A new installation starts in the **Internal** view, which shows sample company usage with **Demo data** on. To record your own agent, follow [Send your first trace](../first-trace.md).
 
 ![The Lens Traces page in the Developer view with Demo data turned on, listing sample agent runs.](/img/lens/traces-list-demo.png)
 
