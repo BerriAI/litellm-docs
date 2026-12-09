@@ -6,9 +6,9 @@ description: Click-by-click guide to connect Microsoft Entra agents to LiteLLM f
 
 # Microsoft Entra setup
 
-<SinceVersion v="1.113.0" />
+<SinceVersion v="1.105.0" />
 
-This guide walks you through connecting a Microsoft Entra AI agent to LiteLLM (available in v1.113.0 and v1.108.28 LTS). You will configure Microsoft Entra to emit v2 access tokens, connect LiteLLM to your tenant, register your agent, get an Entra token, and confirm a `200` completion with Spend Log attribution.
+This guide walks you through connecting a Microsoft Entra AI agent to LiteLLM (shipped in v1.105.0 and available on v1.108.28 LTS). You will configure Microsoft Entra to emit v2 access tokens, connect LiteLLM to your tenant, register your agent, get an Entra token, and confirm a `200` completion with Spend Log attribution.
 
 ## Before you begin
 

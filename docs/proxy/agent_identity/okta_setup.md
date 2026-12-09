@@ -155,7 +155,7 @@ Skip this step if you created an autonomous agent.
 
 For a delegated agent, two things must be true for the signed-in employee:
 
-1. **Active LiteLLM user:** The employee exists in LiteLLM with `user_id` (or `user_email`) matching the claim configured in `user_id_jwt_field` (or `user_email_jwt_field`). If the employee does not exist yet, create a test user:
+1. **Active LiteLLM user:** The employee exists in LiteLLM with `user_id` (or `user_email`) matching the claim configured in `user_id_jwt_field` (or `user_email_jwt_field`). If the employee does not exist yet, create a test user with `"auto_create_key": false` so LiteLLM does not mint an extra Virtual Key:
 
 ```bash
 curl -X POST "http://localhost:4000/user/new" \
@@ -163,11 +163,12 @@ curl -X POST "http://localhost:4000/user/new" \
   -H "Content-Type: application/json" \
   -d '{
     "user_id": "<OKTA_USER_SUB>",
-    "user_email": "alice@acme.com"
+    "user_email": "alice@acme.com",
+    "auto_create_key": false
   }'
 ```
 
-2. **Caller grant:** Grant the `agent_id` directly to the employee or to a team they belong to. To grant via a team, fetch the team first and check `team_info.object_permission.agents`. If it is `null` or empty, pass just `["<NEW_AGENT_ID>"]`; otherwise include the existing IDs so you do not overwrite them:
+2. **Caller grant:** Grant the `agent_id` directly to the employee or to a team they already belong to (if needed, add the employee to the team first via `POST /team/member_add` or the Admin UI). To grant via a team, fetch the team first and check `team_info.object_permission.agents`. If it is `null` or empty, pass just `["<NEW_AGENT_ID>"]`; otherwise include the existing IDs so you do not overwrite them:
 
 ```bash
 curl -s "http://localhost:4000/team/info?team_id=<TEAM_ID>" \

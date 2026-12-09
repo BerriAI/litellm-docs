@@ -6,11 +6,11 @@ description: Give every AI agent its own Okta or Microsoft Entra identity in Lit
 
 # Agent Identity
 
-<SinceVersion v="1.113.0" />
+<SinceVersion v="1.105.0" />
 
 Use Agent Identity when a gateway caller needs its own identity provider credential and model and tool permissions. Agents authenticate with short-lived tokens from Okta or Microsoft Entra instead of shared LiteLLM Virtual Keys.
 
-<EnterpriseFeature feature="Agent Identity">Requires a PostgreSQL database and JWT authentication (`general_settings.enable_jwt_auth: true`). Microsoft Entra support is available in v1.113.0 and v1.108.28 LTS; Okta support is in v1.114.0 (including dev releases).</EnterpriseFeature> {/* keep-version-note */}
+<EnterpriseFeature feature="Agent Identity">Requires a PostgreSQL database and JWT authentication (`general_settings.enable_jwt_auth: true`). Microsoft Entra support shipped in v1.105.0 (and v1.108.28 LTS); Okta support is in v1.114.0 (including dev releases).</EnterpriseFeature> {/* keep-version-note */}
 
 ## How it works
 
@@ -41,7 +41,7 @@ Start with the guide for your identity provider. Each guide walks through the id
 
 | Provider or topic | Availability | What you will set up | Guide |
 | --- | --- | --- | --- |
-| Microsoft Entra | v1.113.0, v1.108.28 LTS | Entra API app (v2 tokens), agent app, `service_principal_id`, Microsoft SSO, `config.yaml`, and test call | [Microsoft Entra setup](./entra_setup.md) |
+| Microsoft Entra | v1.105.0 (v1.108.28 LTS) | Entra API app (v2 tokens), agent app, `service_principal_id`, Microsoft SSO, `config.yaml`, and test call | [Microsoft Entra setup](./entra_setup.md) |
 | Okta | v1.114.0 (dev releases) | Okta custom authorization server, agent app, `config.yaml`, registration, and test call | [Okta setup](./okta_setup.md) |
 | Subagents and MCP | v1.114.0 (Okta chains/ID-JAG) | Multi-agent chains (Okta `act` tokens), MCP server credential modes, and inbound Okta ID-JAG | [Subagents and MCP](./subagents_and_mcp.md) |
-| Production and errors | v1.113.0+ | Security checklist, blocking new calls from a managed agent, common pitfalls, and exact error fixes | [Best practices and troubleshooting](./best_practices.md) |
+| Production and errors | v1.105.0+ | Security checklist, blocking new calls from a managed agent, common pitfalls, and exact error fixes | [Best practices and troubleshooting](./best_practices.md) |

@@ -32,7 +32,7 @@ curl -X PATCH "http://localhost:4000/v1/agents/<AGENT_ID>" \
 What this does and does not do:
 
 - **Disable (`{"enabled": false}`):** LiteLLM rejects subsequent requests authenticated as that managed agent (Okta tokens, Entra tokens, and stamped ID-JAG credentials) on the next call. It does not cancel a request already admitted to LiteLLM or revoke the original IdP token on other services.
-- **Unbind (`{"identity": null}`):** LiteLLM marks the binding inactive, rotates its `revision`, and disables the agent until you bind a new identity. After rebinding an ID-JAG agent, redeem a new assertion at `POST /token` instead of retrying a stale stamped token.
+- **Unbind (`{"identity": null}`):** LiteLLM marks the binding inactive, rotates its `revision`, and disables the agent until you bind a new identity (stale stamped ID-JAG tokens get `Agent execution is disabled` while inactive, and `Agent binding changed; redeem a new assertion` once an active replacement binding exists). Rebind and enable the agent, then redeem a new assertion at `POST /token` instead of retrying a stale stamped token.
 - **No silent ID reuse (`retired_identities`):** Once a `client_id` (or Okta `workload_principal_id`) is bound to an agent, LiteLLM records it in `retired_identities` for that org or tenant. Binding that same ID to a different agent returns `409 Conflict`, which prevents old tokens or logs from crossing agents.
 
 ## Common confusions

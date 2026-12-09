@@ -33,9 +33,9 @@ In Spend Logs, assistant calls record `metadata.actor_agent_id: <assistant-id>`.
 
 ## Connect agents to MCP servers
 
-In the two credential modes below, the agent's Okta or Entra gateway admission token stops at LiteLLM. LiteLLM checks MCP permissions first, then acquires a separate upstream credential for each MCP server (other MCP auth modes can use credentials explicitly supplied for upstream use).
+In the two credential modes below, the upstream MCP server receives a separate resource token acquired by LiteLLM rather than the agent's gateway token. LiteLLM checks MCP permissions first, then acquires the upstream server's credential (distinguishing the token exchange with the IdP from the tool call sent to the MCP server; other MCP auth modes can use credentials explicitly supplied for upstream use).
 
-![MCP credential boundary at LiteLLM for per-user OAuth and Okta ID-JAG: the agent's gateway admission token stops at LiteLLM, and LiteLLM acquires per-user OAuth tokens for external MCP servers like Linear and Okta ID-JAG tokens for internal MCP servers.](./mcp-credential-boundary.svg)
+![MCP credential boundary at LiteLLM for per-user OAuth and Okta ID-JAG: LiteLLM checks agent and user MCP permissions, acquires a separate upstream credential (per-user OAuth or Okta ID-JAG resource token), and sends that acquired token to the MCP server.](./mcp-credential-boundary.svg)
 
 ### Pattern 1: External MCP server with per-user OAuth (for example Linear)
 
@@ -67,20 +67,21 @@ mcp_servers:
     scopes: ["spend:read"]
 ```
 
-Outbound ID-JAG also requires a separate user identity assertion (either captured when the employee signs in via SSO or supplied explicitly for outbound exchange). An agent's gateway access token alone does not satisfy this requirement; without a user identity assertion, LiteLLM returns `412 Precondition Failed`.
+Outbound `oauth2_id_jag` requires a user identity assertion for the leg-1 token exchange with Okta (captured at SSO sign-in or supplied explicitly for outbound exchange). On the `oauth2_id_jag` tools path, LiteLLM's resolver can extract an inbound bearer token as the exchange subject before checking the SSO assertion store; an agent's gateway access token is not the user ID token Okta expects, so do not rely on it as the subject assertion. On a single-server MCP request with no available subject assertion, LiteLLM returns `412 Precondition Failed`.
 
 Follow [LiteLLM as requesting app](../id_jag/requesting_app.md) and [MCP ID-JAG](../../mcp_id_jag.md) for the full Okta setup.
 
 ## Call LiteLLM with Okta Cross App Access (ID-JAG)
 
-Instead of sending a custom authorization server access token on every request, an Okta agent can redeem an ID-JAG assertion at LiteLLM `POST /token` (see [LiteLLM as resource app](../id_jag/resource_app.md)).
+Instead of sending a custom authorization server access token on every request, an Okta agent can redeem an ID-JAG assertion at LiteLLM `POST /token` (see [LiteLLM as resource app](../id_jag/resource_app.md) for org JWKS URL and client authentication setup).
 
 Prerequisites for inbound ID-JAG redemption:
 
-- The Okta org issuer (`https://acme.okta.com`) is configured in `general_settings.litellm_jwtauth.issuers` with `agent_identity_provider: okta`.
-- The requesting Okta app is allowlisted for ID-JAG redemption.
+- The Okta **org** issuer (`https://acme.okta.com`, distinct from the custom authorization server `https://acme.okta.com/oauth2/default` used for direct tokens) is configured in `general_settings.litellm_jwtauth.issuers` with `agent_identity_provider: okta`, `okta_org`, and a validated `audience` (omitting `okta_org` or `audience` fails issuer-config validation).
+- The requesting Okta app is listed under `general_settings.litellm_jwtauth.id_jag_requesting_apps`.
 - `PROXY_BASE_URL` and shared Redis are configured on LiteLLM.
 - JWT-to-Virtual-Key mapping is **not** enabled on the deployment (deployments that map IdP JWTs to Virtual Keys cannot use this grant).
+- **Resource and scopes:** A direct Okta binding's `litellm.invoke` scope alone will not pass inbound redemption for chat calls. Request the bare `PROXY_BASE_URL` resource and include `litellm:llm` alongside any binding-required scopes in the assertion (or register a separate binding with matching scope expectations).
 
 When a redeemed ID-JAG assertion matches a registered delegated agent binding:
 
@@ -88,4 +89,4 @@ When a redeemed ID-JAG assertion matches a registered delegated agent binding:
 2. LiteLLM stamps the issued LiteLLM access token with `agent_id` and the binding's current `revision`.
 3. On every later request, LiteLLM checks that the agent is still enabled and that `binding.revision` has not changed.
 
-If you disable the agent, subsequent calls with stamped tokens fail with `Agent execution is disabled`. If you unbind or re-bind the agent, its `revision` rotates; redeem a fresh ID-JAG assertion at `POST /token` instead of retrying a stale stamped token (which fails with `Agent binding changed; redeem a new assertion`).
+If you disable or unbind the agent, subsequent calls with stamped tokens fail with `Agent execution is disabled` (already admitted in-flight requests are not cancelled). Once you rebind and re-enable the agent, its `revision` rotates and any older stamped token fails with `Agent binding changed; redeem a new assertion`; redeem a fresh ID-JAG assertion at `POST /token` after rebinding and enabling.
