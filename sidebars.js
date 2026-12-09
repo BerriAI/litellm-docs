@@ -1471,6 +1471,7 @@ const sidebars = {
             "self_hosted_coding_agents/moyai/setup",
             "self_hosted_coding_agents/moyai/aws",
             "self_hosted_coding_agents/moyai/helm",
+            "self_hosted_coding_agents/moyai/gke",
             "self_hosted_coding_agents/moyai/deployment",
             "self_hosted_coding_agents/moyai/high_availability",
           ],
