@@ -4,8 +4,8 @@ title: "LiteLLM cuts MCP tool discovery latency"
 date: 2026-12-09T01:00:00
 authors:
   - ishaan
-image: ./hero.png
-image_alt: "Median MCP tools/list latency fell from 876 ms to 342 ms in a benchmark with 10 servers and 500 tools"
+image: ./latency.png
+image_alt: "Before-and-after line chart of median MCP tools/list latency across eight configurations, including 876.4 ms before and 341.6 ms after at 10 servers with 50 tools each"
 description: "LiteLLM cuts AI Gateway tool discovery latency from 876 ms to 342 ms at 500 tools. See the MCP benchmark and which permission checks stay fresh."
 tags: [mcp, performance, engineering, ai-gateway]
 hide_table_of_contents: true
@@ -20,8 +20,6 @@ An MCP client can call `tools/list` before it makes its first tool call. At 10 u
 {/* truncate */}
 
 ## What we measured in the AI Gateway
-
-![Before and after lines show that median tools/list latency fell in all eight cases. At 10 servers with 50 tools each, the median dropped from 876.4 ms to 341.6 ms.](./latency.png)
 
 ![Before and after lines show that median gateway overhead fell in all eight cases. At 10 servers with 50 tools each, overhead fell from 700.8 ms to 165.9 ms.](./overhead.png)
 
