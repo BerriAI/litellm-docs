@@ -8,7 +8,7 @@ slug: /proxy/lens/model-optimizations
 
 {/* keep-version-note: This Lens source walkthrough covers three comparison workflows, independent of a LiteLLM release. */}
 
-Compare models on your agent's work before changing its default model. In **Lens > Model optimizations**, you can compare answer quality, cost, and latency, then open individual answers and their source traces
+Compare models on your agent's work before changing its default model. In the Lens **Developer** view, open **Model optimizations** to compare answer quality, cost, and latency, then open individual answers and their source traces
 
 ![Model comparison results with quality, cost, latency, and savings for each candidate](/img/lens/optimizations-demo.png)
 
@@ -28,9 +28,11 @@ Your current model is the **baseline**. The other models you select are **candid
 
 Use a [Lens deployment](./deployment/litellm.md) connected to your LiteLLM gateway, with agent traces reaching Lens and models available through that gateway. Open Lens with a proxy administrator account to create and control comparisons. Admin viewers can read results
 
+Comparisons run only while **Settings > Background analysis > Run analysis for** is set to **Agent development only** or **Both experiences**. See [Background analysis](./index.md#background-analysis)
+
 Keep **Demo data** off when running your own comparisons. To explore the screens with sample traffic, use the [demo walkthrough](./model-optimizations-demo.md)
 
-For the runnable examples below, use Python 3.11 or newer. Clone Lens and install the SDK with the example dependencies: {/* keep-python-version: This is the lens-evals SDK requirement. */}
+For the runnable examples below, use Python 3.11 or newer and Rust 1.99.0. The SDK installs from source and compiles its Rust extension. Clone Lens and install the SDK with the example dependencies: {/* keep-python-version: This is the lens-evals SDK requirement. */}
 
 ```sh
 git clone https://github.com/BerriAI/lens.git
@@ -43,10 +45,10 @@ Load the following values into your shell through your environment or secret man
 | Variable | Value |
 | --- | --- |
 | `LENS_BASE_URL` | Gateway origin reachable from your agent, such as `https://gateway.example.com` |
-| `LENS_API_KEY` | Gateway key for the account running the comparison |
-| `LITELLM_PROXY_API_BASE` | Gateway model API base, such as `https://gateway.example.com/v1` |
+| `LENS_API_KEY` | Gateway key the SDK uses to call Lens. Live assignment accepts a proxy admin key or a team key. The full-agent runner needs a proxy admin key |
+| `LITELLM_PROXY_API_BASE` | Gateway root, such as `https://gateway.example.com` |
 | `LITELLM_PROXY_API_KEY` | Gateway key for model calls |
-| `LENS_TRACE_ENDPOINT` | Full OTLP HTTP trace endpoint from Lens tracing setup, ending in `/v1/traces` |
+| `LENS_TRACE_ENDPOINT` | Full OTLP HTTP trace endpoint from **Agents > Connect agent** in Lens, ending in `/v1/traces` |
 | `LENS_TRACE_API_KEY` | Tracing key created in Lens |
 | `LENS_OPTIMIZATION_AGENT` | Agent name to record, such as `model-comparison-example` |
 | `LENS_OPTIMIZATION_BASELINE` | Current model's exact name in your gateway catalog |
@@ -71,7 +73,7 @@ Set the share of traffic that candidates receive. For example, 10% traffic with 
 
 1. Open **Model optimizations > New optimization > Live**
 2. Choose your agent and **Current model**. Set **Traffic**, then select candidate models under **Models**
-3. Under **Quality**, choose **LLM judge** and a **Judge model**. Open **Advanced** to set the **Quality rubric** and judge sampling percentages
+3. Under **Quality**, choose **LLM judge** and a **Judge model**. Open **Advanced** to set the **Quality rubric** and judge sampling percentages. If your agent's gateway keys belong to a team, enter that team in **Team ID**. Leave it empty for keys with no team. A key from another team gets the baseline model
 4. Choose **Start live test**, then run:
 
 ```sh
@@ -101,14 +103,14 @@ The comparison's **Connect live routing** panel provides the snippet with your a
 
 ## Shadow
 
-Compare candidate answers alongside incoming traffic. After a sampled trace completes, Lens sends its final recorded model request to the candidates and scores their answers against the original. Your user keeps the original response
+Compare candidate answers alongside incoming traffic. After a sampled trace completes, Lens sends its final recorded model request to the candidates, then scores the original answer and each candidate answer with the same judge and rubric. Your user keeps the original response
 
 Shadow measures the final call's cost and quality. Use it to compare the answer step of an agent while keeping the recorded conversation and tool results
 
 ### Shadow example
 
 1. Open **Model optimizations > New optimization > Shadow**
-2. Choose the agent, current model, candidates, and judge. Set **Traffic** to the share of completed traces to sample
+2. Choose the agent, current model, candidates, and judge. Set **Traffic** to the share of completed traces to sample. Under **Advanced**, set **Team ID** when the agent's traces belong to a team
 3. Choose **Start shadow test**, then send a traced baseline run:
 
 ```sh
@@ -127,7 +129,7 @@ Choose **Final model call** to reuse recorded conversation and tool results. Cho
 
 ### Offline example
 
-1. Open a trace and choose **Add to dataset**. Save its conversation as a case, then open the dataset
+1. Open a trace, open the menu next to **Copy for agent**, and choose **Add run to dataset**. Save its conversation as a case, then open the dataset
 2. Review the included cases and their **Expected** answers. Save your edits as a revision
 3. Choose **Optimize models**, keep **Final model call**, and select the current model, candidates, and judge
 4. Choose **Run comparison**

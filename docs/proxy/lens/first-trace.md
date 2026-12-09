@@ -22,9 +22,9 @@ Open Lens through the place you intend to use it:
 | Connected to LiteLLM | Sign in to LiteLLM and select **Lens** in the sidebar. |
 | Standalone | Open your Lens URL at `/ui/` and sign in with `LENS_ADMIN_TOKEN`. |
 
-In the **Executive** view, follow the [coding agent instructions](./coding-agents.md) for your agent, run one task, then [open the session](./company-usage.md#3-open-the-sessions).
+To stay in the **Internal** view, follow the [coding agent instructions](./coding-agents.md) for your agent, run one task, then [open the session](./company-usage.md#3-open-the-sessions).
 
-In the **Developer** view, open **Agents > Connect agent**. If **Traces** is empty, you can also select **Connect agent** there. Lens selects a connection path for your setup.
+The steps below use the **Developer** view. A new installation opens in the Internal view, so select **Developer** in the top bar first, and turn off **Demo data**, which hides **Connect agent**. Then open **Agents > Connect agent**. If **Traces** is empty, you can also select **Connect agent** there. Lens selects a connection path for your setup.
 
 | Path | Use it when | Key the agent uses |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ In the **Developer** view, open **Agents > Connect agent**. If **Traces** is emp
 
 Choose **Claude Code**, **Codex**, or **OpenCode**, then select the copy button and paste the instructions into that coding agent. The instructions configure tracing for your agent and run a task using its existing model connection. To read them first, expand **View full instructions**. The setup for each agent is the one in [Coding agent sessions](./coding-agents.md).
 
-On the gateway path the button reads **Copy setup instructions**. The instructions carry no key: the agent finds the gateway address and the LiteLLM key it already uses.
+On the gateway path the button reads **Copy setup instructions**. The instructions carry no key. In the LiteLLM dashboard they include your gateway address. In standalone Lens the agent finds the gateway address it already uses. Either way it reuses its LiteLLM key.
 
 On the standalone path the button reads **Copy instructions with new key**. Lens creates a dedicated tracing key and copies instructions that already contain that key and your Lens address. The key stays in your coding agent's chat history, so paste the instructions only into an agent you trust. To reuse a key instead of creating one, select **Use an existing key**. If the button reads **Copy setup instructions**, the instructions carry no key and the agent uses the tracing key saved in your environment as `LITELLM_TRACING_KEY`. If you cannot create one, ask your Lens or gateway administrator for a dedicated tracing key.
 
@@ -46,7 +46,7 @@ The integration sends your typed prompts, the agent's replies, the files it read
 
 ## 3. Open the trace {#view-your-first-trace}
 
-Restart your coding agent if its setup instructions ask you to, then run a task. On the standalone path, **See your trace** shows **Waiting for your agent's trace**, then **Trace received** with **Open trace**. On the gateway path, select **View agents** and open the run.
+Restart your coding agent if its setup instructions ask you to, then run a task. On the standalone path, **See your trace** shows **Waiting for your agent's trace**, then **Trace received** with **Open trace**. If you reused a key, choose it under **Select an existing tracing key** so Lens can match the run. On the gateway path, select **View agents** and open the run.
 
 You should see the run under the agent's name, such as **claude-code**, with your prompt, the model calls, and the tool steps. **Demo data** shows samples; turn it off when checking your own trace. If nothing arrives, see [If the trace does not appear](#troubleshooting).
 
@@ -78,7 +78,7 @@ Set the endpoint and tracing key from the previous step in this terminal:
 
 ```sh
 export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT="YOUR_FULL_TRACE_ENDPOINT"
-export LENS_TRACING_KEY="YOUR_LENS_TRACING_KEY"
+export LITELLM_TRACING_KEY="YOUR_LENS_TRACING_KEY"
 ```
 
 Replace the placeholders. Keep an existing path prefix such as `/lens-ingest`, and include `/v1/traces` once. The Python process must be able to reach this address.
@@ -101,7 +101,7 @@ For another OpenAI-compatible provider, use its API key, base URL, and model nam
 </TabItem>
 <TabItem value="gateway" label="Through LiteLLM">
 
-Use a LiteLLM key with model access, the gateway's OpenAI-compatible base URL, and a model alias from **Models**:
+Use a LiteLLM key with model access, the gateway's OpenAI-compatible base URL, and a model alias from **Model Management**:
 
 ```sh
 export OPENAI_API_KEY="YOUR_LITELLM_MODEL_KEY"
@@ -134,7 +134,7 @@ from opentelemetry.sdk.trace.export import BatchSpanProcessor
 provider = TracerProvider(resource=Resource.create({"service.name": "lens-example"}))
 provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(
     endpoint=os.environ["OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"],
-    headers={"Authorization": f"Bearer {os.environ['LENS_TRACING_KEY']}"},
+    headers={"Authorization": f"Bearer {os.environ['LITELLM_TRACING_KEY']}"},
 )))
 trace.set_tracer_provider(provider)
 OpenAIInstrumentor().instrument(tracer_provider=provider)
@@ -169,7 +169,7 @@ Expect a response and a trace ID. Wait for the process to exit so the exporter f
 
 ### Open the example trace {#open-the-example-trace}
 
-Return to Lens and select the **first_agent** agent, then **Traces**. If setup shows **Check for traces**, select it. Open the run with the trace ID printed by the example.
+Return to Lens. In the **Developer** view, choose **first_agent** in the agent dropdown, which reads **All agents** until you pick one. Lens opens its traces. If setup shows **Check for traces**, select it. Open the run with the trace ID printed by the example.
 
 You should see the prompt, response, and a child model span. **Demo data** shows samples; turn it off when checking your own trace.
 
@@ -194,7 +194,7 @@ Run a real task, then open that trace and check its input, output, and expected 
 | What happens | Next action |
 | --- | --- |
 | The model call fails | Check the model key, base URL, and model name. These are separate from Lens. |
-| The exporter returns `401` or `403` | Use a dedicated Lens tracing key. Check that it is active and belongs to this Lens deployment. |
+| The exporter returns `401` or `403` | At a Lens address, use a dedicated Lens tracing key. At a gateway address, use the LiteLLM key. Check that the key is active and belongs to this deployment. |
 | The exporter cannot connect | Check the full endpoint from the machine that runs the agent. Do not use `localhost` for Lens on another machine. |
 | The call works, but Lens is empty | Check exporter errors, turn off demo data, and verify the selected agent and time range. |
 | SDK calls show in Traces but not Agents | Wrap the pipeline in [`litellm.trace_agent("name")`](integrations/litellm-python-sdk.md) to group its calls into one named agent run. |
@@ -203,7 +203,7 @@ Run a real task, then open that trace and check its input, output, and expected 
 
 ## Link a run to its conversation {#link-a-run-to-its-source}
 
-When a run starts from a conversation, such as a Slack thread, a Teams chat, or your own bot, set these attributes on the run's root agent span. Lens adds a **Source** field to the top of the trace with the app's logo, and hovering it shows the title.
+When a run starts from a conversation, such as a Slack thread, a Teams chat, or your own bot, set these attributes on the run's root agent span. Lens adds a link to the top of the trace, such as **Slack thread**, and hovering it shows the title.
 
 | Attribute | Value |
 | --- | --- |
@@ -211,9 +211,9 @@ When a run starts from a conversation, such as a Slack thread, a Teams chat, or 
 | `agent.source.url` | An `https://` link to the conversation, such as a Slack thread permalink. Other schemes are ignored |
 | `agent.source.title` | Short text shown when hovering the link, such as the thread's first message. Optional |
 
-![Lens shows Source: Slack on the trace, and clicking it opens the Slack thread where the agent was asked and replied.](/img/lens/trace-source-slack.png)
+![Lens shows a Slack link on the trace, and clicking it opens the Slack thread where the agent was asked and replied.](/img/lens/trace-source-slack.png)
 
-The type picks the logo and name, so `slack` shows the Slack logo and **Slack**. Use `custom` for your own bot or anything not listed. If the root span doesn't carry the attributes, Lens uses the earliest span that does.
+When the link is on that app's own domain, the type picks the name and, for Slack, Linear, GitHub, and Jira, the logo. A `slack` source with a `slack.com` link shows **Slack thread**. Any other link shows its hostname. Use `custom` for your own bot or anything not listed. If the root span doesn't carry the attributes, Lens uses the earliest span that does.
 
 ```python
 with tracer.start_as_current_span("research_agent") as span:
