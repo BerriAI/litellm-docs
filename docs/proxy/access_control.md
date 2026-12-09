@@ -1,3 +1,7 @@
+---
+keywords: [gateway permissions, gateway rbac]
+---
+
 import { TenancyDiagram } from '@site/src/components/CloudArchitecture';
 
 # Role-based Access Controls (RBAC)
