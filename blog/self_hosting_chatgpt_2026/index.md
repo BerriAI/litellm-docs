@@ -5,6 +5,8 @@ date: 2026-12-09
 authors: [alex]
 description: "Self-host ChatGPT on a Mac mini or your own servers with LiteLLM Chat: open models and private chat history on hardware you control."
 tags: [chat, self-hosted, local-models, announcement]
+image: ./hero.png
+image_alt: "LiteLLM Chat illustration: the headline You should be self-hosting ChatGPT in 2026 beside a chat window running the local gpt-oss 20b model."
 hide_table_of_contents: true
 ---
 
