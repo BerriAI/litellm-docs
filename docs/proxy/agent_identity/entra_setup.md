@@ -1,14 +1,14 @@
 ---
-title: Microsoft Entra Setup
-sidebar_label: Microsoft Entra Setup
+title: Microsoft Entra setup
+sidebar_label: Microsoft Entra setup
 description: Click-by-click guide to connect Microsoft Entra agents to LiteLLM for autonomous and delegated workflows.
 ---
 
-# Microsoft Entra Setup
+# Microsoft Entra setup
 
-<SinceVersion v="1.114.0" />
+<SinceVersion v="1.113.0" />
 
-This guide walks you through connecting a Microsoft Entra AI agent to LiteLLM from start to finish. You will configure Microsoft Entra, connect LiteLLM to your tenant, register your agent, get a real Entra token, and send a verified request.
+This guide walks you through connecting a Microsoft Entra AI agent to LiteLLM (available in v1.113.0 and v1.108.28 LTS). You will configure Microsoft Entra to emit v2 access tokens, connect LiteLLM to your tenant, register your agent, get an Entra token, and confirm a `200` completion with Spend Log attribution.
 
 ## Before you begin
 
@@ -16,8 +16,9 @@ Make sure you have:
 
 - LiteLLM Enterprise running with PostgreSQL (at `http://localhost:4000` in the examples below).
 - Your LiteLLM master key (`<LITELLM_MASTER_KEY>`).
-- Access to the **Microsoft Entra admin center** (`entra.microsoft.com`) with permission to register apps and grant admin consent.
+- Access to the **Microsoft Entra admin center** (`entra.microsoft.com`) with permission to register apps, edit app manifests, and grant admin consent.
 - At least one model configured in LiteLLM (called `my-allowed-model` in the examples below).
+- For **delegated** agents: working Microsoft SSO on LiteLLM for the same tenant (see [Admin UI SSO (Microsoft)](../admin_ui_sso.md)).
 
 ## Step 1: Set up your apps in Microsoft Entra
 
@@ -29,12 +30,14 @@ Make sure you have:
 
 ### 1b. Register an API app for LiteLLM
 
-This app represents your LiteLLM gateway and defines the audience and permissions that agents request.
+This app represents your LiteLLM gateway and defines the audience, access token version, and permissions that agents request.
 
 1. Open **Identity > Applications > App registrations > New registration**.
 2. Name it `litellm-gateway` and click **Register**.
-3. Open **Expose an API**, click **Add** next to **Application ID URI**, and accept the default (`api://<LITELLM_API_APP_ID>`). Copy this URI; this is your `audience`.
-4. Add the permission your agent mode needs:
+3. On **Overview**, copy **Application (client) ID** (`<LITELLM_API_APP_ID>`). This GUID is the `audience` that Entra puts in v2 access tokens.
+4. Open **Manifest** (Microsoft Graph app manifest), set `api.requestedAccessTokenVersion` to `2`, and click **Save**. Calling the `/v2.0/token` endpoint alone does not switch a new API app from v1 to v2 access tokens.
+5. Open **Expose an API**, click **Add** next to **Application ID URI**, and accept the default (`api://<LITELLM_API_APP_ID>`). Agents use this URI when requesting scopes (`api://<LITELLM_API_APP_ID>/.default` or `api://<LITELLM_API_APP_ID>/user_impersonation`).
+6. Add the permission your agent mode needs:
    - **For delegated agents:** On **Expose an API**, click **Add a scope**, set **Scope name** to `user_impersonation`, choose **Admins and users**, and click **Add scope**.
    - **For autonomous agents:** Open **App roles > Create app role**, set **Allowed member types** to **Applications**, set **Value** to `Agent.Invoke`, and click **Apply**.
 
@@ -47,6 +50,7 @@ This app represents your LiteLLM gateway and defines the audience and permission
    - **Delegated:** Select **Delegated permissions**, check `user_impersonation`, and click **Add permissions**.
 4. Click **Grant admin consent for \<your tenant\>** and confirm.
 5. Open **Certificates & secrets > New client secret** and copy the secret value so your agent can request tokens.
+6. **Delegated agents only:** Open **Authentication > Add a platform** and add the Redirect URI your chat app uses for the OAuth 2.0 Authorization Code flow.
 
 ### 1d. Copy the Enterprise Application Object ID (autonomous agents only)
 
@@ -62,7 +66,7 @@ Entra shows one Object ID under **App registrations** and a different Object ID 
 
 ## Step 2: Connect LiteLLM to your Entra tenant
 
-Open your LiteLLM `config.yaml`. Enable JWT auth and add your Entra v2.0 issuer using the Tenant ID and `audience` from Step 1:
+Open your LiteLLM `config.yaml`. Enable JWT auth and add your Entra v2.0 issuer using the Tenant ID and the API app's **Application (client) ID** (`<LITELLM_API_APP_ID>`) from Step 1b:
 
 ```yaml
 general_settings:
@@ -71,19 +75,22 @@ general_settings:
     issuers:
       - issuer: "https://login.microsoftonline.com/<TENANT_ID>/v2.0"
         jwks_url: "https://login.microsoftonline.com/<TENANT_ID>/discovery/v2.0/keys"
-        audience: "api://<LITELLM_API_APP_ID>"
+        audience: "<LITELLM_API_APP_ID>"
 ```
 
 :::caution Nest `litellm_jwtauth` under `general_settings`
 LiteLLM ignores `litellm_jwtauth` if you place it at the top level of `config.yaml`, and `/v1/agents/identity/providers` will return `[]`.
 :::
 
-If you plan to use **delegated** agents, also set Microsoft SSO environment variables on LiteLLM for that same tenant:
+If you plan to use **delegated** agents, configure Microsoft SSO on LiteLLM for that same tenant (see [Admin UI SSO (Microsoft)](../admin_ui_sso.md)). Register `<PROXY_BASE_URL>/sso/callback` as a Redirect URI on your **SSO app registration** (separate from your agent app), and set all three environment variables on LiteLLM:
 
 ```bash
 export MICROSOFT_TENANT="<TENANT_ID>"
 export MICROSOFT_CLIENT_ID="<SSO_APP_CLIENT_ID>"
+export MICROSOFT_CLIENT_SECRET="<SSO_APP_CLIENT_SECRET>"
 ```
+
+`MICROSOFT_CLIENT_SECRET` is the secret for your LiteLLM SSO app registration, not the agent app's client secret from Step 1c. Leaving `MICROSOFT_CLIENT_SECRET` unset lets agent registration succeed, but interactive Microsoft SSO sign-in fails with HTTP 500.
 
 ### Verify Step 2
 
@@ -159,14 +166,14 @@ If you set `execution_mode: "both"`, include `service_principal_id` as well.
 
 Copy the `agent_id` from the response.
 
-## Step 4: Sign in via Microsoft SSO and grant team access (delegated only)
+## Step 4: Sign in via Microsoft SSO and grant caller access (delegated only)
 
 Skip this step if you created an autonomous agent.
 
 Delegated Entra calls require two things before the first request succeeds:
 
-1. **One-time Microsoft SSO sign-in:** Each employee must sign in to the LiteLLM UI through Microsoft SSO at least once. That sign-in links their Entra user ID to their LiteLLM account. Until they sign in once, delegated calls fail with `The delegated user must first sign in through trusted Microsoft SSO`.
-2. **Team grant:** Fetch the employee's team first and check `team_info.object_permission.agents`. If it is `null` or empty, pass just `["<NEW_AGENT_ID>"]`; otherwise include the existing IDs so you do not overwrite them:
+1. **One-time Microsoft SSO sign-in:** Each employee must sign in to the LiteLLM UI through Microsoft SSO at least once. That interactive sign-in links their Entra `oid` to their LiteLLM user account. Until they sign in once, delegated calls fail with `The delegated user must first sign in through trusted Microsoft SSO`.
+2. **Caller grant:** Grant the `agent_id` directly to the employee or to a team they belong to. To grant via a team, fetch the team first and check `team_info.object_permission.agents`. If it is `null` or empty, pass just `["<NEW_AGENT_ID>"]`; otherwise include the existing IDs so you do not overwrite them:
 
 ```bash
 curl -s "http://localhost:4000/team/info?team_id=<TEAM_ID>" \
@@ -189,7 +196,7 @@ curl -X POST "http://localhost:4000/team/update" \
 
 ### Get a token
 
-- **Autonomous agent:** Request an Entra v2.0 access token using the agent's Client ID and Client secret from Step 1c:
+- **Autonomous agent:** Request an Entra v2.0 access token using the agent's Client ID, Client secret, and the Application ID URI scope (`api://<LITELLM_API_APP_ID>/.default`):
 
 ```bash
 curl -s -X POST "https://login.microsoftonline.com/<TENANT_ID>/oauth2/v2.0/token" \
@@ -202,7 +209,7 @@ curl -s -X POST "https://login.microsoftonline.com/<TENANT_ID>/oauth2/v2.0/token
 
 Copy the `access_token` value from the response.
 
-- **Delegated agent:** Have the employee sign in to your app with Microsoft Entra requesting `api://<LITELLM_API_APP_ID>/user_impersonation`, and copy the returned access token.
+- **Delegated agent:** Have the employee sign in to your app via Entra Authorization Code flow requesting `api://<LITELLM_API_APP_ID>/user_impersonation`, and copy the returned access token.
 
 ### Call LiteLLM with the Entra token
 
@@ -216,6 +223,8 @@ curl -X POST "http://localhost:4000/v1/chat/completions" \
   }'
 ```
 
+Confirm the response returns HTTP `200` with a non-empty `choices` array.
+
 ### Verify Step 5
 
 Check the agent's status in LiteLLM:
@@ -225,9 +234,9 @@ curl -s "http://localhost:4000/v1/agents/<AGENT_ID>/identity" \
   -H "Authorization: Bearer <LITELLM_MASTER_KEY>"
 ```
 
-Confirm that `identity.active` is `true` and `last_authenticated_at` shows the time of your test request. In LiteLLM Spend Logs, check `metadata.actor_agent_id` (always set) and `metadata.verified_human_user_id` (set on delegated calls).
+Confirm that `identity.active` is `true` and `last_authenticated_at` matches the time of your test call. In LiteLLM Spend Logs for that request, confirm `metadata.actor_agent_id` (always set) and `metadata.verified_human_user_id` (set on delegated calls).
 
 ## Next steps
 
-- Connect agents to MCP servers in [Subagents & MCP](./subagents_and_mcp.md).
-- Review production security and Entra error fixes in [Best Practices & Troubleshooting](./best_practices.md).
+- Connect agents to MCP servers in [Subagents and MCP](./subagents_and_mcp.md).
+- Review production security and Entra error fixes in [Best practices and troubleshooting](./best_practices.md).
