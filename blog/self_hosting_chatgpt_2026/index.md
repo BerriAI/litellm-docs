@@ -84,10 +84,19 @@ from litellm.chat import Chat
 from litellm.chat.adapters.vercel_ai import create_chat_router
 from litellm.chat.stores import SQLiteChatStore
 
+ALLOWED_MODELS = {"ollama_chat/gpt-oss:20b"}
+
+async def allow_model(user_id: str, model: str) -> None:
+    if model not in ALLOWED_MODELS:
+        raise PermissionError(model)
+
 # current_user_id is your app's FastAPI auth dependency; it returns the signed-in user's id.
 chat = Chat(default_model="ollama_chat/gpt-oss:20b", store=SQLiteChatStore("chats.db"))
 app = FastAPI()
-app.include_router(create_chat_router(chat=chat, principal=current_user_id), prefix="/api/chat")
+app.include_router(
+    create_chat_router(chat=chat, principal=current_user_id, authorize_model=allow_model),
+    prefix="/api/chat",
+)
 ```
 
 ## What about Open WebUI and LibreChat?
