@@ -71,18 +71,18 @@ export METEROID_API_BASE="https://api.meteroid.com"   # or your self-hosted inst
 litellm --config /path/to/config.yaml
 ```
 
-Give the customer a team whose alias is its Meteroid alias, and a key of that team:
+Give the customer a team whose id is its Meteroid alias, and a key of that team:
 
 ```bash
 curl http://localhost:4000/team/new \
   -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"team_alias": "acme"}'
+  -d '{"team_id": "acme", "team_alias": "Acme"}'
 
 curl http://localhost:4000/key/generate \
   -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"team_id": "<team_id from the answer above>"}'
+  -d '{"team_id": "acme"}'
 ```
 
 Calls made with that key are billed to `acme`:
@@ -111,7 +111,7 @@ litellm_settings:
   meteroid_params:
     api_key: os.environ/METEROID_API_KEY
     api_base: https://api.meteroid.com
-    customer_from: ["customer_org_alias", "team_alias"]
+    customer_from: ["customer_org_alias", "team_id"]
     access_check: balance
 ```
 
@@ -120,7 +120,7 @@ litellm_settings:
 | `api_key` | `METEROID_API_KEY` | required | The Meteroid API key. The callback refuses to start without it |
 | `api_base` | `METEROID_API_BASE` | `https://api.meteroid.com` | Meteroid's REST API |
 | `event_code` | `METEROID_EVENT_CODE` | `llm_tokens` | Event code of the events. If you change it, your Meteroid metric must read the same code, or nothing is billed |
-| `customer_from` | `METEROID_CUSTOMER_FROM` | `customer_org_alias,team_alias` | Ordered identity sources for the customer, see below. The variable is comma separated, the param a list |
+| `customer_from` | `METEROID_CUSTOMER_FROM` | `customer_org_alias,team_id` | Ordered identity sources for the customer, see below. The variable is comma separated, the param a list |
 | `batch_size` | `METEROID_BATCH_SIZE` | `100` | Events per request, at most 500. A full batch is sent at once |
 | `flush_interval` | `METEROID_FLUSH_INTERVAL` | `5` | Seconds between flushes of a partial batch |
 | `access_check` | `METEROID_ACCESS_CHECK` | `off` | What to check before each call: `off`, `balance`, `balance:<currency>` or `feature:<feature code>`. See [Refusing calls](#refusing-calls) |
@@ -145,7 +145,7 @@ Events older than 23 hours when sent, after an outage, are sent with backfilling
 
 The customer is the first identity found among `METEROID_CUSTOMER_FROM`, sent to Meteroid as the customer's alias. A call that carries none of them is not billed, and LiteLLM logs a warning.
 
-By default, the customer is the customer organization, else the key's team. `end_user` reads the request's `user` field, which any caller can set to another customer's alias: add it only when your own app is the only caller, as with the SDK. A customer organization named in the request headers comes from the caller too: if your customers call the proxy directly, map it from a signed claim instead (see [Customer identity from JWT claims](../proxy/customer_management/jwt-customer-identity.md)).
+By default, the customer is the customer organization, else the key's team id. A team's id can't be changed or taken by another team, unlike its alias, which whoever manages the team can set to another customer's alias. Set the id when you create the team, as above, or use the generated one as the customer's alias in Meteroid. `end_user` reads the request's `user` field, which any caller can set to another customer's alias: add it only when your own app is the only caller, as with the SDK. A customer organization named in the request headers comes from the caller too: if your customers call the proxy directly, map it from a signed claim instead (see [Customer identity from JWT claims](../proxy/customer_management/jwt-customer-identity.md)).
 
 | Source | Identity |
 |--------|----------|
@@ -178,7 +178,7 @@ The customer is found the same way as for billing. Customer metadata written in 
 
 | Meteroid's answer | Status | Message |
 |-------------------|--------|---------|
-| None asked: the call names no customer | `403` | `Meteroid: the call names no customer, looked at customer_org_alias, team_alias` |
+| None asked: the call names no customer | `403` | `Meteroid: the call names no customer, looked at customer_org_alias, team_id` |
 | Out of credit | `422` `budget_exceeded` | `Meteroid: the credit of acme is used up` |
 | Plan limit used up | `422` `budget_exceeded` | `Meteroid: acme reached the limit of llm_access on its plan until 2027-01-01` |
 | Feature not on the customer's plan | `403` | `Meteroid: llm_access is not on the plan of acme` |
