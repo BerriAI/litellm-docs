@@ -620,7 +620,7 @@ backends:
     logs: false
 ```
 
-Start a new Hermes session and ask a question. The configured name **research_agent** appears in Lens. Hermes' built-in diagnostic telemetry alone does not include the conversation content needed for investigations.
+Start a new Hermes session and ask a question. The configured name **research_agent** appears in Lens. Hermes' built-in diagnostic telemetry alone does not include the conversation content.
 
 [Full Hermes guide and examples](/docs/proxy/lens/integrations/hermes)
 
@@ -680,11 +680,11 @@ To record personal coding sessions, follow the [Claude Code and Codex setup](./c
 
 ## 4. View your first trace {#view-your-first-trace}
 
-Open **Lens > Traces**. Select a time range that includes your run, then open it. For the examples above, look for **research_agent**. The same name is available under **Agent** when creating an investigation. Select a step to read its input, output, and attributes.
+Open **Lens > Traces**. Select a time range that includes your run, then open it. For the examples above, look for **research_agent**. The same name appears in the agent dropdown. Select a step to read its input, output, and attributes.
 
 ![A research_agent trace with its question, model call, and final answer.](/img/lens/first-agent-trace.png)
 
-Check that you can see the task, tool results, and final answer. If these are missing, update your agent's instrumentation before running an investigation.
+Check that you can see the task, tool results, and final answer. If these are missing, update your agent's instrumentation.
 
 ## Troubleshooting
 
