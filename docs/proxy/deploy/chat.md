@@ -5,6 +5,8 @@ description: Deploy the LiteLLM dashboard chat with persistent Gateway conversat
 
 # Chat
 
+<SinceVersion v="1.115.0" />
+
 Use Chat when you want conversations with Gateway models or registered Agent-to-Agent (A2A) agents to survive a browser refresh or Gateway restart.
 
 It ships in the LiteLLM dashboard. The previous chat remains available at `/ui/chat` and keeps its browser-local history.
