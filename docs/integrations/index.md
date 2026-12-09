@@ -1,4 +1,5 @@
 ---
+keywords: [litellm integrations list, integration directory]
 title: Integrations
 sidebar_label: Overview
 ---

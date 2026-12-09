@@ -15,7 +15,7 @@ Your Finance team runs an internal expense assistant. Employees give it a report
 
 ## 1. Read the employee's request {#classify-traces}
 
-In the LiteLLM dashboard, open **Lens > Company usage > Traces**. Each row is one run of your agent. Open a run and read the **Thread**. In this example, one employee asks about report EXP-1042. Another asks, “Has the reimbursement for jamie@example.com been paid?” Both want a payment update. Only one shared an email address.
+In the LiteLLM dashboard, open **Lens**, select the **Executive** view, and open **Traces**. Each row is one run of your agent. Open a run and read the **Thread**. In this example, one employee asks about report EXP-1042. Another asks, “Has the reimbursement for jamie@example.com been paid?” Both want a payment update. Only one shared an email address.
 
 <LensScreenshot src="/img/lens/expense-requests.png" alt="Three expense assistant requests. One employee uses a report number, another uses an email address, and a third asks for a receipt." caption="Sample traces from the internal expense assistant." maxWidth="min(96%, 810px)" />
 

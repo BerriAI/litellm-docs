@@ -23,6 +23,7 @@ const sidebars = {
         type: "generated-index",
         title: "AI Coding Tools",
         description: "Connect coding tools and AI apps to the LiteLLM Gateway.",
+        keywords: ["AI tools"],
         slug: "/ai_tools"
       },
       items: [
@@ -313,6 +314,7 @@ const sidebars = {
         type: "generated-index",
         title: "Guardrail Providers",
         description: "Add safety and content filtering to LLM calls",
+        keywords: ["supported guardrails list"],
         slug: "/guardrail_providers"
       },
       items: [
@@ -1430,6 +1432,7 @@ const sidebars = {
         type: "generated-index",
         title: "Tool Calling",
         description: "Function calling, web search and fetch, computer use, code interpreter, and knowledge bases.",
+        keywords: ["function calling guides"],
         slug: "/guides/tools_integrations",
       },
       items: [
@@ -1506,6 +1509,7 @@ const sidebars = {
         type: "generated-index",
         title: "Self-Hosted Coding Agents",
         description: "Run coding agents on your own infrastructure, with LiteLLM as the model gateway",
+        keywords: ["self host coding agents"],
         slug: "/self_hosted_coding_agents"
       },
       items: [

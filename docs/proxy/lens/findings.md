@@ -6,6 +6,10 @@ slug: /proxy/lens/findings
 
 # Findings
 
+:::warning Removed in Lens 0.13.0
+[Lens 0.13.0](https://github.com/BerriAI/lens/releases/tag/v0.13.0) removed **Findings** from the Developer view, and links to it open **Traces**. This page applies to Lens 0.12.0 and earlier.
+:::
+
 {/* keep-version-note: This walkthrough covers the Lens UI preview, which ships independently of LiteLLM releases. */}
 
 Findings collect problems that investigations discover across your agent's runs. Each finding explains what happened, suggests a fix, and links to the captured evidence. Use [Alerts](./alerts.md) for individual runs that match a specific rule or signal

@@ -1,3 +1,7 @@
+---
+keywords: [gateway permissions, gateway rbac]
+---
+
 # Role-based Access Controls (RBAC)
 
 Role-based access control (RBAC) is based on Organizations, Teams and Internal User Roles

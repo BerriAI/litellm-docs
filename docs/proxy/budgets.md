@@ -1,6 +1,7 @@
 ---
 title: Budgets and spend limits
 description: Cap LiteLLM proxy spend in USD per key, user, team, organization, project, customer or tag, and see which budget features work at each scope.
+keywords: [budgets, spend limits, set spend limits, spend caps]
 ---
 
 # Budgets and spend limits
