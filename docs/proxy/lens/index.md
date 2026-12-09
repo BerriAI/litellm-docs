@@ -1,7 +1,7 @@
 ---
 slug: /proxy/lens
 title: LiteLLM Lens
-description: See how your company uses AI. Follow spend from a team to a work type or session, and turn patterns you find in traces into gateway guardrails.
+description: Lens is LiteLLM's tracing product. Inspect agent runs in the Developer view and follow AI spend by team and work type in the Executive view.
 image: /img/lens/company-usage-demo.png
 ---
 
@@ -13,19 +13,35 @@ import {ReportScreenshot as LensScreenshot} from '@site/src/components/LensRepor
 Lens is in [Beta](../../development_stages.md#beta).
 :::
 
-Lens has two views of the same workspace. The **Developer** view is for developers building agents: inspect traces, track Signals, manage prompts, datasets, and evals, and compare models. The **Executive** view is for leaders who want to understand their AI usage: follow spend from a team to the work behind it, find savings, and spot workflows worth turning into skills. Switch between them from the top bar at any time; both read the same traces.
+Lens is LiteLLM's tracing product. It records each agent run and coding session as a [trace](./traces.md) with its messages, model calls, tool calls, timing, and cost. Lens is built to work with the gateway. Connected to LiteLLM, it shows spend by user and team with your existing permissions, matches model calls to gateway spend logs, and lets an admin turn a behavior found in traces into a gateway guardrail.
 
-The Developer view makes no background model calls, so it costs nothing beyond storing traces. The Executive view classifies traces in the background only after an administrator configures analysis models, and **Settings > Background analysis** turns that off again.
+<LensScreenshot src="/img/lens/traces-demo.png" alt="A trace of a support agent run shows the conversation, a user rating, and the run's duration, steps, tokens, and cost." caption="One trace with Demo data on." maxWidth="min(94%, 960px)" />
 
-See how teams use AI and where the money goes. Start with company spend, drill into the work behind it, and open the session that explains it. [Explore AI usage and efficiency](./company-usage.md)
-
-<LensScreenshot src="/img/lens/company-usage-demo.png" alt="The company dashboard shows daily AI spend, a breakdown by work type, and usage by team." maxWidth="min(94%, 960px)" />
+Lens has two views of the same traces. The **Developer** view is for people building agents. The **Executive** view is for people who need to know how their company uses AI and what it costs. [Switch between them](#change-workspaces) from the top bar at any time.
 
 <span id="feature-guides" />
 
-## AI usage & efficiency {#how-lens-works}
+## Developer view
 
-In a new workspace, an administrator selects **I want to understand how my company uses AI.** To see your first coding session, [connect a coding agent](./coding-agents.md), run one task, and open **Traces**.
+Inspect what an agent did, save the runs that matter, and test a change against them. The view opens on **Traces**. [Agent development guide](./agent-development.md)
+
+<LensScreenshot src="/img/lens/evals-demo.png" alt="An eval run shows its verdict, the result of each test case, and the recorded conversation for the selected case." maxWidth="min(94%, 960px)" />
+
+**[Send your first trace](./first-trace.md).** Open **Agents > Connect agent**, choose your framework, and run your agent once.
+
+**[Inspect a run](./traces.md#inspect-a-run).** Read the conversation in **Thread**, then open **Steps** for each model and tool call with its input, output, and timing.
+
+**[Test a change with an eval](./evals.md).** Save representative runs to a [dataset](./datasets.md), add the response you expect, and run the same cases after you change the prompt, tools, or model.
+
+**[Compare models](./model-optimizations.md).** Compare answer quality, cost, and latency on your agent's work before you change its default model.
+
+<span id="how-lens-works" />
+
+## Executive view
+
+See how teams use AI and where the money goes. Start with company spend, drill into the work behind it, and open the session that explains it. The view opens on **Overview**. [AI usage and efficiency guide](./company-usage.md)
+
+<LensScreenshot src="/img/lens/company-usage-demo.png" alt="The company dashboard shows daily AI spend, a breakdown by work type, and usage by team." maxWidth="min(94%, 960px)" />
 
 **[Follow spend to the work](./company-usage.md).** In **Overview**, choose a team or person. Use **Work** to compare activities by cost, then open a category to see its traces.
 
@@ -35,6 +51,8 @@ In a new workspace, an administrator selects **I want to understand how my compa
 
 **[Build a guardrail from a signal](./signal-to-guardrail.md).** Find a behavior in recorded traces, check the matches, then use the same question to screen new requests in the gateway.
 
+To see your first coding session here, [connect a coding agent](./coding-agents.md), run one task, and open **Traces**.
+
 ## Get started
 
 **[Connect Lens to your gateway](./deployment/litellm.md)** to see spend by user and team with your existing LiteLLM permissions. Gateway admins can also turn trace signals into guardrails.
@@ -43,10 +61,10 @@ In a new workspace, an administrator selects **I want to understand how my compa
 
 To try Lens with sample sessions first, follow the [standalone Docker quickstart](./deployment/local.md) and turn on **Demo data**.
 
-## Working on an agent?
-
-Choose **I want to improve agents I’m building.** to inspect runs, investigate failures, and test a change against saved examples. [Agent development guide](./agent-development.md)
-
 ## Switch views {#change-workspaces}
 
-Select **Developer** or **Executive** in the top bar, in standalone Lens and inside the gateway. The dropdown beside the navigation follows the view: it filters by agent in the Developer view and by organization, team, or user in the Executive view. **Documentation** opens the [agent development guide](./agent-development.md) from the Developer view and the [AI usage guide](./company-usage.md) from the Executive view.
+Select **Developer** or **Executive** in the top bar, in standalone Lens and inside the gateway. Lens remembers your choice in the browser. The scope dropdown follows the view: it filters by agent in the Developer view and by team or person in the Executive view. **Documentation** opens the [agent development guide](./agent-development.md) from the Developer view and the [AI usage guide](./company-usage.md) from the Executive view.
+
+## Background analysis {#background-analysis}
+
+Both views read recorded traces, which needs no model. Work types, Potential Skills, and decision signals come from an analysis model. An administrator chooses which analyses can make model calls: open **Settings > Background analysis**, set **Run analysis for** to **Company usage only**, **Agent development only**, or **Both experiences**, and select **Save changes**. The choice applies to everyone in the workspace.
