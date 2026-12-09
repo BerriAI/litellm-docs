@@ -78,5 +78,5 @@ curl -X POST http://localhost:4000/v1/chat/completions \
 
 ## See Also
 - [Proxy Quick Start](./quick_start.md)
-- [User Management](./users.md)
+- [User Management](./identity_provisioning.md)
 - [Key Management](./virtual_keys.md)
