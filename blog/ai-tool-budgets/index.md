@@ -20,7 +20,7 @@ import styles from './launch.module.css';
 Give your team one budget for Claude Code, GitHub Copilot and Antigravity. Route their model requests through LiteLLM AI Gateway, set the team's allowance, and track how much each member and tool uses.
 
 :::note Release availability
-You can use one overall team or member budget in LiteLLM. The per-tool limits and usage views target the upcoming [LiteLLM 1.113.0 release](https://github.com/BerriAI/litellm/releases). Follow the [setup guide](/docs/proxy/ai_tool_budgets) for configuration.
+The per-tool limits and usage views in this post show a preview that did not ship and are not available in any LiteLLM release. You can still set one overall budget for a team or a team member. The [budgets guide](/docs/proxy/budgets) and [team member budgets](/docs/proxy/team_member_budgets) cover that setup only, not per-tool limits.
 :::
 
 {/* truncate */}
@@ -81,4 +81,4 @@ Demo data. Copilot reaches its limit; the other two tools still have allowance r
 
 In this example, Alex has spent **$122 of $150** and Engineering has spent **$275 of $500**. The Copilot limit stops the request before either overall budget runs out. Requests already in flight can take spend above a cap, and the dashboard can lag spend updates.
 
-Start with the [AI tool budgets setup guide](/docs/proxy/ai_tool_budgets) and [team budget configuration](/docs/proxy/team_budgets).
+For the overall team and member budgets that are available today, start with [team member budgets](/docs/proxy/team_member_budgets) and [team budget configuration](/docs/proxy/team_budgets).

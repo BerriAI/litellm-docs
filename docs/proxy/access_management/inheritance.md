@@ -1,13 +1,13 @@
 ---
-title: Access inheritance
-description: Understand how organization, team, user, and Virtual Key permissions combine in LiteLLM.
+title: Access inheritance and budget precedence
+description: How organization, team, user and Virtual Key permissions combine in LiteLLM, and which budgets can block each kind of request.
 ---
 
-# Access inheritance
+# Access inheritance and budget precedence
 
 {/* keep-version-note */}
 
-Permissions can be assigned to organizations, teams, users, and Virtual Keys. LiteLLM checks these permissions to decide which models, MCP servers, and agents a request can access. This page explains how permissions are inherited and checked.
+Permissions can be assigned to organizations, teams, users, and Virtual Keys. LiteLLM checks these permissions to decide which models, MCP servers, and agents a request can access. This page explains how permissions are inherited and checked, and which [budgets](#budgets) can block a request.
 
 ```mermaid
 flowchart TD
@@ -60,8 +60,49 @@ Clearing a selection can remove a restriction or restore inherited access.
 
 To stop an application's requests entirely, block or delete its Virtual Key.
 
+## Budgets {#budgets}
+
+A request can fall under several budgets at once. LiteLLM checks each applicable budget against its own spend and rejects the request once any one of them is used up, so the strictest active cap wins. A request's cost counts toward every scope it falls under, and no budget is carved out of another, so raising one cap never lifts a different one. When several caps are over at once, the [error](../budget_exceeded_errors.md) names one of them, and raising that cap can surface the next.
+
+### Which budgets apply {#budget-scope-matrix}
+
+A cell marked Yes means LiteLLM checks that budget for the request. A budget that is not set never blocks.
+
+| Request | Key | Team | Team member | Internal user | Project | Organization |
+| --- | --- | --- | --- | --- | --- | --- |
+| Personal key | Yes | No | No | Yes | No | If the key names one |
+| Team key owned by a member | Yes | Yes | Yes | [Opt-in](#apply-user-budget-to-team-keys) | If the key is in one | Yes |
+| [Service account](../multi_tenant_architecture.md#service-accounts) key, or another team key with no owner | Yes | Yes | No | No | If the key is in one | Yes |
+| Claude Code gateway or `lite login` session, or JWT, with no team | No | No | No | Yes | No | If the JWT names one |
+| The same with a team | No | Yes | Yes | Opt-in | No | Yes |
+
+The organization is the one the key or JWT names, otherwise the team's. Sign-in sessions and JWTs have no key budget, and a JWT mapped through [JWT key mapping](../jwt_key_mapping.md) runs as its key, so the key rows apply. On top of its row, a request is checked against the budget of the customer it names, each [tag](../tag_budgets.md) on the request or its key, a [model access group](../model_access_group_budgets.md) that granted the model, and the [whole proxy](../proxy_budget.md). [Per-model budgets](../per_model_budgets.md) and [agent session budgets](../../a2a_iteration_budgets.md) add checks of their own.
+
+### Team member budgets {#team-member-budget-precedence}
+
+A member's own `max_budget_in_team`, set on `/team/member_add` or `/team/member_update`, replaces the team's default `team_member_budget` for that member, and members without one get the default. Neither changes the team's `max_budget`, which LiteLLM checks separately against the whole team's spend. See [Team member budgets](../team_member_budgets.md).
+
+### Personal budgets on team requests {#apply-user-budget-to-team-keys}
+
+A request scoped to a team skips the internal user's personal `max_budget` by default, and the team and team member budgets cap it instead. The user's spend still counts those requests, so team spend can use up the personal budget their personal keys rely on. To check the personal budget on team keys and team sessions too, set:
+
+```yaml
+general_settings:
+  apply_user_budget_to_team_keys: true
+```
+
+A service account has no user, so no personal budget applies to it either way.
+
+### Customer budgets {#customer-budget-resolution}
+
+A customer named in the `user` field or a customer header is never the authenticated user, as [Customers and internal users](../multi_tenant_architecture.md#customers-vs-internal-users) explains. Its budget is the customer's own, otherwise the requesting key's `end_user_budget_id`, which only a proxy admin can set, otherwise `litellm_settings.max_end_user_budget_id`. `litellm_settings.max_end_user_budget` accepts a dollar amount but LiteLLM never enforces it, so point `max_end_user_budget_id` at a `/budget/new` row instead. [Customer Management](../customers.md) checks its organization, team and member budgets the same way, each on its own.
+
+### Example {#examples}
+
+**A raised member is still blocked by the team cap.** A team has `max_budget: 1000` and `team_member_budget: 120`, and one member has `max_budget_in_team: 240`. Once the team's total spend reaches $1,000, that member's next request fails even if they have spent only $50, because LiteLLM checks the team cap on its own.
+
 ## Roles and limits
 
-[Roles](../access_control.md) control administrative actions, such as creating keys or editing teams. Model, MCP, and agent permissions control what the key can call. [Budgets and rate limits](../users.md) limit usage. A key's own limit does not override other limits that apply to the request.
+[Roles](../access_control.md) control administrative actions, such as creating keys or editing teams. Model, MCP, and agent permissions control what the key can call. [Budgets](#budgets) and [rate limits](../rate_limits.md) limit usage. A key's own limit does not override other limits that apply to the request.
 
 For setup, see [LLM Access](./llm.md), [MCP Access](./mcp.md), and [Agent Access](./agents.md).

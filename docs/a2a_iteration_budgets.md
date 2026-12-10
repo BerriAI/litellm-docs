@@ -174,7 +174,7 @@ After 25 calls or $5 spent within this session, subsequent requests will receive
 {
   "error": {
     "message": "Session budget exceeded for session session-abc-123. Current spend: $5.0032, max_budget_per_session: $5.00.",
-    "type": "budget_exceeded",
+    "type": "throttling_error",
     "code": 429
   }
 }

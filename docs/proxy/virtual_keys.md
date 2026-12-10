@@ -104,16 +104,12 @@ Enable `general_settings.use_x_forwarded_for` for per-key IP checks only behind 
 
 ## What a key inherits from its owner
 
-A key's owner is whoever its `user_id` points at, and that is not always the person who created it. `/key/generate` stamps the caller's `user_id` on the new key automatically only when the caller is *not* a proxy admin; a proxy admin has to pass `user_id` explicitly, so an admin-created key with no `user_id` has no owner and inherits nothing from the admin. Keys minted from the Admin UI for a specific user, and [service account keys](./service_accounts.md) (whose `user_id` is always `null`), follow the same rule.
+A key's owner is the user its `user_id` points at, which is not always the person who created it. `/key/generate` stamps the caller's `user_id` on a new key only when the caller is not a proxy admin, so a key a proxy admin creates without `user_id` has no owner and inherits nothing from that admin. [Service account keys](./service_accounts.md) never have a `user_id`.
 
-Inheritance is not uniform across permission surfaces. Model access and MCP access are always evaluated against the key row itself, while management-route access is decided by the *role* of the owning user, which is why a key owned by a proxy admin can call admin endpoints.
+Management routes (`/key/*`, `/user/*`, `/team/*`) follow the owner's [role](./access_control.md), so a key owned by a `proxy_admin` skips the non-admin route restrictions, while `allowed_routes` on the key is enforced for every role. The owner's `tpm_limit` and `rpm_limit` apply to the key whenever they are set. [Access inheritance](./access_management/inheritance.md) covers how a key's model, MCP and agent access combine with its owner's and team's, and its [budgets section](./access_management/inheritance.md#budgets) lists the budgets that apply to each kind of key.
 
-| Surface | What the key inherits from its owner | How to override it on the key |
-|---|---|---|
-| [Models](./key_auth_arch.md) | Nothing when the key belongs to a team. On a key with no `team_id`, the owner's `models` list applies on top of the key's own list, and `no-default-models` on the owner denies everything outside a team | Set `models` on the key (or `all-team-models` to defer to the team) |
-| [Management routes](./access_control.md) (`/key/*`, `/user/*`, `/team/*`) | The owner's role in full. If the owner is `proxy_admin`, every non-admin route restriction is skipped and the key can manage keys, users, and teams | Set `allowed_routes` on the key; it is enforced for every role, including admin-owned keys |
-| [MCP servers and tools](../mcp_control.md) | The owner's MCP entitlement as a ceiling, never as a grant, and an empty key list inherits the team's servers unless `require_key_mcp_access_defined` is on. Admin ownership grants no MCP access at all | Set `object_permission.mcp_servers` / `mcp_access_groups` / `mcp_tool_permissions`, or `no-mcp-servers` to opt out |
-| Budgets and rate limits | The owner's `tpm_limit` and `rpm_limit` whenever they are set, and the owner's `max_budget` for keys with no team | Set the same fields on the key, or use a service account key to apply team limits only |
+<span id="advanced---spend-tracking" />
+<span id="managing-auth---tracking-spend" />
 
 ## Spend Tracking 
 
@@ -273,6 +269,8 @@ Expected Response
 </TabItem>
 </Tabs>
 
+
+<span id="managing-auth---upgradedowngrade-models" />
 
 ## Model Aliases
 
@@ -858,45 +856,11 @@ litellm --config config.yaml
 
 ### Temporary Budget Increase
 
-Use the `/key/update` endpoint to increase the budget of an existing key. `temp_budget_expiry` is a datetime, not a duration string, so pass an ISO date such as `2026-10-15`. See [Temporary Budget Increase](./temporary_budget_increase.md) for details.
-
-```bash
-curl -L -X POST 'http://localhost:4000/key/update' \
--H "Authorization: Bearer $LITELLM_API_KEY" \
--H 'Content-Type: application/json' \
--d '{"key": "YOUR_LITELLM_VIRTUAL_KEY", "temp_budget_increase": 100, "temp_budget_expiry": "2026-10-15"}'
-```
-
-[API Reference](https://docs.litellm.ai/api-reference/#tag/key~20management/update_key_fn_key_update_post)
+Use `temp_budget_increase` and `temp_budget_expiry` on `/key/update` to raise a key's budget until a set time, as described in [Temporary budget increase](./temporary_budget_increase.md).
 
 ### Let key owners edit their own key budgets
 
-By default any change to `max_budget` or `budget_limits` on `/key/update`, or to `budget_duration` on a key with a `max_budget`, needs a proxy admin, team admin, or org admin, and anyone else gets a 403. `budget_duration` counts because a new period moves the key's next spend reset. Set `general_settings.self_serve_budget_policy` to let the person who created a key, and still owns it, change its budget themselves. It applies to `/key/update` from the API and from the Admin UI key edit form, which calls the same route. There is no Admin UI toggle for the setting itself, so set it in `config.yaml` or through `/config/update`.
-
-```yaml
-general_settings:
-  master_key: os.environ/LITELLM_MASTER_KEY
-  self_serve_budget_policy: lower_only
-```
-
-| Value | What the key's owner can change without an admin |
-|-------|---------------------------------------------------|
-| `disabled` (default) | Nothing. Every budget change needs an admin. |
-| `lower_only` | Add budget windows, lower caps, or clear `budget_duration`. Raising a cap, removing `max_budget`, dropping or renaming a window, and setting or changing `budget_duration` still need an admin. |
-| `ceiling` | Everything in `lower_only`, plus raising or removing `max_budget` or `budget_limits`, or setting a new `budget_duration`, as long as the owner could have created the key with that budget through `/key/generate`. The `key_generation_settings` role gates apply, a non-admin team member needs the `/key/generate` team member permission, the new budget cannot exceed the caller's own `max_budget` (or `user_max_budget` for a UI session), and the key cannot be left uncapped while `upperbound_key_generate_params.max_budget` is set. |
-
-The owner is the caller whose `user_id` matches both the key's `user_id` and its `created_by`. A team member still needs the `/key/update` team member permission to edit a team key at all. Whatever the policy, `spend`, `soft_budget`, `budget_id`, `max_budget` or `budget_duration` on a key with a linked `budget_id`, and any key the caller did not create stay admin-only. A value other than the three above logs a warning and behaves as `disabled`.
-
-With `lower_only` on, a key owner can add a tighter 24h window under their existing 7d one:
-
-```bash
-curl http://localhost:4000/key/update \
-  -H "Authorization: Bearer $OWNER_KEY" \
-  -H 'Content-Type: application/json' \
-  -d '{"key": "'$OWNER_KEY'", "budget_limits": [{"budget_duration": "7d", "max_budget": 50}, {"budget_duration": "24h", "max_budget": 5}]}'
-```
-
-See [Set multiple budget windows on a key](./users#set-multiple-budget-windows-on-a-key) for how `budget_limits` works.
+Set `general_settings.self_serve_budget_policy` to let the person who created a key, and still owns it, change the key's budget without an admin, as described in [Self-serve budget changes](./self_serve_budgets.md).
 
 ### Restricting Key Generation
 
@@ -977,7 +941,7 @@ class LitellmUserRoles(str, enum.Enum):
 
 ## **Next Steps - Set Budgets, Rate Limits per Virtual Key**
 
-[Follow this doc to set budgets, rate limiters per virtual key with LiteLLM](users)
+See [Key budgets](./key_budgets.md) and [Rate limits](./rate_limits.md) to set budgets and rate limits on a virtual key.
 
 ## Endpoint Reference (Spec)
 

@@ -45,15 +45,7 @@ Expected Response
 }
 ```
 
-Here's the available UI roles for a LiteLLM Internal User: 
-
-Admin Roles:
-  - `proxy_admin`: admin over the platform
-  - `proxy_admin_viewer`: can login, view all keys, view all spend. **Cannot** create/delete keys, add new users.
-
-Internal User Roles:
-  - `internal_user`: can login, view/create/delete their own keys, view their spend. **Cannot** add new users.
-  - `internal_user_viewer`: can login, view their own keys, view their own spend. **Cannot** create/delete keys, add new users.
+[Role-based access controls](./access_control.md#global-proxy-roles) lists what each role can do.
 
 </TabItem>
 </Tabs>
@@ -155,19 +147,8 @@ Set their role to `Admin Viewer` - this means they can only view usage, caching 
 
 
 ## Available Roles
-Here's the available UI roles for a LiteLLM Internal User: 
 
-**Admin Roles:**
-  - `proxy_admin`: admin over the platform
-  - `proxy_admin_viewer`: can login, view all keys, view all spend. **Cannot** create/delete keys, add new users.
-
-**Internal User Roles:**
-  - `internal_user`: can login, view/create/delete their own keys, view their spend. **Cannot** add new users.
-  - `internal_user_viewer`: can login, view their own keys, view their own spend. **Cannot** create/delete keys, add new users.
-
-**Team Roles:**
-  - `admin`: can add new members to the team, can control Team Permissions, can add team-only models (useful for onboarding a team's finetuned models).
-  - `user`: can login, view their own keys, view their own spend. **Cannot** create/delete keys (controllable via Team Permissions), add new users.
+[Role-based access controls](./access_control.md#user-roles) lists what each proxy role and team role can do, and [Identities and tenancy](./multi_tenant_architecture.md#identities) explains how users, teams and keys relate.
 
 
 ## Auto-add SSO users to teams
@@ -233,27 +214,7 @@ export PROXY_LOGOUT_URL="https://www.google.com"
 
 ### Set default max budget for internal users 
 
-Automatically apply budget per internal user when they sign up. By default the table will be checked every 10 minutes, for users to reset. To modify this, [see this](./users.md#reset-budgets)
-
-```yaml
-litellm_settings:
-  max_internal_user_budget: 10
-  internal_user_budget_duration: "1mo" # reset every month
-```
-
-This sets a max budget of $10 USD for internal users when they sign up. 
-
-You can also manage these settings visually in the UI:
-
-<Image img={require('../../img/default_user_settings_admin_ui.png')}  style={{ width: '700px', height: 'auto' }} />
-
-This budget applies to personal requests, including personal keys shown under `Default Team` in the UI.
-
-<Image img={require('../../img/max_budget_for_internal_users.png')}  style={{ width: '500px', height: 'auto' }} />
-
-See [Identities and budgets](./identities_and_budgets.md) for how personal caps apply to team keys and native Claude Code sessions.
-
-A user's personal `max_budget` is also the ceiling for the personal keys they create from the UI. A user with a $500 budget can create a personal key with a $100 `max_budget`, while a $600 request is rejected with `max_budget (600.0) cannot exceed the caller's own max_budget (500.0)`. A user with no personal budget falls back to the UI session budget ([`max_ui_session_budget`](./config_settings.md), default $1; `null` removes the ceiling) as the cap for an explicit key `max_budget`. Leaving `max_budget` off the key sets no key-level cap; spend on that key is still limited by the user's own budget. Changing a user's `max_budget` through `/user/update`, `/user/bulk_update`, or the Internal Users page takes effect on the instance that handled the update immediately. With Redis configured the change is broadcast to the other proxy instances as well; without Redis, other instances can keep enforcing the previous ceiling until their cached user record expires (about 60 seconds)
+Set `litellm_settings.max_internal_user_budget` and `internal_user_budget_duration` to give new internal users a personal budget, as described in [Default budgets](./default_budgets.md).
 
 
 ### Set max budget for teams
@@ -293,68 +254,11 @@ litellm_settings:
 
 ### Team Member Budgets
 
-Set a default max budget that applies to each member of a team. 
-
-You can do this when creating a new team, or by updating an existing team. 
-
-`team_member_budget` is a single team-wide default. Every member added without their own `max_budget_in_team` is linked to it, so changing it through `/team/update` (or the team's Default Budget field in the UI) applies to those members on their next request, not just to members added afterwards. A member given `max_budget_in_team` on `/team/member_add`, or later edited through [`/team/member_update`](./users.md#update-a-team-members-budget), gets their own budget and stops following the team default
-
-<Tabs>
-<TabItem value="ui" label="UI">
-
-<Image img={require('../../img/create_default_team.png')}  style={{ width: '600px', height: 'auto' }} />
-
-</TabItem>
-<TabItem value="api" label="API">
-
-```bash
-curl -X POST '<PROXY_BASE_URL>/team/new' \
--H 'Authorization: Bearer <PROXY_MASTER_KEY>' \
--H 'Content-Type: application/json' \
--D '{
-    "team_alias": "team_1",
-    "budget_duration": "10d",
-    "team_member_budget": 10
-}'
-```
-
-</TabItem>
-</Tabs>
-
-:::info
-Setting `team_member_budget` on an existing team links it to every member that has no budget yet, and the spend those members already accrued counts against it right away. See [Existing spend counts against a budget added later](./users.md#existing-spend-counts-against-a-budget-added-later) for how to unblock a member who is already over the new budget.
-:::
+Set `team_member_budget` on a team to give each of its members the same default budget, as described in [Team member budgets](./team_member_budgets.md).
 
 ### Team Member Rate Limits
 
-Set a default tpm/rpm limit for an individual team member. 
-
-You can do this when creating a new team, or by updating an existing team. 
-
-
-<Tabs>
-<TabItem value="ui" label="UI">
-
-<Image img={require('../../img/create_team_member_rate_limits.png')}  style={{ width: '600px', height: 'auto' }} />
-
-</TabItem>
-<TabItem value="api" label="API">
-
-```bash
-curl -X POST '<PROXY_BASE_URL>/team/new' \
--H 'Authorization: Bearer <PROXY_MASTER_KEY>' \
--H 'Content-Type: application/json' \
--D '{
-    "team_alias": "team_1",
-    "team_member_rpm_limit": 100,
-    "team_member_tpm_limit": 1000
-}'
-```
-
-</TabItem>
-</Tabs>
-
-
+Set `team_member_rpm_limit` and `team_member_tpm_limit` on a team to give each of its members the same default rate limit, as described in [Rate limits](./rate_limits.md#set-rate-limits).
 
 ### Set default params for new teams
 
