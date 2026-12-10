@@ -6,7 +6,11 @@ description: Call Doubleword's open models through LiteLLM with the Python SDK o
 
 # Doubleword
 
+<SinceVersion v="1.115.0" />
+
 [Doubleword](https://doubleword.ai) serves open models on its own inference stack through an OpenAI-compatible API, with realtime, async and 24 hour batch pricing for each model. Use the `doubleword/` prefix with a model ID from Doubleword's model list.
+
+Provider support was added in [PR #57782](https://github.com/BerriAI/litellm/pull/57782). Use a release or build that includes it.
 
 ## Overview
 
