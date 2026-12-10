@@ -5,8 +5,8 @@ import {PostByline} from '@theme/BlogPostPage';
 import styles from './launch.module.css';
 
 const assets = '/img/blog/litellm-artifacts/';
-const config = `general_settings:
-  artifacts_enabled: true`;
+const disableConfig = `general_settings:
+  artifacts_enabled: false`;
 const connect = `codex mcp add litellm --url "$LITELLM_BASE_URL/mcp" \\
   --bearer-token-env-var LITELLM_API_KEY`;
 
@@ -18,7 +18,7 @@ export default function Launch() {
       <div className={styles.heroInner}>
         <h1>Artifacts</h1>
         <p>Publish interactive pages on your LiteLLM gateway with the agents and models you already use.</p>
-        <a className={styles.jump} href="#enable">Enable Artifacts <span aria-hidden="true">↓</span></a>
+        <a className={styles.jump} href="#use">Get started <span aria-hidden="true">↓</span></a>
       </div>
     </header>
     <div className={styles.reading}>
@@ -30,10 +30,10 @@ export default function Launch() {
         <p className={styles.release}>Artifacts will ship in LiteLLM v1.115.0. To try it before then, use a build that includes the <a href="https://github.com/BerriAI/litellm/pull/57337">merged Artifacts change</a>.</p>
       </section>
       <section id="enable">
-        <h2>Turn it on for your company</h2>
-        <p>Artifacts require LiteLLM 1.115 or later. On a gateway with Postgres and the dashboard enabled, set <code>artifacts_enabled</code> to <code>true</code> under <code>general_settings</code> in <code>config.yaml</code>.</p>
-        <CodeBlock language="yaml" title="config.yaml">{config}</CodeBlock>
-        <p>Restart the gateway with the updated config. Agents already connected to the gateway’s main <code>/mcp</code> endpoint with a user-owned LiteLLM key can now discover <code>litellm_publish_artifact</code>.</p>
+        <h2>On by default</h2>
+        <p>Artifacts require LiteLLM 1.115 or later and are enabled by default on any gateway with Postgres and the dashboard. Agents already connected to the gateway’s main <code>/mcp</code> endpoint with a user-owned LiteLLM key can discover <code>litellm_publish_artifact</code> with no config changes.</p>
+        <p>To opt out, set <code>artifacts_enabled</code> to <code>false</code> under <code>general_settings</code> in <code>config.yaml</code> and restart the gateway.</p>
+        <CodeBlock language="yaml" title="config.yaml">{disableConfig}</CodeBlock>
       </section>
       <section id="use">
         <h2>Publish your first page</h2>
