@@ -7,7 +7,7 @@ import LiteLLMFlow from '@site/src/components/LiteLLMFlow';
 
 Register and invoke A2A agents through LiteLLM. Control which teams and keys can call each agent, and inspect requests and responses in Logs.
 
-Use [Agent Identity](./proxy/agent_identity/overview.md) to connect agents to Okta or Microsoft Entra. To track model spend from those agents, follow the guide for [customers](./proxy/agent_identity/spend_tracking_customers.md) or [internal users](./proxy/agent_identity/spend_tracking_internal_users.md).
+Use [Agent Identity](./proxy/agent_identity/overview.md) to connect agents to Okta or Microsoft Entra. For model requests authenticated with Okta Agent Identity, track spend by [customer](./proxy/agent_identity/spend_tracking_customers.md) or [employee](./proxy/agent_identity/spend_tracking_internal_users.md).
 
 <LiteLLMFlow copyCommand={false} agentPrompt={false} highlight="A2A agents" />
 
