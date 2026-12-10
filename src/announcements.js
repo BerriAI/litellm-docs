@@ -20,6 +20,15 @@
  * Entries with no expiresAt are evergreen and are what the server renders,
  * because the build cannot know the reader's clock. See the Content component.
  */
+
+/**
+ * Change this to show the bar again to readers who dismissed it, usually when
+ * adding an entry. It replaces bumping `announcementBar.id` in
+ * docusaurus.config.js, which forces a cold build; see
+ * src/clientModules/announcementResurface.js.
+ */
+export const announcementsVersion = 'devin_workshop_dec_11_2026_decisions_api';
+
 export const announcements = [
   {
     id: 'devin_workshop_2026_12_11',
