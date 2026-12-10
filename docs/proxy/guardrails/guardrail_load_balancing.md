@@ -31,7 +31,7 @@ flowchart LR
     G3 --> AWSN[AWS Account N]
 ```
 
-When you define multiple guardrails with the **same `guardrail_name`**, LiteLLM runs one of them for each check, picked at random and weighted by `weight` when you set it. The input check and the response check of one request can land on different copies. A streamed response keeps one copy for every chunk and the end-of-stream check, and a realtime session keeps one copy for each kind of check.
+When you define multiple guardrails with the **same `guardrail_name`**, LiteLLM runs one of them for each check, picked at random and weighted by `weight` when you set it. The input check and the response check of one request can land on different copies, so copies of a guardrail that keeps state between those checks, such as LLM Shield masking or Headroom compression, must all point at the same server. A streamed response keeps one copy for every chunk and the end-of-stream check, and a realtime session keeps one copy for each kind of check. When copies under one name check streams differently, a streamed response only runs the copies that check the whole stream, so weights apply among those copies alone.
 
 ## Why Use Guardrail Load Balancing?
 
