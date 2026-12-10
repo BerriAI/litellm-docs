@@ -15,7 +15,7 @@
     "budget-reservation": "/docs/proxy/budget_reservation",
     "create-new-keys-for-existing-internal-user": "/docs/proxy/internal_user_budgets",
     "create-new-keys-for-existing-user": "/docs/proxy/internal_user_budgets",
-    "customers": "/docs/proxy/customers",
+    "customers": "/docs/proxy/legacy_end_users#setting-customer-budgets",
     "disable-budget-reservation": "/docs/proxy/budget_reservation",
     "estimated-output-tokens-requests-without-max_tokens": "/docs/proxy/rate_limits#estimated-output-tokens-requests-without-max_tokens",
     "example": "/docs/proxy/per_model_budgets#genericbudgetinfo",
@@ -40,12 +40,12 @@
     "set-default-budget-for-all-internal-users": "/docs/proxy/default_budgets#set-default-budget-for-all-internal-users",
     "set-multiple-budget-windows-on-a-key": "/docs/proxy/budget_windows",
     "set-rate-limits": "/docs/proxy/rate_limits#set-rate-limits",
-    "step-1-create-budget": "/docs/proxy/customers",
+    "step-1-create-budget": "/docs/proxy/shared_budgets",
     "step-1-create-user": "/docs/proxy/team_member_budgets",
     "step-2-add-user-to-an-existing-team---set-max_budget_in_team": "/docs/proxy/team_member_budgets",
-    "step-2-create-customer-with-budget": "/docs/proxy/customers",
+    "step-2-create-customer-with-budget": "/docs/proxy/legacy_end_users#setting-customer-budgets",
     "step-3-create-a-key-for-team-member-from-step-1": "/docs/proxy/team_member_budgets",
-    "step-3-pass-user_id-id-in-chatcompletions-requests": "/docs/proxy/customers",
+    "step-3-pass-user_id-id-in-chatcompletions-requests": "/docs/proxy/legacy_end_users#1-make-llm-api-call-w-customer-id",
     "step-4-make-chatcompletions-requests-for-team-member": "/docs/proxy/team_member_budgets",
     "team": "/docs/proxy/team_budgets",
     "team-members": "/docs/proxy/team_member_budgets",
@@ -60,6 +60,6 @@
     "which-budget-wins": "/docs/proxy/access_management/inheritance#budgets",
     "set-monthly-allowances-for-sso-users-without-scim": "/docs/proxy/identity_provisioning#set-monthly-allowances-for-sso-users-without-scim",
     "users-teams-and-virtual-keys": "/docs/proxy/multi_tenant_architecture#identities",
-    "access-groups": "/docs/proxy/access_management/inheritance"
+    "access-groups": "/docs/proxy/access_management/inheritance#access-groups-add-grants"
   }
 }

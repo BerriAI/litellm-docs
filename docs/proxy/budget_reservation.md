@@ -1,13 +1,13 @@
 ---
 title: Budget reservation
-description: LiteLLM holds each request's estimated cost against its budgets before calling the provider, so concurrent requests cannot overshoot a budget together.
+description: LiteLLM holds a request's estimated cost against its budgets before calling the provider, which reduces how far concurrent requests can overshoot a budget.
 ---
 
 # Budget reservation
 
 <SinceVersion v="1.84.0" />
 
-Before LiteLLM calls the provider, it adds an estimate of the request's cost to the spend counter of every budget the request falls under, so concurrent requests cannot all pass a budget that only some of them fit. This hold is on by default, and a proxy admin can turn it off in `config.yaml`.
+Before LiteLLM calls the provider, it adds an estimate of the request's cost to the spend counter of the budgets the request falls under. This reduces concurrent overspend for requests LiteLLM can price before the call, but it does not make a budget a hard ceiling. A request with less room left than its hold is admitted with a smaller hold, a request LiteLLM cannot price takes no hold, and without Redis each worker sees only its own holds. The hold is on by default, and a proxy admin can turn it off in `config.yaml`.
 
 ## How it works {#how-it-works}
 

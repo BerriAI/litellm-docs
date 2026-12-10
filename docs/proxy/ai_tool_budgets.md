@@ -3,7 +3,13 @@ title: Per AI tool limits
 description: Set team and member spend limits for coding tools, check spend against each limit, and open Usage for more detail.
 ---
 
-<SinceVersion v="1.114.0" />
+<SinceVersion v="1.114.0-dev.2" />
+
+:::info Preview
+
+Per AI tool limits are a preview, tested on v1.114.0-dev.2, and no stable release includes them yet. The dashboard section and the `/budget/scope` endpoints below are missing from earlier releases.
+
+:::
 
 Set a separate USD limit for each coding tool a team uses. A team limit pools spend from all requests billed to the team, including those made with a team key that has no member. A member limit caps one person's spend for the same tool. When you set both, LiteLLM checks both before it admits the request.
 

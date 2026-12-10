@@ -81,6 +81,8 @@ A team's `soft_budget` emails the addresses in the team's `metadata.soft_budget_
 
 This fixed-dollar alert is deprecated in favor of percentages in `metadata.max_budget_alert_emails`, which follow `max_budget` when it changes. Existing alerts keep working and stay editable, nothing migrates them, and a team with both sends both. In the Admin UI, open **Teams**, select the team, then **Settings** and **Edit Settings**, and use the fields under **Legacy dollar alerts (deprecated)**. With the API, send `{"soft_budget": 500, "metadata": {"soft_budget_alerting_emails": ["<lead-email>"]}}` to `PATCH /team/{team_id}` <SinceVersion v="1.93.0" />, which merges `metadata` instead of replacing it.
 
+To check the setup, let the team's spend cross a low test soft budget, then confirm that one of the listed recipients got the email.
+
 ## Limits
 
 A key's, team's or project's soft budget alert reads the spend on the worker's cached copy of it, which reloads from the database when it expires, 60 seconds by default (`general_settings.user_api_key_cache_ttl`). Spend reaches the database in batches every `proxy_batch_write_at` seconds, 10 by default. So a soft budget alert can go out about a minute after spend crosses the soft budget.

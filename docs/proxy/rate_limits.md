@@ -17,7 +17,7 @@ Every limit that applies to a request is checked on its own, and the first one t
 
 The limiter never checks the caller's role, only the limits the caller's identity carries. The master key carries no key, user, team or organization limits of its own. A JWT carries no key limits unless it maps to a virtual key, and a proxy admin's JWT drops the admin's user limits as well. Without a `master_key`, the proxy does not look up virtual keys, so their key, user and team limits do not apply. Test limits with a virtual key that has them set.
 
-Keys take limits on `/key/generate` and `/key/update`, internal users on `/user/new` and `/user/update`, teams on `/team/new` and `/team/update`, team members on `/team/member_update`, organizations on `/organization/new` and `/organization/update`, and agents on `POST /v1/agents` and `PATCH /v1/agents/{agent_id}`. Projects take only per-model limits, on `/project/new` and `/project/update`. Customer limits live on the customer's budget, which [Customer Management](./customers.md) covers.
+Keys take limits on `/key/generate` and `/key/update`, internal users on `/user/new` and `/user/update`, teams on `/team/new` and `/team/update`, team members on `/team/member_update`, organizations on `/organization/new` and `/organization/update`, and agents on `POST /v1/agents` and `PATCH /v1/agents/{agent_id}`. Projects take only per-model limits, on `/project/new` and `/project/update`. Customer limits live on the customer's budget, which [Customer Management](./customers.md) covers, and [legacy end users](./legacy_end_users.md#setting-customer-budgets) take `tpm_limit` and `rpm_limit` from a `/budget/new` row.
 
 | Field | Where it is set | What it does |
 | --- | --- | --- |

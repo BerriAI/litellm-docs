@@ -74,7 +74,7 @@ Each internal user has one proxy role, such as `proxy_admin`, `proxy_admin_viewe
 
 ## Access and budgets
 
-[Access groups](./access_groups.md) grant models, MCP servers and agents to many teams or keys at once, and [Access inheritance](./access_management/inheritance.md) explains how a key's access combines with its team's and owner's. [Provision identities](./identity_provisioning.md) creates users, teams and memberships from your identity provider. [Budget precedence](./access_management/inheritance.md#budgets) shows which budgets apply to each kind of request, and [Budgets](./budgets.md) lists every scope.
+[LLM access](./access_management/llm.md), [MCP access](./access_management/mcp.md) and [agent access](./access_management/agents.md) set what each identity can call. [Access groups](./access_groups.md) grant models, MCP servers and agents to many teams or keys at once, and [Access inheritance](./access_management/inheritance.md) explains how a key's access combines with its team's and owner's. [Provision identities](./identity_provisioning.md) creates users, teams and memberships from your identity provider. [Budget precedence](./access_management/inheritance.md#budgets) shows which budgets apply to each kind of request, and [Budgets](./budgets.md) lists every scope.
 
 ## Common patterns
 
