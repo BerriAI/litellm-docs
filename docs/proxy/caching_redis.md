@@ -334,11 +334,14 @@ If a read fails, or the secret manager has no value for the name, the proxy keep
 password it read and tries again after the window. It logs one warning for the outage, which names
 the secret and never the password.
 
+If the named secret has no value when the proxy starts, new Redis connections fail until the secret
+has one. The proxy does not connect without a password in that case.
+
 The same setting works in `general_settings.coordination_redis`. To turn it on for every Redis
 client the proxy builds, including a config with no `cache_params` that relies on `REDIS_HOST`,
 `REDIS_PORT`, and `REDIS_PASSWORD`, set the environment variable `REDIS_PASSWORD_REFRESH=true`.
-Set it in the environment the proxy starts with. The `environment_variables` block of the config
-is applied too late for it.
+The proxy reads this switch from its process environment or from the `environment_variables` block
+of the config file, not from the secret manager.
 
 A few cases are not refreshed:
 
