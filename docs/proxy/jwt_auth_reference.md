@@ -65,6 +65,48 @@ LiteLLM accepts asymmetric signatures using RS256/384/512, PS256/384/512, ES256/
 
 A token's `kid` selects a key in the JWKS. A token without `kid` can match a key set containing exactly one key. LiteLLM validates the signature and expiry, plus `nbf` and `iat` when present. Global issuer and audience checks are enabled only when their environment variables are set; per-issuer entries require an audience or an explicit opt-out.
 
+## Sign in through an identity-aware proxy
+
+Set `general_settings.litellm_key_header_name` to the assertion header your identity-aware proxy sends. With JWT auth enabled, LiteLLM accepts either the raw JWT or `Bearer <JWT>` in that header. The same JWT validation, user and team mapping, and route permissions apply to inference and management APIs. The assertion takes precedence when present and is removed from upstream requests and redacted in logged headers. If it is absent, the usual LiteLLM credential headers still work.
+
+Use network rules or your identity-aware proxy's origin protection to make LiteLLM reachable only through the identity-aware proxy. This prevents someone with a leaked, still-valid assertion from replaying it directly against LiteLLM.
+
+Configure your identity-aware proxy to replace any assertion header supplied by the client. Use the exact issuer and audience configured for your application. Map a stable identity claim to an authorized LiteLLM user or team.
+
+The standalone Rust gateway does not yet support `litellm_key_header_name`. Use the Python-backed proxy for this setup.
+
+IAP sign-in does not support MCP yet. Existing MCP JWT authentication is unchanged. An IAP dashboard session cannot issue standalone LiteLLM credentials for native clients.
+
+For the dashboard, put both the UI and its API behind the identity-aware proxy. When the login page receives an assertion, it redirects to `/sso/key/generate` to validate the JWT and start a dashboard session. The proxy must attach an assertion to each dashboard API request; the dashboard session does not replace it. Include `/sso/key/generate` in any JWT route allowlist that applies to your dashboard users, and grant their normal dashboard API permissions. Dashboard sign-in requires a mapped LiteLLM user, a configured database and a proxy master key. The `restricted_sso_group` dashboard mode continues to require the existing SSO flow.
+
+LiteLLM uses deployment credentials by default. To allow separate caller-supplied provider credentials on supported routes, configure `forward_llm_provider_auth_headers` and the applicable provider forwarding settings. The IAP assertion is for LiteLLM authentication only.
+
+For IAP-authenticated HTTP requests and WebSocket upgrades, browser origins must match the proxy's origin or an explicit entry in `LITELLM_CORS_ORIGINS`. A wildcard does not admit credentialed requests. Clients with no `Origin` header can still connect unless the request is marked cross-site. Passthrough routes do not forward the incoming `Cookie` header when the request uses the IAP assertion, even with `forward_headers: true`.
+
+For Cloudflare Access, use your team's domain and the application's Audience (AUD) tag:
+
+```yaml title="config.yaml"
+general_settings:
+  enable_jwt_auth: true
+  litellm_key_header_name: Cf-Access-Jwt-Assertion
+  litellm_jwtauth:
+    issuers:
+      - issuer: "https://<team>.cloudflareaccess.com"
+        jwks_url: "https://<team>.cloudflareaccess.com/cdn-cgi/access/certs"
+        audience: "<application-aud-tag>"
+        user_id_jwt_field: sub
+```
+
+For another proxy, use the same structure and replace the header and issuer entry with the values below.
+
+| Proxy | Header | Issuer | JWKS URL | Audience |
+| --- | --- | --- | --- | --- |
+| Google Cloud IAP | `X-Goog-IAP-JWT-Assertion` | `https://cloud.google.com/iap` | `https://www.gstatic.com/iap/verify/public_key-jwk` | The signed header audience for your backend, for example `/projects/<project-number>/global/backendServices/<backend-service-id>`. |
+| Pomerium | `X-Pomerium-Jwt-Assertion` | The exact `iss` configured for the route. | Your Pomerium deployment's `/.well-known/pomerium/jwks.json` endpoint. | The exact `aud` assigned to the route. |
+| OAuth2 Proxy | `X-Forwarded-Access-Token` with `--pass-access-token` | Your OAuth provider's exact `iss`. | The provider's JWKS URL. | The JWT access token's audience for this service. This requires a signed JWT access token, not an opaque access token. |
+
+AWS Application Load Balancer's `x-amzn-oidc-data` assertion is not supported by this setup. LiteLLM supports ES256 with JWKS, but ALB publishes a PEM key at a separate URL for each `kid` and places fields such as expiry and the signer in the JWT header. Do not point `jwks_url` at the ALB key endpoint.
+
 ## Key caching and provider outages {#caching-public-keys}
 
 ```yaml

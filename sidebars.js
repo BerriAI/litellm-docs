@@ -491,6 +491,7 @@ const sidebars = {
               label: "Reference Architectures",
               items: [
                 { type: "doc", id: "proxy/deploy/architecture", label: "Overview" },
+                "proxy/deploy/chat",
                 {
                   type: "category",
                   label: "Cloud Deployments",
@@ -711,6 +712,17 @@ const sidebars = {
                 { type: "doc", id: "proxy/jwt_user_team_auth", label: "Map identities to users and teams", className: "sidebar-enterprise" },
                 { type: "doc", id: "proxy/jwt_key_mapping", label: "Map identities to Virtual Keys", className: "sidebar-enterprise" },
                 { type: "doc", id: "proxy/jwt_access_group_rules", label: "Map identities to Access Groups", className: "sidebar-enterprise" },
+              ],
+            },
+            {
+              type: "category",
+              label: "Agent Identity",
+              items: [
+                { type: "doc", id: "proxy/agent_identity/overview", className: "sidebar-enterprise" },
+                { type: "doc", id: "proxy/agent_identity/okta_setup", className: "sidebar-enterprise" },
+                { type: "doc", id: "proxy/agent_identity/entra_setup", className: "sidebar-enterprise" },
+                { type: "doc", id: "proxy/agent_identity/subagents_and_mcp", className: "sidebar-enterprise" },
+                { type: "doc", id: "proxy/agent_identity/best_practices", className: "sidebar-enterprise" },
               ],
             },
             {
@@ -2130,6 +2142,8 @@ const providersSidebar = {
     "providers/minimax",
     "providers/moonshot",
     "providers/morph",
+    "providers/nace",
+    "providers/nace_ocr",
     "providers/nadir",
     "providers/nano-gpt",
     "providers/nebius",

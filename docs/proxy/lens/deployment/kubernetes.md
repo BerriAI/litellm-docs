@@ -54,7 +54,11 @@ kubectl --namespace lens get secret lens-admin \
   -o jsonpath='{.data.admin-token}' | base64 --decode
 ```
 
-Next, [send your first trace](../first-trace.md) or [add Lens to LiteLLM](./litellm.md)
+Next, [send your first trace](../first-trace.md)
+
+## Connect an existing LiteLLM gateway {#existing-deployment}
+
+To open this Lens from a LiteLLM gateway that already runs on Kubernetes, follow [Connect Lens to your gateway](./litellm.md#helm)
 
 ## values.yaml reference
 

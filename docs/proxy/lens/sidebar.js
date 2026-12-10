@@ -54,6 +54,7 @@ module.exports = {
       items: [
         {type: 'doc', id: 'proxy/lens/alerts', label: 'Signals'},
         'proxy/lens/slack',
+        'proxy/lens/prompt-management',
         'proxy/lens/datasets',
         'proxy/lens/evals',
         {type: 'doc', id: 'proxy/lens/cli', label: 'Evaluate with the CLI'},
@@ -67,10 +68,11 @@ module.exports = {
     },
     {
       type: 'category',
-      label: 'Executive view',
+      label: 'Internal view',
       items: [
         {type: 'doc', id: 'proxy/lens/company-usage', label: 'Overview'},
         'proxy/lens/work',
+        'proxy/lens/autorouter',
         'proxy/lens/insights',
         'proxy/lens/potential-skills',
         {
