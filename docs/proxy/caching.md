@@ -28,15 +28,14 @@ calling the LLM API again.
 | Qdrant semantic | `qdrant-semantic` | [Semantic caching](./caching_semantic.md) |
 | S3 bucket | `s3` | [S3 and GCS](./caching_object_storage.md) |
 | GCS bucket | `gcs` | [S3 and GCS](./caching_object_storage.md) |
-| In memory | `local` | [below](#in-memory-and-disk-caches) |
-| Disk | `disk` | [below](#in-memory-and-disk-caches) |
+| In memory | `local` | [below](#in-memory-cache) |
 
 Redis is the right default for anything past a single worker. An in-memory cache lives inside one
 worker process, so a proxy running four workers keeps four separate caches and the hit rate drops
 roughly by the worker count. See [What Needs Redis](./redis_requirements.md) for the rest of what
 Redis buys you.
 
-Exact-match caches (`redis`, `s3`, `gcs`, `local`, `disk`) key on a hash of the whole request, so
+Exact-match caches (`redis`, `s3`, `gcs`, `local`) key on a hash of the whole request, so
 any change to the conversation is a miss. Semantic caches embed the prompt and serve the closest
 match above a similarity threshold, which suits single-shot prompts and goes badly wrong on agentic
 traffic; read [Semantic caching](./caching_semantic.md) before turning one on.
@@ -176,13 +175,9 @@ On `/v1/responses`, exact-match caches key on the request body, so a request tha
 `previous_response_id` is a different key from the one that inlines the conversation, and each
 turn of a multi-turn conversation is its own entry.
 
-## In memory and disk caches
+## In-memory cache
 
-Neither needs external infrastructure, and neither is shared between workers or replicas, so use
-them for local development rather than production.
-
-<Tabs>
-<TabItem value="local" label="In Memory Cache">
+In-memory caching needs no external infrastructure, and is not shared between workers or replicas, so use it for local development rather than production.
 
 ```yaml
 litellm_settings:
@@ -190,20 +185,6 @@ litellm_settings:
   cache_params:
     type: local
 ```
-
-</TabItem>
-<TabItem value="disk" label="Disk Cache">
-
-```yaml
-litellm_settings:
-  cache: True
-  cache_params:
-    type: disk
-    disk_cache_dir: /tmp/litellm-cache # OPTIONAL, default to ./.litellm_cache
-```
-
-</TabItem>
-</Tabs>
 
 ## Debugging Caching - `/cache/ping`
 
