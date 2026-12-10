@@ -15,7 +15,7 @@ LiteLLM decides on every request while it authenticates it. A key under its `max
 
 A throttled request runs with the key's `tpm_limit` and `rpm_limit` multiplied by the percentage, rounded down and never below 1. LiteLLM scales the limits stored on the key for each request, so the reduction never compounds, and a request over the reduced limit gets the usual [rate limit](./rate_limits.md) 429. Spend keeps counting, so the key can end its budget period above `max_budget`. For a key that meets the conditions above, [budget reservation](./budget_reservation.md) drops the hold on the key's own budget whenever the hold would cross `max_budget`, even while the key is still under it, instead of trimming the hold or refusing the request. The throttle lifts when the key's spend resets at its `budget_duration`, or when its `max_budget` is raised above its spend.
 
-Only a proxy admin can turn the flag on. When anyone else tries, `/key/generate` and `/key/update` return 403, and so do `/key/regenerate` and a flag sent inside `metadata` <SinceVersion v="1.114.0" />. `/user/new` refuses the flag inside `metadata` when it creates a key <SinceVersion v="1.115.0" />. Bulk key endpoints report the refusal per key inside a 200 response. Anyone who may update the key can turn it off.
+Only a proxy admin can turn the flag on. When anyone else tries, `/key/generate` and `/key/update` return 403, and so do `/key/regenerate` and a flag sent inside `metadata` <SinceVersion v="1.114.0-rc.1" />. `/user/new` refuses the flag inside `metadata` when it creates a key <SinceVersion v="1.115.0" />. Bulk key endpoints report the refusal per key inside a 200 response. Anyone who may update the key can turn it off.
 
 ## Supported scopes
 

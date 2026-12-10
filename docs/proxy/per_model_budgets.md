@@ -40,9 +40,9 @@ Every model that a pattern or access group entry covers draws from that entry's 
 | Team <SinceVersion v="1.103.0" /> | `/team/new` or `/team/update`. One counter per entry covers the whole team |
 | Team member <SinceVersion v="1.107.0" /> | `team_member_model_max_budget` on `/team/new` or `/team/update` for every member, or `model_max_budget` on `/team/member_update` for one member, where `{}` puts them back on the team default |
 | Customer <SinceVersion v="1.82.0" /> | The customer's [budget row](./shared_budgets.md) or the [default customer budget](./default_budgets.md). [Customer Management](./customers.md) budgets do not take it |
-| Organization, project, tag <SinceVersion v="1.114.0" /> | `/organization/new`, `/organization/update`, `/project/new`, `/project/update`, `/tag/new` or `/tag/update`, or the budget row they point at |
+| Organization, project, tag <SinceVersion v="1.114.0-rc.1" /> | `/organization/new`, `/organization/update`, `/project/new`, `/project/update`, `/tag/new` or `/tag/update`, or the budget row they point at |
 
-Model access groups, AI tools, agent sessions and the whole proxy have no per-model cap of their own, though an entry on another scope can name a model access group. [Budget routing](./provider_budget_routing.md) caps a deployment for every caller. The Admin UI edit forms for keys, internal users, teams and team members have a **Per-Model Budgets** section.
+Model access groups, agent sessions and the whole proxy have no per-model cap of their own, though an entry on another scope can name a model access group. [Budget routing](./provider_budget_routing.md) caps a deployment for every caller. The Admin UI edit forms for keys, internal users, teams and team members have a **Per-Model Budgets** section.
 
 ### Virtual key {#add-model-specific-budgets-to-keys}
 

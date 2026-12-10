@@ -67,7 +67,7 @@ Each instance schedules the job at startup, at a fixed interval between the two 
 
 ### Reset budgets {#reset-budgets}
 
-These rules cover every scope that takes a `budget_duration`, which is the whole proxy through `litellm_settings.budget_duration`, organizations, teams, team members, projects, keys, internal users, customers, tags, model access groups, and each window in [`budget_limits`](./budget_windows.md). Each [scope page](./budgets.md#choose-a-budget-scope) shows where to set it, and [default budgets](./default_budgets.md) can fill it in. [Per-model budgets](./per_model_budgets.md), [provider budgets](./provider_budget_routing.md) and `tag_budget_config` count each window from its first request, and [AI tool limits](./ai_tool_budgets.md) keep their own UTC calendar windows, so neither setting applies to them. Agent session budgets have no `budget_duration`.
+These rules cover every scope that takes a `budget_duration`, which is the whole proxy through `litellm_settings.budget_duration`, organizations, teams, team members, projects, keys, internal users, customers, tags, model access groups, and each window in [`budget_limits`](./budget_windows.md). Each [scope page](./budgets.md#choose-a-budget-scope) shows where to set it, and [default budgets](./default_budgets.md) can fill it in. [Per-model budgets](./per_model_budgets.md), [provider budgets](./provider_budget_routing.md) and `tag_budget_config` count each window from its first request, so neither setting applies to them. Agent session budgets have no `budget_duration`.
 
 ## Limits
 

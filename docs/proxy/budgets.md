@@ -28,7 +28,6 @@ Budgets are separate from [rate limits](./rate_limits.md), which cap tokens and 
 | [Customer](./customers.md) | One end user of your application, sent as the `user` field or a customer header | Customer Management, or `/customer/new` for [legacy end users](./legacy_end_users.md) |
 | [Tag](./tag_budgets.md) | Every request that carries the tag | `/tag/new`, `/tag/update` |
 | [Model access group](./model_access_group_budgets.md) | Requests to the group's models from callers granted the group by name | `PUT /access_group/{access_group}/budget` |
-| [AI tool](./ai_tool_budgets.md) | One coding tool, such as Claude Code, inside a team | `/budget/scope/new` (proxy admin), or **Per AI tool limits** on the team. Preview, tested on v1.114.0-dev.2 |
 | [Agent session](../a2a_iteration_budgets.md) | One session of an agent | `max_budget_per_session` in the agent's `litellm_params` |
 
 ## Set your first budget
@@ -56,12 +55,12 @@ curl "$LITELLM_BASE_URL/key/info" \
 | Feature | What it does | Works on |
 | --- | --- | --- |
 | [Shared budgets](./shared_budgets.md) | Attaches one `/budget/new` row to many objects by `budget_id`, each counting its own spend | Organizations, projects, keys, customers, tags, model access groups |
-| [Default budgets](./default_budgets.md) | Gives a new object a budget when the request that creates it sets none | Teams, team members, keys, internal users, customers, AI tools |
-| [Per-model budgets](./per_model_budgets.md) (Enterprise) | Caps spend on one model under the scope's overall budget | Keys, internal users, teams, team members, legacy customers, and organizations, projects and tags <SinceVersion v="1.114.0" /> |
+| [Default budgets](./default_budgets.md) | Gives a new object a budget when the request that creates it sets none | Teams, team members, keys, internal users, customers |
+| [Per-model budgets](./per_model_budgets.md) (Enterprise) | Caps spend on one model under the scope's overall budget | Keys, internal users, teams, team members, legacy customers, and organizations, projects and tags <SinceVersion v="1.114.0-rc.1" /> |
 | [Multiple budget windows](./budget_windows.md) | Puts several caps with their own resets on one object, such as $10 a day and $100 a month | Keys, teams, internal users, Customer Management customers |
-| [Budget reset times and timezones](./budget_reset_and_tz.md) | Sets when `budget_duration` resets spend, in your timezone | Every scope except AI tools and agent sessions |
-| [Budget rollover](./budget_rollover.md) | Carries overspend or unused budget into the next period | Overspend on every scope except AI tools and agent sessions, unused budget on internal users and team members |
-| [Soft budgets and budget alerts](./budget_alerts.md) | Sends Slack, webhook and email alerts before or when a cap is reached | Every scope except legacy customers, AI tools and agent sessions. Tags and model access groups <SinceVersion v="1.114.0" /> |
+| [Budget reset times and timezones](./budget_reset_and_tz.md) | Sets when `budget_duration` resets spend, in your timezone | Every scope except agent sessions |
+| [Budget rollover](./budget_rollover.md) | Carries overspend or unused budget into the next period | Overspend on every scope except agent sessions, unused budget on internal users and team members |
+| [Soft budgets and budget alerts](./budget_alerts.md) | Sends Slack, webhook and email alerts before or when a cap is reached | Every scope except legacy customers and agent sessions. Tags and model access groups <SinceVersion v="1.114.0-rc.1" /> |
 | [Budget exceeded errors](./budget_exceeded_errors.md) | Describes the 422 a caller gets and how to change its status code | Every scope except agent sessions and router-enforced budgets, which return 429 |
 | [Throttle over-budget keys](./budget_throttling.md) | Serves an over-budget key at reduced TPM and RPM instead of rejecting it | Keys |
 | [Budget fallbacks](./budget_fallbacks.md) | Reroutes to another model when a per-model budget runs out | Keys, and team members through router `fallbacks` |

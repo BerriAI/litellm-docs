@@ -44,7 +44,7 @@ In the Admin UI, select **+ Create New Organization** on the **Organizations** p
 | --- | --- | --- |
 | `max_budget` | `/organization/new`, `/organization/update` | Cap in USD on the organization's combined spend. Without it, only the budgets of its teams and keys apply. |
 | `budget_duration` | `/organization/new`, `/organization/update` | How often the organization's spend resets, such as `1mo`. Without it the budget never resets. |
-| `budget_id` | `/organization/new`, or `/organization/update` <SinceVersion v="1.114.0" /> | Takes the limits from a [shared budget](./shared_budgets.md) row instead. |
+| `budget_id` | `/organization/new`, or `/organization/update` <SinceVersion v="1.114.0-rc.1" /> | Takes the limits from a [shared budget](./shared_budgets.md) row instead. |
 | `spend`, `litellm_budget_table` | `GET /organization/info?organization_id=<organization_id>` response | Current spend, and the cap and reset date in force. Proxy admins, proxy admin viewers and the organization's admins can read it. |
 | `max_budget_in_organization` | `/organization/member_update` | A per-member amount that is stored and tracked but never enforced. |
 

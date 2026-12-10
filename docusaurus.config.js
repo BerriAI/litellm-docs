@@ -62,7 +62,7 @@ const config = {
         redirects: [
           {from: '/docs/proxy/users', to: '/docs/proxy/budgets'},
           {from: ['/docs/proxy/user_management_heirarchy', '/docs/proxy/access_management/overview', '/docs/proxy/identities_and_budgets'], to: '/docs/proxy/multi_tenant_architecture'},
-          {from: '/docs/proxy/ui_team_soft_budget_alerts', to: '/docs/proxy/budget_alerts#team-soft-budget-alerts'},
+          {from: '/docs/proxy/ai_tool_budgets', to: '/docs/proxy/budgets'},
           {from: '/docs/liteagents', to: '/docs/harness'},
           {from: '/docs/proxy/customer_portal/api_reference_guide', to: '/docs/proxy/customer_management/track-customer-spend'},
           {from: '/docs/proxy/customer_portal/track-customer-spend', to: '/docs/proxy/customer_management/track-customer-spend'},

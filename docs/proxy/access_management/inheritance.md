@@ -76,7 +76,7 @@ A cell marked Yes means LiteLLM checks that budget for the request. A budget tha
 | Claude Code gateway or `lite login` session, or JWT, with no team | No | No | No | Yes | No | If the JWT names one |
 | The same with a team | No | Yes | Yes | Opt-in | No | Yes |
 
-The organization is the one the key or JWT names, otherwise the team's. Sign-in sessions and JWTs have no key budget, and a JWT mapped through [JWT key mapping](../jwt_key_mapping.md) runs as its key, so the key rows apply. On top of its row, a request is checked against the budget of the customer it names, each [tag](../tag_budgets.md) on the request or its key, a [model access group](../model_access_group_budgets.md) that granted the model, and the [whole proxy](../proxy_budget.md). [Per-model budgets](../per_model_budgets.md), [AI tool budgets](../ai_tool_budgets.md) and [agent session budgets](../../a2a_iteration_budgets.md) add checks of their own.
+The organization is the one the key or JWT names, otherwise the team's. Sign-in sessions and JWTs have no key budget, and a JWT mapped through [JWT key mapping](../jwt_key_mapping.md) runs as its key, so the key rows apply. On top of its row, a request is checked against the budget of the customer it names, each [tag](../tag_budgets.md) on the request or its key, a [model access group](../model_access_group_budgets.md) that granted the model, and the [whole proxy](../proxy_budget.md). [Per-model budgets](../per_model_budgets.md) and [agent session budgets](../../a2a_iteration_budgets.md) add checks of their own.
 
 ### Team member budgets {#team-member-budget-precedence}
 

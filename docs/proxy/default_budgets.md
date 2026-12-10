@@ -11,7 +11,7 @@ A default budget fills in a budget that nobody set on a new object. A proxy admi
 
 ## How it works
 
-User, team and key defaults are copied onto the object when LiteLLM creates it, so changing a default later leaves existing objects alone. Team member, AI tool and customer defaults are read on each request, so a change reaches everyone who relies on them. A `max_budget` or `budget_duration` in the create request always wins over a default, and an explicit `"budget_duration": null` on `/team/new` skips the team default reset period. Keys follow the rule under [Limits](#limits).
+User, team and key defaults are copied onto the object when LiteLLM creates it, so changing a default later leaves existing objects alone. Team member and customer defaults are read on each request, so a change reaches everyone who relies on them. A `max_budget` or `budget_duration` in the create request always wins over a default, and an explicit `"budget_duration": null` on `/team/new` skips the team default reset period. Keys follow the rule under [Limits](#limits).
 
 ```yaml title="config.yaml"
 litellm_settings:
@@ -50,7 +50,6 @@ These defaults set the user's [personal budget](./internal_user_budgets.md). [Se
 | Virtual key | `default_key_generate_params`, then `upperbound_key_generate_params` | Fill `max_budget`, `budget_duration`, `tpm_limit`, `rpm_limit` and `max_parallel_requests` on keys from `/key/generate` and `/key/service-account/generate`. The upperbound also rejects larger values with 400 |
 | Admin UI session key | `max_ui_session_budget` | Caps each Admin UI login session key, which runs playground and test-connection calls. $1 by default |
 | Customer | `max_end_user_budget_id`, or the calling key's `end_user_budget_id` <SinceVersion v="1.103.0" /> | Names a [shared budget](./shared_budgets.md) row for every customer without a budget of its own, including one seen for the first time. [Customer budgets](./access_management/inheritance.md#customer-budget-resolution) gives the order LiteLLM picks a row in |
-| AI tool | **Default per member (USD)** in the team's Per AI tool limits | Each member's limit for that tool unless they have an override. See [Per AI tool limits](./ai_tool_budgets.md) |
 
 Organizations, projects, tags, model access groups and agent sessions have no default, and `litellm_settings.max_budget` is the [whole proxy's own budget](./proxy_budget.md). In [Customer Management](./customers.md), new organizations, apps and app groups can take a configured default budget template, and a new member takes its organization's default member template.
 

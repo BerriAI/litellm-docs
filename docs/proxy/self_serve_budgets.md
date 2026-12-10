@@ -11,7 +11,7 @@ description: Let key owners lower, or within limits raise, their own virtual key
 
 ## How it works
 
-On `/key/update`, LiteLLM compares the request with the key's stored budget and sorts the change into one of three kinds. It tightens the budget, it loosens it, or it touches a field that always needs an admin, which is `spend`, `soft_budget`, `budget_id`, or `max_budget` and `budget_duration` on a key linked to a `budget_id`. When the caller's `user_id` matches both the key's `user_id` and its `created_by`, the policy decides whether that owner may make the change. Everything else goes to the admin rules, which refuse other callers with 403. On a team key, a caller with no role in the team, or a member without `/key/update` in its `team_member_permissions`, gets 401 first. The policy also applies to budget fields sent to `/key/regenerate` <SinceVersion v="1.114.0" />.
+On `/key/update`, LiteLLM compares the request with the key's stored budget and sorts the change into one of three kinds. It tightens the budget, it loosens it, or it touches a field that always needs an admin, which is `spend`, `soft_budget`, `budget_id`, or `max_budget` and `budget_duration` on a key linked to a `budget_id`. When the caller's `user_id` matches both the key's `user_id` and its `created_by`, the policy decides whether that owner may make the change. Everything else goes to the admin rules, which refuse other callers with 403. On a team key, a caller with no role in the team, or a member without `/key/update` in its `team_member_permissions`, gets 401 first. The policy also applies to budget fields sent to `/key/regenerate` <SinceVersion v="1.114.0-rc.1" />.
 
 | Value | What the key's owner can change without an admin |
 | --- | --- |

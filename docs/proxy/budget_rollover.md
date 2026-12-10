@@ -32,7 +32,7 @@ curl -X POST "$LITELLM_BASE_URL/user/update" \
 | `rollover_max_budget` | `/user/new`, `/user/update` or `/user/bulk_update`, or **Rollover Cap (USD)** in the user's edit form | Internal users |
 | `team_member_rollover_max_budget` | `/team/new` or `/team/update`, or **Member Rollover Cap (USD)** in the team's member defaults | Team members |
 
-Neither setting covers [per-model budgets](./per_model_budgets.md), AI tool limits, `tag_budget_config` or agent sessions.
+Neither setting covers [per-model budgets](./per_model_budgets.md), `tag_budget_config` or agent sessions.
 
 ## Limits
 

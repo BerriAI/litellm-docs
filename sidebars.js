@@ -791,7 +791,6 @@ const sidebars = {
                 { type: "link", label: "Customers", href: "/docs/proxy/customers", className: "sidebar-xlink" },
                 { type: "doc", id: "proxy/tag_budgets", label: "Tags" },
                 { type: "doc", id: "proxy/model_access_group_budgets", label: "Model access groups" },
-                { type: "doc", id: "proxy/ai_tool_budgets", label: "AI tools" },
                 { type: "link", label: "Agent sessions", href: "/docs/a2a_iteration_budgets", className: "sidebar-xlink" },
               ],
             },

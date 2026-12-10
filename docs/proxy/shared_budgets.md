@@ -15,7 +15,7 @@ Each object on a row gets the row's limits and counts its own spend against them
 
 When the row's `budget_duration` ends, the [reset job](./budget_reset_and_tz.md#reset-job) resets every object on the row together. A key that sets its own `budget_duration` resets on its own schedule.
 
-`POST /budget/update` changes a row for every object on it. Budget fields sent to `/organization/update`, `/tag/update`, `/customer/update` or `PUT /access_group/{access_group}/budget`, and `soft_budget` sent to `/key/update`, also write to the row the object points at, so on a shared row they change the limit for everyone on it. `/project/update` gives the project its own copy of a shared row instead <SinceVersion v="1.114.0" />.
+`POST /budget/update` changes a row for every object on it. Budget fields sent to `/organization/update`, `/tag/update`, `/customer/update` or `PUT /access_group/{access_group}/budget`, and `soft_budget` sent to `/key/update`, also write to the row the object points at, so on a shared row they change the limit for everyone on it. `/project/update` gives the project its own copy of a shared row instead <SinceVersion v="1.114.0-rc.1" />.
 
 This creates a row and attaches a customer to it. `POST /budget/info` with `{"budgets": ["pro-tier"]}` reads rows back and `GET /budget/list` lists them all. In the Admin UI, open **Budgets** under **Access Control** and select **Create Budget**.
 
@@ -39,11 +39,11 @@ Teams and internal users keep their budget on their own record, and LiteLLM mana
 
 | Scope | Attach the row with | Row fields it applies |
 | --- | --- | --- |
-| Organization | `budget_id` on `/organization/new`, or on `/organization/update` by a proxy admin <SinceVersion v="1.114.0" /> | `max_budget`, `budget_duration`, `tpm_limit`, `rpm_limit`, and `model_max_budget` <SinceVersion v="1.114.0" /> |
-| Project | `budget_id` on `/project/new`, or on `/project/update` by a proxy admin <SinceVersion v="1.114.0" /> | `max_budget`, `soft_budget`, `budget_duration`, and `model_max_budget` <SinceVersion v="1.114.0" /> |
+| Organization | `budget_id` on `/organization/new`, or on `/organization/update` by a proxy admin <SinceVersion v="1.114.0-rc.1" /> | `max_budget`, `budget_duration`, `tpm_limit`, `rpm_limit`, and `model_max_budget` <SinceVersion v="1.114.0-rc.1" /> |
+| Project | `budget_id` on `/project/new`, or on `/project/update` by a proxy admin <SinceVersion v="1.114.0-rc.1" /> | `max_budget`, `soft_budget`, `budget_duration`, and `model_max_budget` <SinceVersion v="1.114.0-rc.1" /> |
 | Virtual key | `budget_id` on `/key/generate` or `/key/update` | `soft_budget`, plus `max_budget`, `tpm_limit`, `rpm_limit`, `tpd_limit` and `model_max_budget` when the key has none of its own, and `budget_duration` when the key has none |
 | Customer | `budget_id` on `/customer/new` or `/customer/update`, or a [default customer budget](./default_budgets.md) | `max_budget`, `budget_duration`, `tpm_limit`, `rpm_limit`, `tpd_limit`, `model_max_budget`, `model_tpm_limit`, `model_rpm_limit` |
-| Tag | `budget_id` on `/tag/new` or `/tag/update` | `max_budget`, `soft_budget`, `budget_duration`, `tpm_limit`, `rpm_limit`, and `model_max_budget` <SinceVersion v="1.114.0" /> |
+| Tag | `budget_id` on `/tag/new` or `/tag/update` | `max_budget`, `soft_budget`, `budget_duration`, `tpm_limit`, `rpm_limit`, and `model_max_budget` <SinceVersion v="1.114.0-rc.1" /> |
 | Model access group | `budget_id` on `PUT /access_group/{access_group}/budget` | `max_budget`, `soft_budget`, `budget_duration` |
 
 ## Limits
@@ -52,4 +52,4 @@ A row that holds [`budget_limits` windows](./budget_windows.md) cannot be attach
 
 `/key/generate` with a `soft_budget` next to `budget_id` gives the key a new private row and drops the shared one, and [key defaults](./default_budgets.md#limits) can fill a new key's own limits, which then win over the row's.
 
-`POST /budget/delete` with `{"id": "pro-tier"}` detaches the row from the keys, customers, projects, tags and model access groups on it, and they lose its limits. A row that an organization, Customer Management or an [AI tool limit](./ai_tool_budgets.md) uses cannot be deleted.
+`POST /budget/delete` with `{"id": "pro-tier"}` detaches the row from the keys, customers, projects, tags and model access groups on it, and they lose its limits. A row that an organization or Customer Management uses cannot be deleted.

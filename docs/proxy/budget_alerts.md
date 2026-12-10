@@ -33,7 +33,7 @@ Each Slack, Teams, webhook or SMTP alert sends once per scope, event and destina
 | Virtual key | `soft_budget`, `projected_limit_exceeded`, and `max_budget` when 15% is left and once spent, by Slack, Teams and webhook. Emails at `soft_budget`, and at 80% of `max_budget` or at configured percentages <SinceVersion v="1.83.10" /> |
 | Internal user | `max_budget` when 15% is left and once spent, by Slack, Teams and webhook, on requests the personal budget applies to |
 | Customer | Customer Management sends its own [budget webhooks](./customer_management/track-customer-spend.md#1-set-up-budget-webhooks) |
-| Tag, model access group | `soft_budget` by Slack, Teams and webhook <SinceVersion v="1.114.0" /> |
+| Tag, model access group | `soft_budget` by Slack, Teams and webhook <SinceVersion v="1.114.0-rc.1" /> |
 
 No other scope sends budget alerts.
 
@@ -79,7 +79,11 @@ curl -X POST "$LITELLM_BASE_URL/key/generate" \
 
 A team's `soft_budget` emails the addresses in the team's `metadata.soft_budget_alerting_emails`, a list or a comma-separated string, once the team's spend reaches it. It works without `email` in `general_settings.alerting` and without a restart, but it needs an [email integration](./email.md#1-configure-email-integration). Slack, Teams and webhook destinations in `general_settings.alerting` get the alert too. A soft budget without recipients sends nothing anywhere. When the team has a `max_budget`, the soft budget must be lower than it, and a team without one can still use this alert. The email goes out at most once per team within `EMAIL_BUDGET_ALERT_TTL`.
 
+### Set up a team soft budget {#team-soft-budget-setup}
+
 This fixed-dollar alert is deprecated in favor of percentages in `metadata.max_budget_alert_emails`, which follow `max_budget` when it changes. Existing alerts keep working and stay editable, nothing migrates them, and a team with both sends both. In the Admin UI, open **Teams**, select the team, then **Settings** and **Edit Settings**, and use the fields under **Legacy dollar alerts (deprecated)**. With the API, send `{"soft_budget": 500, "metadata": {"soft_budget_alerting_emails": ["<lead-email>"]}}` to `PATCH /team/{team_id}` <SinceVersion v="1.93.0" />, which merges `metadata` instead of replacing it.
+
+### Check the alert {#team-soft-budget-check}
 
 To check the setup, let the team's spend cross a low test soft budget, then confirm that one of the listed recipients got the email.
 
