@@ -22,23 +22,23 @@ flowchart LR
     end
     
     Client[Client Request] --> Router
-    Router -->|Round Robin / Weighted| G1
-    Router -->|Round Robin / Weighted| G2
-    Router -->|Round Robin / Weighted| G3
+    Router -->|Weighted random| G1
+    Router -->|Weighted random| G2
+    Router -->|Weighted random| G3
     
     G1 --> AWS1[AWS Account 1]
     G2 --> AWS2[AWS Account 2]
     G3 --> AWSN[AWS Account N]
 ```
 
-When you define multiple guardrails with the **same `guardrail_name`**, LiteLLM automatically load balances requests across them using the router's load balancing strategy.
+When you define multiple guardrails with the **same `guardrail_name`**, LiteLLM picks one of them at random for each request, weighted by `weight` when you set it. That one copy runs every check of the request, including every chunk of a streamed response.
 
 ## Why Use Guardrail Load Balancing?
 
 | Use Case | Benefit |
 |----------|---------|
 | **AWS Bedrock Rate Limits** | Bedrock Guardrails have per-account rate limits. Distribute across multiple AWS accounts to increase throughput |
-| **Multi-Region Redundancy** | Deploy guardrails across regions for failover and lower latency |
+| **Multi-Region Spread** | Spread guardrail calls across regions, so a slow or down region only affects the requests sent to it. A failed guardrail call is not retried on another copy |
 | **Cost Optimization** | Spread usage across accounts with different pricing tiers or credits |
 | **A/B Testing** | Test different guardrail configurations with weighted distribution |
 
@@ -341,9 +341,9 @@ litellm --config config.yaml --detailed_debug
 You should see logs indicating which guardrail instance is selected:
 
 ```
-Selected guardrail deployment: bedrock/guardrail (guard-us-east)
-Selected guardrail deployment: bedrock/guardrail (guard-us-west)
-Selected guardrail deployment: bedrock/guardrail (guard-eu-west)
+Selected guardrail deployment: bedrock/guardrail/bedrock-content-filter (<guardrail_id of the us-east copy>)
+Selected guardrail deployment: bedrock/guardrail/bedrock-content-filter (<guardrail_id of the us-west copy>)
+Selected guardrail deployment: bedrock/guardrail/bedrock-content-filter (<guardrail_id of the eu-west copy>)
 ...
 ```
 
