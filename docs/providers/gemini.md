@@ -2107,7 +2107,7 @@ response = completion(
 
 **Gemini 2.x Global Resolution:** When multiple images have different `detail` values, LiteLLM uses the highest resolution found and applies it globally via `mediaResolution` in `generationConfig` (e.g., if one image has `"low"` and another has `"high"`, all images will use `"high"`).
 
-**Gemini image generation models:** `gemini-3-pro-image`, `gemini-3.1-flash-image`, their previews, and `nano-banana-pro-preview` take no per-image resolution on Google AI Studio. On them, `"original"`, `"auto"`, and no `detail` send the default. An explicit `"low"`, `"medium"`, `"high"`, or `"ultra_high"` returns a 400 unless `drop_params` is set, which drops it <SinceVersion v="1.115.0" />. `gemini-2.5-flash-image` is not on this list, and Google answers 400 to any `detail` there even with `drop_params` set.
+**Gemini image generation models:** `gemini-3-pro-image`, `gemini-3.1-flash-image`, their previews, and `nano-banana-pro-preview` take no per-image resolution on Google AI Studio. On them, `"original"`, `"auto"`, and no `detail` send the default. An explicit `"low"`, `"medium"`, `"high"`, or `"ultra_high"` returns a 400 unless `drop_params` is set, which drops it <SinceVersion v="1.115.0" />. `gemini-2.5-flash-image` is not on this list, and Google answers 400 to any `detail` there even with `drop_params` set. LiteLLM reads this from the `supports_media_resolution: false` rows in the price map, so a proxy that loads its own copy of the map through `LITELLM_MODEL_COST_MAP_URL` needs a copy with those rows, or Google answers 400 to `"original"` on these models.
 :::
 
 ## Video Metadata Control
