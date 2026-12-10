@@ -529,6 +529,69 @@ curl http://localhost:4000/mcp-rest/tools/call \
 | `token_validation` | No | Dict of key-value rules checked against the OAuth token response after the `/token` exchange. Any rule mismatch fails the exchange with `token_validation_failed`. Useful for asserting a tenant claim like `{"team.enterprise_id": "T12345"}`. |
 | `token_storage_ttl_seconds` | No | Override the TTL for the per-user token cache (interactive flow). If unset, LiteLLM uses `expires_in - buffer` from the token response. |
 
+## Large OAuth Grants and Redis State {#large-oauth-grants-and-redis}
+
+Interactive MCP OAuth flows store temporary sign-in state (redirect URI, issuer, nonce, and requested scopes) in a browser cookie during the redirect to the identity provider. Browsers silently drop cookies larger than 4,096 bytes. When an MCP server requests hundreds of scopes (for example, 300 Datadog scopes), the encrypted state exceeds that limit.
+
+Without Redis, LiteLLM prevents silent cookie drops at `/authorize`. For an expired grant, LiteLLM narrows the requested scopes to the widest set that fits in 4,096 bytes. For an active working grant that does not fit, LiteLLM returns HTTP 400 instead of redirecting into an `Authentication incomplete` callback error.
+
+When Redis is configured on the proxy's usage cache, LiteLLM keeps small states inline in the browser cookie and moves oversized states into Redis automatically.
+
+| Limit or setting | Value | Behavior |
+|------------------|-------|----------|
+| Inline browser cookie limit | 4,096 bytes | States at or below 4,096 bytes stay in the browser cookie with zero Redis reads or writes. |
+| Redis sealed-state cap | 128 KiB (131,072 bytes) | Oversized states up to 128 KiB are stored in Redis under a signed, single-use cookie handle (`redis:<nonce>.<signature>`). States above 128 KiB fall back to the cookie path. |
+| Redis state TTL | 600 seconds | Pending sign-in entries expire after 10 minutes and are deleted on the first successful `/callback`. |
+| Callback redirect URL warning | 8 KiB (8,192 bytes) | LiteLLM logs a warning when the `/callback` redirect URL exceeds 8 KiB. |
+
+### Configure Redis for OAuth state
+
+LiteLLM stores oversized OAuth state in `redis_usage_cache`. Enable `redis_usage_cache` with one of the following options:
+
+1. Set `general_settings.coordination_redis` in `config.yaml`.
+2. Set a Redis `litellm_settings.cache` in `config.yaml`.
+3. Set the `REDIS_HOST`, `REDIS_PORT`, and `REDIS_PASSWORD` environment variables.
+
+Redis configured only under `router_settings` is not used for OAuth state.
+
+```yaml title="config.yaml"
+litellm_settings:
+  cache: true
+  cache_params:
+    type: redis
+    host: os.environ/REDIS_HOST
+    port: os.environ/REDIS_PORT
+    password: os.environ/REDIS_PASSWORD
+```
+
+where:
+
+- `REDIS_HOST` is the hostname of your Redis instance, for example `redis.internal`.
+- `REDIS_PORT` is the Redis TCP port, for example `6379`.
+- `REDIS_PASSWORD` is the Redis password stored in your secret manager.
+
+### Raise reverse proxy limits for large callback redirects
+
+After the identity provider signs the user in, `/callback` redirects the browser to the MCP client with `?code=<sealed_envelope>`. That authorization code carries the requested scopes so `/token` can save them if the provider omits `scope` from its token response.
+
+Clients with a localhost callback (such as Claude Code or Cursor) bypass reverse proxies and are unaffected by this URL size. Browser callbacks behind a reverse proxy can hit the proxy's request-line or header buffer limit (nginx defaults to 8 KB) when a grant reaches roughly 400 or more scopes. Raise the reverse proxy buffer limit if you see HTTP 400 or 414 on the callback redirect, for example in nginx:
+
+```nginx
+large_client_header_buffers 4 32k;
+```
+
+### Verify with proxy logs
+
+Search your proxy logs for `mcp oauth` to confirm which storage path ran and diagnose oversized sign-ins:
+
+| Log prefix | Level | Meaning and fix |
+|------------|-------|-----------------|
+| `mcp oauth state: stored <N>-byte sealed state in Redis (ttl=600s)` | `INFO` | Oversized sign-in state was stored in Redis as expected. |
+| `mcp oauth state: oversized state exceeded the 4096-byte browser cookie limit and could not be stored in Redis; narrowed requested scopes` | `WARNING` | State exceeded 4,096 bytes and could not be stored in Redis, so LiteLLM narrowed the requested scopes. Configure `general_settings.coordination_redis`, a Redis `litellm_settings.cache`, or `REDIS_*` environment variables. |
+| `mcp oauth: refusing to authorize server <id>, since its sealed state passes the browser's 4096-byte cookie limit` | `WARNING` | Sign-in failed with HTTP 400 because even the narrowest scope exceeded 4,096 bytes and Redis was unavailable. Configure `general_settings.coordination_redis`, a Redis `litellm_settings.cache`, or `REDIS_*` environment variables. |
+| `mcp oauth state: refusing to stash <N>-byte sealed state above the 131072-byte Redis limit` | `WARNING` | Sealed state exceeded 128 KiB and fell back to cookie handling. Reduce the requested scopes or client `state` size. |
+| `mcp oauth callback: redirect URL is <N> bytes (<M> scopes), exceeding 8192 bytes` | `WARNING` | The `/callback` redirect URL passed 8 KiB. Raise reverse proxy URI and header limits if browser callbacks return HTTP 400 or 414. |
+
 ## Debugging OAuth
 
 When the LiteLLM proxy is hosted remotely and you cannot access server logs, enable **debug headers** to get masked authentication diagnostics in the HTTP response.
