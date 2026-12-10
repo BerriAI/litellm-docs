@@ -23,11 +23,11 @@ In LiteLLM Enterprise v1.114.0, we're launching native [Okta Agent Identity](/do
 
 {/* truncate */}
 
-## Why static API keys break down
+## Why Static API Keys Break Down
 
 Teams start with a static API key. That works until you have dozens of agents running and need to limit which tools each one can reach, trace a call back to a user, or turn an agent off without rotating keys everywhere.
 
-## Two ways agents run
+## Autonomous vs. Delegated Agents
 
 Autonomous agents run without human involvement. They get a token from Okta and send it to LiteLLM. LiteLLM checks the agent's permissions and logs the agent.
 
@@ -46,7 +46,7 @@ curl https://litellm.example.com/v1/chat/completions \
   -d '{"model": "gpt-5.4-mini", "messages": [{"role": "user", "content": "What did my agents spend this week?"}]}'
 ```
 
-## Permissions stay scoped to the agent
+## Scoped Permissions
 
 An agent never inherits the caller's permissions. On every delegated call, LiteLLM checks two things:
 
@@ -57,7 +57,7 @@ If an admin uses a narrow support assistant, LiteLLM checks that the admin's tea
 
 LiteLLM also checks the token signature, issuer (`iss`), audience (`aud`), active Okta binding, execution mode (`autonomous`, `delegated`, or `both`), and required scopes (`scp`). Failed checks return `403`. If LiteLLM can't reach its policy store, it fails closed with `503`.
 
-## When one agent calls another
+## Subagents
 
 If a subagent reused the assistant's token, LiteLLM couldn't tell them apart. Both permissions and logs would still point at the assistant.
 
@@ -67,7 +67,7 @@ Instead, the subagent exchanges the parent token with Okta using its own client 
 
 LiteLLM checks that the outermost `act.sub` and `cid` match the same active Okta binding, enforces the subagent's permissions, and logs up to five hops in `agent_actor_chain`, newest caller first. See [multi-agent delegation setup](/docs/proxy/agent_identity/subagents_and_mcp#delegate-work-to-subagents-with-okta-act-chains-okta-only) to configure an assistant and subagent pair.
 
-## The agent's token stops at LiteLLM
+## MCP Credential Isolation
 
 You don't want an agent's token to work against your downstream tools, because then LiteLLM is no longer enforcing what the agent can call.
 
@@ -81,7 +81,7 @@ The agent's Okta token stops at LiteLLM. Your MCP servers never see it. You set 
 
 See [connecting agents to MCP servers](/docs/proxy/agent_identity/subagents_and_mcp#connect-agents-to-mcp-servers) for full `config.yaml` examples.
 
-## Turning an agent off right away
+## Disabling and Unbinding Agents
 
 LiteLLM verifies Okta signatures locally with cached JWKS keys instead of calling Okta on every request. If you deactivate an app in Okta, Okta stops issuing new tokens, while any token already issued stays valid until it expires.
 
@@ -91,7 +91,7 @@ When you unbind or rotate an agent's Okta app, LiteLLM saves the old `(provider,
 
 If an agent redeems an ID-JAG at `POST /token`, the issued LiteLLM credential carries the agent ID and binding revision. LiteLLM rechecks both on every call. See [blocking new calls from a managed agent](/docs/proxy/agent_identity/best_practices#block-new-calls-from-a-managed-agent) for the API commands and error reference.
 
-## See it running end-to-end
+## End-to-End Demo
 
 Here's a 4:40 recording against a live Okta org with two agents (`assistant-agent` and `research-subagent`), an internal spend service using Okta Cross App Access, and Linear MCP using per-user OAuth.
 
@@ -109,7 +109,7 @@ One signed-in user asks two questions. The assistant handles the spend question,
 
 Each row also records `billing_agent_id` and `agent_execution_mode`.
 
-## Getting started
+## Getting Started
 
 Add your custom Okta authorization server to `config.yaml`:
 
