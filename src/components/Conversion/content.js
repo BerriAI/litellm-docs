@@ -223,7 +223,7 @@ const TIERS = [
       ['Secret managers', '/docs/secret_managers/overview'],
       ['IP allowlists', '/docs/proxy/ip_address'],
       ['Per-team logging', '/docs/proxy/team_logging'],
-      ['Multi-region', '/docs/proxy/multi_region'],
+      ['Global control plane', '/docs/proxy/global_control_plane'],
       ['Support SLAs', '#professional-support'],
     ],
   },

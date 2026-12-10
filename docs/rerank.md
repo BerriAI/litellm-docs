@@ -16,7 +16,7 @@ LiteLLM Follows the [cohere api request / response for the rerank api](https://c
 | Fallbacks | ✅                                                                                                   | Works between supported models |
 | Loadbalancing | ✅                                                                                                   | Works between supported models |
 | Guardrails | ✅                                                                                                   | Applies to input query only (not documents) |
-| Supported Providers | Cohere, Together AI, Azure AI, DeepInfra, Nvidia NIM, Infinity, Fireworks AI, VoyageAI by MongoDB, watsonx.ai | |
+| Supported Providers | Cohere, Together AI, Azure AI, AWS Bedrock, Vertex AI, DeepInfra, Nvidia NIM, Infinity, Fireworks AI, VoyageAI by MongoDB, Jina AI, Hugging Face, DashScope, Hosted vLLM, Scaleway, watsonx.ai | |
 
 ## **LiteLLM Python SDK Usage**
 ### Quick Start 

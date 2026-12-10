@@ -9,7 +9,7 @@ Fallbacks | ✅ (Between supported models) |
 | Guardrails Support | ✅ Content moderation and safety checks |
 | Proxy Server Support | ✅ Full proxy integration with virtual keys |
 | Spend Management | ✅ Budget tracking and rate limiting |
-| Supported Providers | `openai`, `azure`, `gemini`, `vertex_ai`, `runwayml`, `qwencloud`, `qwen_ai_platform`, `dashscope`, `minimax`, `volcengine` |
+| Supported Providers | `openai`, `azure`, `gemini`, `vertex_ai`, `runwayml`, `qwencloud`, `qwen_ai_platform`, `dashscope`, `minimax`, `volcengine`, `edenai`, `fal_ai`, `hosted_vllm`, `replicate` |
 
 :::tip
 

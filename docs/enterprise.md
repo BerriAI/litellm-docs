@@ -22,7 +22,7 @@ Enterprise is a license key on the same Gateway image you may already run. Nothi
   {icon: 'sso', title: 'Everyone signs in with your identity provider', text: 'SSO and SCIM for Okta, Entra ID, Google Workspace, or any OIDC or SAML provider. Access follows your org chart.', to: '/docs/proxy/admin_ui_sso'},
   {icon: 'audit', title: 'Every admin action is on record', text: 'Audit logs of key, team, and model changes, with retention policies your compliance team sets.', to: '/docs/proxy/audit_logs'},
   {icon: 'budget', title: 'Teams run their own keys and budgets', text: 'Team admins manage keys, models, and budgets per project, tag, and model without the master key, with alerts before anyone hits a cap.', to: '/docs/proxy/access_control'},
-  {icon: 'secrets', title: 'Provider keys stay in your vault', text: 'AWS, Azure, Google, HashiCorp Vault, and CyberArk secret managers, with automatic virtual key rotation.', to: '/docs/secret_managers/overview'},
+  {icon: 'secrets', title: 'Provider keys stay in your vault', text: 'AWS KMS V2, Google Secret Manager, HashiCorp Vault, and CyberArk secret managers, with automatic virtual key rotation.', to: '/docs/secret_managers/overview'},
   {icon: 'support', title: 'Engineers on call', text: 'A shared Slack Connect channel with the people who build LiteLLM, and 24/7 SLAs down to one hour.', to: '/docs/enterprise/support'},
 ]} />
 
@@ -38,15 +38,14 @@ Everything below is enabled by the license key. Each item links to its setup gui
 
 ### Security and access
 
-- **[SSO for the Admin UI](./proxy/admin_ui_sso.md)**. Okta, Azure AD, Google Workspace, and any OIDC/SAML provider
+- **[SSO and SCIM for the Admin UI](./proxy/admin_ui_sso.md)**. Okta, Azure AD, Google Workspace, and any OIDC/SAML provider (SSO is free for up to 5 users)
 - **[JWT-based Authentication](./proxy/token_auth.md)**. Authenticate requests with your identity provider's tokens
 - **[Audit Logs with retention policies](./proxy/audit_logs.md)**. Track every admin action and key-level change
 - **[Role-Based Access Control](./proxy/access_control.md)**. Organizations, teams, and user roles
 - **[Public and private route controls](./proxy/public_routes.md)**. Restrict admin routes and lock down surface area
 - **[IP address-based access control lists](./proxy/ip_address.md)**. Restrict proxy access to specific CIDR ranges
 - **[Key Rotations](./proxy/virtual_keys.md#-key-rotations)**. Automate rotation for virtual keys
-- **[Secret Managers](./secret_managers/overview.md)**. AWS KMS, AWS Secrets Manager, Azure Key Vault, Google KMS, Google Secret Manager, HashiCorp Vault, CyberArk, or a custom secret manager
-- **[AI Hub](./proxy/ai_hub.md)**. Share a public, branded page of available models, MCP servers, agents, and skills
+- **[Enterprise Secret Managers](./secret_managers/overview.md)**. AWS KMS V2, Google Secret Manager, HashiCorp Vault, and CyberArk (AWS Secrets Manager, AWS KMS V1, Azure Key Vault, Google KMS, and custom secret managers are open source)
 
 ### Governance and cost
 
@@ -54,8 +53,7 @@ Everything below is enabled by the license key. Each item links to its setup gui
 - **[Project Management](./proxy/project_management.md)**. Group keys by application or use-case, with a budget, owners, rate limits, a model allowlist, and an isolated spend view. See the [UI walkthrough](./proxy/ui_project_management.md)
 - **[Tag-based Budgets](./proxy/provider_budget_routing.md)**. Budgets and spend tracking by custom tag
 - **[Model-specific Budgets per Virtual Key](./proxy/per_model_budgets.md)**. Different limits per model, per key
-- **[Temporary Budget Increases](./proxy/temporary_budget_increase.md)**. Time-boxed spend bumps without permanent changes
-- **[Soft Budget Email Alerts](./proxy/budget_alerts.md#team-soft-budget-alerts)**. Warn teams before they hit hard limits
+- **[Priority Reservation](./proxy/dynamic_rate_limit.md)**. Reserve capacity for high-priority traffic across teams and models
 - **[Generate Spend Reports](./proxy/cost_tracking.md#-enterprise-generate-spend-reports)**. Programmatic access to spend by key, team, tag, or model
 
 ### Observability and compliance
@@ -72,10 +70,12 @@ Everything below is enabled by the license key. Each item links to its setup gui
 - **[Custom email branding](./proxy/email.md#email-customization)**. Your logo and colors on system emails
 - **Max request/response size limits**. Protect the proxy from runaway payloads
 - **[Team-managed models](./proxy/team_model_add.md)**. Let teams bring their own keys and fine-tunes
+- **[Managed Finetuning](./proxy/managed_finetuning.md)**. Create and manage `/v1/fine_tuning/jobs` across providers through the proxy
+- **[Global Control Plane](./proxy/global_control_plane.md)**. Administer independent worker proxies from a single UI via `worker_registry`
 
 ### Which guardrails need a license? {#guardrails-oss-vs-enterprise}
 
-The OSS guardrail framework includes custom guardrails and Presidio for PII masking. These built-in callback integrations require a LiteLLM Enterprise license: `llmguard_moderations`, `llamaguard_moderations`, `hide_secrets`, `openai_moderations`, `google_text_moderation`, `lakera_prompt_injection`, and `aporia_prompt_injection`.
+The OSS guardrail framework includes custom guardrails and Presidio for PII masking. These built-in callback integrations require a LiteLLM Enterprise license: `llmguard_moderations`, `llamaguard_moderations`, `hide_secrets`, `openai_moderations`, `google_text_moderation`, `blocked_user_check`, and `banned_keywords`.
 
 ## Run it
 

@@ -5,7 +5,7 @@
 | Cost Tracking | ✅ |
 | Logging | ✅ |
 | Load Balancing | ✅ |
-| Supported Providers | `anthropic` |
+| Supported Providers | `anthropic`, `litellm_proxy` |
 
 :::tip
 

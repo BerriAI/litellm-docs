@@ -13,7 +13,7 @@ import TabItem from '@theme/TabItem';
 | Fallbacks | ✅ | Works between supported models |
 | Loadbalancing | ✅ | Works between supported models |
 | Guardrails | ✅ | Applies to output transcribed text (non-streaming only) |
-| Supported Providers | `openai`, `azure`, `vertex_ai`, `gemini`, `deepgram`, `groq`, `fireworks_ai`, `ovhcloud`, `mistral`, `gnani` | |
+| Supported Providers | `openai`, `azure`, `bedrock`, `vertex_ai`, `gemini`, `deepgram`, `elevenlabs`, `soniox`, `groq`, `fireworks_ai`, `ovhcloud`, `mistral`, `gnani`, `watsonx`, `xai`, `nvidia_riva`, `scaleway`, `edenai`, `zoom_ai` | |
 
 ## Quick Start
 
@@ -123,13 +123,23 @@ transcript = client.audio.transcriptions.create(
 
 - OpenAI
 - Azure
+- AWS Bedrock
+- Vertex AI
 - [Fireworks AI](./providers/fireworks_ai.md#audio-transcription)
 - [Groq](./providers/groq.md#speech-to-text---whisper)
 - [Deepgram](./providers/deepgram.md)
+- ElevenLabs
+- Soniox
 - [Gnani](./providers/gnani.md)
 - [Google AI Studio (Gemini)](./providers/gemini.md#audio-transcription-speech-to-text)
 - [Mistral (Voxtral)](./providers/mistral.md#audio-transcription)
 - [OVHcloud AI Endpoints](./providers/ovhcloud.md)
+- watsonx.ai
+- xAI
+- NVIDIA Riva
+- Scaleway
+- Eden AI
+- Zoom AI
 
 ---
 
