@@ -52,7 +52,18 @@ class SensitiveRouterGuardrail(CustomGuardrail):
         messages = data.get("messages") or []
         for msg in messages:
             content = msg.get("content", "")
-            if isinstance(content, str) and SSN_RE.search(content):
+            texts = (
+                [content]
+                if isinstance(content, str)
+                else [
+                    block.get("text", "")
+                    for block in content
+                    if isinstance(block, dict) and isinstance(block.get("text"), str)
+                ]
+                if isinstance(content, list)
+                else []
+            )
+            if any(SSN_RE.search(t) for t in texts):
                 self.handle_sensitive_data_detection(
                     request_data=data,
                     detection_info={"entity": "us_ssn"},
@@ -104,7 +115,7 @@ import os
 import openai
 
 client = openai.OpenAI(
-    api_key=os.environ["LITELLM_API_KEY"],
+    api_key=os.environ.get("LITELLM_API_KEY") or os.environ.get("LITELLM_MASTER_KEY", ""),
     base_url="http://localhost:4000",
 )
 
