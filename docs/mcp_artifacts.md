@@ -25,7 +25,7 @@ Export a user-owned LiteLLM virtual key as `LITELLM_API_KEY` in the shell that s
 <Tabs>
 <TabItem value="claude-code" label="Claude Code">
 
-```bash title="2. Connect the client" showLineNumbers
+```bash title="1. Connect the client" showLineNumbers
 claude mcp add --transport http litellm https://<your-gateway>/mcp \
   --header 'x-litellm-api-key: Bearer ${LITELLM_API_KEY}'
 ```
@@ -33,7 +33,7 @@ claude mcp add --transport http litellm https://<your-gateway>/mcp \
 </TabItem>
 <TabItem value="codex" label="Codex">
 
-```bash title="2. Connect the client" showLineNumbers
+```bash title="1. Connect the client" showLineNumbers
 codex mcp add litellm --url https://<your-gateway>/mcp \
   --bearer-token-env-var LITELLM_API_KEY
 ```
@@ -43,7 +43,7 @@ codex mcp add litellm --url https://<your-gateway>/mcp \
 
 This example uses Claude Code’s environment-variable syntax. For another client, use its documented syntax for a secret in an HTTP header.
 
-```json title="2. Connect the client" showLineNumbers
+```json title="1. Connect the client" showLineNumbers
 {
   "mcpServers": {
     "litellm": {
@@ -60,7 +60,7 @@ This example uses Claude Code’s environment-variable syntax. For another clien
 
 Users who already have the gateway added as an MCP server get the tools with no change. The key has to belong to a user, see [Which keys can use artifacts](#which-keys-can-use-artifacts).
 
-```text title="3. Ask for an artifact"
+```text title="2. Ask for an artifact"
 > make an artifact of last quarter's revenue numbers
 
 ● litellm - litellm_publish_artifact (MCP)
