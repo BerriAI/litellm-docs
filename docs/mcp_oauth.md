@@ -587,7 +587,8 @@ Search your proxy logs for `mcp oauth` to confirm which storage path ran and dia
 | Log prefix | Level | Meaning and fix |
 |------------|-------|-----------------|
 | `mcp oauth state: stored <N>-byte sealed state in Redis (ttl=600s)` | `INFO` | Oversized sign-in state was stored in Redis as expected. |
-| `mcp oauth state: oversized state does not fit in a 4096-byte browser cookie and no Redis client is configured` | `WARNING` | State exceeded 4,096 bytes and `redis_usage_cache` is unset. Configure `general_settings.coordination_redis`, a Redis `litellm_settings.cache`, or `REDIS_*` environment variables. |
+| `mcp oauth state: oversized state exceeded the 4096-byte browser cookie limit and could not be stored in Redis; narrowed requested scopes` | `WARNING` | State exceeded 4,096 bytes and could not be stored in Redis, so LiteLLM narrowed the requested scopes. Configure `general_settings.coordination_redis`, a Redis `litellm_settings.cache`, or `REDIS_*` environment variables. |
+| `mcp oauth: refusing to authorize server <id>, since its sealed state passes the browser's 4096-byte cookie limit` | `WARNING` | Sign-in failed with HTTP 400 because even the narrowest scope exceeded 4,096 bytes and Redis was unavailable. Configure `general_settings.coordination_redis`, a Redis `litellm_settings.cache`, or `REDIS_*` environment variables. |
 | `mcp oauth state: refusing to stash <N>-byte sealed state above the 131072-byte Redis limit` | `WARNING` | Sealed state exceeded 128 KiB and fell back to cookie handling. Reduce the requested scopes or client `state` size. |
 | `mcp oauth callback: redirect URL is <N> bytes (<M> scopes), exceeding 8192 bytes` | `WARNING` | The `/callback` redirect URL passed 8 KiB. Raise reverse proxy URI and header limits if browser callbacks return HTTP 400 or 414. |
 
