@@ -91,7 +91,7 @@ The exporter reads the standard OpenTelemetry variables
 | `OTEL_EXPORTER_OTLP_HEADERS` | none | Headers sent with every push |
 | `OTEL_METRIC_EXPORT_INTERVAL` | `60000` | Milliseconds between pushes |
 
-In `otlp` mode `prometheus_metrics_max_series_per_metric` counts the series of one push window for counters and histograms, with the same `other` overflow series, and `prometheus_metrics_ttl_seconds` works with any number of workers. Gauges are the only state a worker keeps between pushes, so set the TTL to stop pushing the budget and rate limit gauges of keys, teams, and users that went idle
+In `otlp` mode `prometheus_metrics_max_series_per_metric` counts the series of one push window for counters and histograms, with the same `other` overflow series, and `prometheus_metrics_ttl_seconds` works with any number of workers. Gauges are the only state a worker keeps between pushes, so in `otlp` mode a gauge that has not been written for `3600` seconds is dropped by default, which stops the worker pushing the budget and rate limit gauges of keys, teams, and users that went idle. Set `prometheus_metrics_ttl_seconds` to change that window. In `both` mode no gauge expires unless the TTL is set, as with the scrape
 
 ```yaml showLineNumbers title="config.yaml"
 litellm_settings:
