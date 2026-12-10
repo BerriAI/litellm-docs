@@ -65,7 +65,7 @@ Instead, the subagent exchanges the parent token with Okta using its own client 
 
 <SubagentChainDiagram />
 
-LiteLLM checks that the outermost `act.sub` and `cid` match the same active Okta binding, enforces the subagent's permissions, and logs up to five hops in `agent_actor_chain`, newest caller first. See [multi-agent delegation setup](/docs/proxy/agent_identity/subagents_and_mcp#multi-agent-delegation-okta-act-chains) to configure an assistant and subagent pair.
+LiteLLM checks that the outermost `act.sub` and `cid` match the same active Okta binding, enforces the subagent's permissions, and logs up to five hops in `agent_actor_chain`, newest caller first. See [multi-agent delegation setup](/docs/proxy/agent_identity/subagents_and_mcp#delegate-work-to-subagents-with-okta-act-chains-okta-only) to configure an assistant and subagent pair.
 
 ## The agent's token stops at LiteLLM
 
@@ -89,7 +89,7 @@ To cut an agent off right away, disable it in LiteLLM. LiteLLM checks the live b
 
 When you unbind or rotate an agent's Okta app, LiteLLM saves the old `(provider, issuer, tenant_id, client_id)` in `retired_identities` and blocks it with `403`, so an old token can't fall through to normal user auth.
 
-If an agent redeems an ID-JAG at `POST /token`, the issued LiteLLM credential carries the agent ID and binding revision. LiteLLM rechecks both on every call. See [instant revocation and retired identities](/docs/proxy/agent_identity/best_practices#instant-revocation-and-retired-identities) for the API commands and error reference.
+If an agent redeems an ID-JAG at `POST /token`, the issued LiteLLM credential carries the agent ID and binding revision. LiteLLM rechecks both on every call. See [blocking new calls from a managed agent](/docs/proxy/agent_identity/best_practices#block-new-calls-from-a-managed-agent) for the API commands and error reference.
 
 ## See it running end-to-end
 
