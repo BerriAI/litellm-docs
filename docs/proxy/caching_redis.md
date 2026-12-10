@@ -322,7 +322,10 @@ A password written in the config cannot be read again, so it stays fixed and the
 warning.
 
 A password that was read is reused for 30 seconds, so a burst of new connections makes one secret
-manager call. Change the window with the `REDIS_PASSWORD_REFRESH_SECONDS` environment variable.
+manager call. The proxy's native Redis client, which serves rate limits, spend counters, and the
+key cache, reads the password once per window instead of once per connection. Expect about one
+secret manager read per window from each proxy process, even when no new connection opens. Change
+the window with the `REDIS_PASSWORD_REFRESH_SECONDS` environment variable.
 Keep the old password valid on the Redis side for longer than this window after you update the
 secret. On ElastiCache that is the gap between the `ROTATE` and `SET` steps of an AUTH token
 rotation.
