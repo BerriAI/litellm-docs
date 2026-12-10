@@ -6,7 +6,7 @@ import TabItem from '@theme/TabItem';
 
 <SinceVersion v="1.114.0" />
 
-LiteLLM Artifacts lets an agent publish a self-contained HTML page (a report, a dashboard, a diagram, a prototype) to the gateway and get back a link that it can update in place and share. Any client connected to the gateway's MCP endpoint gets three tools for it: `publish_artifact`, `list_artifacts`, and `delete_artifact`. Pages are private to their owner until the owner shares them, and every view is checked against the gateway's own users and teams.
+LiteLLM Artifacts lets an agent publish a self-contained HTML page (a report, a dashboard, a diagram, a prototype) to the gateway and get back a link that it can update in place and share. Any client connected to the gateway's MCP endpoint gets three tools for it: `litellm_publish_artifact`, `litellm_list_artifacts`, and `litellm_delete_artifact`. Pages are private to their owner until the owner shares them, and every view is checked against the gateway's own users and teams.
 
 Claude Code turns its built-in artifacts off whenever a session uses a gateway credential instead of a claude.ai login, so teams that route Claude Code through LiteLLM lose that feature. Artifacts on the gateway gives it back, and because the tools are plain MCP tools they work the same from Cursor, Codex, or a custom agent, with any model.
 
@@ -28,12 +28,14 @@ general_settings:
 
 Restart the proxy. Pages are stored in the gateway's Postgres database by default. When `artifacts_enabled` is false or omitted, the gateway hides the tools and the artifact routes return 404.
 
+Export a user-owned LiteLLM virtual key as `LITELLM_API_KEY` in the shell that starts your client.
+
 <Tabs>
 <TabItem value="claude-code" label="Claude Code">
 
 ```bash title="2. Connect the client" showLineNumbers
 claude mcp add --transport http litellm https://<your-gateway>/mcp \
-  --header "x-litellm-api-key: Bearer $LITELLM_API_KEY"
+  --header 'x-litellm-api-key: Bearer ${LITELLM_API_KEY}'
 ```
 
 </TabItem>
@@ -47,13 +49,15 @@ codex mcp add litellm --url https://<your-gateway>/mcp \
 </TabItem>
 <TabItem value="json" label="mcp.json">
 
+This example uses Claude Code’s environment-variable syntax. For another client, use its documented syntax for a secret in an HTTP header.
+
 ```json title="2. Connect the client" showLineNumbers
 {
   "mcpServers": {
     "litellm": {
       "type": "http",
       "url": "https://<your-gateway>/mcp",
-      "headers": { "x-litellm-api-key": "Bearer <your LiteLLM key>" }
+      "headers": { "x-litellm-api-key": "Bearer ${LITELLM_API_KEY}" }
     }
   }
 }
@@ -67,7 +71,7 @@ Users who already have the gateway added as an MCP server get the tools with no 
 ```text title="3. Ask for an artifact"
 > make an artifact of last quarter's revenue numbers
 
-● litellm - publish_artifact (MCP)
+● litellm - litellm_publish_artifact (MCP)
   Published: https://<your-gateway>/ui/artifact?id=3f6f0c1e-...
 ```
 
@@ -87,11 +91,13 @@ The **Artifacts** tab of the dashboard lists every page a user owns or was given
 
 ## Tools
 
-`publish_artifact` stores a page and returns its link. `html` and `title` are required. `artifact_id` replaces the page of an artifact the caller owns and keeps its link. `visibility` and `share_with` set who can open it, and leaving them out on an update leaves the current sharing alone.
+`litellm_publish_artifact` stores a page and returns its link. `html` and `title` are required. `artifact_id` replaces the page of an artifact the caller owns and keeps its link. `visibility` and `share_with` set who can open it, and leaving them out on an update leaves the current sharing alone.
 
-`list_artifacts` returns the pages the caller published, newest first, 100 at a time, with `has_more` and an `offset` argument for the next page. Pages that other people shared with the caller are on the dashboard's Artifacts tab and are left out here, so text written by someone else does not enter the agent's context.
+`litellm_list_artifacts` returns the pages the caller published, newest first, 100 at a time, with `has_more` and an `offset` argument for the next page. Pages that other people shared with the caller are on the dashboard's Artifacts tab and are left out here, so text written by someone else does not enter the agent's context.
 
-`delete_artifact` deletes a page the caller owns. Its link stops working.
+`litellm_delete_artifact` deletes a page the caller owns. Its link stops working.
+
+Clients that call a tool directly must also pass `"litellm_tool_target": "litellm_artifacts"` in its arguments. MCP clients see this required field in the tool schema.
 
 A page is one HTML document with its CSS and JavaScript inline, up to 3 MB. It cannot load scripts, styles, fonts, or images from other sites, call a backend, or link out to another site. The tool description tells the model this, so agents write pages that fit.
 
@@ -188,7 +194,7 @@ A page can be up to 3 MB, a title 200 characters, and an artifact can have 100 i
 
 ## Guardrails, logs, and rate limits
 
-Artifact tool calls go through the same pipeline as calls to an upstream MCP tool. `pre_mcp_call` and `during_mcp_call` guardrails see the page before it is stored and can block or rewrite it, and `post_mcp_call` guardrails see the tool result. Each call writes a spend log entry with the model `MCP: publish_artifact`, `MCP: list_artifacts`, or `MCP: delete_artifact`, and a call the gateway refused is logged as a failure. The log keeps the size of the page, not the HTML. Key, team, and user rate limits apply as they do to any other tool call.
+Artifact tool calls go through the same pipeline as calls to an upstream MCP tool. `pre_mcp_call` and `during_mcp_call` guardrails see the page before it is stored and can block or rewrite it, and `post_mcp_call` guardrails see the tool result. Each call writes a spend log entry with the model `MCP: litellm_publish_artifact`, `MCP: litellm_list_artifacts`, or `MCP: litellm_delete_artifact`, and a call the gateway refused is logged as a failure. The log keeps the size of the page, not the HTML. Key, team, and user rate limits apply as they do to any other tool call.
 
 Opening a public link is not counted against any key, since the visitor has none. Put the gateway's usual edge rate limiting in front of `/public/artifact` if you turn public links on.
 
