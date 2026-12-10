@@ -40,7 +40,7 @@ const config = {
     defaultLocale: 'en',
     locales: ['en'],
   },
-  clientModules: [require.resolve('./src/clientModules/imageZoom.js'), require.resolve('./src/clientModules/gridMarks.js'), require.resolve('./src/clientModules/lensLegacyRedirect.js'), require.resolve('./src/clientModules/deployLegacyRedirect.js')],
+  clientModules: [require.resolve('./src/clientModules/imageZoom.js'), require.resolve('./src/clientModules/gridMarks.js'), require.resolve('./src/clientModules/lensLegacyRedirect.js'), require.resolve('./src/clientModules/deployLegacyRedirect.js'), require.resolve('./src/clientModules/codeCopyTracking.js'), require.resolve('./src/clientModules/budgetsLegacyRedirect.js')],
   plugins: [
     require('./plugins/litellm-stats'),
     require('./plugins/release-feed'),
@@ -60,6 +60,9 @@ const config = {
       '@docusaurus/plugin-client-redirects',
       {
         redirects: [
+          {from: '/docs/proxy/users', to: '/docs/proxy/budgets'},
+          {from: ['/docs/proxy/user_management_heirarchy', '/docs/proxy/access_management/overview', '/docs/proxy/identities_and_budgets'], to: '/docs/proxy/multi_tenant_architecture'},
+          {from: '/docs/proxy/ai_tool_budgets', to: '/docs/proxy/budgets'},
           {from: '/docs/liteagents', to: '/docs/harness'},
           {from: '/docs/proxy/customer_portal/api_reference_guide', to: '/docs/proxy/customer_management/track-customer-spend'},
           {from: '/docs/proxy/customer_portal/track-customer-spend', to: '/docs/proxy/customer_management/track-customer-spend'},
@@ -88,13 +91,10 @@ const config = {
           {from: '/docs/guides/reliability_testing_spend', to: '/docs/completion/reliable_completions'},
           {from: '/docs/proxy/liteadmin_slack_native', to: '/docs/proxy/liteadmin_slack'},
           {from: '/docs/proxy/multiple_admins', to: '/docs/proxy/audit_logs'},
-          {from: '/docs/proxy/user_management_heirarchy', to: '/docs/proxy/multi_tenant_architecture'},
-          {from: '/docs/proxy/access_management/overview', to: '/docs/proxy/multi_tenant_architecture'},
-          {from: '/docs/proxy/identities_and_budgets', to: '/docs/proxy/multi_tenant_architecture'},
-          {from: '/docs/proxy/users', to: '/docs/proxy/budgets'},
           {from: '/docs/proxy/jwt_auth_arch', to: '/docs/proxy/access_management/jwt_permissions#beta-control-access-with-oidc-roles'},
           {from: ['/docs/oidc', '/docs/oidcz'], to: '/docs/proxy/model_management#workload-identity-credentials'},
           {from: '/docs/proxy/lens/coding_agents', to: '/docs/proxy/lens/coding-agents'},
+          {from: '/docs/proxy/lens/opportunities', to: '/docs/proxy/lens/insights'},
           {from: '/docs/proxy/lens/deployment/docker', to: '/docs/proxy/lens/deployment/configuration#other-container-platforms'},
           {from: '/docs/proxy/lens/deployment/docker-compose', to: '/docs/proxy/lens/deployment/litellm#docker-compose'},
           {from: '/docs/proxy/rust_gateway', to: '/rust-migration'},
@@ -402,8 +402,11 @@ const config = {
   ],
 
   future: {
+    v4: {removeLegacyPostBuildHeadAttribute: true},
     experimental_faster: {
       swcJsLoader: true,
+      rspackBundler: true,
+      ssgWorkerThreads: true,
       swcJsMinimizer: true,
       // Keep explicit <head> tags and quoted metadata for social previews.
       swcHtmlMinimizer: false,
@@ -446,7 +449,7 @@ const config = {
       // rendered; it holds the evergreen entry so the config still reads true.
       // Bump `id` to resurface the bar for readers who dismissed the last one.
       announcementBar: {
-        id: 'customer_portal_nov_20_townhall_dec_3_2026',
+        id: 'devin_workshop_dec_11_2026_decisions_api',
         content:
           '<a class="announcement-link" href="/docs/decisions"><strong>Decisions API is here.</strong> Call Gemini Decision 1, Jev, Clef or any decision model through one /v1/decisions endpoint. &rarr;</a>',
         isCloseable: true,

@@ -47,6 +47,7 @@ data: {"jsonrpc":"2.0","id":1,"result":{"_meta":{"litellm.ai/server_outcomes":{"
 | `405` `Method Not Allowed` | Client -> LiteLLM | `curl -sS -D - -X PUT ...` reproduces it | `allow: GET, POST, DELETE` header plus JSON-RPC error body | Use POST for JSON-RPC calls; the endpoint speaks streamable HTTP, not SSE-only or WebSocket | Method + transport client config |
 | `406` `Not Acceptable` | Client -> LiteLLM | Diagnostic curl without the `Accept` header | `Client must accept both application/json and text/event-stream` | Send `Accept: application/json, text/event-stream` | Client HTTP config |
 | `400` on UI OAuth Connect: `{"detail":"invalid_request"}` | LiteLLM auth/routing | See [OAuth redirect_uri rejected](#mcp-oauth-invalid-request) | Log line `MCP OAuth: rejecting redirect_uri ...` | Set `PROXY_BASE_URL` or trust `X-Forwarded-*` | `.well-known` issuer output |
+| `400` on `/authorize` ("larger than the 4096-byte cookie") or `414` on `/callback` | LiteLLM auth/routing | Search proxy logs for `mcp oauth state:` or `mcp oauth callback:` | Log line `narrowed requested scopes`, `refusing to authorize server`, or `redirect URL is ... exceeding 8192 bytes` | Configure Redis for `redis_usage_cache` or raise reverse proxy header limits; see [Large OAuth Grants and Redis State](./mcp_oauth#large-oauth-grants-and-redis) | Proxy log lines + Redis config |
 | OAuth flow sends LiteLLM key upstream | LiteLLM auth/routing | Diagnostic curl, read `x-mcp-debug-oauth2-token` | `SAME_AS_LITELLM_KEY` in the header | Move the LiteLLM key to `x-litellm-api-key` so `Authorization` stays free for the upstream token, see [Debugging OAuth](./mcp_oauth#debugging-oauth) | Debug headers |
 | Client cannot register (DCR) or discovery fails | LiteLLM auth/routing | `curl -sS http://localhost:4000/.well-known/oauth-authorization-server` | JSON with `authorization_endpoint` and `token_endpoint` | Verify metadata is reachable from the client; check [OAuth docs](./mcp_oauth) for supported grants | Metadata JSON, client error verbatim |
 | `200` but `"status": "unreachable"`, empty tools | LiteLLM -> MCP Server | Diagnostic curl + proxy log grep for the alias | Log: `httpx.ConnectError: All connection attempts failed` (network) or `CERTIFICATE_VERIFY_FAILED` (TLS) | Fix the upstream URL, network path, firewall, or the server's certificate | Proxy log lines + MCP-server logs |
@@ -251,11 +252,11 @@ Add `x-litellm-mcp-debug: true` to any MCP request to get masked diagnostic resp
 x-mcp-debug-inbound-auth: x-litellm-api-key=Bearer****1234
 x-mcp-debug-oauth2-token: (none)
 x-mcp-debug-auth-resolution: no-auth
-x-mcp-debug-outbound-url: https://mcp.deepwiki.com/mcp
+x-mcp-debug-outbound-url: https://mcp.deepwiki.com
 x-mcp-debug-server-auth-type: (none)
 ```
 
-`x-mcp-debug-auth-resolution` tells you how LiteLLM resolved outbound auth: `oauth2-passthrough`, `m2m-client-credentials`, `per-request-header`, `static-token`, or `no-auth`. `x-mcp-debug-outbound-url` confirms which upstream the proxy actually called. Values are masked, so the headers are safe to include in a support bundle
+`x-mcp-debug-auth-resolution` tells you how LiteLLM resolved outbound auth: `oauth2-passthrough`, `m2m-client-credentials`, `per-request-header`, `static-token`, or `no-auth`. `x-mcp-debug-outbound-url` confirms which upstream host the proxy called. It shows the origin (scheme, host, port) only, not the path or query. Values are masked, so the headers are safe to include in a support bundle
 
 For Claude Code, add the debug header to your MCP config:
 

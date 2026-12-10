@@ -18,37 +18,37 @@ const sidebars = {
     { type: "doc", id: "integrations/index" },
     {
       type: "category",
-      label: "Coding Agents & AI Tools",
+      label: "AI Coding Tools",
       link: {
         type: "generated-index",
-        title: "AI Tools",
-        description: "Integrate LiteLLM with AI tools like OpenWebUI, Claude Code, and more",
+        title: "AI Coding Tools",
+        description: "Connect coding tools and AI apps to the LiteLLM Gateway.",
+        keywords: ["AI tools"],
         slug: "/ai_tools"
       },
       items: [
-        { type: "ref", id: "subscriptions", className: "sidebar-xlink" },
         {
-          type: "doc",
-          id: "tutorials/openweb_ui",
-          customProps: { icon: "/img/integrations/openwebui.png" },
-        },
-        {
-          type: "doc",
-          id: "tutorials/openwebui_org_rollout",
-          customProps: { icon: "/img/integrations/openwebui.png" },
+          type: "category",
+          label: "Antigravity",
+          items: [
+            "integrations/antigravity_subscription",
+            "integrations/antigravity_gateway",
+          ],
         },
         {
           type: "category",
           label: "Claude Code",
+          link: { type: "doc", id: "integrations/coding_tools/claude_code" },
           customProps: { icon: "/img/integrations/anthropic.png" },
           items: [
+            { type: "ref", id: "proxy/client_setup/claude_code", label: "Through the LiteLLM Gateway", className: "sidebar-xlink" },
+            { type: "doc", id: "tutorials/claude_code_max_subscription", label: "Use your subscription" },
             "claude_code_compatibility",
             "tutorials/claude_code_cut_costs",
             "tutorials/claude_code_autorouter",
             "tutorials/claude_responses_api",
             "tutorials/claude_code_okta_sso",
             { type: "ref", id: "tutorials/claude_code_gateway", className: "sidebar-xlink" },
-            "tutorials/claude_code_max_subscription",
             "tutorials/claude_code_byok",
             "tutorials/claude_code_customer_tracking",
             "tutorials/claude_code_budget_statusline",
@@ -63,59 +63,122 @@ const sidebars = {
           ]
         },
         {
-          type: "ref",
-          id: "tutorials/claude_desktop_cowork",
-          className: "sidebar-xlink",
-          customProps: { icon: "/img/integrations/anthropic.png" },
+          type: "category",
+          label: "Codex",
+          link: { type: "doc", id: "integrations/coding_tools/codex" },
+          customProps: { icon: "/img/cloud-agent-workshop/codex.svg" },
+          items: [
+            { type: "ref", id: "proxy/client_setup/codex_cli", label: "Through the LiteLLM Gateway", className: "sidebar-xlink" },
+            { type: "ref", id: "tutorials/openai_codex_byok", label: "Use your subscription", className: "sidebar-xlink" },
+            { type: "ref", id: "proxy/client_setup/codex_cli_sso", label: "CLI setup with SSO", className: "sidebar-xlink sidebar-enterprise" },
+            { type: "ref", id: "tutorials/codex_chatgpt_auto_router", label: "Subscription with Auto Router", className: "sidebar-xlink" },
+          ],
         },
         {
-          type: "ref",
-          id: "tutorials/opencode_integration",
-          className: "sidebar-xlink",
+          type: "category",
+          label: "OpenCode",
+          link: { type: "doc", id: "integrations/coding_tools/opencode" },
           customProps: { icon: "/img/integrations/opencode.png" },
+          items: [
+            { type: "ref", id: "tutorials/opencode_integration", label: "Through the LiteLLM Gateway", className: "sidebar-xlink" },
+            { type: "ref", id: "providers/opencode_go", label: "Use your subscription", className: "sidebar-xlink" },
+          ],
         },
         {
-          type: "ref",
-          id: "tutorials/openclaw_integration",
-          label: "OpenClaw",
-          className: "sidebar-xlink",
-          customProps: { icon: "/img/integrations/openclaw.png" },
-        },
-        {
-          type: "ref",
-          id: "tutorials/cursor_integration",
-          className: "sidebar-xlink",
-          customProps: { icon: "/img/integrations/cursor.png" },
-        },
-        {
-          type: "ref",
-          id: "tutorials/github_copilot_integration",
-          className: "sidebar-xlink",
+          type: "category",
+          label: "GitHub Copilot",
+          link: { type: "doc", id: "integrations/coding_tools/github_copilot" },
           customProps: { icon: "/img/integrations/github-copilot.png" },
+          items: [
+            {
+              type: "link",
+              href: "/docs/tutorials/github_copilot_integration#option-1-litellm-extension-for-vs-code",
+              label: "Through the LiteLLM Gateway",
+              description: "Use the LiteLLM extension to pick gateway models in VS Code chat.",
+              className: "sidebar-xlink",
+            },
+            {
+              type: "link",
+              href: "/docs/tutorials/github_copilot_integration#option-2-route-github-copilot-through-litellm",
+              label: "Use your subscription",
+              description: "Keep the GitHub Copilot model picker and route requests through LiteLLM.",
+              className: "sidebar-xlink",
+            },
+          ],
         },
         {
-          type: "ref",
-          id: "tutorials/litellm_gemini_cli",
-          className: "sidebar-xlink",
+          type: "category",
+          label: "Cursor",
+          link: { type: "doc", id: "integrations/coding_tools/cursor" },
+          customProps: { icon: "/img/integrations/cursor.png" },
+          items: [
+            { type: "ref", id: "tutorials/cursor_integration", label: "Through the LiteLLM Gateway", className: "sidebar-xlink" },
+            { type: "ref", id: "tutorials/cursor_cli_subscription", label: "Use your subscription", className: "sidebar-xlink" },
+          ],
+        },
+        {
+          type: "category",
+          label: "OpenWebUI",
+          link: { type: "doc", id: "integrations/coding_tools/openwebui" },
+          customProps: { icon: "/img/integrations/openwebui.png" },
+          items: [
+            { type: "doc", id: "tutorials/openweb_ui", label: "Through the LiteLLM Gateway" },
+            { type: "doc", id: "tutorials/openwebui_org_rollout" },
+          ],
+        },
+        {
+          type: "category",
+          label: "Claude Desktop & Cowork",
+          link: { type: "doc", id: "integrations/coding_tools/claude_desktop_cowork" },
+          customProps: { icon: "/img/integrations/anthropic.png" },
+          items: [
+            { type: "ref", id: "proxy/client_setup/claude_desktop", label: "Through the LiteLLM Gateway", className: "sidebar-xlink" },
+            { type: "ref", id: "tutorials/claude_desktop_cowork", label: "SSO setup", className: "sidebar-xlink" },
+          ],
+        },
+        {
+          type: "category",
+          label: "OpenClaw",
+          link: { type: "doc", id: "integrations/coding_tools/openclaw" },
+          customProps: { icon: "/img/integrations/openclaw.png" },
+          items: [
+            { type: "ref", id: "tutorials/openclaw_integration", label: "Through the LiteLLM Gateway", className: "sidebar-xlink" },
+          ],
+        },
+        {
+          type: "category",
+          label: "Gemini CLI",
+          link: { type: "doc", id: "integrations/coding_tools/gemini_cli" },
           customProps: { icon: "/img/integrations/google.png" },
+          items: [
+            { type: "ref", id: "tutorials/litellm_gemini_cli", label: "Through the LiteLLM Gateway", className: "sidebar-xlink" },
+          ],
         },
         {
-          type: "ref",
-          id: "tutorials/litellm_qwen_code_cli",
-          className: "sidebar-xlink",
+          type: "category",
+          label: "Qwen Code CLI",
+          link: { type: "doc", id: "integrations/coding_tools/qwen_code_cli" },
           customProps: { icon: "/img/integrations/qwen.png" },
+          items: [
+            { type: "ref", id: "tutorials/litellm_qwen_code_cli", label: "Through the LiteLLM Gateway", className: "sidebar-xlink" },
+          ],
         },
         {
-          type: "doc",
-          id: "tutorials/retool_assist",
+          type: "category",
+          label: "Retool Assist",
+          link: { type: "doc", id: "integrations/coding_tools/retool_assist" },
           customProps: { icon: "/img/integrations/retool.png" },
+          items: [
+            { type: "doc", id: "tutorials/retool_assist", label: "Through the LiteLLM Gateway" },
+          ],
         },
+        { type: "ref", id: "subscriptions", className: "sidebar-xlink" },
         {
           type: "doc",
           id: "tutorials/cost_tracking_coding",
-          customProps: { icon: "/img/integrations/litellm.png" },
+          customProps: { icon: "/img/brand/litellm-monogram-blue.svg" },
         },
-        { type: "doc", id: "tutorials/claude_code_skills", label: "Manage LiteLLM with AI Agents", customProps: { icon: "/img/integrations/litellm.png" } },
+        { type: "doc", id: "tutorials/claude_code_skills", label: "Manage LiteLLM with AI Agents", customProps: { icon: "/img/brand/litellm-monogram-blue.svg" } },
       ]
     },
     {
@@ -147,6 +210,7 @@ const sidebars = {
       label: "Observability",
       link: { type: "doc", id: "integrations/observability_index" },
       items: [
+        { type: "ref", id: "proxy/lens/index", label: "LiteLLM Lens (Native)", className: "sidebar-xlink", customProps: { icon: "/img/brand/litellm-monogram-blue.svg" } },
         {
           type: "category",
           label: "OpenTelemetry",
@@ -250,6 +314,7 @@ const sidebars = {
         type: "generated-index",
         title: "Guardrail Providers",
         description: "Add safety and content filtering to LLM calls",
+        keywords: ["supported guardrails list"],
         slug: "/guardrail_providers"
       },
       items: [
@@ -269,7 +334,7 @@ const sidebars = {
           { type: "doc", id: "proxy/guardrails/azure_content_guardrail", customProps: { icon: "/img/integrations/azure.png" } },
           { type: "doc", id: "proxy/guardrails/bedrock", customProps: { icon: "/img/integrations/aws.png" } },
           { type: "doc", id: "proxy/guardrails/compresr", customProps: { icon: "/img/integrations/compresr.png" } },
-          { type: "doc", id: "proxy/guardrails/decision_model", customProps: { icon: "/img/integrations/litellm.png" } },
+          { type: "doc", id: "proxy/guardrails/decision_model", customProps: { icon: "/img/brand/litellm-monogram-blue.svg" } },
           "proxy/guardrails/typesafe",
           { type: "doc", id: "proxy/guardrails/crowdstrike_aidr", customProps: { icon: "/img/integrations/crowdstrike.png" } },
           { type: "doc", id: "proxy/guardrails/enkryptai", customProps: { icon: "/img/integrations/enkrypt.png" } },
@@ -279,7 +344,7 @@ const sidebars = {
           { type: "doc", id: "proxy/guardrails/lasso_security", customProps: { icon: "/img/integrations/lasso.png" } },
           { type: "doc", id: "proxy/guardrails/guardrails_ai", customProps: { icon: "/img/integrations/guardrails-ai.png" } },
           { type: "doc", id: "proxy/guardrails/lakera_ai", customProps: { icon: "/img/integrations/lakera.png" } },
-          { type: "doc", id: "proxy/guardrails/llm_as_a_judge", customProps: { icon: "/img/integrations/litellm.png" } },
+          { type: "doc", id: "proxy/guardrails/llm_as_a_judge", customProps: { icon: "/img/brand/litellm-monogram-blue.svg" } },
           { type: "doc", id: "proxy/guardrails/microsoft_agent_365", customProps: { icon: "/img/integrations/microsoft.png" } },
           { type: "doc", id: "proxy/guardrails/microsoft_purview", customProps: { icon: "/img/integrations/microsoft.png" } },
           { type: "doc", id: "proxy/guardrails/model_armor", customProps: { icon: "/img/integrations/google.png" } },
@@ -293,12 +358,12 @@ const sidebars = {
           { type: "doc", id: "proxy/guardrails/promptguard", customProps: { icon: "/img/integrations/prompt-security.png" } },
           { type: "doc", id: "proxy/guardrails/pii_masking_v2", customProps: { icon: "/img/integrations/microsoft.png" } },
           { type: "doc", id: "proxy/guardrails/panw_prisma_airs", customProps: { icon: "/img/integrations/panw.png" } },
-          { type: "doc", id: "proxy/guardrails/secret_detection", customProps: { icon: "/img/integrations/litellm.png" } },
-          { type: "doc", id: "proxy/guardrails/sensitive_data_routing", customProps: { icon: "/img/integrations/litellm.png" } },
-          { type: "doc", id: "proxy/guardrails/custom_guardrail", customProps: { icon: "/img/integrations/litellm.png" } },
-          { type: "doc", id: "proxy/guardrails/custom_code_guardrail", customProps: { icon: "/img/integrations/litellm.png" } },
-          { type: "doc", id: "proxy/guardrails/prompt_injection", customProps: { icon: "/img/integrations/litellm.png" } },
-          { type: "doc", id: "proxy/guardrails/tool_permission", customProps: { icon: "/img/integrations/litellm.png" } },
+          { type: "doc", id: "proxy/guardrails/secret_detection", customProps: { icon: "/img/brand/litellm-monogram-blue.svg" } },
+          { type: "doc", id: "proxy/guardrails/sensitive_data_routing", customProps: { icon: "/img/brand/litellm-monogram-blue.svg" } },
+          { type: "doc", id: "proxy/guardrails/custom_guardrail", customProps: { icon: "/img/brand/litellm-monogram-blue.svg" } },
+          { type: "doc", id: "proxy/guardrails/custom_code_guardrail", customProps: { icon: "/img/brand/litellm-monogram-blue.svg" } },
+          { type: "doc", id: "proxy/guardrails/prompt_injection", customProps: { icon: "/img/brand/litellm-monogram-blue.svg" } },
+          { type: "doc", id: "proxy/guardrails/tool_permission", customProps: { icon: "/img/brand/litellm-monogram-blue.svg" } },
           { type: "doc", id: "proxy/guardrails/rubrik", customProps: { icon: "/img/integrations/rubrik.png" } },
           { type: "doc", id: "proxy/guardrails/zscaler_ai_guard", customProps: { icon: "/img/integrations/zscaler.png" } },
           { type: "doc", id: "proxy/guardrails/javelin", customProps: { icon: "/img/integrations/javelin.png" } },
@@ -426,6 +491,7 @@ const sidebars = {
               label: "Reference Architectures",
               items: [
                 { type: "doc", id: "proxy/deploy/architecture", label: "Overview" },
+                "proxy/deploy/chat",
                 {
                   type: "category",
                   label: "Cloud Deployments",
@@ -634,6 +700,7 @@ const sidebars = {
               label: "Single sign-on (SSO)",
               items: [
                 { type: "doc", id: "proxy/admin_ui_sso", label: "OpenID Connect (OIDC)", className: "sidebar-enterprise" },
+                { type: "doc", id: "proxy/okta_oin", label: "Okta OIN setup", className: "sidebar-enterprise" },
                 { type: "doc", id: "proxy/saml_sso", label: "SAML 2.0", className: "sidebar-enterprise" },
                 { type: "doc", id: "proxy/custom_sso", className: "sidebar-enterprise" },
               ],
@@ -713,13 +780,12 @@ const sidebars = {
                 { type: "link", label: "Customers", href: "/docs/proxy/customers", className: "sidebar-xlink" },
                 { type: "doc", id: "proxy/tag_budgets", label: "Tags" },
                 { type: "doc", id: "proxy/model_access_group_budgets", label: "Model access groups" },
-                { type: "doc", id: "proxy/ai_tool_budgets", label: "AI tools" },
                 { type: "link", label: "Agent sessions", href: "/docs/a2a_iteration_budgets", className: "sidebar-xlink" },
               ],
             },
             {
               type: "category",
-              label: "Budget management features",
+              label: "Budget features",
               items: [
                 "proxy/shared_budgets",
                 "proxy/default_budgets",
@@ -728,7 +794,6 @@ const sidebars = {
                 "proxy/budget_reset_and_tz",
                 "proxy/budget_rollover",
                 "proxy/budget_alerts",
-                { type: "doc", id: "proxy/ui_team_soft_budget_alerts", className: "sidebar-enterprise" },
                 "proxy/budget_exceeded_errors",
                 "proxy/budget_throttling",
                 "proxy/budget_fallbacks",
@@ -1061,6 +1126,7 @@ const sidebars = {
             "mcp_cost",
             "mcp_guardrail",
             "mcp_tool_search",
+            "mcp_artifacts",
             "mcp_rest_api",
             "mcp_semantic_filter",
           ],
@@ -1071,11 +1137,30 @@ const sidebars = {
     },
     {
       type: "category",
-      label: "Agent Gateway",
+      label: "Agent Identity & Gateway",
       // Part of the LiteLLM Gateway: the rail ties it to the LiteLLM Gateway item above
       className: "sidebar-rail",
       link: { type: "doc", id: "a2a" },
       items: [
+        {
+          type: "category",
+          label: "Agent Identity",
+          link: { type: "doc", id: "proxy/agent_identity/overview" },
+          items: [
+            { type: "doc", id: "proxy/agent_identity/okta_setup", className: "sidebar-enterprise" },
+            { type: "doc", id: "proxy/agent_identity/entra_setup", className: "sidebar-enterprise" },
+            { type: "doc", id: "proxy/agent_identity/subagents_and_mcp", className: "sidebar-enterprise" },
+            { type: "doc", id: "proxy/agent_identity/best_practices", className: "sidebar-enterprise" },
+          ],
+        },
+        {
+          type: "category",
+          label: "Agent Spend Tracking",
+          items: [
+            "proxy/agent_identity/spend_tracking_customers",
+            "proxy/agent_identity/spend_tracking_internal_users",
+          ],
+        },
         { type: "doc", id: "a2a_invoking_agents", label: "Quickstart" },
         "a2a_agent_card",
         "a2a_databricks_agent",
@@ -1367,6 +1452,7 @@ const sidebars = {
         type: "generated-index",
         title: "Tool Calling",
         description: "Function calling, web search and fetch, computer use, code interpreter, and knowledge bases.",
+        keywords: ["function calling guides"],
         slug: "/guides/tools_integrations",
       },
       items: [
@@ -1443,6 +1529,7 @@ const sidebars = {
         type: "generated-index",
         title: "Self-Hosted Coding Agents",
         description: "Run coding agents on your own infrastructure, with LiteLLM as the model gateway",
+        keywords: ["self host coding agents"],
         slug: "/self_hosted_coding_agents"
       },
       items: [
@@ -1453,8 +1540,11 @@ const sidebars = {
           items: [
             "self_hosted_coding_agents/moyai/architecture",
             "self_hosted_coding_agents/moyai/setup",
-            "self_hosted_coding_agents/moyai/deployment",
             "self_hosted_coding_agents/moyai/aws",
+            "self_hosted_coding_agents/moyai/helm",
+            "self_hosted_coding_agents/moyai/gke",
+            "self_hosted_coding_agents/moyai/deployment",
+            "self_hosted_coding_agents/moyai/high_availability",
           ],
         },
       ]
@@ -1577,6 +1667,7 @@ const sidebars = {
             "pass_through/comprehend_medical",
             "pass_through/cursor",
             "pass_through/deepgram_listen_websocket",
+            "pass_through/soniox_websocket",
             "pass_through/eu_jev",
             "pass_through/gigachat",
             "pass_through/google_ai_studio",
@@ -1784,6 +1875,7 @@ const sidebars = {
             "projects/Agent Lightning",
             "projects/Harbor",
             "projects/CompatCanary",
+            "projects/SAEF",
             "projects/GraphRAG",
             "projects/Docq.AI",
             "projects/PDL",
@@ -1896,6 +1988,7 @@ const providersSidebar = {
     { type: "category", label: "Anthropic", className: "sidebar-provider", link: { type: "doc", id: "providers/anthropic" }, items: [
       "providers/anthropic_tool_search",
       "providers/anthropic_preserved_thinking",
+      "providers/anthropic_google_cloud",
     ] },
     { type: "category", label: "Google AI Studio", className: "sidebar-provider", link: { type: "doc", id: "providers/gemini" }, items: [
       "providers/gemini/videos",
@@ -2057,6 +2150,8 @@ const providersSidebar = {
     "providers/minimax",
     "providers/moonshot",
     "providers/morph",
+    "providers/nace",
+    "providers/nace_ocr",
     "providers/nadir",
     "providers/nano-gpt",
     "providers/nebius",

@@ -2,7 +2,7 @@
 title: "LiteLLM v1.108.25 (LTS) fixes streamed SDK cost and GitHub Copilot logins"
 description: "Streamed SDK calls report their cost again, GitHub Copilot custom-app and GHE.com logins work, and /v1beta/agents now rejects a per-request Gemini endpoint."
 slug: "v1-108-25"
-date: 2026-12-04T22:08:19
+date: 2026-12-04T22:07:05
 authors:
   - name: Krrish Dholakia
     title: CEO, LiteLLM
@@ -65,7 +65,7 @@ This release is published as [`ghcr.io/berriai/litellm:v1.108.25`](https://githu
 - **Vertex AI and Gemini:** Changed `/v1beta/agents` to answer 400 when a request sets the Gemini endpoint in `litellm_params_template` - [PR #56322](https://github.com/BerriAI/litellm/pull/56322)
 - **Other providers:** Added `lite credentials connect` so developers can link their own GitHub Copilot account from the CLI - [PR #51757](https://github.com/BerriAI/litellm/pull/51757)
 - **Other providers:** Fixed GitHub Copilot shared login with a custom GitHub App failing every request with 403 - [PR #50126](https://github.com/BerriAI/litellm/pull/50126)
-- **Other providers:** Fixed GitHub Copilot per-user connections failing when a custom GitHub client ID is configured - [PR #50129](https://github.com/BerriAI/litellm/pull/50129)
+- **Other providers:** Fixed GitHub Copilot per-user connections failing when a custom GitHub client ID is configured - [PR #50116](https://github.com/BerriAI/litellm/pull/50116)
 - **Other providers:** Fixed GitHub Copilot shared logins on a GHE.com tenant so requests reach that tenant's Copilot API - [PR #54366](https://github.com/BerriAI/litellm/pull/54366)
 - **Other providers:** Fixed `ollama_chat` errors when replaying a tool call whose arguments hold several glued JSON objects - [PR #56086](https://github.com/BerriAI/litellm/pull/56086)
 - **Responses API:** Fixed 500 `got multiple values for keyword argument` on bridged `/v1/responses` with some extra body fields - [PR #56085](https://github.com/BerriAI/litellm/pull/56085)

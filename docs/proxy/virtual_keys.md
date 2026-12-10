@@ -68,13 +68,48 @@ curl 'http://0.0.0.0:4000/key/generate' \
 --data-raw '{"models": ["{{openai_small}}", "{{openai_large}}"], "metadata": {"user": "ishaan@berri.ai"}}'
 ```
 
+## Restrict a key by client IP
+
+Set `allowed_ips` to limit where a virtual key can be used. Each entry is an exact IPv4 or IPv6 address or a CIDR range. IPv4-mapped IPv6 addresses are treated as IPv4. If the list is non-empty, LiteLLM returns HTTP 403 when the client IP does not match any entry, or when the client IP is missing or invalid.
+
+Create a restricted key:
+
+```shell
+curl -X POST 'http://localhost:4000/key/generate' \
+  -H 'Authorization: Bearer <ADMIN_API_KEY>' \
+  -H 'Content-Type: application/json' \
+  -d '{"allowed_ips": ["192.0.2.7", "198.51.100.0/24", "2001:db8::7", "2001:db8:1::/48"]}'
+```
+
+Replace the list on an existing key:
+
+```shell
+curl -X POST 'http://localhost:4000/key/update' \
+  -H 'Authorization: Bearer <ADMIN_API_KEY>' \
+  -H 'Content-Type: application/json' \
+  -d '{"key": "<VIRTUAL_KEY>", "allowed_ips": ["192.0.2.0/24"]}'
+```
+
+On update or regeneration, omit `allowed_ips` or send `null` to keep the existing list. A proxy admin can send `"allowed_ips": []` to clear the per-key restriction.
+
+When a non-admin caller uses a restricted key to create another key, omitting `allowed_ips` or sending `null` makes the new key inherit the caller's list. For creation, update, or regeneration, every entry in an explicit list must be within the caller's allowed networks. A restricted caller cannot clear the list, and cannot regenerate a key that would remain unrestricted or broader than the caller's scope. A non-admin caller without an allowlist cannot set or change this field explicitly. These rules do not grant permission to manage a key.
+
+In the Admin UI, proxy admins can enter comma-separated addresses or CIDRs in the **Allowed IPs** field when creating or editing a virtual key. Clear the field when editing to remove the restriction.
+
+:::warning Forwarded client IPs
+
+Enable `general_settings.use_x_forwarded_for` for per-key IP checks only behind a trusted Layer 7 proxy. It must set or overwrite `X-Forwarded-For` with a single verified client IP, and clients must not have direct network access to the LiteLLM service. Otherwise, clients can spoof the source IP used for the allowlist check.
+
+:::
+
 ## What a key inherits from its owner
 
-A key's owner is the user its `user_id` points at, which is not always the person who created it. `/key/generate` stamps the caller's `user_id` on a new key only when the caller is not a proxy admin, so a key a proxy admin creates without passing `user_id` has no owner and inherits nothing from that admin. [Service account keys](./service_accounts.md) never have a `user_id`.
+A key's owner is the user its `user_id` points at, which is not always the person who created it. `/key/generate` stamps the caller's `user_id` on a new key only when the caller is not a proxy admin, so a key a proxy admin creates without `user_id` has no owner and inherits nothing from that admin. [Service account keys](./service_accounts.md) never have a `user_id`.
 
-Management routes (`/key/*`, `/user/*`, `/team/*`) follow the owner's [role](./access_control.md). When the owner is a `proxy_admin`, non-admin route restrictions are skipped and the key can manage keys, users and teams. `allowed_routes` on the key is enforced for every role, including keys owned by a proxy admin. The owner's `tpm_limit` and `rpm_limit` apply to the key whenever they are set, while the owner's `max_budget` applies only to keys without a team unless `general_settings.apply_user_budget_to_team_keys` is on.
+Management routes (`/key/*`, `/user/*`, `/team/*`) follow the owner's [role](./access_control.md), so a key owned by a `proxy_admin` skips the non-admin route restrictions, while `allowed_routes` on the key is enforced for every role. The owner's `tpm_limit` and `rpm_limit` apply to the key whenever they are set. [Access inheritance](./access_management/inheritance.md) covers how a key's model, MCP and agent access combine with its owner's and team's, and its [budgets section](./access_management/inheritance.md#budgets) lists the budgets that apply to each kind of key.
 
-[Access inheritance](./access_management/inheritance.md) covers how the key, its team, its owner and the organization combine for models, MCP servers and agents, and its [budgets section](./access_management/inheritance.md#budgets) covers every cap that can apply to a request.
+<span id="advanced---spend-tracking" />
+<span id="managing-auth---tracking-spend" />
 
 ## Spend Tracking 
 
@@ -234,6 +269,8 @@ Expected Response
 </TabItem>
 </Tabs>
 
+
+<span id="managing-auth---upgradedowngrade-models" />
 
 ## Model Aliases
 
@@ -819,20 +856,11 @@ litellm --config config.yaml
 
 ### Temporary Budget Increase
 
-Use the `/key/update` endpoint to increase the budget of an existing key. `temp_budget_expiry` is a datetime, not a duration string, so pass an ISO date such as `2030-10-15`. See [Temporary Budget Increase](./temporary_budget_increase.md) for details.
-
-```bash
-curl -L -X POST 'http://localhost:4000/key/update' \
--H "Authorization: Bearer $LITELLM_API_KEY" \
--H 'Content-Type: application/json' \
--d '{"key": "sk-b3Z3Lqdb_detHXSUp4ol4Q", "temp_budget_increase": 100, "temp_budget_expiry": "2030-10-15"}'
-```
-
-[API Reference](https://docs.litellm.ai/api-reference/#tag/key~20management/update_key_fn_key_update_post)
+Use `temp_budget_increase` and `temp_budget_expiry` on `/key/update` to raise a key's budget until a set time, as described in [Temporary budget increase](./temporary_budget_increase.md).
 
 ### Let key owners edit their own key budgets
 
-By default only an admin can change a key's `max_budget`, `budget_limits` or `budget_duration`. Set `general_settings.self_serve_budget_policy` to `lower_only` or `ceiling` to let the person who created a key, and still owns it, change its budget themselves. See [Self-serve budget changes](./self_serve_budgets.md) for what each value allows and which fields stay admin-only.
+Set `general_settings.self_serve_budget_policy` to let the person who created a key, and still owns it, change the key's budget without an admin, as described in [Self-serve budget changes](./self_serve_budgets.md).
 
 ### Restricting Key Generation
 
@@ -913,7 +941,7 @@ class LitellmUserRoles(str, enum.Enum):
 
 ## **Next Steps - Set Budgets, Rate Limits per Virtual Key**
 
-See [API key budgets](./budgets.md#key-budgets) and [Rate limits](./rate_limits.md) to set budgets and rate limits on a virtual key.
+See [Key budgets](./key_budgets.md) and [Rate limits](./rate_limits.md) to set budgets and rate limits on a virtual key.
 
 ## Endpoint Reference (Spec)
 

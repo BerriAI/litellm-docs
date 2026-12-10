@@ -2,7 +2,7 @@
 title: "LiteLLM v1.112.2 fixes key auth behind PgBouncer and startup on read-only pods"
 description: "Key auth works again behind a self-managed PgBouncer, the proxy starts on pods with a read-only root filesystem, and /v1beta/agents now rejects a per-request Gemini endpoint."
 slug: "v1-112-2"
-date: 2026-12-04T22:43:20
+date: 2026-12-04T22:26:26
 authors:
   - name: Krrish Dholakia
     title: CEO, LiteLLM

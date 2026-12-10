@@ -6,9 +6,11 @@ slug: "/proxy/lens/integrations/litellm-python-sdk"
 
 # LiteLLM Python SDK
 
-This callback requires a LiteLLM source build with [Lens callback and agent tracing support](https://github.com/BerriAI/litellm/commit/501367e4c8c445f9c82987731c6f6383018b31f9). To trace an app using a published LiteLLM wheel, follow the [OpenTelemetry guide](../imported/integrations/opentelemetry.md).
+<SinceVersion v="1.113.0" />
 
-In the environment with that source build, check for the agent tracing API and install the exporter:
+The `lens` callback and `trace_agent` ship in the published LiteLLM package. To trace an app on an older LiteLLM, follow the [OpenTelemetry guide](../imported/integrations/opentelemetry.md).
+
+Check for the agent tracing API and install the exporter:
 
 ```sh
 python -c "from litellm import trace_agent"
