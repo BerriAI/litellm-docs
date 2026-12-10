@@ -328,7 +328,7 @@ Counts are new catalog identifiers compared with `v1.112.0`, including aliases a
 - Fix end users named in `metadata.user_id` skipping budget and model checks on the Rust gateway - [PR #54818](https://github.com/BerriAI/litellm/pull/54818)
 - Fix missing `x-litellm-response-cost` header on `/v1/messages` answers served by the Rust gateway - [PR #54963](https://github.com/BerriAI/litellm/pull/54963)
 - Change `/v1/messages` with `enable_pre_call_checks` to stay native, and the 400 no longer lists token counts - [PR #53039](https://github.com/BerriAI/litellm/pull/53039)
-- Change `/v1/messages` to OpenAI models to reject `container`, `top_k` and `inference_geo` with 400 - [PR #54173](https://github.com/BerriAI/litellm/pull/54173)
+- Change `/v1/messages` routed to OpenAI models via the Responses API to reject `container`, `top_k`, and `inference_geo` with an HTTP 400 by default - [PR #54173](https://github.com/BerriAI/litellm/pull/54173)
 - Change `/v1/messages` to log `reasoning_tokens` as 0 when thinking has no reported token count - [PR #54954](https://github.com/BerriAI/litellm/pull/54954)
 - Improve Rust gateway to forward `safeguards` to the provider natively, as sent by Claude Code auto mode - [PR #55110](https://github.com/BerriAI/litellm/pull/55110)
 
