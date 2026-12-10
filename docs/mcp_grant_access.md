@@ -154,6 +154,39 @@ curl -X POST "http://localhost:4000/team/update" \
 
 `/team/update` merges the same way `/key/update` does: only the fields you send are replaced. Read the stored grant back with `GET /team/info?team_id=<team-id>`; it is returned under `team_info.object_permission`.
 
+## Assign an auth profile
+
+First [configure a named auth profile](./mcp_config_reference#configure-named-auth-profiles). Only proxy admins can assign a profile. The key, team, or agent needs separate permission to reach the MCP server.
+
+In the Admin UI, expand **MCP Settings** when you create a key or team. For an existing key or team, open **Settings** and click **Edit Settings**. Under **Auth profile per server**, choose the profile beside the server and save. Choose **Default profile** to use the server's default credential. On a key that follows a team, **None (team or default)** clears the key's choice and lets it inherit the team's choice. Reopen the form to check the saved selection.
+
+Through the API, send `object_permission.mcp_auth_profiles` as a map from `server_id` to profile ID. Use the server ID for this map even if you use a name or alias in `mcp_servers`. For example, send the following JSON to `POST /key/generate` to create a key for the `tickets-prod` server with the `reporting` profile.
+
+```json
+{
+  "key_alias": "tickets-reporting",
+  "object_permission": {
+    "mcp_servers": ["tickets-prod"],
+    "mcp_auth_profiles": {"tickets-prod": "reporting"}
+  }
+}
+```
+
+To update a key, send the grant map and the `key` to `POST /key/update`. Use the same map on `POST /team/new` or `POST /team/update`, and supply `team_id` when updating a team. For a managed agent, send the map on `POST /v1/agents`, `PUT /v1/agents/{agent_id}`, or `PATCH /v1/agents/{agent_id}`. The map can contain up to 256 server IDs. User, organization, customer, and project permissions reject this field.
+
+Omit `mcp_auth_profiles` or send `null` in an update to keep existing choices. Send the entire map to replace it, or send `{}` to clear all choices on that key, team, or agent. Send `"default"` as the value for a server to make an explicit choice of the server's default credential.
+
+To verify a key assignment, send `GET /key/info` as a proxy admin with the key's SHA-256 hash as the `key` query parameter. Check `info.object_permission.mcp_auth_profiles` for `{"tickets-prod": "reporting"}`. Then list tools for the server using the virtual key.
+
+```bash
+curl --fail-with-body --silent --show-error \
+  "${LITELLM_URL}/mcp-rest/tools/list?server_id=tickets-prod" \
+  -H "Authorization: Bearer ${LITELLM_VIRTUAL_KEY}" \
+  | jq '[.tools[].name]'
+```
+
+Set `LITELLM_URL` to your proxy's base URL, such as `http://localhost:4000`. Set `LITELLM_VIRTUAL_KEY` to the key returned from `/key/generate`. The result lists the tools visible to the profile's upstream credential and allowed by the key's permissions. To confirm the upstream identity, call a permitted tool and check the request in your upstream server's logs.
+
 ## Grant MCP access through SCIM-provisioned teams
 
 When your identity provider (IdP) provisions LiteLLM over [SCIM](./tutorials/scim_litellm), the supported way to give an IdP group MCP access is through the LiteLLM team that SCIM creates for that group. SCIM syncs the group into a team and keeps its membership current; you grant MCP servers or access groups on that team once, and every member reaches them through keys that belong to the team.

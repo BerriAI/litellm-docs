@@ -169,6 +169,108 @@ Two more ways to send upstream credentials that do not involve `auth_type`:
 
 The global `x-mcp-auth` header (one credential broadcast to every MCP server on the request) is deprecated. Replace it with the per-server form `x-mcp-{server_alias}-{header_name}`, which scopes each credential to one server. `x-mcp-auth` still works today (its header name can be renamed via `mcp_client_side_auth_header_name` in `general_settings` or the `LITELLM_MCP_CLIENT_SIDE_AUTH_HEADER_NAME` env var), but new setups should not use it
 
+## Configure named auth profiles
+
+Use named auth profiles when different keys, teams, or agents need different upstream credentials on the same MCP server. Each profile uses the server's existing URL and transport. A profile grant chooses a credential for a server the caller already has permission to use.
+
+### Before you begin
+
+Upgrade every proxy worker before you create profile grants. To assign profiles, use a proxy admin account and a proxy connected to PostgreSQL. For credentials saved through the API or Admin UI, configure `LITELLM_SALT_KEY` or the proxy master key so LiteLLM can encrypt them.
+
+Use a remote Streamable HTTP or SSE server. STDIO, bring-your-own-key (BYOK), and OpenAPI-generated servers reject named profiles.
+
+### Add profiles in `config.yaml`
+
+Put the server's default credential at the top level of its entry. Put named credentials under `additional_auth`. Pin a unique `server_id` and keep it stable when you edit the server. Profile grants refer to that ID.
+
+```yaml
+mcp_servers:
+  tickets:
+    server_id: tickets-prod
+    url: https://tickets.example.com/mcp
+    transport: http
+    auth_type: bearer_token
+    authentication_token: os.environ/TICKETS_DEFAULT_TOKEN
+    additional_auth:
+      - id: reporting
+        auth_type: bearer_token
+        authentication_token: os.environ/TICKETS_REPORTING_TOKEN
+      - id: automation
+        auth_type: oauth2
+        oauth2_flow: client_credentials
+        token_url: https://identity.example.com/oauth/token
+        client_id: os.environ/TICKETS_CLIENT_ID
+        client_secret: os.environ/TICKETS_CLIENT_SECRET
+        scopes: [tickets.read]
+```
+
+Replace the example server and token URLs with your endpoints. Set `TICKETS_DEFAULT_TOKEN` and `TICKETS_REPORTING_TOKEN` to the upstream bearer tokens. Set `TICKETS_CLIENT_ID` and `TICKETS_CLIENT_SECRET` to the OAuth client credentials. Replace `tickets.read` with the scope your token issuer requires.
+
+Use 1 to 64 ASCII letters, digits, hyphens, or underscores in each profile ID. IDs must be unique within the server, ignoring case. LiteLLM reserves `default` for the server's top-level credential. Each server can have up to 256 named profiles.
+
+| Profile `auth_type` | Required credential fields |
+|---|---|
+| `api_key`, `bearer_token`, `basic`, `token`, `authorization` | `authentication_token`. Use the same value format as for [the corresponding static auth type](./mcp_authentication#choose-a-non-oauth-auth-type). |
+| `oauth2` | `oauth2_flow: client_credentials`, `token_url`, `client_id`, and `client_secret`. Set `scopes` and `token_endpoint_auth_method` if the issuer requires them. The supported methods are `client_secret_basic` and `client_secret_post`. |
+
+### Add or rotate profiles in the Admin UI or API
+
+In the Admin UI, open **MCP Servers** and add or edit a remote server. Under **Credentials**, keep the first row for the default credential. Click **Add credential**, enter a **Profile ID**, and choose a **Profile type**. Fill in its credential fields and save. Reopen the server to confirm that the profile ID and type appear.
+
+To register the server in the database instead of `config.yaml`, send `POST /v1/mcp/server` with its named credentials in `additional_auth`.
+
+```bash
+jq -n '{
+  server_name: "tickets",
+  server_id: "tickets-prod",
+  url: env.TICKETS_MCP_URL,
+  transport: "http",
+  auth_type: "bearer_token",
+  auth_value: env.TICKETS_DEFAULT_TOKEN,
+  additional_auth: [{
+    id: "reporting",
+    auth_type: "bearer_token",
+    authentication_token: env.TICKETS_REPORTING_TOKEN
+  }]
+}' | curl --fail-with-body --silent --show-error \
+  "${LITELLM_URL}/v1/mcp/server" \
+  -H "Authorization: Bearer ${LITELLM_ADMIN_KEY}" \
+  -H 'Content-Type: application/json' --data-binary @- \
+  | jq '{server_id, additional_auth}'
+```
+
+Set `TICKETS_MCP_URL` to the upstream server's URL and export the two bearer token variables used in the config example. Set `LITELLM_URL` to the proxy's base URL, such as `http://localhost:4000`, and `LITELLM_ADMIN_KEY` to a proxy admin key.
+
+To check the saved profiles later, send `GET /v1/mcp/server/tickets-prod` as a proxy admin. The response includes the profile ID and type. LiteLLM omits the authentication token, client ID, and client secret.
+
+```json
+{
+  "server_id": "tickets-prod",
+  "additional_auth": [{"id": "reporting", "auth_type": "bearer_token"}]
+}
+```
+
+To edit the server, send `PUT /v1/mcp/server` with its `server_id`. Omit `additional_auth` or send `null` to keep the saved list. If you send a list, include every profile you want to keep. You can leave out credentials for a profile if its ID and auth type stay the same. For OAuth, the token URL must also stay the same. If you change the auth type or OAuth token URL, supply the credentials again. Remove grants that reference a profile before deleting it. To remove all profiles, send `[]` after removing their grants. Remove all profile grants for the server before deleting the server.
+
+### Check credential selection and caching
+
+LiteLLM checks the caller's server and tool permissions separately from the profile grant. To select a profile for that server, LiteLLM checks the agent first, then the virtual key, then the applicable team. The first matching entry wins. A grant of `default` stops the lookup and uses the server's normal authentication. That same behavior applies when no grant matches. When a named profile applies, LiteLLM uses its credential and ignores client-supplied MCP authentication overrides.
+
+When personal virtual keys inherit MCP access from their owner's teams, LiteLLM considers the teams that grant access to the server. Those teams must agree on the profile. A team that grants access without choosing a profile counts as using the default. Access from a separate policy, such as a key-level access group, can also count as the default and conflict with an inherited choice. An explicit agent or key grant takes precedence. Use [the grant guide](./mcp_grant_access#assign-an-auth-profile) to set or clear an assignment.
+
+LiteLLM resolves the profile for each request from the caller's permissions. Those permission records use the proxy's normal auth cache and invalidation rules. Set `litellm_settings.enable_redis_auth_cache: true` on a Redis-backed proxy to share the auth cache across workers. Cache expiry and invalidation determine when workers pick up updated permission records.
+
+Tool listings are cached separately by profile. LiteLLM caches OAuth client-credentials access tokens in each worker by server, profile, and token request settings. A change to the token request settings, including secret rotation, uses a new token cache entry. Removing a profile from a config file leaves existing grants in place. Clear or replace those grants before removing the profile.
+
+### Resolve profile errors
+
+| Symptom | What to do |
+|---|---|
+| The API returns `400` or `422` when saving a profile or grant. | Check the profile ID, field types, and required credentials. For grants, check that the key, team, or agent can reach the server and that the profile exists. If a config declaration fails to load, also check that the server has a pinned `server_id`. |
+| The API returns `403` when assigning a profile. | Use a proxy admin credential to make the assignment. |
+| The API returns `409` when removing a profile or server. | Clear or replace its grants on keys, teams, and agents before retrying. If another request is changing the server, retry after it finishes. |
+| A server is missing from a combined tool list, or a request to that server fails. | Check the assigned profile and its credentials. For OAuth, check the token endpoint and client permissions. Requests to a single server can return `500` for an unusable profile or `503` when LiteLLM cannot read the grant or credentials, or reach the token endpoint. LiteLLM does not fall back to the server default when a named profile cannot be used. |
+
 ## Common client configs
 
 For Cursor, use a network URL and match the credential header to the configured `github_mcp` alias. Replace the key and token placeholders. For Claude Code, use the [CLI setup guide](./tutorials/claude_mcp)

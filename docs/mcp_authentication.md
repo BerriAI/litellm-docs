@@ -9,6 +9,8 @@ LiteLLM handles two separate authentication hops for an MCP request:
 
 The `auth_type` on an MCP server controls the second hop. A LiteLLM API key used for gateway admission is not copied to the upstream server. To let individual users or service-account keys use their own upstream credential for a shared server instead of the one stored on it, see [Per-User and Per-Key Upstream Credentials](./mcp_per_user_auth.md).
 
+To let a proxy admin manage several upstream credentials on one server and choose which one a key, team, or agent uses, see [Configure named auth profiles](./mcp_config_reference#configure-named-auth-profiles).
+
 :::note[Transport scope]
 
 The wire examples on this page cover remote MCP servers using SSE or Streamable HTTP. [OpenAPI-generated MCP tools](./mcp_openapi.md) have separate auth-header handling.
