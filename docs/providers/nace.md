@@ -1,6 +1,12 @@
+---
+title: "Nace Drex decision models with LiteLLM"
+sidebar_label: "Nace Drex"
+description: "Ask Nace Drex models typed decision questions about text and images through the LiteLLM Python SDK or the AI Gateway /v1/decisions and /v1/systemone routes."
+---
+
 # Nace Drex
 
-<SinceVersion v="1.109.0-dev.1" />
+<SinceVersion v="1.109.0-rc.1" />
 
 [Nace](https://nace.ai) serves the Drex decision models behind a hosted API at `console.nace.ai`. A Drex model does not generate text. It answers typed questions about an input, such as a yes or no question, a pick from a fixed list of options, or a level on a scale, and gives every answer a calibrated probability. The Drex Max models also read images. LiteLLM serves the Drex models on the [decision routes](../decisions.md), `/v1/decisions` for the OpenAI Decisions format and `/v1/systemone` for the System One format.
 
@@ -242,7 +248,7 @@ print(response.answers["red"].noul)
 
 ## Cost tracking
 
-The LiteLLM cost map prices `nace/drex-max`, `nace/drex-max-v1.1`, `nace/drex-latest`, `nace/drex-v1.0`, `nace/drex-v1.5` and `nace/drex-v2.0` at $0.03 per million input tokens with no output price. LiteLLM downloads the current cost map when it starts, so older releases use these prices too. A release uses [the copy bundled with it](../proxy/custom_model_cost_map.md) instead when `LITELLM_LOCAL_MODEL_COST_MAP=True` or `LITELLM_OFFLINE_MODE=true` is set or the download fails, and `LITELLM_MODEL_COST_MAP_URL` loads the map from another URL. Releases up to v1.111.0-dev.1 bundle $0.04 for `nace/drex-v1.0`, $0.05 for `nace/drex-v1.5`, and $0.06 for `nace/drex-v2.0` and `nace/drex-latest`. LiteLLM prices a call by the model Nace reports in the response when the cost map has that model, and otherwise by the requested model. The cost map has no `drex-max-v1.2`, `drex-max-finance` or `drex-v1.1` entry, so a call to `drex-latest` or another retired id is recorded at $0.03 while Nace bills $0.04, and a call to `nace/drex-max-v1.2`, `nace/drex-max-finance` or `nace/drex-v1.1` is recorded with no cost. Set `input_cost_per_token` in the deployment's `litellm_params`, as in [proxy setup](#proxy-setup), to record the Nace price: `0.00000004` for `drex-max-v1.2`, `drex-latest` and the retired ids, `0.00000003` for `drex-max-finance`. When LiteLLM has a price, the proxy returns the cost in the `x-litellm-response-cost` header and writes it to spend logs. Without one, the header is left out.
+The LiteLLM cost map prices `nace/drex-max`, `nace/drex-max-v1.1`, `nace/drex-latest`, `nace/drex-v1.0`, `nace/drex-v1.5` and `nace/drex-v2.0` at $0.03 per million input tokens with no output price. LiteLLM downloads the current cost map when it starts, so older releases use these prices too. A release uses [the copy bundled with it](../proxy/custom_model_cost_map.md) instead when `LITELLM_LOCAL_MODEL_COST_MAP=True` or `LITELLM_OFFLINE_MODE=true` is set or the download fails, and `LITELLM_MODEL_COST_MAP_URL` loads the map from another URL. Releases up to v1.111.0-dev.1 bundle $0.04 for `nace/drex-v1.0`, $0.05 for `nace/drex-v1.5`, and $0.06 for `nace/drex-v2.0` and `nace/drex-latest`. LiteLLM prices a call by the model Nace reports in the response when the cost map has that model, and otherwise by the requested model. The cost map has no `drex-max-v1.2`, `drex-max-finance` or `drex-v1.1` entry, so a call to `drex-latest` or a retired id other than `drex-v1.1` is recorded at $0.03 while Nace bills $0.04, and a call to `nace/drex-max-v1.2`, `nace/drex-max-finance` or `nace/drex-v1.1` is recorded with no cost. Set `input_cost_per_token` in the deployment's `litellm_params`, as in [proxy setup](#proxy-setup), to record the Nace price: `0.00000004` for `drex-max-v1.2`, `drex-latest` and the retired ids, `0.00000003` for `drex-max-finance`. When LiteLLM has a price, the proxy returns the cost in the `x-litellm-response-cost` header and writes it to spend logs. Without one, the header is left out.
 
 ## Use it as the Auto Router classifier
 
