@@ -6,7 +6,7 @@ description: "Integrate the TrendAI Vision One AI Guard API with LiteLLM to enfo
 
 # TrendAI Guard
 
-<SinceVersion v="1.112.0" />
+<SinceVersion v="1.115.0" />
 
 Integrate the TrendAI Vision One AI Guard API with LiteLLM to enforce content guardrails on large language model requests and responses.
 
