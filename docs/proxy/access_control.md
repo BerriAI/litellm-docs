@@ -236,8 +236,6 @@ A team admin can check what they may edit on `/team/info`: `team_info.caller_edi
 
 ## Team Member Permissions
 
-**This is a Premium Feature**
-
 Team member permissions allow you to control what regular team members (with role=`user`) can do with API keys in their team. By default, team members can only view key information, but you can grant them additional permissions to create, update, or delete keys.
 
 ### How It Works

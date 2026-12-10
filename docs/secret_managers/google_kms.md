@@ -1,7 +1,5 @@
 # Google Key Management Service
 
-<EnterpriseFeature />
-
 Use encrypted keys from Google KMS on the proxy
 
 Step 1. Add keys to env 

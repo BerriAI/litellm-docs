@@ -775,6 +775,8 @@ general_settings:
 
 ### Create teams with tags
 
+<EnterpriseFeature feature="Key, team, and project tags" />
+
 ```bash
 # Create Team A
 curl -X POST http://0.0.0.0:4000/team/new \

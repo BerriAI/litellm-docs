@@ -1,6 +1,6 @@
 # [BETA] LiteLLM Managed Files with Finetuning
 
-<EnterpriseFeature free />
+<EnterpriseFeature />
 
 | Property | Value | Comments |
 | --- | --- | --- |

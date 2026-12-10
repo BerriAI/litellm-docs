@@ -125,8 +125,6 @@ Use a timezone-aware expiration time. Recomputing it from the current time on ea
 
 <SinceVersion v="1.72.2" />
 
-<EnterpriseFeature feature="Using Custom Auth with LiteLLM Virtual Keys" />
-
 Set `mode: auto` to try the custom handler first and fall back to normal Virtual Key authentication when it raises an ordinary exception. A `ProxyException` is an explicit rejection and does not trigger fallback.
 
 A handler can also return an existing Virtual Key string after validating an external credential. LiteLLM then authenticates that key through its normal path:

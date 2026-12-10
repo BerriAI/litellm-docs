@@ -1,7 +1,5 @@
 # Azure Key Vault
 
-<EnterpriseFeature />
-
 ## Usage with LiteLLM Proxy Server
 
 1. Install Proxy dependencies 

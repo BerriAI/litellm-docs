@@ -1,18 +1,18 @@
 # Secret Managers Overview
 
-<EnterpriseFeature />
+LiteLLM supports **reading secrets (eg. `OPENAI_API_KEY`)** and **writing secrets (eg. Virtual Keys)** from AWS Secret Manager, AWS KMS, Azure Key Vault, Google KMS, Google Secret Manager, HashiCorp Vault, and CyberArk Conjur.
 
-LiteLLM supports **reading secrets (eg. `OPENAI_API_KEY`)** and **writing secrets (eg. Virtual Keys)** from Azure Key Vault, Google Secret Manager, Hashicorp Vault, CyberArk Conjur, and AWS Secret Manager.
+AWS Secret Manager, AWS KMS V1, Azure Key Vault, Google KMS, and custom secret managers are available in open-source LiteLLM. AWS KMS V2, Google Secret Manager, HashiCorp Vault, and CyberArk Conjur require a LiteLLM Enterprise license.
 
 ## Supported Secret Managers
 
-- [AWS Key Management Service](./secret_managers/aws_kms)
+- [AWS Key Management Service](./secret_managers/aws_kms) (V1: open source; V2: Enterprise)
 - [AWS Secret Manager](./secret_managers/aws_secret_manager)
 - [Azure Key Vault](./secret_managers/azure_key_vault)
-- [CyberArk Conjur](./secret_managers/cyberark)
-- [Google Secret Manager](./secret_managers/google_secret_manager)
+- [CyberArk Conjur](./secret_managers/cyberark) (Enterprise)
+- [Google Secret Manager](./secret_managers/google_secret_manager) (Enterprise)
 - [Google Key Management Service](./secret_managers/google_kms)
-- [Hashicorp Vault](./secret_managers/hashicorp_vault)
+- [Hashicorp Vault](./secret_managers/hashicorp_vault) (Enterprise)
 
 ## All Secret Manager Settings
 

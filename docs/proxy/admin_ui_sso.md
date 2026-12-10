@@ -327,9 +327,11 @@ Open `/fallback/login` to sign in with a username and password while SSO is enab
 
 ### Debugging SSO JWT fields
 
+<EnterpriseFeature feature="SSO debug login" />
+
 1. Set `ENABLE_SSO_DEBUG="true"` and restart the proxy. Debug routes return 404 while this is disabled.
 2. Register `<PROXY_BASE_URL>/sso/debug/callback` as an additional redirect URI at your provider.
-3. Open `<PROXY_BASE_URL>/sso/debug/login` and complete sign-in.
+3. Open `<PROXY_BASE_URL>/sso/debug/login` and complete sign-in. Requires a LiteLLM Enterprise license when an SSO provider is configured, including under the 5-user free SSO tier.
 4. Inspect the returned fields on the **SSO Debug Information** page, then unset `ENABLE_SSO_DEBUG` when finished.
 
 <Image img={require('../../img/debug_sso.png')} style={{ width: '500px', height: 'auto' }} />

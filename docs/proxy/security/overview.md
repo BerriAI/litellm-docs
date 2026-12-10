@@ -23,7 +23,7 @@ Start with [Security Best Practices](../security_best_practices.md) for the prod
 | [Outbound Requests and Offline Mode](../outbound_requests.md) | The external services LiteLLM contacts and which requests you can disable. |
 | [OWASP LLM Top 10 mapping](../security_owasp_llm_top10.md) | Which LLM risks LiteLLM controls address and which your application must handle. |
 | [FIPS Mode](../fips_mode.md) | Check current support and limits. FIPS mode remains in development. |
-| [Secret Managers](../../secret_managers/overview.md) | Read and store secrets with supported secret managers. These integrations require an Enterprise license. |
+| [Secret Managers](../../secret_managers/overview.md) | Read and store secrets with supported secret managers. AWS Secret Manager, AWS KMS V1, Azure Key Vault, and Google KMS are open source; AWS KMS V2, Google Secret Manager, HashiCorp Vault, and CyberArk require an Enterprise license. |
 | [Docker Image Security](../docker_image_security.md) | Verify image signatures and review image security options. |
 
 ## Identity and access

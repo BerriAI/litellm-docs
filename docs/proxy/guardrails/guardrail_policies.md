@@ -84,8 +84,6 @@ x-litellm-applied-guardrails: pii_masking,prompt_injection
 
 ## Add guardrails for a specific team
 
-<EnterpriseFeature feature="Team/key-based policy attachment" />
-
 You have a global baseline, but want to add extra guardrails for a specific team.
 
 <Tabs>

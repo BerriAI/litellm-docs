@@ -809,8 +809,6 @@ guardrails:
 
 ### Model-level Guardrails {#-model-level-guardrails}
 
-<EnterpriseFeature />
-
 This is great for cases when you have an on-prem and hosted model, and just want to run prevent sending PII to the hosted model.
 
 ```yaml
@@ -842,8 +840,6 @@ guardrails:
 ```
 
 ### Disable team from turning on/off guardrails
-
-<EnterpriseFeature />
 
 #### 1. Disable team from modifying guardrails
 

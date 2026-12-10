@@ -825,7 +825,7 @@ const sidebars = {
           items: [
             "proxy/dynamic_rate_limit",
             "proxy/io_token_rate_limits",
-            { type: "doc", id: "proxy/rate_limit_tiers", className: "sidebar-enterprise" },
+            "proxy/rate_limit_tiers",
           ],
         },
         // Enterprise pages live in enterpriseSidebar (the Enterprise tab). This ref is a door into it.
@@ -875,7 +875,7 @@ const sidebars = {
               type: "category",
               label: "Secret Managers",
               items: [
-                { type: "doc", id: "secret_managers/overview", className: "sidebar-enterprise" },
+                "secret_managers/overview",
                 "secret_managers/aws_secret_manager",
                 "secret_managers/aws_kms",
                 "secret_managers/azure_key_vault",

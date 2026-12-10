@@ -3,8 +3,6 @@ import TabItem from '@theme/TabItem';
 
 # AWS Secret Manager
 
-<EnterpriseFeature />
-
 Store your proxy keys in AWS Secret Manager.
 
 | Feature | Support | Description |

@@ -2,8 +2,6 @@ import Image from '@theme/IdealImage';
 
 # PagerDuty Alerting
 
-<EnterpriseFeature feature="PagerDuty Alerting" />
-
 Handles two types of alerts:
 - High LLM API Failure Rate. Configure X fails in Y seconds to trigger an alert.
 - High Number of Hanging LLM Requests. Configure X hangs in Y seconds to trigger an alert.

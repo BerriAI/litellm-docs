@@ -4,8 +4,6 @@ Define tiers with rate limits. Assign them to keys.
 
 Use this to control access and budgets across a lot of keys.
 
-<EnterpriseFeature />
-
 ## 1. Create a budget 
 
 ```bash
