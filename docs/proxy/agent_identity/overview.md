@@ -6,45 +6,42 @@ description: Give every AI agent its own Okta or Microsoft Entra identity in Lit
 
 # Agent Identity
 
-<SinceVersion v="1.114.0" />
+<SinceVersion v="1.105.0" />
 
-Enterprises use Okta or Microsoft Entra to identify employees. Agent Identity lets your AI agents sign in the same way, using short-lived tokens from Okta or Microsoft Entra instead of shared LiteLLM Virtual Keys.
+Use Agent Identity when a gateway caller needs its own identity provider credential and model and tool permissions. Agents authenticate with short-lived tokens from Okta or Microsoft Entra instead of shared LiteLLM Virtual Keys.
 
-LiteLLM checks the agent's token on every request, enforces the agent's own model and tool permissions, and logs both the agent and the signed-in employee.
+<EnterpriseFeature feature="Agent Identity">Requires a PostgreSQL database and JWT authentication (`general_settings.enable_jwt_auth: true`). Microsoft Entra support shipped in v1.105.0 (and v1.108.28 LTS); Okta support is in v1.114.0 (including dev releases).</EnterpriseFeature> {/* keep-version-note */}
 
-:::info Enterprise feature
-Agent Identity requires a LiteLLM Enterprise license, a PostgreSQL database, and JWT authentication (`general_settings.enable_jwt_auth: true`).
-:::
-
-## How it works
+## How It Works
 
 1. **Create an app for the agent** in Okta or Microsoft Entra.
 2. **Register that app in LiteLLM** and choose which models and MCP tools the agent can call.
 3. **Send the Okta or Entra token** in the `Authorization: Bearer` header when the agent calls LiteLLM. You do not need a LiteLLM Virtual Key.
 
-## Two ways agents run
+## Two Ways Agents Run
 
-- **Autonomous (no human involved):** A background job or pipeline gets its own token from Okta or Microsoft Entra and calls LiteLLM. LiteLLM checks the agent's permissions and logs which agent made the call.
-- **Delegated (acting for a signed-in employee):** A chat assistant acts on behalf of an employee. The token identifies both the agent and the employee. LiteLLM checks that the employee's team is allowed to use that agent, applies the agent's own permissions, and logs both names.
+- **Autonomous (no human involved):** A background job or pipeline gets its own token from Okta or Microsoft Entra and calls LiteLLM. LiteLLM verifies the token, enforces the agent's permissions, and logs `metadata.actor_agent_id`.
+- **Delegated (acting for a signed-in employee):** A chat assistant acts on behalf of an employee. The token identifies both the agent and the employee. LiteLLM verifies the token, checks that the employee can invoke the agent, applies the agent's permissions, and logs both `metadata.actor_agent_id` and `metadata.verified_human_user_id`.
 
-## How agent permissions work
+## How Agent Permissions Work
 
-Permissions have two separate checks:
+On every delegated call, LiteLLM runs three checks in order:
 
-1. **Team access (`object_permission.agents`)** controls which employees can invoke a delegated agent.
-2. **Agent permissions (`object_permission`)** control which models and MCP tools the agent can call.
+1. **Token verification:** LiteLLM verifies the Okta or Entra signature, issuer, audience, active binding, execution mode, and required scopes or roles.
+2. **Caller access:** LiteLLM checks that the verified employee is allowed to invoke the agent, either directly on the user or through their team (`object_permission.agents`).
+3. **Model and MCP grants:** Managed model calls check the agent's `object_permission` allowlist plus applicable access-group and caller restrictions. Delegated MCP tool calls require both the agent and the verified employee to have access to the tool.
 
-An admin who talks to a narrow assistant never passes admin model or MCP permissions into that assistant's calls.
+An admin who talks to a narrow assistant never widens the agent's own allowlist with their admin permissions.
 
-![How Agent Identity permissions work in LiteLLM: a signed-in employee is checked against team agent access, LiteLLM verifies the Okta or Entra token and applies the agent's own permissions, and spend logs record both IDs.](./permissions-model.svg)
+![How Agent Identity permissions work in LiteLLM: LiteLLM first verifies the Okta or Entra token, then checks caller access (user or team grant) and enforces the agent's model and MCP permissions (intersected with user MCP grants on delegated calls), and records both IDs in Spend Logs.](./permissions-model.svg)
 
-## Choose your setup guide
+## Choose Your Setup Guide
 
-Start with the guide for your identity provider. Both setup guides walk you through every click in the Okta or Entra console, the LiteLLM config, and a verified test call.
+Start with the guide for your identity provider. Each guide walks through the identity provider console, `config.yaml`, agent registration, and how to confirm a `200` completion, updated identity timestamp, and Spend Log IDs.
 
-| Provider or topic | What you will set up | Guide |
-| --- | --- | --- |
-| Okta | Okta custom authorization server, agent app, `config.yaml`, registration, and test call | [Okta Setup](./okta_setup.md) |
-| Microsoft Entra | Entra API app, agent app, `service_principal_id`, Microsoft SSO, `config.yaml`, and test call | [Microsoft Entra Setup](./entra_setup.md) |
-| Subagents & MCP | Multi-agent chains (Okta `act` tokens), MCP server credential isolation, and Okta ID-JAG | [Subagents & MCP](./subagents_and_mcp.md) |
-| Production & Errors | Security checklist, instant revocation, common pitfalls, and exact error fixes | [Best Practices & Troubleshooting](./best_practices.md) |
+| Provider or topic | Availability | What you will set up | Guide |
+| --- | --- | --- | --- |
+| Microsoft Entra | v1.105.0 (v1.108.28 LTS) | Entra API app (v2 tokens), agent app, `service_principal_id`, Microsoft SSO, `config.yaml`, and test call | [Microsoft Entra setup](./entra_setup.md) |
+| Okta | v1.114.0 (dev releases) | Okta custom authorization server, agent app, `config.yaml`, registration, and test call | [Okta setup](./okta_setup.md) |
+| Subagents and MCP | v1.114.0 (Okta chains/ID-JAG) | Multi-agent chains (Okta `act` tokens), MCP server credential modes, and inbound Okta ID-JAG | [Subagents and MCP](./subagents_and_mcp.md) |
+| Production and errors | v1.105.0+ | Security checklist, blocking new calls from a managed agent, common pitfalls, and exact error fixes | [Best practices and troubleshooting](./best_practices.md) |

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 310" width="1040" height="310" role="img" aria-labelledby="sub-title sub-desc">
   <title id="sub-title">Multi-agent delegation chain using Okta token exchange</title>
-  <desc id="sub-desc">Chat app exchanges its token to Assistant, Assistant exchanges to Research Subagent, and Research Subagent calls LiteLLM. LiteLLM enforces the subagent's own permissions and records all three client IDs in agent_actor_chain.</desc>
+  <desc id="sub-desc">Chat app exchanges its token to Assistant, Assistant exchanges to Research Subagent, and Research Subagent calls LiteLLM. LiteLLM enforces the bound subagent's own permissions and records up to 5 token actor IDs as a comma-separated string in agent_actor_chain.</desc>
   <defs>
     <marker id="arrow-b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#2e55b9"/>
@@ -35,7 +35,7 @@
 
   <!-- Box 3: Subagent -->
   <rect x="552" y="44" width="204" height="122" rx="8" fill="#eaf0ff" stroke="#4f73ce" stroke-width="1.8"/>
-  <text x="570" y="72" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#294fa7" letter-spacing="0.6">HOP 3 · OUTERMOST</text>
+  <text x="570" y="72" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#294fa7" letter-spacing="0.6">HOP 3 · BOUND ACTOR</text>
   <text x="570" y="100" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#18334b">Research Subagent</text>
   <text x="570" y="126" font-family="Courier New, monospace" font-size="13" fill="#294fa7">0oa1research</text>
   <text x="570" y="148" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#18334b">Owns permissions</text>
@@ -50,11 +50,11 @@
   <text x="838" y="72" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#9fb9e8" letter-spacing="0.6">GATEWAY</text>
   <text x="838" y="102" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#ffffff">LiteLLM</text>
   <text x="838" y="128" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#d7e4f8">Checks subagent</text>
-  <text x="838" y="148" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#d7e4f8">&amp; user team grant</text>
+  <text x="838" y="148" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#d7e4f8">&amp; caller grant</text>
 
   <!-- Bottom Audit Strip -->
   <rect x="32" y="198" width="976" height="80" rx="8" fill="#f4f7fb" stroke="#cbd8e8" stroke-width="1.3"/>
-  <text x="54" y="226" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#597189" letter-spacing="0.6">RECORDED IN LITELLM SPEND LOGS (MAX 5 HOPS)</text>
-  <text x="54" y="256" font-family="Courier New, monospace" font-size="14" font-weight="700" fill="#18334b">agent_actor_chain: ["0oa1research", "0oa1assistant", "0oa1chatapp"]</text>
-  <text x="690" y="256" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#597189">+ verified_human_user_id</text>
+  <text x="54" y="226" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#597189" letter-spacing="0.6">SPEND LOG AUDIT DATA FROM TOKEN (MAX 5 HOPS, COMMA-SEPARATED)</text>
+  <text x="54" y="256" font-family="Courier New, monospace" font-size="14" font-weight="700" fill="#18334b">agent_actor_chain: "0oa1research,0oa1assistant,0oa1chatapp"</text>
+  <text x="646" y="256" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#597189">+ verified_human_user_id</text>
 </svg>
