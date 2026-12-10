@@ -1626,6 +1626,8 @@ Size for the total number of waiting requests across deployments and workers. Te
 | REDIS_CLUSTER_NODES | JSON-formatted list of Redis cluster startup nodes for Redis Cluster mode. Example: `[{"host": "node1", "port": 6379}]`
 | REDIS_HOST | Hostname for Redis server
 | REDIS_PASSWORD | Password for Redis service
+| REDIS_PASSWORD_REFRESH | When true, every Redis client re-reads its password from the secret manager for new connections, so a rotated password needs no restart. Applies to a password given as an `os.environ/` reference or read from `REDIS_PASSWORD`. Default is false
+| REDIS_PASSWORD_REFRESH_SECONDS | Time in seconds a Redis password read by the password refresh is reused before it is read again. Default is 30
 | REDIS_PORT | Port number for Redis server
 | REDIS_SOCKET_TIMEOUT | Fallback socket timeout in seconds for every Redis client that LiteLLM builds without an explicit `socket_timeout`, covering standalone, `REDIS_URL`, cluster and Sentinel clients, sync and async. `socket_timeout: null` also falls back to it, so set a large number to effectively disable the limit. **The proxy cache client does not read it unless `cache_params.socket_timeout` is `null`**: it passes its own `socket_timeout` (default 5.0 s), so change that with `cache_params.socket_timeout` instead. See [Redis socket_timeout](./caching_redis#redis-socket_timeout). Default is 5
 | REDIS_TIMEOUT_LOG_INTERVAL | Seconds between Redis timeout log lines. The first timeout of a streak logs at the normal level, later ones log at DEBUG, and once the interval passes one line reports how many were suppressed. Non-timeout Redis errors are not throttled. Default is 5.0

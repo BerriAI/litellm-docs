@@ -288,6 +288,66 @@ instead of a password, so no Redis password ever exists in your config or secret
 [AWS ElastiCache IAM Authentication](./elasticache_iam.md) for ElastiCache and Valkey, and
 [GCP Memorystore IAM Authentication](./gcp_memorystore_iam.md) for Memorystore.
 
+## Rotate the Redis password without a restart
+
+By default the proxy reads the Redis password once at startup. If the password lives in a secret
+manager and is rotated on a schedule, every new Redis connection after a rotation still sends the
+old password and fails with `WRONGPASS` until the proxy restarts. Connections that were already
+open keep working, so the failures start only when the pool opens a new one.
+
+Set `password_refresh: true` to make the proxy read the password again, by the name in its
+`os.environ/` reference, when it opens a new Redis connection.
+
+```yaml
+litellm_settings:
+  cache: true
+  cache_params:
+    type: redis
+    host: os.environ/REDIS_HOST
+    port: os.environ/REDIS_PORT
+    password: os.environ/REDIS_PASSWORD
+    password_refresh: true
+
+general_settings:
+  key_management_system: aws_secret_manager
+```
+
+The refresh reads the configured secret manager, so set `key_management_system`. Without one the
+password comes from the process environment, which does not change while the proxy runs. This
+matters on ECS and Kubernetes, where a secret injected as an environment variable keeps the value
+it had when the task or pod started.
+
+The password has to be an `os.environ/` reference, or be left out so that `REDIS_PASSWORD` is used.
+A password written in the config cannot be read again, so it stays fixed and the proxy logs a
+warning.
+
+A password that was read is reused for 30 seconds, so a burst of new connections makes one secret
+manager call. Change the window with the `REDIS_PASSWORD_REFRESH_SECONDS` environment variable.
+Keep the old password valid on the Redis side for longer than this window after you update the
+secret. On ElastiCache that is the gap between the `ROTATE` and `SET` steps of an AUTH token
+rotation.
+
+If a read fails, or the secret manager has no value for the name, the proxy keeps using the last
+password it read and tries again after the window. It logs one warning for the outage, which names
+the secret and never the password.
+
+The same setting works in `general_settings.coordination_redis`. To turn it on for every Redis
+client the proxy builds, including a config with no `cache_params` that relies on `REDIS_HOST`,
+`REDIS_PORT`, and `REDIS_PASSWORD`, set the environment variable `REDIS_PASSWORD_REFRESH=true`.
+
+A few cases are not refreshed:
+
+- Credentials inside a Redis `url`. When the refresh applies, the user and password in the url are
+  dropped and the refreshed password is used, so set `password` next to the `url`.
+- `router_settings.redis_password`, which is read once at startup.
+- The `redis-semantic` cache.
+- A client that already uses IAM authentication, which signs a new token for every connection.
+- A secret manager client that caches its own reads. The HashiCorp Vault client keeps a secret for
+  `HCP_VAULT_REFRESH_INTERVAL` seconds (86400 by default), so lower it to pick up a rotation.
+
+IAM authentication above avoids a stored password altogether and stays the recommended setup where
+the Redis cluster supports it.
+
 ## Redis max_connections
 
 You can set the `max_connections` parameter in your `cache_params` for Redis. This is passed directly to the Redis client and controls the maximum number of simultaneous connections in the pool. If you see errors like `No connection available`, try increasing this value:
