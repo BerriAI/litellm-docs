@@ -1,6 +1,16 @@
 [
   {
     "folders": [
+      "v1.112.4"
+    ],
+    "title": "LiteLLM v1.112.4 speeds up MCP tools/list",
+    "points": [
+      "MCP `tools/list` reuses permission lookups instead of reading them per server.",
+      "It skips the guardrail scan when no guardrail applies, so tool lists come back faster."
+    ]
+  },
+  {
+    "folders": [
       "v1.114.0rc1"
     ],
     "title": "LiteLLM v1.114.0rc1 adds spend reconciliation against provider bills and a first-token timeout",
@@ -200,17 +210,6 @@
       "Volcengine Ark Seedream image generation, image edits and prices join the LTS line, and Perplexity Agent API models take function tools on chat completions.",
       "Agent calls on chat, `/v1/responses` and `/v1/messages` bill at the agent's own price, and vLLM mid-stream aborts no longer end as a clean `stop`.",
       "The Docker images bundle OpenSSL 3.5 LTS for Prisma instead of the end-of-life OpenSSL 3.6."
-    ]
-  },
-  {
-    "folders": [
-      "v1.108.18"
-    ],
-    "title": "LiteLLM v1.108.18 (LTS) adds ElevenLabs realtime transcription and Meta Muse",
-    "points": [
-      "ElevenLabs `scribe_v2_realtime` transcription on `/v1/realtime` and Meta Muse models on Vertex AI join the LTS line.",
-      "Guardrails on `/v1/messages` keep unchanged tools as sent, and Bedrock `during_call` guardrails now scan the `system` prompt and `tool_result` blocks.",
-      "A chat-bridged follow-up with an unknown `previous_response_id` now answers 400 instead of a billed 200 without history."
     ]
   }
 ]
