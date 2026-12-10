@@ -4,6 +4,7 @@ import TabItem from '@theme/TabItem';
 
 # Setting Team Budgets
 
+To cap spend for a specific coding tool across a team or for one member, set [Per AI tool limits](./ai_tool_budgets.md).
 
 ## Pre-Requisites
 
@@ -106,7 +107,7 @@ curl -X POST 'http://0.0.0.0:4000/key/generate' \
 Response
 
 ```shell
-{"team_id":"de35b29e-6ca8-4f47-b804-2b79d07aa99a", "key":"sk-5qtncoYjzRcxMM4bDRktNQ"}
+{"team_id":"de35b29e-6ca8-4f47-b804-2b79d07aa99a", "key":"YOUR_LITELLM_VIRTUAL_KEY"}
 ```
 </TabItem>
 
@@ -125,7 +126,7 @@ Use the key from step 2 and run this Request twice
 
 ```shell
 curl -X POST 'http://0.0.0.0:4000/chat/completions' \
-     -H 'Authorization: Bearer sk-mso-JSykEGri86KyOvgxBw' \
+     -H 'Authorization: Bearer YOUR_LITELLM_VIRTUAL_KEY' \
      -H 'Content-Type: application/json' \
      -d ' {
            "model": "llama3",

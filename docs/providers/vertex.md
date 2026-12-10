@@ -1,4 +1,5 @@
 ---
+keywords: [google grounding, vertex ai]
 title: "Vertex AI Gemini API with LiteLLM"
 sidebar_label: "Gemini Enterprise Agent Platform"
 description: "Call Gemini on Gemini Enterprise Agent Platform (formerly Vertex AI) via LiteLLM with the vertex_ai/ prefix: GCP auth, function calling, thinking, caching."

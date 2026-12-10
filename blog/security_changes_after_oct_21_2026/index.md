@@ -98,13 +98,13 @@ We will update this table in place as items complete, and say so when they do no
 | 6 | Google Workspace superadministrator roles moved to dedicated admin accounts with associated alerting | Complete | Nov 15, 2026 |
 | 7 | HackerOne managed vulnerability disclosure program with front-line triage live | Complete | Nov 15, 2026 |
 | 8 | LiteLLM Private Registry in use for embargoed vulnerability fixes | Complete | Nov 15, 2026 |
-| 9 | Okta SSO with phishing-resistant MFA for all internal systems, provisioning and deprovisioning (already enforced for all critical systems) | In progress | Nov 30, 2026 |
-| 10 | Secret scanning and push protection on every repository in `BerriAI` and `LiteLLM-Labs` | In progress | Nov 30, 2026 |
-| 11 | Ticketed revocation for every credential exposure; secret-scanning alerts open tickets automatically | Planned | Nov 30, 2026 |
-| 12 | Identity-aware proxy in front of all internal deployments (already enforced for most systems) | In progress | Nov 30, 2026 |
-| 13 | Alerts on every action the threat actor took in GitHub on October 10 | In progress | Nov 30, 2026 |
-| 14 | Alerts on policy violations and overrides the threat actor did not make use of | In progress | Nov 30, 2026 |
-| 15 | Chainguard Libraries for Python and Chainguard Catalog in use for dependencies and build images | In progress | Nov 30, 2026 |
+| 9 | Okta SSO with phishing-resistant MFA for all internal systems, provisioning and deprovisioning (already enforced for all critical systems) | Complete | Nov 30, 2026 |
+| 10 | Secret scanning and push protection on every repository across the organization | Complete | Nov 30, 2026 |
+| 11 | Ticketed revocation for every credential exposure; secret-scanning alerts open tickets automatically | Complete | Nov 30, 2026 |
+| 12 | Identity-aware proxy in front of all internal deployments | Complete | Nov 30, 2026 |
+| 13 | Alerts on every action the threat actor took in GitHub on October 10 | Complete | Nov 30, 2026 |
+| 14 | Alerts on policy violations and overrides the threat actor did not make use of | Complete | Nov 30, 2026 |
+| 15 | Chainguard Libraries for Python and Chainguard Catalog in use for dependencies and build images | Delayed | Nov 30, 2026 |
 | 16 | Trail of Bits application code hardening engagement, first round of fixes shipped | In progress | Nov 30, 2026 |
 | 17 | Organization-level restrictions on third-party OAuth apps and approval required for fine-grained personal access tokens | Planned | Dec 31, 2026 |
 | 18 | Enterprise-level rulesets protecting `main` and the release repository with no bypass actors | Planned | Dec 31, 2026 |

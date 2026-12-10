@@ -15,7 +15,7 @@ For a standalone Lens installation with a direct provider, use the [first-trace 
 
 ## Configure the exporter {#send-your-first-trace}
 
-Run these exports in the terminal where you start your agent. Paste the endpoint and key from Lens tracing setup:
+Run these exports in the terminal where you start your agent. Paste the endpoint and key from **Agents > Connect agent > Standalone Lens > Set up manually** in the Developer view:
 
 ```bash
 export LENS_TRACING_KEY="<paste your Lens tracing key>"
@@ -39,7 +39,7 @@ export LITELLM_API_KEY="<your key with model access>"
 export LITELLM_MODEL="<your configured model alias>"
 ```
 
-Get a model key from your administrator or **Virtual Keys** in the dashboard, and copy the model alias from **Models**. The local Docker gateway uses `http://localhost:4000`. The model key and the tracing key serve different purposes.
+Get a model key from your administrator or **Virtual Keys** in the dashboard, and copy the model alias from **Model Management**. The local Docker gateway uses `http://localhost:4000`. The model key and the tracing key serve different purposes.
 
 ## Run your agent
 
@@ -620,7 +620,7 @@ backends:
     logs: false
 ```
 
-Start a new Hermes session and ask a question. The configured name **research_agent** appears in Lens. Hermes' built-in diagnostic telemetry alone does not include the conversation content needed for investigations.
+Start a new Hermes session and ask a question. The configured name **research_agent** appears in Lens. Hermes' built-in diagnostic telemetry alone does not include the conversation content.
 
 [Full Hermes guide and examples](/docs/proxy/lens/integrations/hermes)
 
@@ -672,7 +672,7 @@ python agent.py
 
 </Tabs>
 
-For complete projects and multi-agent examples, use the **Integrations** guides in the sidebar or the [examples repository](https://github.com/BerriAI/litellm-lens-example). Those projects use `LENS_URL` for the ingestion base URL, without `/v1/traces`; their exporters append that path. The dashboard shows framework snippets directly in the tracing setup section.
+For complete projects and multi-agent examples, use the **Integrations** guides in the sidebar or the [examples repository](https://github.com/BerriAI/litellm-lens-example). Those projects use `LENS_URL` for the ingestion base URL, without `/v1/traces`; their exporters append that path. In the Developer view, **Agents > Connect agent > Your own agent** shows setup snippets for several frameworks.
 
 For a working example, use [DeepLite](https://github.com/BerriAI/deeplite). Set `LITELLM_DEV_BASE=https://<your-lens-ingestion-host>/v1/traces` and `LITELLM_DEV_KEY=<your-lens-tracing-key>` in its `.env` file, then run the agent.
 
@@ -680,18 +680,18 @@ To record personal coding sessions, follow the [Claude Code and Codex setup](./c
 
 ## 4. View your first trace {#view-your-first-trace}
 
-Open **Lens > Traces**. Select a time range that includes your run, then open it. For the examples above, look for **research_agent**. The same name is available under **Agent** when creating an investigation. Select a step to read its input, output, and attributes.
+Open **Lens > Traces**. Select a time range that includes your run, then open it. For the examples above, look for **research_agent**. The same name appears in the agent dropdown. Select a step to read its input, output, and attributes.
 
 ![A research_agent trace with its question, model call, and final answer.](/img/lens/first-agent-trace.png)
 
-Check that you can see the task, tool results, and final answer. If these are missing, update your agent's instrumentation before running an investigation.
+Check that you can see the task, tool results, and final answer. If these are missing, update your agent's instrumentation.
 
 ## Troubleshooting
 
 | What you see | What to check |
 | --- | --- |
 | A model answer appears, but no trace | Set the exporter variables in the same terminal as your agent. Initialize instrumentation before creating the agent. Check the terminal for exporter errors. |
-| `401` from the trace endpoint | Use a dedicated Lens tracing key. Model keys cannot upload traces. |
+| `401` from the trace endpoint | At the Lens endpoint, use a dedicated Lens tracing key. A LiteLLM key is accepted only at the gateway address. |
 | `404` or `410` from the trace endpoint | Copy the full endpoint from the dashboard. Keep `/lens-ingest` when present and include `/v1/traces` once. |
 | `429` just after creating a key | Allow up to 30 seconds for credential sync and retry. |
 | Setup asks for `LITELLM_LENS_PUBLIC_URL`, or an upload returns `503` | Ask the administrator to [check the service connection](./deployment.md#check-the-installation). |

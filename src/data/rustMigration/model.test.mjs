@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {CATALOG} from './catalog.ts';
 import {isoDay} from './check.ts';
-import {CURRENT_VERSION, GOALS, RELEASES, changesBetween, levelAt, progressAt, timelineFor} from './index.ts';
+import {CURRENT_VERSION, GOALS, RELEASES, changesBetween, levelAt, progressAt, reachedAt, timelineFor} from './index.ts';
 import {buildModel} from './model.ts';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -174,4 +174,22 @@ test('work needs a name, a positive size, and partial no later than done', () =>
   assert.throws(() => withComponent(component({id: 'x', text: 'X', size: 1, partial: 'v1.105.0-rc.1', done: 'v1.104.0-rc.1'})), /before it is partial/);
   assert.throws(() => withComponent(component({id: 'x', text: 'X', size: 1, done: '1.104.0'})), /RC semver/);
   assert.throws(() => buildModel({...CATALOG, components: [...CATALOG.components, component({id: 'x', text: 'X', size: 1})]}), /no goal covers extra/);
+});
+
+test('past targets sit on or before the latest release and name a percent', () => {
+  const withTargets = targets => buildModel({...CATALOG, goals: CATALOG.goals.map((goal, index) => (index === 0 ? {...goal, targets} : goal))});
+  const target = {date: latestDay, percent: 50, label: 'Target'};
+  assert.doesNotThrow(() => withTargets([target]));
+  assert.throws(() => withTargets([{...target, date: afterLatest(1)}]), /past day/);
+  assert.throws(() => withTargets([{...target, percent: 0}]), /percent/);
+  assert.throws(() => withTargets([{...target, percent: 101}]), /percent/);
+});
+
+test('a target is reached at the first release whose whole percent meets it', () => {
+  const [goal] = GOALS;
+  const reached = reachedAt(goal, 1);
+  assert.equal(reached, RELEASES.find(release => Math.round(progressAt(goal, release.version)) >= 1));
+  assert.equal(reachedAt(goal, 100), null);
+  const index = RELEASES.indexOf(reachedAt(goal, Math.round(progressAt(goal, CURRENT_VERSION))));
+  assert.ok(RELEASES.slice(0, index).every(release => Math.round(progressAt(goal, release.version)) < Math.round(progressAt(goal, CURRENT_VERSION))));
 });

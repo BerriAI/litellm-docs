@@ -80,6 +80,16 @@ This page documents all command-line interface (CLI) arguments available for the
     litellm
     ```
 
+### --log_pipelined_requests
+
+This boolean is off by default. Set `--log_pipelined_requests` or `LOG_PIPELINED_REQUESTS=True` to log a warning when a new HTTP/1.1 request arrives on a connection prior to the previous response having finished. The proxy will keep the connection open and process the requests in order. If you enable both logging and resetting, [`--reset_pipelined_requests`](#--reset_pipelined_requests) takes precedence.
+
+### --reset_pipelined_requests
+
+This boolean is off by default. `--reset_pipelined_requests` or `RESET_PIPELINED_REQUESTS=True` can be set to reset the connection when a new request comes in prior to the previous response having finished. The proxy will log a warning with the peer address for each such reset. Clients that are intentionally pipelining their requests will also get resets. Clients can of course still reuse the connection after each response has finished.
+
+See [Pipelined requests](./server_tuning.md#pipelined-requests) for supported servers.
+
 ### --max_request_header_size
 
 Defaults to `16384` bytes (16 KiB). Accepts a positive integer, set through `--max_request_header_size` or the `MAX_REQUEST_HEADER_SIZE` environment variable. An explicit CLI value takes precedence over the environment variable.

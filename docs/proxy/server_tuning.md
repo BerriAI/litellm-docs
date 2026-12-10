@@ -260,6 +260,12 @@ docker run docker.litellm.ai/berriai/litellm:latest \
 
 Or set `KEEPALIVE_TIMEOUT=95` as an env var.
 
+## Pipelined requests
+
+To log a warning and allow pipelined requests to go through, enable [`--log_pipelined_requests`](./cli#--log_pipelined_requests). To reset the connection if requests overlap on it, enable [`--reset_pipelined_requests`](./cli#--reset_pipelined_requests). Both of these are off by default. If both are enabled then the proxy will reset the connection.
+
+Both options work with Uvicorn (h11 or httptools) and `--run_gunicorn`, including with `--max_requests_before_restart`. With `--run_hypercorn` or `--run_granian` the proxy just ignores either option and will issue a startup warning if you turn either one on.
+
 ## Load config.yaml from S3 or GCS
 
 Use this if you cannot mount a config file on your deployment service (AWS Fargate, Railway, etc.). LiteLLM reads `config.yaml` from the bucket at startup.

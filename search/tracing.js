@@ -15,9 +15,9 @@ const disabled = {
 function getTracing(config) {
   if (instances.has(config)) return instances.get(config);
   let tracing = disabled;
-  if (config.tracing?.key && config.tracing?.endpoint) {
+  if (!config.tracing?.disabled && config.tracing?.key && config.tracing?.endpoint) {
     try { tracing = createTracing(config); }
-    catch { console.warn('Lens tracing is disabled. Check the tracing endpoint, protocol, and dedicated key configuration.'); }
+    catch { console.warn('Lens tracing is disabled. Check the gateway endpoint, credentials, and tracing protocol.'); }
   }
   instances.set(config, tracing);
   return tracing;
@@ -31,14 +31,27 @@ function gatewaySecrets(config) {
 
 function docsSecrets(config) {
   const access = config.tracing?.cloudflareAccess;
-  return [...gatewaySecrets(config), ...[config.tracing?.key, config.botTracingKey, access?.clientId, access?.clientSecret].filter(Boolean)];
+  return [...gatewaySecrets(config), ...[config.tracing?.key, ...(config.retiredTracingSecrets || []), access?.clientId, access?.clientSecret].filter(Boolean)];
+}
+
+function gatewayTracing(config, options = {}) {
+  return {
+    ...options,
+    endpoint: config.baseUrl ? `${config.baseUrl.replace(/\/+$/, '').replace(/\/v1$/, '')}/v1/traces` : undefined,
+    key: config.apiKey,
+    cloudflareAccess: config.cfAccessClientId !== undefined || config.cfAccessClientSecret !== undefined ? {
+      clientId: config.cfAccessClientId, clientSecret: config.cfAccessClientSecret,
+    } : undefined,
+  };
 }
 
 function traceHeaders({key, cloudflareAccess}) {
+  const validCredential = value => typeof value === 'string' && /^[\x21-\x7e]+$/.test(value);
+  if (!validCredential(key)) throw new Error('Invalid tracing gateway key');
   const headers = {Authorization: `Bearer ${key}`};
   if (cloudflareAccess) {
     const {clientId, clientSecret} = cloudflareAccess;
-    if (!clientId?.trim() || !clientSecret?.trim()) throw new Error('Invalid Lens Cloudflare Access configuration');
+    if (!validCredential(clientId) || !validCredential(clientSecret)) throw new Error('Invalid Lens Cloudflare Access configuration');
     headers['CF-Access-Client-Id'] = clientId;
     headers['CF-Access-Client-Secret'] = clientSecret;
   }
@@ -48,7 +61,7 @@ function traceHeaders({key, cloudflareAccess}) {
 function createTracing(config) {
   const endpoint = new URL(config.tracing.endpoint);
   if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password || endpoint.search || endpoint.hash ||
-      gatewaySecrets(config).includes(config.tracing.key) ||
+      config.tracing.endpoint !== gatewayTracing(config).endpoint || config.tracing.key !== config.apiKey ||
       (config.tracing.protocol && config.tracing.protocol !== 'http/protobuf')) {
     throw new Error('Invalid tracing configuration');
   }
@@ -74,7 +87,7 @@ function createTracing(config) {
           }
         } else {
           exportState.failedExports += 1;
-          console.warn('Lens trace export failed. Check Lens connectivity and the dedicated tracing key.');
+          console.warn('Lens trace export failed. Check gateway connectivity, credentials, and Lens forwarding.');
         }
         callback(result);
       });
@@ -165,4 +178,4 @@ function createTracing(config) {
   };
 }
 
-module.exports = {AGENT_NAME, getTracing, docsSecrets, gatewaySecrets, traceHeaders};
+module.exports = {AGENT_NAME, getTracing, docsSecrets, gatewaySecrets, gatewayTracing, traceHeaders};
