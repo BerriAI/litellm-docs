@@ -960,7 +960,29 @@ callback_settings:
 
 `gen_ai.token.type` is never filtered out. It is stamped on `gen_ai.client.token.usage` after the filter runs, so the input/output split survives whatever list you set, and naming it in either `include_list` or `exclude_list` is rejected.
 
-v2 doesn't support a path inside a metadata field, such as `metadata.requester_metadata.component`, which [v1 accepts in `include_list`](./opentelemetry_integration#emit-one-value-from-a-metadata-field). v2 logs a warning, ignores the path, and emits the metrics without it.
+v2 doesn't support a path inside a metadata field, such as `metadata.requester_metadata.component`, which [v1 accepts in `include_list`](./opentelemetry_integration#emit-one-value-from-a-metadata-field). v2 logs a warning, ignores the path, and emits the metrics without it. Use [`metric_metadata_keys`](#add-caller-metadata-keys-to-metrics) instead.
+
+### Add caller metadata keys to metrics
+
+<SinceVersion v="1.115.0" /> To break metrics down by a value your callers send in request `metadata`, such as `{"metadata": {"component": "gateway"}}`, list the key in `metric_metadata_keys`. Nothing is added by default.
+
+```yaml title="config.yaml"
+litellm_settings:
+  callbacks: ["otel"]
+
+callback_settings:
+  otel:
+    metric_metadata_keys:
+      - requester_metadata.component
+```
+
+Each listed key goes on every metric, failed calls included, as `litellm.metadata.<key>`, which Prometheus shows as `litellm_metadata_<key>`. A request that doesn't send the key gets no label for it. Use a dotted path for a nested value: `requester_metadata.service.name` reads `{"metadata": {"service": {"name": "..."}}}`. Numbers and booleans are sent as text, and lists, objects and empty strings are skipped. You can also set the list with `LITELLM_OTEL_METRIC_METADATA_KEYS`, comma-separated. The YAML wins if both are set, and preset destinations such as `arize` and `langfuse_otel` read only the env var.
+
+Your callers choose these values and every new value starts a new time series, so only list keys whose values come from a small, fixed set. To keep the series count bounded, each worker labels only the first 100 distinct label sets it sees, where a label set is the listed values plus the metric's other labels such as model, key and team. After that, requests with a new label set are recorded without the listed keys, and the worker logs one warning. The setting therefore adds at most 100 series per metric, or 200 for token usage, which records input and output separately. The 100 are shared by every caller until the worker restarts, so one caller sending many values, or a proxy with more than 100 key and model pairs, can fill them up. Values over 128 characters are dropped. LiteLLM takes at most 20 keys and ignores entries that aren't `requester_metadata.<key>`, that look like proxy identity fields such as `requester_metadata.user_api_key_alias`, or that point at request headers.
+
+`include_list` and `exclude_list` don't apply to these keys. Don't name `litellm.metadata.<key>` in either list, since an unknown name there turns off the metrics.
+
+If you used v1's `include_list: [metadata.requester_metadata.component]`, the Prometheus label changes from `metadata_requester_metadata_component` to `litellm_metadata_component`, so update dashboards that group by it.
 
 ## Which routes are traced
 
