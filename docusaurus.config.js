@@ -410,9 +410,11 @@ const config = {
   ],
 
   future: {
+    v4: {removeLegacyPostBuildHeadAttribute: true},
     experimental_faster: {
       swcJsLoader: true,
       rspackBundler: true,
+      ssgWorkerThreads: true,
       swcJsMinimizer: true,
       // Keep explicit <head> tags and quoted metadata for social previews.
       swcHtmlMinimizer: false,
