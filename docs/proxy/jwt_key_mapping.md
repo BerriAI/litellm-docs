@@ -14,6 +14,14 @@ LiteLLM validates the JWT using your configured signing keys, issuer, and audien
 
 If no mapping exists, `unregistered_jwt_client_behavior` determines whether to reject the request, use standard JWT authorization, create a key, or link an existing one.
 
+:::warning Unmapped JWTs are accepted by default
+
+`unregistered_jwt_client_behavior` defaults to `fallback_team_mapping`. In that mode, a valid JWT with no mapping, or with the mapping claim missing, is not rejected. It falls through to standard JWT authorization and never picks up a virtual key's model list, budget, or rate limits. Unless you set `enforce_rbac` or `enforce_team_based_model_access` in [JWT permissions](./access_management/jwt_permissions.md), a token that resolves to no team or user can call every model on the proxy.
+
+Set `unregistered_jwt_client_behavior: reject` when only registered clients should get access. Keep the default only if you want unmapped callers to be governed by their JWT team, user, and role settings.
+
+:::
+
 ## Prerequisites
 
 Complete [identity provider setup](./token_auth.md) and connect your proxy to a database. Have an existing virtual key ready with the caller's required [LLM](./access_management/llm.md), [MCP](./access_management/mcp.md), or [agent](./access_management/agents.md) access. See [Virtual Keys](./virtual_keys.md) for key creation and settings.
@@ -139,12 +147,12 @@ The workload sends only its JWT as the bearer credential. LiteLLM charges spend 
 
 | `unregistered_jwt_client_behavior` | When no mapping exists |
 | --- | --- |
-| `fallback_team_mapping` | Use standard JWT authorization. This is the default. |
+| `fallback_team_mapping` | Use standard JWT authorization, with no virtual key restrictions. This is the default, and it [accepts unmapped JWTs](#how-it-works). |
 | `reject` | Return 403. |
 | `auto_register` | Create a virtual key and mapping after JWT authorization. Optionally try an existing key first. |
 | `link_only` | Link an eligible existing user key, or return 403. Never create a key. |
 
-A missing claim also returns 403 in `reject`, `auto_register`, and `link_only` modes.
+A missing claim also returns 403 in `reject`, `auto_register`, and `link_only` modes. In `fallback_team_mapping` mode, a missing claim falls through to standard JWT authorization like an unmapped one.
 
 ### Create mappings automatically {#create-mappings-automatically}
 
