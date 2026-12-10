@@ -53,7 +53,12 @@ Publish it as a LiteLLM artifact.`}</CodeBlock>
         <figure className={styles.product}><img src={assets + 'library.webp'} alt="The Artifacts dashboard shows the private Support inbox page and the row menu on the right." loading="lazy" /><figcaption>The Artifacts tab lists pages you own or can open.</figcaption></figure>
         <p>Invite a colleague by email or user ID or choose <strong>Everyone on this gateway</strong>, then select <strong>Save</strong>. That option lets any signed-in gateway user open the link. Gateways that restrict sharing by organization omit it.</p>
         <figure className={styles.dialog}><img src={assets + 'sharing.webp'} alt="Share Support inbox dialog with Everyone on this gateway selected and the Save button at the bottom." loading="lazy" /><figcaption>Saving a sharing change applies it to the same link.</figcaption></figure>
-        <p><Link to="/docs/mcp_artifacts">Read the Artifacts guide</Link> for more client setup examples, access controls, and storage options.</p>
+        <p><Link to="/docs/mcp_artifacts">Read the Artifacts guide</Link> for more client setup examples and access controls.</p>
+      </section>
+      <section id="storage">
+        <h2>Where artifacts are stored</h2>
+        <p>LiteLLM saves each artifact’s HTML in Postgres by default. For object storage, you can use Amazon S3, an S3-compatible service such as Cloudflare R2 or MinIO, or Azure Blob Storage.</p>
+        <p>Your bucket or container can stay private. Readers open the same LiteLLM link, and the gateway checks the ownership and sharing permissions in Postgres before it fetches the page. <Link to="/docs/mcp_artifacts#storage">See the S3 and Azure configuration examples</Link>.</p>
       </section>
       <footer className={styles.credit}>Artwork adapted from Henri Rousseau’s <a href="https://www.nga.gov/artworks/61253-tropical-forest-monkeys"><i>Tropical Forest with Monkeys</i></a> (1910), National Gallery of Art, Washington. Public domain.</footer>
     </div>
