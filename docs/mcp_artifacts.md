@@ -4,7 +4,7 @@ import TabItem from '@theme/TabItem';
 
 # Artifacts
 
-<SinceVersion v="1.114.0" />
+<SinceVersion v="1.115.0" />
 
 LiteLLM Artifacts lets an agent publish a self-contained HTML page (a report, a dashboard, a diagram, a prototype) to the gateway and get back a link that it can update in place and share. Any client connected to the gateway's MCP endpoint gets three tools for it: `litellm_publish_artifact`, `litellm_list_artifacts`, and `litellm_delete_artifact`. Pages are private to their owner until the owner shares them, and every view is checked against the gateway's own users and teams.
 
