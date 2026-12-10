@@ -83,6 +83,11 @@ function logCacheSizes(phase, siteDir) {
 }
 
 module.exports = function webpackCachePlugin(context) {
+  // Rspack never reads webpack's cache, but a restored build cache still carries
+  // the old one (1.90 GB), which every build would otherwise keep re-uploading.
+  if (context.siteConfig.future?.experimental_faster?.rspackBundler) {
+    fs.rmSync(path.join(context.siteDir, 'node_modules/.cache/webpack'), {recursive: true, force: true});
+  }
   logCacheSizes('before build', context.siteDir);
   return {
     name: 'webpack-cache',
