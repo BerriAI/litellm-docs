@@ -6,11 +6,11 @@ description: "Call Oathbreaker's abliterated GLM-5.3, DeepSeek V4.1 Flash, Kimi 
 
 # Oathbreaker
 
-<SinceVersion v="1.114.0" />
+<SinceVersion v="1.115.0" />
 
 Use [Oathbreaker AI](https://oathbreaker.ai) through LiteLLM with the `oathbreaker/` model prefix. LiteLLM reads `OATHBREAKER_API_KEY` and sends Chat Completions requests to `https://oathbreaker.ai/v1`.
 
-Oathbreaker serves abliterated variants of Z.ai GLM-5.3, GLM-5.3 Flash, DeepSeek V4.1 Flash 1017, Moonshot AI Kimi K3.1 Pro and Qwen4-35B-A3B. It provides the gateway and account experience. See the [GLM-5.3](https://oathbreaker.ai/models/glm-5-3-abliterated), [Flash](https://oathbreaker.ai/models/glm-5-3-flash-abliterated), [DeepSeek](https://oathbreaker.ai/models/deepseek-v4-1-flash-abliterated) [Kimi](https://oathbreaker.ai/models/kimi-k3-1-pro-abliterated) and [Qwen4](https://oathbreaker.ai/models/qwen4-35b-a3b-abliterated) details for model provenance.
+Oathbreaker serves abliterated variants of Z.ai GLM-5.3, GLM-5.3 Flash, DeepSeek V4.1 Flash 1017, Moonshot AI Kimi K3.1 Pro and Qwen4-35B-A3B. It provides the gateway and account experience. See the [GLM-5.3](https://oathbreaker.ai/models/glm-5-3-abliterated), [Flash](https://oathbreaker.ai/models/glm-5-3-flash-abliterated), [DeepSeek](https://oathbreaker.ai/models/deepseek-v4-1-flash-abliterated), [Kimi](https://oathbreaker.ai/models/kimi-k3-1-pro-abliterated) and [Qwen4](https://oathbreaker.ai/models/qwen4-35b-a3b-abliterated) details for model provenance.
 
 ## Get started
 
