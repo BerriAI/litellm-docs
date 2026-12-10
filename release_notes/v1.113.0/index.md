@@ -56,9 +56,9 @@ Customer-facing changes come first. Test, CI and internal changes are listed at 
 
 Changes from [`v1.112.0`](/release_notes/v1.112.0/v1-112-0), the previous stable release, that need action when upgrading.
 
-**By default, `/v1/messages` requests to OpenAI models now return 400 if they include `container`, `top_k`, `inference_geo`, or a tool's code execution `allowed_callers`.** In order to keep these requests working without having to change the clients, proxy admins can set `drop_params: true` on each of the affected OpenAI deployments. LiteLLM will then simply drop the unsupported fields (as it did prior to v1.113.0).
+**By default, `/v1/messages` requests routed to OpenAI models through the Responses API now return HTTP 400 if they include `container`, `top_k`, `inference_geo`, or an unsupported tool `allowed_callers` value.** Tools with `allowed_callers: ["direct"]` still work. To keep existing clients working, set `drop_params: true` on the affected deployments. LiteLLM will drop the unsupported fields as it did prior to v1.113.0.
 
-In `config.yaml`, add `drop_params: true` under the deployment's existing `litellm_params` in `model_list`, then restart the proxy to load the config.
+In `config.yaml`, add `drop_params: true` under the deployment's existing `litellm_params` in `model_list`, and then restart the proxy to load the config.
 
 ```yaml
 model_list:
@@ -69,9 +69,9 @@ model_list:
       drop_params: true
 ```
 
-For deployments managed in the Admin UI, open the model, select **Edit Settings**, add `"drop_params": true` to the **LiteLLM Params** JSON, and save. To enable it proxy-wide, set `drop_params: true` under `litellm_settings` in `config.yaml`. See [Drop Unsupported Params](/docs/completion/drop_params).
+For deployments you manage in the Admin UI, open the model, select **Edit Settings**, add `"drop_params": true` to the **LiteLLM Params** JSON, and save. To enable it proxy-wide, set `drop_params: true` under `litellm_settings` in `config.yaml`. See [Drop Unsupported Params](/docs/completion/drop_params).
 
-Clients can also leave these fields out when calling the OpenAI models. In the same change, 1 hour cache marks write OpenAI's 12 hour cache at 2x, and key allowlists, tool policies, and content guardrails now act on MCP on any model. See [PR #54173](https://github.com/BerriAI/litellm/pull/54173).
+Clients can also omit the unsupported fields from their requests. As part of the same change, 1-hour cache marks write OpenAI's 12-hour cache at 2x, and key allowlists, tool policies, and content guardrails now apply to MCP on any model. See [PR #54173](https://github.com/BerriAI/litellm/pull/54173).
 
 **Non-admin keys need `/watsonx` and `/langfuse` in `allowed_passthrough_routes`.** These pass-through routes forward with the proxy's own credentials, and before, any valid key could use them. Non-admin keys now lose `/watsonx` and `/langfuse` until an admin grants the route, so add both routes to `allowed_passthrough_routes` for the keys that use them. See [PR #55007](https://github.com/BerriAI/litellm/pull/55007).
 
