@@ -40,7 +40,7 @@ const config = {
     defaultLocale: 'en',
     locales: ['en'],
   },
-  clientModules: [require.resolve('./src/clientModules/imageZoom.js'), require.resolve('./src/clientModules/gridMarks.js'), require.resolve('./src/clientModules/lensLegacyRedirect.js'), require.resolve('./src/clientModules/deployLegacyRedirect.js'), require.resolve('./src/clientModules/codeCopyTracking.js'), require.resolve('./src/clientModules/announcementResurface.js')],
+  clientModules: [require.resolve('./src/clientModules/imageZoom.js'), require.resolve('./src/clientModules/gridMarks.js'), require.resolve('./src/clientModules/lensLegacyRedirect.js'), require.resolve('./src/clientModules/deployLegacyRedirect.js'), require.resolve('./src/clientModules/codeCopyTracking.js')],
   plugins: [
     require('./plugins/litellm-stats'),
     require('./plugins/release-feed'),
@@ -453,13 +453,13 @@ const config = {
       // The whole bar links to the page; the close button still works.
       // Entries live in src/announcements.js and are rotated by
       // src/theme/AnnouncementBar/Content, which also drops an entry once its
-      // expiresAt passes. Nothing here changes per announcement: editing this
-      // file discards the bundler cache, so `id` stays fixed and
-      // `announcementsVersion` in src/announcements.js resurfaces the bar.
-      // `content` is required by the theme schema but is not rendered.
+      // expiresAt passes. `content` is required by the theme schema but is not
+      // rendered; it holds the evergreen entry so the config still reads true.
+      // Bump `id` to resurface the bar for readers who dismissed the last one.
       announcementBar: {
-        id: 'litellm_announcements',
-        content: 'See src/announcements.js',
+        id: 'devin_workshop_dec_11_2026_decisions_api',
+        content:
+          '<a class="announcement-link" href="/docs/decisions"><strong>Decisions API is here.</strong> Call Gemini Decision 1, Jev, Clef or any decision model through one /v1/decisions endpoint. &rarr;</a>',
         isCloseable: true,
       },
       docs: {
