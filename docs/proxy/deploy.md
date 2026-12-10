@@ -1,4 +1,5 @@
 ---
+keywords: [gateway deployment, gateway deployment options, deploy litellm]
 title: Deploy LiteLLM
 sidebar_label: Overview
 hide_table_of_contents: true

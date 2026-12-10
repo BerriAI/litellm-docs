@@ -1,4 +1,5 @@
 ---
+keywords: [opentelemetry, otel observability, gateway otel tracing]
 title: "OpenTelemetry v2 Tracing for LiteLLM AI Gateway"
 sidebar_label: "OpenTelemetry v2"
 description: "Get one trace per request from the LiteLLM AI Gateway with OpenTelemetry v2: HTTP, auth, guardrail and LLM spans, sent to any OTLP collector."
@@ -958,6 +959,8 @@ callback_settings:
 ```
 
 `gen_ai.token.type` is never filtered out. It is stamped on `gen_ai.client.token.usage` after the filter runs, so the input/output split survives whatever list you set, and naming it in either `include_list` or `exclude_list` is rejected.
+
+v2 doesn't support a path inside a metadata field, such as `metadata.requester_metadata.component`, which [v1 accepts in `include_list`](./opentelemetry_integration#emit-one-value-from-a-metadata-field). v2 logs a warning, ignores the path, and emits the metrics without it.
 
 ## Which routes are traced
 

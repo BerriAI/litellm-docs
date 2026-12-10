@@ -11,7 +11,7 @@ Two `auth_type` values cover this. They differ in one thing: whether LiteLLM sti
 
 Both modes return the upstream's protected-resource metadata verbatim during discovery, so the client always authorizes against the real upstream issuer.
 
-Both forward the token exactly as the caller sent it. LiteLLM does not decode it, does not check its audience or scopes, and does not exchange it; the upstream MCP server is the only party that validates it. If the caller's token was minted for a different resource, neither mode can make it work, and you want [`oauth2_token_exchange`](#audience-locked-tokens-passthrough-or-token-exchange) instead.
+By default, both modes forward the token as the caller sent it without decoding or exchanging it, leaving validation to the upstream MCP server. To enforce JWT signature, issuer, expiry, audience, and scope checks at the gateway before forwarding, configure optional [per-server token claim checks](#validating-forwarded-token-audiences-and-scopes). If the caller's token was minted for a different resource, neither mode can make it work, and you want [`oauth2_token_exchange`](#audience-locked-tokens-passthrough-or-token-exchange) instead.
 
 Both also take an orthogonal `dcr_bridge` flag that changes where an OAuth-only client discovers its authorization server. Turn it on for clients that cannot register with the upstream IdP themselves or cannot send two separate credentials, such as OpenCode, Claude Code, Cursor, and Claude Desktop. See [Gateway-hosted sign-in (DCR bridge)](#gateway-hosted-sign-in-dcr-bridge).
 
@@ -171,6 +171,46 @@ If a caller sends a single credential in `Authorization` with no `x-litellm-api-
 At request time: admission in `x-litellm-api-key`, upstream token in `Authorization: Bearer <upstream-token>` (or `x-mcp-<alias>-authorization` for a specific server in an aggregate request).
 
 Because admission runs, the full LiteLLM permission model applies on top of whatever the upstream enforces: [per-key and per-team tool permissions](./mcp_control.md#per-entity-tool-level-permissions), the server-level `allowed_tools` list, per-key rate limits, and spend logging of every tool call under the admitted identity.
+
+## Validating forwarded token audiences and scopes {#validating-forwarded-token-audiences-and-scopes}
+
+By default, `true_passthrough` and `oauth_delegate` forward opaque and JWT bearer tokens without inspecting them. To verify forwarded JWTs at the LiteLLM proxy before calling an upstream MCP server, set `accepted_audiences` (and optionally scope checks) on the server in `config.yaml`, along with `JWT_PUBLIC_KEY_URL` and `JWT_ISSUER` in the proxy environment.
+
+```yaml title="config.yaml" showLineNumbers
+mcp_servers:
+  billing:
+    url: "https://mcp.example.com/billing"
+    auth_type: true_passthrough
+    accepted_audiences:
+      - "api://billing-mcp"
+    accepted_scopes:
+      - "Billing.Read"
+      - "Billing.Write"
+    required_scopes:
+      - "Billing.Read"
+    # Optional: override the default scope/scp claim lookup (for example, Entra app roles)
+    scopes_jwt_field: "roles"
+```
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `accepted_audiences` | Required to enable checks | List of allowed `aud` values. LiteLLM verifies the JWT signature, `iss`, `exp`, and `aud` via `JWT_PUBLIC_KEY_URL` and `JWT_ISSUER`. |
+| `accepted_scopes` | No | Any-of scope check; the token must carry at least one listed scope. Requires `accepted_audiences`. |
+| `required_scopes` | No | All-of scope check; the token must carry every listed scope. Requires `accepted_audiences`. |
+| `scopes_jwt_field` | No | Custom claim name or dotted path for scope lookup (for example `roles` or `https://example.com/roles`). Defaults to `scope` and `scp`. |
+
+When checks are configured on a server, LiteLLM rejects missing, malformed, expired, or wrong-audience tokens with HTTP `401` and rejects tokens missing required or accepted scopes with HTTP `403` (including `WWW-Authenticate: Bearer error="insufficient_scope"`) without calling the upstream server. Servers that omit `accepted_audiences` keep existing opaque-token passthrough behavior.
+
+## Team attribution on passthrough servers {#team-attribution-on-passthrough-servers}
+
+Set `general_settings.mcp_passthrough_trust_team_header: true` to record a caller-supplied `x-litellm-team-id` header in spend logs for `true_passthrough` and `oauth_delegate` MCP requests.
+
+```yaml title="config.yaml" showLineNumbers
+general_settings:
+  mcp_passthrough_trust_team_header: true
+```
+
+When enabled, LiteLLM accepts `x-litellm-team-id` values matching `^[A-Za-z0-9][A-Za-z0-9._-]{0,254}$` (1 to 255 ASCII characters; values outside that format are ignored) and writes the value to spend attribution metadata (`user_api_key_team_id`). It does not override an authenticated LiteLLM `team_id`, does not run a database team membership check or grant team permissions, and forwards the caller's upstream bearer token unchanged. Only enable this flag in environments where callers or an upstream gateway are trusted to assert their own team ID.
 
 ## Multi-server aggregate requests {#multi-server-aggregate-requests}
 

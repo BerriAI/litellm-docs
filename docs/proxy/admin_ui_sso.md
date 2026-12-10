@@ -6,6 +6,8 @@ import TabItem from '@theme/TabItem';
 
 Sign in to the Admin UI with OpenID Connect (OIDC), the identity layer built on OAuth 2.0. For SAML providers, use [SAML SSO](./saml_sso.md).
 
+For the **LiteLLM Gateway integration in the Okta Integration Network (OIN)**, follow the [Okta OIN setup guide](./okta_oin.md). It covers the catalog app, deployment configuration, IdP- and SP-initiated sign-in, Just-In-Time provisioning, and XAA resource access.
+
 <EnterpriseFeature feature="SSO">From v1.76.0, SSO is free for up to 5 users. Beyond that, an enterprise license is required.</EnterpriseFeature>
 
 ## How it works
@@ -34,6 +36,8 @@ Choose your provider and register `<PROXY_BASE_URL>/sso/callback` as its sign-in
 
 <Tabs>
 <TabItem value="okta" label="Okta SSO">
+
+Use the [Okta OIN setup guide](./okta_oin.md) for the LiteLLM Gateway catalog integration. The steps below configure a custom Okta OIDC application.
 
 #### Video Walkthrough
 
