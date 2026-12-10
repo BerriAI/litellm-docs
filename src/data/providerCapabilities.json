@@ -319,6 +319,12 @@
       "chat"
     ]
   },
+  "providers/amd_tokenlab": {
+    "prefix": "amd_tokenlab",
+    "capabilities": [
+      "chat"
+    ]
+  },
   "providers/anyscale": {
     "prefix": "anyscale",
     "capabilities": [
