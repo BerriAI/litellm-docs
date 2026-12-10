@@ -337,16 +337,22 @@ the secret and never the password.
 The same setting works in `general_settings.coordination_redis`. To turn it on for every Redis
 client the proxy builds, including a config with no `cache_params` that relies on `REDIS_HOST`,
 `REDIS_PORT`, and `REDIS_PASSWORD`, set the environment variable `REDIS_PASSWORD_REFRESH=true`.
+Set it in the environment the proxy starts with. The `environment_variables` block of the config
+is applied too late for it.
 
 A few cases are not refreshed:
 
-- Credentials inside a Redis `url`. When the refresh applies, the user and password in the url are
-  dropped and the refreshed password is used, so set `password` next to the `url`.
+- A password that only the Redis `url` holds. It stays fixed and the proxy logs a warning. Set
+  `password` next to the `url` to refresh it. The refreshed password then replaces the one in the
+  url, and the user in the url is kept unless `username` is set.
 - `router_settings.redis_password`, which is read once at startup.
 - The `redis-semantic` cache.
 - A client that already uses IAM authentication, which signs a new token for every connection.
-- A secret manager client that caches its own reads. The HashiCorp Vault client keeps a secret for
-  `HCP_VAULT_REFRESH_INTERVAL` seconds (86400 by default), so lower it to pick up a rotation.
+- A secret manager client that caches its own reads for longer than the window. The Google Secret
+  Manager and HashiCorp Vault clients keep a secret for 86400 seconds by default, and the CyberArk
+  client for 300. Lower `GOOGLE_SECRET_MANAGER_REFRESH_INTERVAL`, `HCP_VAULT_REFRESH_INTERVAL`, or
+  `CYBERARK_REFRESH_INTERVAL` to at most the time your rotation keeps the old password valid. The
+  proxy logs a warning at startup when one of them is longer than the window.
 
 IAM authentication above avoids a stored password altogether and stays the recommended setup where
 the Redis cluster supports it.
