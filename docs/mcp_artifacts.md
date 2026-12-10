@@ -6,7 +6,7 @@ import TabItem from '@theme/TabItem';
 
 <SinceVersion v="1.115.0" />
 
-LiteLLM Artifacts lets an agent publish a self-contained HTML page (a report, a dashboard, a diagram, a prototype) to the gateway and get back a link that it can update in place and share. Any client connected to the gateway's MCP endpoint gets three tools for it: `litellm_publish_artifact`, `litellm_list_artifacts`, and `litellm_delete_artifact`. Pages are private to their owner until the owner shares them, and every view is checked against the gateway's own users and teams.
+LiteLLM Artifacts lets an agent publish a self-contained HTML page (a report, a dashboard, a diagram, a prototype) to the gateway and get back a link that it can update in place and share. Any client connected to the gateway's MCP endpoint gets five tools for it: `litellm_publish_artifact`, `litellm_list_artifacts`, `litellm_share_artifact`, `litellm_find_artifacts`, and `litellm_delete_artifact`. Pages are private to their owner until the owner shares them, and every view is checked against the gateway's own users and teams.
 
 Claude Code turns its built-in artifacts off whenever a session uses a gateway credential instead of a claude.ai login, so teams that route Claude Code through LiteLLM lose that feature. Artifacts on the gateway gives it back, and because the tools are plain MCP tools they work the same from Cursor, Codex, or a custom agent, with any model.
 
@@ -85,7 +85,11 @@ The **Artifacts** tab of the dashboard lists every page a user owns or was given
 
 `litellm_publish_artifact` stores a page and returns its link. `html` and `title` are required. `artifact_id` replaces the page of an artifact the caller owns and keeps its link. `visibility` and `share_with` set who can open it, and leaving them out on an update leaves the current sharing alone.
 
-`litellm_list_artifacts` returns the pages the caller published, newest first, 100 at a time, with `has_more` and an `offset` argument for the next page. Pages that other people shared with the caller are on the dashboard's Artifacts tab and are left out here, so text written by someone else does not enter the agent's context.
+`litellm_list_artifacts` returns the pages the caller published, newest first, 100 at a time, with `has_more` and an `offset` argument for the next page. Pages that other people shared with the caller are left out here. `litellm_find_artifacts` returns those.
+
+`litellm_share_artifact` changes who can open a page the caller owns without sending the page again, and the link stays the same. `artifact_id` is required. `visibility` sets the audience, and `add_users` and `remove_users` change the invited people one at a time and leave everyone else as they are, so "also share this with Alex" keeps the people invited before. Each person is named by email address or user ID, up to 10 names per call. Part of either works when it matches exactly one person. When a name matches several people, or nobody, the call changes nothing and the answer lists who it could be, so the agent can ask which one was meant. Names are looked up among the same people the dashboard's Share picker shows the caller, which on a gateway that keeps organizations apart is the people in the caller's own organizations. Two calls that add different people at the same moment both take effect.
+
+`litellm_find_artifacts` returns the pages other people shared with the caller, newest first, 100 at a time. It is for a recipient who has no link or ID, for example "Mike shared an artifact with me, what's the link?" in a new session. `title` narrows the results by words from the title, `owner` by part of the owner's email address or user ID, and `offset` takes the `next_offset` of the result before. Each result has the page's title, its owner's user ID and email, when it last changed, and the dashboard link. The search returns exactly the pages the caller sees on the dashboard's Artifacts tab apart from their own, so a page that is public by link only is never found, and naming a title or an owner cannot reveal a page that was not shared with the caller. Titles are written by the people who published the pages, so this tool brings text written by someone else into the agent's context. The tool description tells the agent to treat titles as untrusted text, and a `post_mcp_call` guardrail can inspect the result.
 
 `litellm_delete_artifact` deletes a page the caller owns. Its link stops working.
 
@@ -102,7 +106,7 @@ A page is one HTML document with its CSS and JavaScript inline, up to 3 MB. It c
 | `everyone` | Every signed-in user of the gateway. The dashboard calls this "Everyone on this gateway". |
 | `public` | Anyone with the link, without signing in. Only when the admin sets `allow_public_links: true`. |
 
-Invites work at any visibility. In the dashboard, the Share dialog has a people picker that searches gateway users by email or user ID. From an agent, `share_with` takes gateway user IDs and replaces the current list. An invite is tied to the account that was picked, so someone who later changes their profile email to an invited address gains nothing.
+Invites work at any visibility. In the dashboard, the Share dialog has a people picker that searches gateway users by email or user ID. From an agent, `litellm_share_artifact` adds or removes people by email address or user ID, and `share_with` on `litellm_publish_artifact` takes gateway user IDs and replaces the current list. An invite is tied to the account that was picked, so someone who later changes their profile email to an invited address gains nothing.
 
 <Image
   img={require('../img/mcp_artifacts_share.png')}
@@ -125,7 +129,7 @@ The artifact tools are listed for any key that belongs to a gateway user, unless
 
 A key is its user. Every key of a user publishes as that user and can list, update, and delete all of that user's artifacts, whatever team the key belongs to. The key's team only decides which team a newly published page belongs to. This is the same rule the rest of the gateway follows, where a key calls models and spends budget as its user. It also means that whoever holds a key issued for a user, such as a team admin who created it, can reach that user's artifacts with it.
 
-A proxy admin's key acts on the admin's own artifacts through the tools, like anyone else's, so an agent running with an admin key cannot replace or delete other people's pages. Seeing and managing every user's artifacts is done from the dashboard.
+A proxy admin's key acts on the admin's own artifacts through the tools, like anyone else's, so an agent running with an admin key cannot replace, share, or delete other people's pages, and its search finds only what was shared with the admin. Seeing and managing every user's artifacts is done from the dashboard.
 
 ## How pages are shown
 
@@ -184,7 +188,7 @@ A page can be up to 3 MB, a title 200 characters, and an artifact can have 100 i
 
 ## Guardrails, logs, and rate limits
 
-Artifact tool calls go through the same pipeline as calls to an upstream MCP tool. `pre_mcp_call` and `during_mcp_call` guardrails see the page before it is stored and can block or rewrite it, and `post_mcp_call` guardrails see the tool result. Each call writes a spend log entry with the model `MCP: litellm_publish_artifact`, `MCP: litellm_list_artifacts`, or `MCP: litellm_delete_artifact`, and a call the gateway refused is logged as a failure. The log keeps the size of the page, not the HTML. Key, team, and user rate limits apply as they do to any other tool call.
+Artifact tool calls go through the same pipeline as calls to an upstream MCP tool. `pre_mcp_call` and `during_mcp_call` guardrails see the page before it is stored and can block or rewrite it, and `post_mcp_call` guardrails see the tool result. Each call writes a spend log entry with the model `MCP: ` followed by the tool's name, such as `MCP: litellm_publish_artifact`, and a call the gateway refused is logged as a failure. The log keeps the size of the page, not the HTML. Key, team, and user rate limits apply as they do to any other tool call.
 
 Opening a public link is not counted against any key, since the visitor has none. Put the gateway's usual edge rate limiting in front of `/public/artifact` if you turn public links on.
 
