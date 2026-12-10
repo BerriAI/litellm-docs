@@ -21,6 +21,12 @@ Send your customer's identity with each request using your existing application 
 
 These customer records are separate from LiteLLM's internal organizations, teams, and users. If you use `user`, `x-litellm-customer-id`, `x-litellm-end-user-id`, or `/customer/*`, see [moving from legacy end-user tracking](#moving-from-legacy-end-user-tracking). Those APIs remain supported.
 
+:::info Customers are not internal users
+
+A customer header or `user` value never makes a request run as an internal user, even when it matches an internal user's ID. See [Customers and internal users](./multi_tenant_architecture.md#customers-vs-internal-users).
+
+:::
+
 ## Before you start
 
 Use a [LiteLLM Gateway](./docker_quick_start.md) on v1.111 or later with PostgreSQL and its database migrations applied. You need an application key that can call your chosen model, and proxy admin access to view Customer Management or read its management APIs.

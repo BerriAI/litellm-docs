@@ -10,7 +10,7 @@ description: Choose how users and applications authenticate to LiteLLM.
 
 Authentication identifies the user or application calling LiteLLM or signing in to the Admin UI.
 
-Configure what that identity can use and manage in [Access Management](./access_management/overview.md).
+Configure what that identity can use and manage in [Access Management](./access_management/inheritance.md).
 
 ## Choose a flow
 
