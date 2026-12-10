@@ -104,20 +104,5 @@ module.exports = {
         'proxy/lens/deployment/development',
       ],
     },
-    {
-      type: 'category',
-      label: 'Removed in Lens 0.13.0',
-      items: [
-        'proxy/lens/reports',
-        'proxy/lens/findings',
-        'proxy/lens/investigations',
-        {
-          type: 'category',
-          label: 'Profiles',
-          link: {type: 'doc', id: 'proxy/lens/profiles'},
-          items: ['proxy/lens/token-flow'],
-        },
-      ],
-    },
   ],
 };
