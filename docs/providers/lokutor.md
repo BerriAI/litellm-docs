@@ -94,7 +94,7 @@ OpenAI's voice names, such as `alloy`, `echo`, `fable`, `onyx`, `nova`, and `shi
 |-----------|----------|
 | `input` | Up to 5,000 characters per request. |
 | `response_format` | `mp3` (default), `opus`, `wav`, or `pcm`. |
-| `speed` | 0.5 to 2.0, sent to Lokutor unchanged. |
+| `speed` | Sent to Lokutor unchanged. Lokutor accepts it, but its current voice model speaks at its own pace, so it has no effect yet. |
 | `instructions` | Dropped. Lokutor ignores it. |
 
 Lokutor returns `aac` and `flac` requests as WAV, so LiteLLM answers 400 for those formats instead of returning audio in a format the caller did not ask for. Set [`drop_params`](../completion/drop_params.md) to drop the format instead, and Lokutor returns its default, mp3.
