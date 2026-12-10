@@ -60,7 +60,7 @@ export function TwoModesDiagram() {
             <text x={235} y={93} className={s.s} textAnchor="middle">Own Okta app</text>
 
             <text x={354} y={68} className={s.tagInd} textAnchor="middle">Okta token</text>
-            <text x={354} y={96} className={s.monoMuted} textAnchor="middle">sub == cid</text>
+            <text x={354} y={96} className={s.monoMuted} textAnchor="middle">agent only</text>
 
             <rect x={418} y={48} width={164} height={60} rx={8} className={s.boxKey} />
             <text x={500} y={74} className={s.tAccent} textAnchor="middle">LiteLLM</text>
@@ -73,7 +73,7 @@ export function TwoModesDiagram() {
             <text x={703} y={93} className={s.s} textAnchor="middle">&amp; MCP tools</text>
 
             <text x={500} y={128} className={s.monoMuted} textAnchor="middle">
-              spend log -&gt; actor_agent_id
+              spend log -&gt; agent
             </text>
 
             {/* Divider */}
@@ -99,7 +99,7 @@ export function TwoModesDiagram() {
             <text x={235} y={239} className={s.s} textAnchor="middle">Token exchange</text>
 
             <text x={354} y={214} className={s.tagAccent} textAnchor="middle">Okta token</text>
-            <text x={354} y={242} className={s.monoMuted} textAnchor="middle">uid + cid</text>
+            <text x={354} y={242} className={s.monoMuted} textAnchor="middle">user + agent</text>
 
             <rect x={418} y={194} width={164} height={60} rx={8} className={s.boxKey} />
             <text x={500} y={220} className={s.tAccent} textAnchor="middle">LiteLLM</text>
@@ -112,7 +112,7 @@ export function TwoModesDiagram() {
             <text x={703} y={239} className={s.s} textAnchor="middle">&amp; MCP tools</text>
 
             <text x={500} y={276} className={s.monoMuted} textAnchor="middle">
-              spend log -&gt; actor_agent_id + verified_human_user_id
+              spend log -&gt; agent + user
             </text>
           </svg>
         </div>
@@ -173,7 +173,7 @@ export function SubagentChainDiagram() {
             {/* Audit record strip */}
             <rect x={20} y={124} width={740} height={74} rx={8} fill="#111829" stroke="#223254" />
             <text x={36} y={147} className={s.sectionLabel} fill="#86a8ff">
-              AGENT_ACTOR_CHAIN (NEWEST CALLER PREPENDED AT EACH EXCHANGE)
+              DELEGATION CHAIN IN SPEND LOGS (NEWEST CALLER FIRST)
             </text>
 
             <g transform="translate(36, 158)">
