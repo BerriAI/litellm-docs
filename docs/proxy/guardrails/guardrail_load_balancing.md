@@ -31,7 +31,7 @@ flowchart LR
     G3 --> AWSN[AWS Account N]
 ```
 
-When you define multiple guardrails with the **same `guardrail_name`**, LiteLLM picks one of them at random for each request, weighted by `weight` when you set it. That one copy runs every check of the request, including every chunk of a streamed response.
+When you define multiple guardrails with the **same `guardrail_name`**, LiteLLM runs one of them for each check, picked at random and weighted by `weight` when you set it. The input check and the response check of one request can land on different copies. A streamed response keeps one copy for every chunk and the end-of-stream check, and a realtime session keeps one copy for each kind of check.
 
 ## Why Use Guardrail Load Balancing?
 
