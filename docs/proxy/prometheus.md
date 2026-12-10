@@ -89,7 +89,7 @@ The exporter reads the standard OpenTelemetry variables
 | `OTEL_EXPORTER_OTLP_ENDPOINT` or `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` | `http://localhost:4318` | Where to push |
 | `OTEL_EXPORTER_OTLP_PROTOCOL` or `OTEL_EXPORTER_OTLP_METRICS_PROTOCOL` | `http/protobuf` | Set to `grpc` for gRPC |
 | `OTEL_EXPORTER_OTLP_HEADERS` | none | Headers sent with every push |
-| `OTEL_METRIC_EXPORT_INTERVAL` | `60000` | Milliseconds between pushes |
+| `OTEL_METRIC_EXPORT_INTERVAL` | `60000` | Milliseconds between pushes. A value below `1000` or one that is not a finite number is ignored and the default is used |
 
 In `otlp` mode `prometheus_metrics_max_series_per_metric` counts the series of one push window for counters and histograms, with the same `other` overflow series, and `prometheus_metrics_ttl_seconds` works with any number of workers. Gauges are the only state a worker keeps between pushes, so in `otlp` mode a gauge that has not been written for `3600` seconds is dropped by default, which stops the worker pushing the budget and rate limit gauges of keys, teams, and users that went idle. Set `prometheus_metrics_ttl_seconds` to change that window. In `both` mode no gauge expires unless the TTL is set, as with the scrape
 
