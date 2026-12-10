@@ -14,11 +14,25 @@ import {AgentPrompt} from '@site/src/components/Conversion';
 
 Right now, someone at your company is pasting a customer contract into ChatGPT. Someone else is asking Claude to clean up next quarter's pricing. Every one of those messages leaves your network, lands on a server you don't run, and stays there for as long as a policy you didn't write says it can.
 
-In 2026 that's a choice, and for most teams the wrong one. You should be self-hosting your company's ChatGPT, and **LiteLLM Chat** is the way to do it: a ChatGPT-style app inside the open source LiteLLM gateway that runs open models on hardware you control and keeps every conversation in a database you own. Building your own front end? The gateway speaks the Vercel AI SDK's chat protocol, so your `useChat` components work against it.
+In 2026 that's a choice, and for most teams the wrong one. You should be self-hosting your company's ChatGPT, and **LiteLLM Chat** is the way to do it: a ChatGPT-style app that runs open models on hardware you control and keeps every conversation in a database you own. It's part of open source LiteLLM, MIT licensed and free, with no enterprise license or seat count, so you can run it on the gateway you may already have. Building your own front end? The gateway speaks the Vercel AI SDK's chat protocol, so your `useChat` components work against it.
 
 LiteLLM Chat is on LiteLLM main today and ships in the upcoming v1.115.0 release. It's off by default: an admin turns on **Use the new Chat** under Settings > UI in the dashboard.
 
 {/* truncate */}
+
+## What's new in LiteLLM Chat
+
+LiteLLM's dashboard has had a chat page for a while, but it was a playground: history lived in one browser tab and disappeared with it. The new Chat is built for a team to use every day.
+
+Conversations are now saved on the gateway. Each one keeps its full history in your Postgres, survives a page refresh or a gateway restart, and follows the person to any browser where they sign in. The sidebar lists their conversations so they can pick one back up, rename it or delete it.
+
+The interface is new too. Chat opens as its own full-screen workspace, separate from the admin dashboard, with a picker that groups the models and [A2A agents](/docs/a2a) each person is allowed to use. A model conversation can switch models between turns, so one thread can start on a local model and finish on a frontier one.
+
+![LiteLLM Chat with saved conversations in the sidebar. The open conversation summarizes a contract on gpt-oss-20b, then drafts a reply after a switch to claude-opus-5-5.](./chat-conversation.png)
+
+*LiteLLM Chat running on a local gateway. The conversation is sample data.*
+
+The old chat page is still there at `/ui/chat` for anyone who wants it, and deployments that don't turn on the new Chat see no change.
 
 ## Your chat history is a liability you don't hold
 
@@ -42,7 +56,9 @@ The setup got easy, mostly because you no longer do it yourself. Your coding age
 
 Here's the honest objection: some work still wants a frontier model. Fine. Self-hosting doesn't mean giving that up.
 
-LiteLLM started as a gateway to 100+ model providers, and that is what makes its chat different. Local models are the default. Add OpenAI, Anthropic or anyone else with your own API key and those models appear in the same picker. People can switch models between turns in the same conversation, and the gateway checks every switch against what that person is allowed to use. Sensitive work stays on the box. Work that needs the biggest model goes out through one controlled, logged door instead of a hundred browser tabs.
+LiteLLM started as a gateway to 100+ model providers, and that is what makes its chat different. Local models are the default. Add OpenAI, Anthropic or anyone else with your own API key and those models appear in the same picker. People can switch models between turns in the same conversation, and the gateway checks every switch against what that person is allowed to use.
+
+![The LiteLLM Chat model picker open on a new conversation, listing gpt-oss-20b, qwen3-30b, claude-opus-5-5 and gpt-5.6-sol.](./chat-model-picker.png) Sensitive work stays on the box. Work that needs the biggest model goes out through one controlled, logged door instead of a hundred browser tabs.
 
 ## Keep your Vercel stack. Swap the backend.
 
