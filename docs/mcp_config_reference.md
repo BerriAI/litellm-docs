@@ -25,7 +25,8 @@ If you see your LiteLLM key arriving at the upstream MCP server (the debug heade
 |----------|----------|----------|------------------|--------------|-------------------|
 | `/mcp` | MCP JSON-RPC (streamable HTTP) | A direct MCP client (Claude Desktop/Code, Cursor, MCP Inspector, FastMCP) should see every server the key can access | `x-litellm-api-key: Bearer sk-...`; optionally `x-mcp-servers: <name1>,<group1>` to narrow the set | All servers the key/team is permitted to use, optionally narrowed by `x-mcp-servers` | MCP `initialize` / `tools/list` / `tools/call` JSON-RPC responses; tool names are prefixed with the server alias (e.g. `github_mcp-search_issues`) |
 | `/{server_name}/mcp` or `/mcp/{server_name}` | MCP JSON-RPC (streamable HTTP) | A direct MCP client should see exactly one server (or a comma-separated list `/{name1,name2}/mcp`). Both URL forms behave the same | `x-litellm-api-key: Bearer sk-...` | The named server(s), toolset, or access group only | Same JSON-RPC responses, scoped to that server |
-| `/toolset/{toolset_name}/mcp` | MCP JSON-RPC (streamable HTTP) | A direct MCP client should see exactly the tools in a [toolset](./mcp_toolsets) | `x-litellm-api-key: Bearer sk-...` | The named toolset | Same JSON-RPC responses, scoped to the toolset |
+| `/toolset/{toolset_name}/mcp` | MCP JSON-RPC (streamable HTTP) | A direct MCP client should see exactly the tools in a [toolset](./mcp_toolsets) | `x-litellm-api-key: Bearer <LITELLM_API_KEY>` | The named toolset | Same JSON-RPC responses, scoped to the toolset |
+| `/mcp/proxy` | MCP JSON-RPC (streamable HTTP) | A direct MCP client should discover tools and fetch schemas one at a time over a large catalog | `x-litellm-api-key: Bearer <LITELLM_API_KEY>` | All permitted servers, surfaced through three meta-tools (`search_tools`, `get_tool_schema`, `call_tool`) | Fixed three-tool `tools/list`; schemas are loaded on demand via `get_tool_schema` and arguments are validated before dispatch |
 | `server_url: "litellm_proxy"` inside `tools` | LLM API (`/v1/responses` or `/v1/chat/completions`) | The LLM should discover and execute MCP tools during a completion. `litellm_proxy` is a literal sentinel, never a URL | `Authorization: Bearer sk-...` on the LLM request; per-server upstream creds via `x-mcp-...` headers or the tool's `headers` object | All permitted servers, or use `litellm_proxy/mcp/<server_alias>` for a server or toolset | Responses / Chat Completions output; `require_approval: "never"` enables execution of model-selected tools |
 | `GET /v1/mcp/server` | REST | List configured servers and fetch a real `server_id` / `server_name` | `Authorization: Bearer sk-...` or `x-litellm-api-key: sk-...` | All servers visible to the key | JSON array of server objects |
 | `GET /mcp-rest/tools/list` | REST | List tools over plain HTTP without an LLM or MCP client | Same as above | All accessible servers, or one with `?server_id=` | JSON object with `tools`, `error`, and `message`; see [MCP REST API](./mcp_rest_api) |
@@ -168,6 +169,80 @@ Two more ways to send upstream credentials that do not involve `auth_type`:
 ### Deprecated: `x-mcp-auth`
 
 The global `x-mcp-auth` header (one credential broadcast to every MCP server on the request) is deprecated. Replace it with the per-server form `x-mcp-{server_alias}-{header_name}`, which scopes each credential to one server. `x-mcp-auth` still works today (its header name can be renamed via `mcp_client_side_auth_header_name` in `general_settings` or the `LITELLM_MCP_CLIENT_SIDE_AUTH_HEADER_NAME` env var), but new setups should not use it
+
+## Client configuration for large MCP catalogs {#large-catalog-clients}
+
+Connecting an agent directly to the aggregate `/mcp` endpoint works well for a handful of tools, yet exposing dozens or hundreds of tools across many upstream servers degrades tool selection and discovery. Large `tools/list` responses inflate context or trigger client-side truncation during discovery, long gateway and client prefixes obscure tool names, and registering the same upstream server both directly and through LiteLLM forces the model to choose between duplicate interfaces.
+
+Start by narrowing the catalog at the endpoint or gateway layer before relying on client-side search. Point each agent connection at a per-server endpoint (`/{server_name}/mcp`), a comma-separated server list (`/{name1,name2}/mcp`), or a curated [toolset](/docs/mcp_toolsets) (`/toolset/{toolset_name}/mcp`), and keep server-level `allowed_tools` or `disallowed_tools` and per-key `mcp_tool_permissions` tight (see [MCP Permission Management](./mcp_control)). Remove overlapping direct MCP registrations for any service already routed through LiteLLM so each capability appears once. Shortening the local client alias alone trims a few characters from the prefix and does not resolve catalog size, truncated discovery output, or duplicate routes.
+
+| Strategy | Tools exposed on `tools/list` | Discovery behavior | Best fit |
+|---|---|---|---|
+| Per-server or comma-list URL (`/{server_name}/mcp`, `/{name1,name2}/mcp`) | Only tools from the named server(s) | Client lists a small, focused catalog directly | Claude Code, Pi, Cursor when a task needs one or two services |
+| Toolset URL (`/toolset/{toolset_name}/mcp`) | Only the curated tools in that [toolset](./mcp_toolsets) | Client sees one tight cross-server tool surface | Agents with a repeatable workflow across several servers |
+| `x-mcp-servers` header on `/mcp` | Only servers or access groups listed in the header | Narrows `/mcp` without changing the URL; never grants new access | Clients or scripts that vary server scope per request |
+| Client-side tool search (`ENABLE_TOOL_SEARCH=true`) | Full catalog on the MCP server, deferred on the client | Client keeps schemas out of context and loads them on demand via `ToolSearch` | Claude Code routed through LiteLLM |
+| Gateway tool search (`mcp_tool_search_enabled: true`) | Fixed four virtual tools (`mcp_tool_search`, `mcp_tool_call`, `agent_search`, `skill_search`) | Agent searches by keyword or embeddings and calls discovered tools via `mcp_tool_call` | Clients that cannot defer schemas locally across many servers; see [MCP Tool Search](./mcp_tool_search) |
+| Schema-on-demand proxy (`/mcp/proxy`) | Fixed three meta-tools (`search_tools`, `get_tool_schema`, `call_tool`) | Agent searches names and descriptions, fetches one `inputSchema` by `tool_id`, then invokes with local schema validation | Pi and other agents that hit discovery truncation on large catalogs; see [`/mcp/proxy`](./mcp_tool_search#schema-discovery-endpoint-mcpproxy) |
+| Semantic filter (`mcp_semantic_tool_filter`) | Top-K relevant tools per completion turn | Proxy filters tools on `/v1/responses` and `/v1/chat/completions` before calling the LLM | API callers using `server_url: "litellm_proxy"`; see [MCP Semantic Tool Filter](./mcp_semantic_filter) |
+
+### Claude Code
+
+Claude Code 2.1.70 and newer disable built-in `ToolSearch` whenever `ANTHROPIC_BASE_URL` points to a non-Anthropic host, which causes every MCP tool schema to be inlined into the context window. Persist `ENABLE_TOOL_SEARCH` under the `env` block of `.claude/settings.json` (or `~/.claude/settings.json`) so schemas load on demand, as detailed in [Keep MCP tools out of the context window](./tutorials/claude_mcp#keep-mcp-tools-out-of-the-context-window-tool-search).
+
+Pair `ENABLE_TOOL_SEARCH` with scoped endpoints instead of one aggregate `/mcp` registration when your key reaches many upstream servers. Register one short-named entry per service or [toolset](./mcp_toolsets), and remove any direct MCP server entry for services already served through LiteLLM:
+
+```bash title="Register scoped per-server and toolset endpoints in Claude Code" showLineNumbers
+claude mcp add --transport http statsig http://localhost:4000/statsig/mcp \
+  --header "x-litellm-api-key: Bearer $LITELLM_API_KEY"
+
+claude mcp add --transport http oncall http://localhost:4000/toolset/oncall-readonly/mcp \
+  --header "x-litellm-api-key: Bearer $LITELLM_API_KEY"
+```
+
+Use `ENABLE_TOOL_SEARCH=auto:10` if you want small catalogs (under 10% of the context window) loaded directly while larger catalogs defer automatically. Keep in mind that when Claude Code routes to a non-Claude model behind `/v1/messages`, loading deferred tools mid-session changes the tool list and invalidates the provider's prompt cache on the next turn.
+
+### Pi
+
+Pi discovers MCP tools through tool search and invokes them via code execution. When Pi connects to an aggregate `/mcp` endpoint exposing more than a few dozen tools, a broad discovery query can return tens of thousands of tokens and get truncated before the relevant tool or schema appears.
+
+Prefer pointing Pi at focused per-server (`/{server_name}/mcp`) or toolset (`/toolset/{toolset_name}/mcp`) endpoints so each server entry stays small and semantically clear. When a single Pi session genuinely needs access to a large multi-server catalog, connect it to `/mcp/proxy` (which returns only `search_tools`, `get_tool_schema`, and `call_tool`, keeping discovery small and validating arguments against `inputSchema` before dispatch) or use a virtual key with `mcp_tool_search_enabled: true` backed by an embedding model. Avoid configuring both a direct upstream MCP server and the LiteLLM route for the same service in the same Pi session.
+
+When running Pi through the LiteLLM Python SDK (`Harness.PI`), pass scoped `mcpServers` entries in `PiOptions.config` and use `disable_tools=` to strip tools the session should not call (see the [Pi harness guide](./harness/pi)):
+
+```python title="Scoped MCP servers in Harness.PI" showLineNumbers
+import os
+import litellm
+from litellm import Harness, PiOptions, sandbox
+
+litellm_key = os.environ["LITELLM_API_KEY"]
+
+options = PiOptions(
+    config={
+        "mcpServers": {
+            "statsig": {
+                "url": "http://localhost:4000/statsig/mcp",
+                "headers": {"x-litellm-api-key": f"Bearer {litellm_key}"},
+            },
+            "oncall": {
+                "url": "http://localhost:4000/toolset/oncall-readonly/mcp",
+                "headers": {"x-litellm-api-key": f"Bearer {litellm_key}"},
+            },
+        }
+    }
+)
+
+result = litellm.agent(
+    Harness.PI,
+    "Check the status of the checkout feature gate.",
+    sandbox=sandbox.local("./pi-workspace"),
+    model="litellm_proxy/coder",
+    permissions="read-only",
+    options=options,
+)
+```
+
+For standalone Pi configurations that accept an `mcpServers` JSON block, point each entry at the same scoped `/{server_name}/mcp`, `/toolset/{toolset_name}/mcp`, or `/mcp/proxy` URL with `x-litellm-api-key` rather than connecting one catch-all `/mcp` server.
 
 ## Common client configs
 
