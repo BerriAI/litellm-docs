@@ -1,6 +1,17 @@
 [
   {
     "folders": [
+      "v1.114.0rc1"
+    ],
+    "title": "LiteLLM v1.114.0rc1 adds spend reconciliation against provider bills and a first-token timeout",
+    "points": [
+      "Recorded spend can be reconciled against OpenAI, Bedrock, Azure and Vertex AI bills, and `stream_ttft_timeout` falls back when the first streamed output is slow.",
+      "Okta agent bindings come to the agent API and dashboard, Lyceum is a new provider, and proxy pods stop exhausting Postgres connections.",
+      "Before you upgrade, add `/fal_ai` to `allowed_passthrough_routes` for keys that use it, and set access and budgets on versioned models instead of `latest` aliases."
+    ]
+  },
+  {
+    "folders": [
       "v1.113.1"
     ],
     "title": "LiteLLM v1.113.1 fixes /v1/messages fallback pricing and delegated agent access",
@@ -200,18 +211,6 @@
       "ElevenLabs `scribe_v2_realtime` transcription on `/v1/realtime` and Meta Muse models on Vertex AI join the LTS line.",
       "Guardrails on `/v1/messages` keep unchanged tools as sent, and Bedrock `during_call` guardrails now scan the `system` prompt and `tool_result` blocks.",
       "A chat-bridged follow-up with an unknown `previous_response_id` now answers 400 instead of a billed 200 without history."
-    ]
-  },
-  {
-    "folders": [
-      "v1.111.0"
-    ],
-    "title": "LiteLLM v1.111.0 adds Customer Management and performance alerts",
-    "points": [
-      "Customer Management adds customer organizations, teams and members, each with its own budgets, rate limits and daily usage in the dashboard.",
-      "Performance alerts flag spend and traffic spikes, slower responses and higher error rates against the previous seven days, and are on by default.",
-      "Claude Fable 5.2 and Mythos 5.2, Gemini 4 Carbon and Hydrogen, and 1,020 new fal.ai and Replicate models join the model catalog.",
-      "The Docker image now runs as non-root, `helm/litellm` is the only chart, and `LITELLM_EMAIL_FALLBACK_LINKS_ANY_USER=true` restores the old SSO email matching."
     ]
   }
 ]
