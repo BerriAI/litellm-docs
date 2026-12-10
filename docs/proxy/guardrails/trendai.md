@@ -67,7 +67,7 @@ curl -i http://localhost:4000/v1/chat/completions \
 
 Requests that violate an active Vision One policy, including sensitive data rules, return HTTP `400` with the violation reason from TrendAI. Every message in a request is scanned by default. When PII redaction is enabled in your policy, allowed prompts and non-streamed responses are redacted in place. A streamed response that your policy would redact returns HTTP `400` instead, because a stream can't carry the redaction yet, so send that request without streaming to get the redacted response.
 
-TrendAI scans each request and each response in at most 64 windows. At the default window size that caps the scanned text at about 3 MB, and larger text returns HTTP `400` even with `unreachable_fallback: fail_open`.
+TrendAI scans each request and each response in at most 64 windows, and each window holds whole messages where they fit. At the default window size that caps the scanned text between about 1.6 MB and 3 MB, depending on message sizes, and larger text returns HTTP `400` even with `unreachable_fallback: fail_open`.
 
 ```json
 {
