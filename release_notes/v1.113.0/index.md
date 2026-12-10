@@ -56,7 +56,7 @@ Customer-facing changes come first. Test, CI and internal changes are listed at 
 
 Changes from [`v1.112.0`](/release_notes/v1.112.0/v1-112-0), the previous stable release, that need action when upgrading.
 
-**By default, `/v1/messages` requests routed to OpenAI models through the Responses API now return HTTP 400 if they include `container`, `top_k`, `inference_geo`, or an unsupported tool `allowed_callers` value.** Tools with `allowed_callers: ["direct"]` still work. To ensure existing clients continue to work, set `drop_params: true` on the relevant deployments. LiteLLM will drop the unsupported fields as it did prior to v1.113.0.
+**When parameter dropping is off, `/v1/messages` requests routed to OpenAI models through the Responses API now return HTTP 400 if they include `container`, `top_k`, `inference_geo`, or an unsupported tool `allowed_callers` value.** Tools with `allowed_callers: ["direct"]` still work. To ensure existing clients continue to work, set `drop_params: true` on the relevant deployments. LiteLLM will drop the unsupported fields as it did prior to v1.113.0.
 
 In `config.yaml`, add `drop_params: true` under the deployment's existing `litellm_params` in `model_list` and then restart the proxy to load the config.
 
@@ -69,7 +69,7 @@ model_list:
       drop_params: true
 ```
 
-For affected deployments you have in the Admin UI, open the model, select **Edit Settings**, add `"drop_params": true` to the **LiteLLM Params** JSON, and save. To enable it proxy-wide, set `drop_params: true` under `litellm_settings` in `config.yaml`. See [Drop Unsupported Params](/docs/completion/drop_params).
+For database-backed deployments, open the model in the Admin UI, select **Edit Settings**, add `"drop_params": true` to the **LiteLLM Params** JSON, and select **Save Changes**. To enable it proxy-wide, set `drop_params: true` under `litellm_settings` in `config.yaml`. See [Drop Unsupported Params](/docs/completion/drop_params).
 
 Clients can also just omit the unsupported fields from their requests. As part of that same change, 1-hour cache marks write OpenAI's 12-hour cache at 2x, and key allowlists, tool policies, and content guardrails now apply to MCP on any model. See [PR #54173](https://github.com/BerriAI/litellm/pull/54173).
 
@@ -328,7 +328,7 @@ Counts are new catalog identifiers compared with `v1.112.0`, including aliases a
 - Fix end users named in `metadata.user_id` skipping budget and model checks on the Rust gateway - [PR #54818](https://github.com/BerriAI/litellm/pull/54818)
 - Fix missing `x-litellm-response-cost` header on `/v1/messages` answers served by the Rust gateway - [PR #54963](https://github.com/BerriAI/litellm/pull/54963)
 - Change `/v1/messages` with `enable_pre_call_checks` to stay native, and the 400 no longer lists token counts - [PR #53039](https://github.com/BerriAI/litellm/pull/53039)
-- Change `/v1/messages` routed to OpenAI models via the Responses API to reject `container`, `top_k`, and `inference_geo` with an HTTP 400 by default - [PR #54173](https://github.com/BerriAI/litellm/pull/54173)
+- Change `/v1/messages` routed to OpenAI models via the Responses API to reject `container`, `top_k`, and `inference_geo` with an HTTP 400 when parameter dropping is off - [PR #54173](https://github.com/BerriAI/litellm/pull/54173)
 - Change `/v1/messages` to log `reasoning_tokens` as 0 when thinking has no reported token count - [PR #54954](https://github.com/BerriAI/litellm/pull/54954)
 - Improve Rust gateway to forward `safeguards` to the provider natively, as sent by Claude Code auto mode - [PR #55110](https://github.com/BerriAI/litellm/pull/55110)
 
