@@ -28,13 +28,15 @@ general_settings:
 
 Restart the proxy. Pages are stored in the gateway's Postgres database by default. When `artifacts_enabled` is false or omitted, the gateway hides the tools and the artifact routes return 404.
 
-Export a user-owned LiteLLM virtual key as `LITELLM_API_KEY` in the shell that starts your client.
+Open **Artifacts** or **MCP Servers** in the dashboard and select **Connect Artifacts MCP**. Copy the server URL. This connection exposes the publish, list, and delete tools. If you already use the gateway’s main `/mcp` connection, your agent can use Artifacts there too
+
+In the shell that starts your client, export the copied URL as `LITELLM_MCP_URL` and a user-owned LiteLLM virtual key as `LITELLM_API_KEY`. On gateways without the dashboard button, use the gateway’s main `/mcp` URL
 
 <Tabs>
 <TabItem value="claude-code" label="Claude Code">
 
 ```bash title="2. Connect the client" showLineNumbers
-claude mcp add --transport http litellm https://<your-gateway>/mcp \
+claude mcp add --transport http artifacts "$LITELLM_MCP_URL" \
   --header 'x-litellm-api-key: Bearer ${LITELLM_API_KEY}'
 ```
 
@@ -42,7 +44,7 @@ claude mcp add --transport http litellm https://<your-gateway>/mcp \
 <TabItem value="codex" label="Codex">
 
 ```bash title="2. Connect the client" showLineNumbers
-codex mcp add litellm --url https://<your-gateway>/mcp \
+codex mcp add artifacts --url "$LITELLM_MCP_URL" \
   --bearer-token-env-var LITELLM_API_KEY
 ```
 
@@ -54,9 +56,9 @@ This example uses Claude Code’s environment-variable syntax. For another clien
 ```json title="2. Connect the client" showLineNumbers
 {
   "mcpServers": {
-    "litellm": {
+    "artifacts": {
       "type": "http",
-      "url": "https://<your-gateway>/mcp",
+      "url": "${LITELLM_MCP_URL}",
       "headers": { "x-litellm-api-key": "Bearer ${LITELLM_API_KEY}" }
     }
   }
@@ -66,12 +68,12 @@ This example uses Claude Code’s environment-variable syntax. For another clien
 </TabItem>
 </Tabs>
 
-Users who already have the gateway added as an MCP server get the tools with no change. The key has to belong to a user, see [Which keys can use artifacts](#which-keys-can-use-artifacts).
+Open `/mcp` in Codex to inspect the connection and its tools. In a custom MCP client, call `tools/list` on the connection to see the tools available to your key. [Which keys can use artifacts](#which-keys-can-use-artifacts)
 
 ```text title="3. Ask for an artifact"
 > make an artifact of last quarter's revenue numbers
 
-● litellm - litellm_publish_artifact (MCP)
+● artifacts - litellm_publish_artifact (MCP)
   Published: https://<your-gateway>/ui/artifact?id=3f6f0c1e-...
 ```
 
@@ -129,7 +131,7 @@ Sharing applies to the artifact, not to one version of its page. The owner can k
 
 ## Which keys can use artifacts
 
-The artifact tools are listed for any key that belongs to a gateway user, unless the key has opted out of MCP servers (`no-mcp-servers`) or the credential is an OAuth token scoped to named MCP servers. Keys with no user, such as service account keys, do not get the tools. The tools are on the gateway's main `/mcp` endpoint. A connection that asks for particular servers, through a server path, a toolset path, or the `x-mcp-servers` header, gets those servers' tools only.
+The artifact tools are listed for any key that belongs to a gateway user, unless the key has opted out of MCP servers (`no-mcp-servers`) or the credential is an OAuth token scoped to named MCP servers. Keys with no user, such as service account keys, do not get the tools. The tools are available through the built-in Artifacts connection and the main `/mcp` endpoint. A connection that asks for particular servers, through a server path, a toolset path, or the `x-mcp-servers` header, gets those servers' tools only.
 
 A key is its user. Every key of a user publishes as that user and can list, update, and delete all of that user's artifacts, whatever team the key belongs to. The key's team only decides which team a newly published page belongs to. This is the same rule the rest of the gateway follows, where a key calls models and spends budget as its user. It also means that whoever holds a key issued for a user, such as a team admin who created it, can reach that user's artifacts with it.
 
@@ -220,7 +222,7 @@ Deleting a user deletes the artifacts they own and the invites made out to them.
 
 ## Troubleshooting
 
-**The tools are not listed.** Check that `artifacts_enabled` is true and the proxy was restarted, that the key belongs to a user, that the key has not opted out of MCP servers, and that the client connects to `/mcp` and not to one server's or toolset's path. A tool listing that fails because every MCP server granted to the key is unreachable does not list the artifact tools either.
+**The tools are not listed.** Check that `artifacts_enabled` is true and the proxy was restarted, that the key belongs to a user, that the key has not opted out of MCP servers, and that the client uses the URL from **Connect Artifacts MCP** or the main gateway `/mcp` URL. If the main connection fails while listing upstream servers, try the dedicated Artifacts connection
 
 **"Artifacts need a key that belongs to a gateway user."** The key names a user ID that has no user on the gateway. Create the user, or use a key of an existing user.
 
