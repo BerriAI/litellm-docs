@@ -1,10 +1,10 @@
 # cloro Search
 
-**Get API Key:** [https://dashboard.cloro.dev/api-keys](https://dashboard.cloro.dev/api-keys?utm_source=litellm&utm_medium=byok)
+**Get API Key:** [https://dashboard.cloro.com/api-keys](https://dashboard.cloro.com/api-keys?utm_source=litellm&utm_medium=byok)
 
 <SinceVersion v="1.110.0" />
 
-cloro returns live Google Search results (`POST https://api.cloro.dev/v1/monitor/google`). Each call returns one Google results page. A call costs 5 credits, and `include={"aioverview": True}` adds 2 credits. See the [cloro Google Search docs](https://cloro.dev/docs/api-reference/endpoint/monitor-google?utm_source=litellm&utm_medium=byok) for the request fields and the [credit costs](https://cloro.dev/docs/guides/providers?utm_source=litellm&utm_medium=byok).
+cloro returns live Google Search results (`POST https://api.cloro.dev/v1/monitor/google`). Each call returns one Google results page. A call costs 5 credits, and `include={"aioverview": True}` adds 2 credits. See the [cloro Google Search docs](https://cloro.com/docs/api-reference/endpoint/monitor-google?utm_source=litellm&utm_medium=byok) for the request fields and the [credit costs](https://cloro.com/docs/guides/providers?utm_source=litellm&utm_medium=byok).
 
 ## LiteLLM Python SDK
 
