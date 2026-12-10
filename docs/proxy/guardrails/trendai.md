@@ -99,7 +99,7 @@ You can also add or configure TrendAI under **Guardrails** in the [LiteLLM Admin
 |-----------|-------------|-----|
 | `app_name` | Application name for policy assignment and tracking in Vision One. | Falls back to `TMV1_APPLICATION_NAME`, then `litellm`. |
 | `default_on` | Whether the guardrail runs on every request without explicit selection. | Default: `false`. |
-| `unreachable_fallback` | Policy for handling AI Guard API errors. | Specify `fail_closed` to reject with HTTP `503` or `fail_open` to permit requests. With `fail_open`, a request goes through once one scan times out or can't connect, without scanning the rest. Default: `fail_closed`. |
+| `unreachable_fallback` | Policy for handling AI Guard API errors. | Specify `fail_closed` to reject with HTTP `503` or `fail_open` to permit requests. With `fail_open`, a request or reply goes through once one of its scans times out or can't connect, without scanning the rest of it. With `streaming_buffer_until_moderated: false`, each background scan of a stream still waits for its own timeout. Default: `fail_closed`. |
 | `timeout` | Timeout for AI Guard API requests, in seconds. | Default: `5.0`. |
 | `streaming_buffer_until_moderated` | Buffer streamed `post_call` responses until moderation completes. | Set to `false` for incremental delivery, where chunks keep flowing while each scan runs and a failed scan ends the stream before its next chunk. Each scan sends the whole response so far, and a new one starts on every 5th chunk while none is running, so a long response takes many scans instead of the buffered default's one. Default: `true`. |
 | `request_content_chunk_size_bytes` | Target UTF-8 byte size per request scan window. | Default: `49500`. |
