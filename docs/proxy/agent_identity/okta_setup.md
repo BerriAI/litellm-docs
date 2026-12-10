@@ -8,9 +8,11 @@ description: Click-by-click guide to connect Okta agents to LiteLLM for autonomo
 
 <SinceVersion v="1.114.0" />
 
-This guide walks you through connecting an Okta AI agent to LiteLLM from start to finish (available in v1.114.0 and dev releases). You will configure Okta, connect LiteLLM to Okta, register your agent, get a real Okta token, and confirm a `200` completion with Spend Log attribution.
+Use this guide to connect an Okta app to a LiteLLM agent and send a test model request. LiteLLM does not automatically import agents from Okta or sync changes to existing agents. Register a new agent with its Okta app, or bind the app to an agent you already registered.
 
-## Before You Begin
+For an introduction to autonomous and delegated agents, see [Agent Identity](./overview.md).
+
+## Before you begin
 
 Make sure you have:
 
@@ -95,9 +97,9 @@ Expected output:
 
 If you get `[]`, check that `litellm_jwtauth` is indented under `general_settings`, and that `enable_jwt_auth: true`, `audience`, `agent_identity_provider: okta`, and `okta_org` are all set, then restart LiteLLM.
 
-## Step 3: Register Your Agent in LiteLLM
+## Step 3: Register or update your agent in LiteLLM
 
-Choose **Option A** for a background agent or **Option B** for an employee-facing assistant.
+For a new agent, choose **Option A** for a background agent or **Option B** for an employee-facing assistant. If the agent already exists in LiteLLM, skip to [Bind an Okta app to an existing agent](#bind-an-okta-app-to-an-existing-agent).
 
 ### Option A: Autonomous Agent (No Human)
 
@@ -148,6 +150,38 @@ curl -X POST "http://localhost:4000/v1/agents" \
 ```
 
 Copy the `agent_id` from the response.
+
+### Bind an Okta app to an existing agent
+
+Keep the agent's existing ID and attach the Okta app with `PATCH /v1/agents/{agent_id}`. This example uses delegated mode for an employee-facing assistant. Use `autonomous` for a background agent.
+
+```bash
+curl --fail-with-body --request PATCH "http://localhost:4000/v1/agents/<AGENT_ID>" \
+  --header "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "execution_mode": "delegated",
+    "identity": {
+      "provider": "okta",
+      "issuer": "<OKTA_ISSUER>",
+      "client_id": "<OKTA_CLIENT_ID>",
+      "required_scopes": ["litellm.invoke"]
+    }
+  }'
+```
+
+where:
+
+- `AGENT_ID` is the existing LiteLLM agent ID. Copy it from the agent's details in the Admin UI or from `GET /v1/agents`.
+- `LITELLM_MASTER_KEY` is the environment variable that holds your LiteLLM master key.
+- `OKTA_ISSUER` is the Issuer URI from Step 1a, such as `https://acme.okta.com/oauth2/default`.
+- `OKTA_CLIENT_ID` is the Client ID of the Okta app from Step 1c.
+
+In Admin UI versions that offer **Okta** under **Identity Provider**, open **Agentic > Agents** and select your agent. Open **Settings > Edit Settings**. Under **Agent Identity**, select **Okta**, choose the trusted issuer, and enter the client ID and required scope. Set the execution mode to match the Okta grant, then select **Save Changes**. If the UI lacks the Okta option, use the API request.
+
+Run `GET /v1/agents/{agent_id}/identity` with your master key, as shown in [Verify Step 5](#verify-step-5). Confirm that `identity.provider` is `okta`, `identity.client_id` matches your app, and `identity.active` is `true`. If LiteLLM rejects the issuer, repeat [Verify Step 2](#verify-step-2) and use the exact URI returned by the gateway.
+
+Before sending a test request, confirm that the agent has permission to call the model you configured. Continue with Step 4 for a delegated agent or skip to Step 5 for an autonomous agent.
 
 ## Step 4: Provision the Employee and Grant Caller Access (Delegated Only)
 
@@ -229,7 +263,8 @@ curl -s "http://localhost:4000/v1/agents/<AGENT_ID>/identity" \
 
 Confirm that `identity.active` is `true` and `last_authenticated_at` matches the time of your test call. In LiteLLM Spend Logs for that request, confirm `metadata.actor_agent_id` (always set) and `metadata.verified_human_user_id` (set on delegated calls).
 
-## Next Steps
+## What's next?
 
-- Set up multi-agent chains or MCP tools in [Subagents and MCP](./subagents_and_mcp.md).
-- Review production security and error fixes in [Best practices and troubleshooting](./best_practices.md).
+- [Track agent spend for customers](./spend_tracking_customers.md).
+- [Track agent spend for internal users](./spend_tracking_internal_users.md).
+- [Set up subagents and MCP tools](./subagents_and_mcp.md).

@@ -45,3 +45,7 @@ Start with the guide for your identity provider. Each guide walks through the id
 | Okta | v1.114.0 (dev releases) | Okta custom authorization server, agent app, `config.yaml`, registration, and test call | [Okta setup](./okta_setup.md) |
 | Subagents and MCP | v1.114.0 (Okta chains/ID-JAG) | Multi-agent chains (Okta `act` tokens), MCP server credential modes, and inbound Okta ID-JAG | [Subagents and MCP](./subagents_and_mcp.md) |
 | Production and errors | v1.105.0+ | Security checklist, blocking new calls from a managed agent, common pitfalls, and exact error fixes | [Best practices and troubleshooting](./best_practices.md) |
+
+## Track agent spend
+
+Use the guide that matches whose spend you want to track. [Track customer spend](./spend_tracking_customers.md) in Customer Management, or [track internal user spend](./spend_tracking_internal_users.md) from a delegated Okta token.

@@ -716,17 +716,6 @@ const sidebars = {
             },
             {
               type: "category",
-              label: "Agent Identity",
-              items: [
-                { type: "doc", id: "proxy/agent_identity/overview", className: "sidebar-enterprise" },
-                { type: "doc", id: "proxy/agent_identity/okta_setup", className: "sidebar-enterprise" },
-                { type: "doc", id: "proxy/agent_identity/entra_setup", className: "sidebar-enterprise" },
-                { type: "doc", id: "proxy/agent_identity/subagents_and_mcp", className: "sidebar-enterprise" },
-                { type: "doc", id: "proxy/agent_identity/best_practices", className: "sidebar-enterprise" },
-              ],
-            },
-            {
-              type: "category",
               label: "ID-JAG",
               items: [
                 { type: "doc", id: "proxy/id_jag/overview", className: "sidebar-enterprise" },
@@ -1103,11 +1092,30 @@ const sidebars = {
     },
     {
       type: "category",
-      label: "Agent Gateway",
+      label: "Agent Identity & Gateway",
       // Part of the LiteLLM Gateway: the rail ties it to the LiteLLM Gateway item above
       className: "sidebar-rail",
       link: { type: "doc", id: "a2a" },
       items: [
+        {
+          type: "category",
+          label: "Agent Identity",
+          link: { type: "doc", id: "proxy/agent_identity/overview" },
+          items: [
+            { type: "doc", id: "proxy/agent_identity/okta_setup", className: "sidebar-enterprise" },
+            { type: "doc", id: "proxy/agent_identity/entra_setup", className: "sidebar-enterprise" },
+            { type: "doc", id: "proxy/agent_identity/subagents_and_mcp", className: "sidebar-enterprise" },
+            { type: "doc", id: "proxy/agent_identity/best_practices", className: "sidebar-enterprise" },
+          ],
+        },
+        {
+          type: "category",
+          label: "Agent Spend Tracking",
+          items: [
+            "proxy/agent_identity/spend_tracking_customers",
+            "proxy/agent_identity/spend_tracking_internal_users",
+          ],
+        },
         { type: "doc", id: "a2a_invoking_agents", label: "Quickstart" },
         "a2a_agent_card",
         "a2a_databricks_agent",
