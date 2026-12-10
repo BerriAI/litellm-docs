@@ -55,18 +55,17 @@ Typical cases:
 - Spec URL uses `https://api.example.com/...` but DNS inside your network returns a private IP. Add `api.example.com` to the allowlist (or `api.example.com:443` if you pin the port).
 - Spec URL is `http://127.0.0.1:8080/openapi.json`. Add `127.0.0.1` or `127.0.0.1:8080`.
 
-Configure under **`litellm_settings`** in your proxy `config.yaml` (this is **not** read from `general_settings`):
+Add trusted hosts to `general_settings.user_url_allowed_hosts` in your proxy `config.yaml`. This list replaces the entire list in `litellm_settings`. If you move an existing list, copy every host you still need.
 
 ```yaml title="config.yaml" showLineNumbers
-litellm_settings:
-  user_url_validation: true # default; set false only if you fully trust URL sources
+general_settings:
   user_url_allowed_hosts:
     - "api.example.com"
     - "127.0.0.1"
     - "127.0.0.1:8080"
 ```
 
-For a full reference of these fields, see [config settings: `litellm_settings`](./proxy/config_settings.md#litellm_settings---reference).
+For details on host matching and precedence, see [config settings](./proxy/config_settings.md#litellm_settings---reference).
 
 Once tools are loaded, you'll see them in the Tool Configuration section:
 

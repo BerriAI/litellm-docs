@@ -14,7 +14,7 @@ Most integrations need three calls on your LiteLLM proxy: list recent runs, read
 | Read a run and its steps | [`GET /v1/traces/{trace_id}`](#read-a-run) |
 | Read an investigation's findings | [`GET /lens/{id}`](#read-findings) |
 | Ask your own question with SQL | [`POST /v1/traces/query`](#query-traces) |
-| Read OTLP log records | [`GET /v1/logs`](#logs) on the Lens server |
+| Read OTLP log records | [`GET /lens/logs`](#logs) |
 
 Every call uses your LiteLLM base URL and a proxy key in `Authorization: Bearer <key>`. There is no Lens command-line tool for these endpoints. Use curl, any HTTP client, or a coding agent that calls them directly.
 
@@ -85,7 +85,7 @@ The response holds the same `summary` as the list, one entry per agent in `agent
 }
 ```
 
-Spans carry a `type` of `agent`, `llm`, or `tool`, and `parent_span_id` builds the tree. Long traces return their spans in pages. Pass `next_cursor` back as `cursor`, and set `page_size` to change the page length.
+Spans carry a `type`, most often `agent`, `llm`, or `tool`. The other values are `chain`, `framework`, `retriever`, `embedding`, `reranker`, `guardrail`, `evaluator`, `prompt`, and `decision`. `parent_span_id` builds the tree. Long traces return their spans in pages. Pass `next_cursor` back as `cursor`, and set `page_size` to change the page length.
 
 To read a step's full input and output, add its span ID:
 
@@ -195,8 +195,11 @@ curl -X POST "https://<your-litellm-proxy>/v1/traces/query" \
 | `otel_traces` | Span |
 | `agent_traces_by_key` | Run summary |
 | `spend_logs` | LiteLLM request |
+| `otel_logs` | OTLP log record |
 
-A query sees the same rows as the caller's trace reads. Always bound `Timestamp` and add a `LIMIT`. Each query gets 256 MiB of memory and 10 seconds. Do not add a `FORMAT` clause. `Duration` is in nanoseconds. Read `spend_logs FINAL` when you add up costs. SQL that does not parse returns 400. A query that ClickHouse rejects, such as a write or a query over the limits, returns 503. The proxy must have a master key configured. Without one, both query endpoints return 503.
+The help response lists every table a query can read. It also includes `lens_task_profiles`.
+
+A query sees the same rows as the caller's trace reads. Always bound `Timestamp`, or `start_time` on `spend_logs`, and add a `LIMIT`. Each query gets 256 MiB of memory and 10 seconds. Do not add a `FORMAT` clause. `Duration` is in nanoseconds. Read `spend_logs FINAL` when you add up costs. SQL that does not parse returns 400. A query that ClickHouse rejects, such as a write or a query over the limits, returns 400 or 503, depending on how ClickHouse reports it. The proxy must have a master key configured. Without one, both query endpoints return 503.
 
 `GET /v1/traces/agents` lists each recorded agent name with its run count, failed runs, last activity, and frameworks:
 
@@ -216,7 +219,7 @@ An agent uploads its telemetry in one of two ways. An agent whose model calls go
 
 When the gateway's collection policy disables an export, the gateway acknowledges it without forwarding it. See [user collection privacy](./rbac.md#user-collection-privacy) to configure the policy and route a collector through the gateway. Direct Lens uploads bypass gateway collection policy.
 
-Generate a tracing key with `POST /lens/admin/tracing/keys` on LiteLLM as a proxy administrator, or open **Agents > Connect agent** in Lens, select **Standalone Lens**, then **Set up manually**, and select **Create tracing key**. `GET /lens/service` on LiteLLM returns the public ingestion base URL and connection status.
+Generate a tracing key with `POST /lens/admin/tracing/keys` on LiteLLM as a proxy administrator, or, in the Lens **Developer** view, open **Agents > Connect agent**, select **Standalone Lens**, then **Set up manually**, and select **Create tracing key**. `GET /lens/service` on LiteLLM returns the public ingestion base URL and connection status.
 
 For a direct upload, use the Lens base URL, keeping `/lens-ingest` when present, followed by the path below.
 
@@ -224,7 +227,7 @@ For a direct upload, use the Lens base URL, keeping `/lens-ingest` when present,
 | --- | --- |
 | `POST /v1/traces` | Ingest OTLP/HTTP traces as protobuf (`application/x-protobuf`) or JSON (`application/json`). Supports gzip with `Content-Encoding: gzip`. |
 | `POST /v1/logs` | Ingest OTLP/HTTP logs from any exporter, including coding-agent session events. See [OTLP logs](#logs) |
-| `POST /v1/traces/receipt` | Check delivery of a `trace_id` and up to 1,000 `span_ids` uploaded with the same tracing key. Returns `received`; never returns trace contents |
+| `POST /v1/traces/receipt` | Check delivery of a `trace_id` and, optionally, `span_ids` uploaded with the same tracing key. Returns `received`; never returns trace contents |
 
 A tracing key permits ingestion and its own delivery receipts only. It cannot read traces or call models. Lens itself rejects a LiteLLM key with 401, so a LiteLLM key uploads only through the gateway.
 
@@ -236,11 +239,11 @@ A successful upload confirms ClickHouse accepted it. A 429 or 503 is retryable, 
 
 Each stored record keeps its `time_unix_nano`, `observed_time_unix_nano`, severity number and text, event name, body, attributes, `dropped_attributes_count`, trace ID, span ID, and trace flags, together with the resource attributes and schema URL and the scope name, version, attributes, and schema URL it arrived under. The body and every attribute keep their OTLP type. A value reads back as `{"type": ..., "value": ...}`, where `type` is one of `null`, `string`, `boolean`, `integer`, `double`, `bytes`, `array`, or `map`, so an integer stays an integer and a nested map stays a map.
 
-Read stored records from the Lens server. LiteLLM forwards log uploads to Lens and does not serve these two read routes, so use the Lens base URL and a credential Lens accepts, such as the Lens admin token.
+Read stored records through LiteLLM at `GET /lens/logs` and `GET /lens/logs/{record_id}` with a proxy key. The gateway forwards both to Lens with the caller's identity, so each caller reads the records their trace access covers. On the Lens server the same reads are also at `/v1/logs`, with a credential Lens accepts, such as the Lens admin token.
 
 ```bash
-curl -H "Authorization: Bearer <lens-admin-token>" \
-  "https://<your-lens-server>/v1/logs?service=checkout&severity=WARN"
+curl -H "Authorization: Bearer <key>" \
+  "https://<your-litellm-proxy>/lens/logs?service=checkout&severity=WARN"
 ```
 
 ```json
@@ -280,8 +283,8 @@ Records come back newest first. `start_ms` and `end_ms` are Unix milliseconds, d
 Read one record in full with its `record_id`:
 
 ```bash
-curl -H "Authorization: Bearer <lens-admin-token>" \
-  "https://<your-lens-server>/v1/logs/<record_id>"
+curl -H "Authorization: Bearer <key>" \
+  "https://<your-litellm-proxy>/lens/logs/<record_id>"
 ```
 
 ```json
@@ -356,12 +359,15 @@ Later SCIM updates to a group keep the team's permissions. The same permission l
 
 These endpoints on your LiteLLM proxy manage investigations. Send a proxy administrator key in the `Authorization: Bearer <key>` header.
 
+To update settings, queue another run, or cancel a run, set **Run analysis for** to **Agent development only** or **Both experiences** in [Background analysis](./index.md#background-analysis). Otherwise Lens returns `409` for those requests.
+
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /lens` | List investigations under `lenses`, plus `workers` and `tracing_enabled`. |
 | `POST /lens` | Create an investigation and queue its first run. Send `name`, `model`, and `context` or `checks`; returns the investigation `id` and `jobs`. |
 | `GET /lens/{id}` | Read saved `settings`, recent `jobs`, and `findings`. Each job includes `status`, `stage`, `coverage`, and `cost`. |
-| `POST /lens/{id}/runs` | Queue another run. Send `{}` to reuse saved settings, or a `settings` object for a one-time override. |
-| `POST /lens/{id}/cancel` | Cancel the current run. A watching investigation runs again at its next interval. |
+| `PUT /lens/admin/{id}` | Replace the saved settings. To pause the schedule, send the full `settings` object from `GET /lens/{id}` as the request body with `enabled` set to `false`. |
+| `POST /lens/admin/{id}/runs` | Queue another run. Send `{}` to reuse saved settings, or a `settings` object for a one-time override. |
+| `POST /lens/admin/{id}/cancel` | Cancel the queued or running job. An enabled schedule still runs at its next interval. |
 
 Read-only proxy administrators can preview activity and read investigations, findings, and history. Team and ordinary virtual keys cannot use this API.

@@ -23,6 +23,7 @@ const sidebars = {
         type: "generated-index",
         title: "AI Coding Tools",
         description: "Connect coding tools and AI apps to the LiteLLM Gateway.",
+        keywords: ["AI tools"],
         slug: "/ai_tools"
       },
       items: [
@@ -313,6 +314,7 @@ const sidebars = {
         type: "generated-index",
         title: "Guardrail Providers",
         description: "Add safety and content filtering to LLM calls",
+        keywords: ["supported guardrails list"],
         slug: "/guardrail_providers"
       },
       items: [
@@ -489,6 +491,7 @@ const sidebars = {
               label: "Reference Architectures",
               items: [
                 { type: "doc", id: "proxy/deploy/architecture", label: "Overview" },
+                "proxy/deploy/chat",
                 {
                   type: "category",
                   label: "Cloud Deployments",
@@ -697,6 +700,7 @@ const sidebars = {
               label: "Single sign-on (SSO)",
               items: [
                 { type: "doc", id: "proxy/admin_ui_sso", label: "OpenID Connect (OIDC)", className: "sidebar-enterprise" },
+                { type: "doc", id: "proxy/okta_oin", label: "Okta OIN setup", className: "sidebar-enterprise" },
                 { type: "doc", id: "proxy/saml_sso", label: "SAML 2.0", className: "sidebar-enterprise" },
                 { type: "doc", id: "proxy/custom_sso", className: "sidebar-enterprise" },
               ],
@@ -708,6 +712,17 @@ const sidebars = {
                 { type: "doc", id: "proxy/jwt_user_team_auth", label: "Map identities to users and teams", className: "sidebar-enterprise" },
                 { type: "doc", id: "proxy/jwt_key_mapping", label: "Map identities to Virtual Keys", className: "sidebar-enterprise" },
                 { type: "doc", id: "proxy/jwt_access_group_rules", label: "Map identities to Access Groups", className: "sidebar-enterprise" },
+              ],
+            },
+            {
+              type: "category",
+              label: "Agent Identity",
+              items: [
+                { type: "doc", id: "proxy/agent_identity/overview", className: "sidebar-enterprise" },
+                { type: "doc", id: "proxy/agent_identity/okta_setup", className: "sidebar-enterprise" },
+                { type: "doc", id: "proxy/agent_identity/entra_setup", className: "sidebar-enterprise" },
+                { type: "doc", id: "proxy/agent_identity/subagents_and_mcp", className: "sidebar-enterprise" },
+                { type: "doc", id: "proxy/agent_identity/best_practices", className: "sidebar-enterprise" },
               ],
             },
             {
@@ -1384,6 +1399,7 @@ const sidebars = {
         type: "generated-index",
         title: "Tool Calling",
         description: "Function calling, web search and fetch, computer use, code interpreter, and knowledge bases.",
+        keywords: ["function calling guides"],
         slug: "/guides/tools_integrations",
       },
       items: [
@@ -1460,6 +1476,7 @@ const sidebars = {
         type: "generated-index",
         title: "Self-Hosted Coding Agents",
         description: "Run coding agents on your own infrastructure, with LiteLLM as the model gateway",
+        keywords: ["self host coding agents"],
         slug: "/self_hosted_coding_agents"
       },
       items: [
@@ -1470,9 +1487,11 @@ const sidebars = {
           items: [
             "self_hosted_coding_agents/moyai/architecture",
             "self_hosted_coding_agents/moyai/setup",
+            "self_hosted_coding_agents/moyai/aws",
+            "self_hosted_coding_agents/moyai/helm",
+            "self_hosted_coding_agents/moyai/gke",
             "self_hosted_coding_agents/moyai/deployment",
             "self_hosted_coding_agents/moyai/high_availability",
-            "self_hosted_coding_agents/moyai/aws",
           ],
         },
       ]
@@ -1595,6 +1614,7 @@ const sidebars = {
             "pass_through/comprehend_medical",
             "pass_through/cursor",
             "pass_through/deepgram_listen_websocket",
+            "pass_through/soniox_websocket",
             "pass_through/eu_jev",
             "pass_through/gigachat",
             "pass_through/google_ai_studio",
@@ -2077,6 +2097,8 @@ const providersSidebar = {
     "providers/minimax",
     "providers/moonshot",
     "providers/morph",
+    "providers/nace",
+    "providers/nace_ocr",
     "providers/nadir",
     "providers/nano-gpt",
     "providers/nebius",

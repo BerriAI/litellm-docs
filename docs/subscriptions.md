@@ -1,4 +1,5 @@
 ---
+keywords: [use ai subscriptions, ai subscriptions, coding agent subscriptions]
 title: Claude, Codex, Copilot, and Cursor subscriptions
 sidebar_label: AI Subscriptions
 description: Use your ChatGPT, Claude, GitHub Copilot, or Cursor subscription through LiteLLM. Choose your subscription and follow the setup guide.

@@ -24,11 +24,11 @@ Lens stores the webhook encrypted. Connecting it does not turn on notifications.
 
 ## Choose what to send
 
-**Configure findings** opens the switch for new findings. It covers open issue findings from all agents and teams in this Lens deployment. Use a channel authorized for that scope. Messages include the issue title, agent, supporting-run count, and a link to Lens; captured prompts and responses stay in Lens. Existing findings are not sent when you enable it
+**Configure findings** opens the switch for new findings. It covers open issue findings from all agents and teams in this Lens deployment. Use a channel authorized for that scope. Messages include the issue title, agent, supporting-run count, and a link to Lens; captured prompts and responses stay in Lens. Existing findings are not sent when you enable it. Lens 0.13.0 still sends new findings from existing investigations, but no longer shows the Findings page. If the link does not open the relevant traces, open **Traces** and search for the agent named in the message.
 
-**Configure alerts** opens the alert delivery settings. Choose which model signals to send and enable notifications. Enabled rules use the same connection. Configure the underlying rules or model signals through [Alerts](./alerts.md)
+**Configure alerts** opens **Signals** with the **Slack notifications** panel. Choose which model signals to send and enable notifications. Enabled rules use the same connection. Configure the rules and model signals in [Signals](./alerts.md) under **Configure alerts**
 
-Each choice is independent. Changing alert delivery does not turn findings on or off. To change the destination channel, choose **Change connection** and save a replacement webhook
+Each choice is independent. Changing alert delivery does not turn findings on or off. Lens delivers both only while **Settings > Background analysis > Run analysis for** is set to **Agent development only** or **Both experiences**. To change the destination channel, choose **Change connection** and save a replacement webhook
 
 ## Check delivery
 

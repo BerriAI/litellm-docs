@@ -22,7 +22,7 @@ Claude Code reads the gateway URL from a managed settings file, fetches the gate
 
 ## 1. Turn the gateway on
 
-Enable the gateway in `general_settings`. The `anthropic/*` wildcard matters: Claude Code asks for model names by itself (`claude-opus-4-7` for the current release), so the proxy needs to resolve whatever it sends, and a named alias next to it gives you a stable name to grant on teams
+Enable the gateway in `general_settings`. The `anthropic/*` wildcard matters: Claude Code picks the model names it asks for by itself, so the proxy needs to resolve whatever it sends, and a named alias next to it gives you a stable name to grant on teams. [Set the default model](#set-the-default-model) covers changing the model Claude Code uses by default
 
 ```yaml
 model_list:
@@ -243,6 +243,20 @@ Some settings need the developer's approval the first time they apply. A telemet
 
 <Image img={require('../../img/claude_code_gateway/managed_settings_approval.png')} style={{ width: '800px', height: 'auto' }} />
 
+### Set the default model
+
+On gateway sessions Claude Code chooses the model behind **Default** and the `opus` alias by itself, and it can be an older Opus than the one Claude Code uses with the Anthropic API. Claude Code 2.1.341, for example, sends `claude-opus-4-7` on gateway sessions. To choose the model yourself, set `ANTHROPIC_DEFAULT_OPUS_MODEL` in the managed `env` block to a model name the proxy resolves
+
+```yaml
+general_settings:
+  enable_claude_code_gateway: true
+  claude_code_gateway_managed_settings:
+    env:
+      ANTHROPIC_DEFAULT_OPUS_MODEL: {{anthropic_large}}
+```
+
+Claude Code applies it the next time a developer signs in or starts a session, and `/model` then shows Default and Opus as that model. Claude Code's [model configuration](https://code.claude.com/docs/en/model-config) page lists the matching variables for the other aliases
+
 ## 5. Telemetry
 
 In sessions signed in through `/login`, Claude Code sends its OpenTelemetry exports (OTLP over HTTP; gRPC is not supported on gateway sessions) to the gateway rather than to a locally set `OTEL_EXPORTER_OTLP_ENDPOINT`, unless a managed setting names another collector. The `env` block above turns the exporters on and points them at the proxy, which serves `POST /claude_code_gateway/v1/metrics`, `/v1/logs`, and `/v1/traces`, authenticated with the same token, and answers `200`. Today the proxy accepts these exports and discards them; per-request usage, spend, and logs come from the proxy's own logging on `/claude_code_gateway/v1/messages`, not from the OTLP stream. If you already collect Claude Code telemetry, set `OTEL_EXPORTER_OTLP_ENDPOINT` in the managed settings to your collector instead
@@ -274,7 +288,7 @@ The refresh token is signed with the MCP gateway's session signing keys, derived
 
 A session stays on the team it was issued for, and every renewal keeps that team. A developer who wants another team's models runs `/login` again and picks it on the sign-in page <SinceVersion v="1.109.0" />. Earlier releases have no way to pick another team in Claude Code, and `lite login` offers a team picker if a developer needs a token for another team
 
-Two endpoints of the protocol are not served: `GET /claude_code_gateway/v1/models` and `HEAD /claude_code_gateway/api/hello` answer `404`. Sign-in, managed settings, and inference do not depend on them. Model discovery through `/v1/models` is off in Claude Code unless `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` is set, and with the endpoint unserved the `/model` picker shows Claude Code's built-in list, which is why the proxy config keeps the `anthropic/*` wildcard. The team's model list still decides which of those models a developer may use
+`HEAD /claude_code_gateway/api/hello` is not served and answers `404`, and sign-in, managed settings, and inference do not depend on it. `GET /claude_code_gateway/v1/models` is served <SinceVersion v="1.109.0" />, and earlier releases answer `404` there. Model discovery through `/v1/models` is off in Claude Code unless `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` is set, and without it the `/model` picker shows Claude Code's built-in list, which is why the proxy config keeps the `anthropic/*` wildcard. The team's model list still decides which of those models a developer may use
 
 `enable_claude_code_gateway`, `claude_code_gateway_managed_settings`, and `allow_cli_sso_verification_uri_complete` are read from `general_settings` in `config.yaml` only; they cannot be set from the Admin UI or the database
 
