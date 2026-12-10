@@ -25,9 +25,9 @@ In LiteLLM Enterprise v1.114.0, we're launching native [Okta Agent Identity](/do
 
 ## Why Static API Keys Break Down
 
-Most teams start by giving agents a shared API key. That breaks down once dozens of agents run in production.
+Most teams start by giving agents a shared API key. That works for one prototype, then breaks once dozens of agents run in production. Every call looks like the same anonymous credential: you cannot scope which models or tools each agent can reach, trace a call back to the employee who triggered it, or shut down one misbehaving agent without rotating keys across every service that shares it.
 
-A shared key cannot scope which models or tools each agent can reach. It cannot trace a call back to the employee who triggered it. And turning off one misbehaving agent means rotating keys across every service that shares it.
+Okta Agent Identity replaces static keys with short-lived Okta tokens bound to each agent. Every agent gets its own Okta app, its own model and MCP permissions in LiteLLM, and its own identity in your spend logs. When an employee triggers an agent, the token carries both identities. When you disable an agent in LiteLLM, its access stops on the next request with no keys to rotate.
 
 ## Autonomous vs. Delegated Agents
 
