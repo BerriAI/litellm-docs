@@ -1671,6 +1671,7 @@ const sidebars = {
             "search/bing_grounding",
             "search/deepseek",
             "search/webiq",
+            "search/tinyfish",
             "search/seltz",
           ]
         },
