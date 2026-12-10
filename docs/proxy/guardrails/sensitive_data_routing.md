@@ -1,14 +1,12 @@
 ---
 title: "Route Sensitive Data to On-Prem Models in LiteLLM"
-sidebar_label: "Sensitive Data Routing (Built-in Guardrail)"
+sidebar_label: "Sensitive Data Routing"
 description: "Detect sensitive data in a request on the LiteLLM AI Gateway and reroute it to an on-premise model instead of blocking it, with session stickiness."
 ---
-import Tabs from '@theme/Tabs';
-import TabItem from '@theme/TabItem';
 
-# Sensitive Data Routing (Built-in Guardrail)
+# Sensitive Data Routing
 
-**Built-in guardrail** that detects sensitive data in a request and reroutes it to an on-premise model instead of blocking or redacting it. No external dependencies required.
+Configure any pre-call guardrail to reroute requests containing sensitive data to an on-premise model instead of blocking or redacting them.
 
 **When to use?** When sensitive prompts must be served by an on-premise model rather than a cloud provider, and the user workflow has to stay uninterrupted.
 
@@ -16,20 +14,19 @@ import TabItem from '@theme/TabItem';
 
 | Property | Details |
 |----------|---------|
-| Description | Detects sensitive data with regex / keyword matching and reroutes the request to an on-premise model. Once sensitive data appears in a session, every following turn in that session is also routed on-premise. |
-| Guardrail Name | `sensitive_data_routing` |
-| Detection Methods | Prebuilt regex patterns, custom regex, keyword matching |
-| Action | Reroute to an on-premise model (never blocks or redacts) |
+| Description | Reroutes requests to a configured target model when a `pre_call` guardrail detects sensitive data. With sticky sessions enabled, every following turn in that session is also routed to the target model. |
+| Configuration | Set `on_sensitive_data: "route"` and `sensitive_data_route_to_model` on any `pre_call` guardrail (such as `litellm_content_filter` or `presidio`) |
+| Action | Reroute to the target model instead of blocking |
 | Supported Modes | `pre_call` |
-| Performance | Fast; runs locally, no external API calls |
+| Session Pinning TTL | Default `3600` seconds (1 hour), configurable via `LITELLM_SENSITIVE_ROUTING_TTL` |
 
 ## How it works
 
-The guardrail runs before model selection. On every request it scans the messages for sensitive data using the patterns and keywords you configure. When a match is found it rewrites the target model to your `on_premise_model` so the request is served on-premise. The prompt is sent through unchanged, so nothing is blocked or redacted and the conversation continues normally.
+The guardrail runs before model selection. When a `pre_call` guardrail configured with `on_sensitive_data: "route"` detects sensitive data, LiteLLM rewrites the target model to `sensitive_data_route_to_model` so the request is served on-premise. The prompt is sent through unchanged, so nothing is blocked or redacted and the conversation continues normally.
 
-With `sticky_session` enabled (the default), the first time sensitive data is seen in a session the session is pinned to the on-premise model. Every later turn in that session is then routed on-premise as well, even turns that contain no sensitive data, so a conversation that once touched sensitive data never leaves the on-premise model. Pinning relies on a stable session id sent by the client (see [Session stickiness](#session-stickiness)).
+With `sticky_session_routing: true`, the first time sensitive data is detected in a session, LiteLLM pins that session to `sensitive_data_route_to_model`. Every later turn in that session is routed to the target model as well, even turns that contain no sensitive data, so a conversation that once touched sensitive data stays on-premise. Pinning relies on a stable session id sent by the client (see [Session stickiness](#session-stickiness)).
 
-`on_premise_model` is just a model group in your `model_list`. Point it at whatever on-premise deployment you run (vLLM, Ollama, a self-hosted OpenAI-compatible endpoint, and so on).
+`sensitive_data_route_to_model` is a model group in your `model_list`. Point it at whatever on-premise deployment you run (vLLM, Ollama, a self-hosted OpenAI-compatible endpoint, and so on).
 
 ## Quick Start
 
@@ -50,27 +47,26 @@ model_list:
 guardrails:
   - guardrail_name: "sensitive-data-routing"
     litellm_params:
-      guardrail: sensitive_data_routing
+      guardrail: litellm_content_filter
       mode: "pre_call"
       default_on: true
 
-      # The model group (from model_list above) to route sensitive requests to
-      on_premise_model: "on-prem-model"
+      # Reroute to the on-premise model group instead of blocking
+      on_sensitive_data: "route"
+      sensitive_data_route_to_model: "on-prem-model"
+      sticky_session_routing: true
 
-      # Built-in detectors
-      prebuilt_patterns:
-        - us_ssn
-        - credit_card
-        - email
-      regex_patterns:
-        - "project\\s+titan"
-      keywords:
-        - confidential
-        - internal only
-
-      # Keep the whole session on-premise once sensitive data is seen
-      sticky_session: true
-      session_ttl_seconds: 14400
+      # Built-in patterns and keywords (from litellm_content_filter)
+      patterns:
+        - type: prebuilt
+          name: us_ssn
+          action: BLOCK
+        - type: prebuilt
+          name: credit_card
+          action: BLOCK
+      blocked_words:
+        - keyword: confidential
+          action: BLOCK
 ```
 
 ### Step 2: Start the proxy
@@ -107,20 +103,17 @@ curl http://localhost:4000/v1/chat/completions \
   }'
 ```
 
-The request is served by `on-prem-model`. Because `sticky_session` is on and the same `session_id` is used, every later request on `abc-123` is also served on-premise, even if it contains no sensitive data.
+The request is served by `on-prem-model`. Because `sticky_session_routing` is enabled and the same `session_id` is used, every later request on `abc-123` is also served on-premise, even if it contains no sensitive data.
 
 ## Configuration
 
 | Param | Type | Default | Description |
 |-------|------|---------|-------------|
-| `on_premise_model` | string | required | Model group (from `model_list`) to route sensitive requests to |
-| `prebuilt_patterns` | list[string] | none | Built-in pattern names to match (for example `us_ssn`, `credit_card`, `email`). Same library as the [LiteLLM Content Filter](./litellm_content_filter) |
-| `regex_patterns` | list[string] | none | Custom regular expressions; a match in any message reroutes the request |
-| `keywords` | list[string] | none | Case-insensitive keywords; a match in any message reroutes the request |
-| `sticky_session` | bool | `true` | Keep the whole session on-premise after sensitive data is first detected |
-| `session_ttl_seconds` | int | `14400` | How long a session stays pinned on-premise after detection |
+| `on_sensitive_data` | string | none | Set to `"route"` on a guardrail's `litellm_params` to reroute matching requests instead of blocking |
+| `sensitive_data_route_to_model` | string | required when `on_sensitive_data: "route"` | Model group (from `model_list`) to route sensitive requests to |
+| `sticky_session_routing` | bool | `false` | Pin the session to `sensitive_data_route_to_model` after sensitive data is first detected |
 
-At least one of `prebuilt_patterns`, `regex_patterns`, or `keywords` is required.
+To change how long a session stays pinned on-premise after detection, set the `LITELLM_SENSITIVE_ROUTING_TTL` environment variable (in seconds, defaults to `3600`).
 
 ## Session stickiness
 

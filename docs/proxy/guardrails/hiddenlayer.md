@@ -27,7 +27,7 @@ export HIDDENLAYER_CLIENT_SECRET="hl_client_secret"
 
 # Optional overrides
 # export HIDDENLAYER_API_BASE="https://api.eu.hiddenlayer.ai"
-# export HL_AUTH_URL="https://auth.hiddenlayer.ai"
+# export HIDDENLAYER_AUTH_URL="https://auth.hiddenlayer.ai"
 ```
 
 **Self-hosted HiddenLayer**
