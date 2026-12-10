@@ -65,7 +65,7 @@ curl -i http://localhost:4000/v1/chat/completions \
   }'
 ```
 
-Requests that violate an active Vision One policy, including sensitive data rules, return HTTP `400` with the violation reason from TrendAI. Every message in a request is scanned by default. When PII redaction is enabled in your policy, allowed prompts and non-streamed responses are redacted in place. A streamed response that your policy would redact returns HTTP `400` instead, because a stream can't carry the redaction yet, so send that request without streaming to get the redacted response.
+Requests that violate an active Vision One policy, including sensitive data rules, return HTTP `400` with the violation reason from TrendAI. Every message in a request is scanned by default. When PII redaction is enabled in your policy, allowed prompts and non-streamed responses are redacted in place. A streamed response that your policy would redact returns HTTP `400` instead, on chat, Responses, Messages, Bedrock `converse-stream`, and A2A `message/stream` alike, because a stream can't carry the redaction yet, so send that request without streaming to get the redacted response.
 
 TrendAI scans each request and each response in at most 64 windows, and each window holds whole messages where they fit. At the default window size that caps the scanned text between about 1.6 MB and 3 MB, depending on message sizes, and larger text returns HTTP `400` even with `unreachable_fallback: fail_open`.
 
@@ -101,7 +101,7 @@ You can also add or configure TrendAI under **Guardrails** in the [LiteLLM Admin
 | `default_on` | Whether the guardrail runs on every request without explicit selection. | Default: `false`. |
 | `unreachable_fallback` | Policy for handling AI Guard API errors. | Specify `fail_closed` to reject with HTTP `503` or `fail_open` to permit requests. Default: `fail_closed`. |
 | `timeout` | Timeout for AI Guard API requests, in seconds. | Default: `5.0`. |
-| `streaming_buffer_until_moderated` | Buffer streamed `post_call` responses until moderation completes. | Set to `false` for incremental delivery. Default: `true`. |
+| `streaming_buffer_until_moderated` | Buffer streamed `post_call` responses until moderation completes. | Set to `false` for incremental delivery, where chunks keep flowing while each scan runs and a failed scan ends the stream before its next chunk. Default: `true`. |
 | `request_content_chunk_size_bytes` | Target UTF-8 byte size per request scan window. | Default: `49500`. |
 | `response_content_chunk_size_bytes` | Target UTF-8 byte size per response scan window. | Default: `49500`. |
 | `stream_overlap_size` | Character overlap between scan windows. | Default: `256`. |
