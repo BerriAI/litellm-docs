@@ -9,10 +9,12 @@ description: Choose Docker Compose, Helm, or the AWS Terraform deployment for a 
 | If you have… | Use… | Where commands run |
 | --- | --- | --- |
 | A server with Docker Compose | [Docker release bundle](#docker-compose) | Modal by default, or AWS Lambda MicroVMs |
-| A Kubernetes cluster | [Moyai Helm chart](#kubernetes) | Modal by default; the [signed EKS preset](./aws.md#eks-with-kubernetes-computers) selects isolated Kubernetes Jobs on a qualifying EKS cluster |
-| An AWS account with Lambda MicroVM and Bedrock access | [AWS Terraform deployment](./aws.md#ec2-with-lambda-microvm-computers) | Lambda MicroVMs in your AWS account |
+| An AWS account with Lambda MicroVM and Bedrock access | [EC2 quickstart](./aws.md) | Lambda MicroVMs in your AWS account |
+| An EKS cluster | [Install with Helm](./helm.md) | [Lambda MicroVMs](./helm.md#eks-with-lambda-workspaces) or [isolated pods inside the cluster](./helm.md#eks-with-kubernetes-computers) |
+| A GKE Standard cluster | [Install with a gVisor node pool (preview)](./gke.md) | One gVisor pod per active workspace |
+| Another Kubernetes cluster | [Moyai Helm chart](#kubernetes) | Modal by default |
 
-The Docker and Helm examples below use the older [Moyai v0.1.6 release](https://github.com/BerriAI/moyai/releases/tag/v0.1.6). Both packages pin an application image from the same revision. For the signed EKS release, use the [AWS installation guide](./aws.md#install-the-signed-chart).
+The Docker and Helm examples below use the older [Moyai v0.1.6 release](https://github.com/BerriAI/moyai/releases/tag/v0.1.6). Both packages pin an application image from the same revision. For the signed EKS release, use the [EKS installation guide](./helm.md).
 
 ## Docker Compose
 
@@ -50,7 +52,7 @@ helm install moyai oci://ghcr.io/berriai/charts/moyai \
 kubectl get pods --namespace moyai
 ```
 
-When the pod is ready, open the configured origin and [run the file task](./setup.md#check-the-model-connection). To run the **sandboxes themselves on EKS**, use the newer [signed Helm chart and EKS preset](./aws.md#eks-with-kubernetes-computers), which pin the application and workspace images. That path requires EKS 1.36+, Auto Mode and enforced network policy. The older install command above does not select it.
+Once the pod is ready, open the configured origin and [run the file task](./setup.md#check-the-model-connection).
 
 To run Moyai application replicas across two availability zones, see [Deploy Moyai for high availability](./high_availability.md) for the required chart and the steps to switch your release.
 

@@ -1,4 +1,5 @@
 ---
+keywords: [connect clients to gateway, gateway client setup]
 title: Client Setup
 sidebar_label: Overview
 ---

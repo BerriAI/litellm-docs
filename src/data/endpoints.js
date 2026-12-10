@@ -773,6 +773,7 @@ export const PASS_THROUGH = [
   {label: 'Comprehend Medical', doc: 'pass_through/comprehend_medical', route: '/comprehendmedical'},
   {label: 'Cursor', doc: 'pass_through/cursor', route: '/cursor'},
   {label: 'Deepgram live transcription', doc: 'pass_through/deepgram_listen_websocket', route: '/deepgram/v1/listen'},
+  {label: 'Soniox realtime transcription', doc: 'pass_through/soniox_websocket', route: '/soniox'},
   {label: 'EU JEV', doc: 'pass_through/eu_jev', route: '/eu_jev/v1/systemone'},
   {label: 'GigaChat', doc: 'pass_through/gigachat', route: '/gigachat'},
   {label: 'Google AI Studio', doc: 'pass_through/google_ai_studio', route: '/gemini'},

@@ -36,7 +36,7 @@ callback_settings:
   <callback_name>:
     callback_type: generic_api
     endpoint: https://your-endpoint.com  # required
-    headers:                              # optional
+    headers:                              # required, use {} if the endpoint needs none
       Authorization: Bearer <token>
       Custom-Header: value
     event_types:                          # optional, defaults to all events
@@ -50,9 +50,11 @@ callback_settings:
 |-----------|------|----------|-------------|
 | `callback_type` | string | Yes | Must be `generic_api` |
 | `endpoint` | string | Yes | HTTP endpoint to send logs to |
-| `headers` | dict | No | Custom headers for the request |
+| `headers` | dict | Yes | Headers for the request. Set `headers: {}` if your endpoint needs none. |
 | `event_types` | list | No | Filter events: `llm_api_success`, `llm_api_failure`. Defaults to all events. |
 | `log_format` | string | No | Output format: `json_array` (default), `ndjson`, or `single`. Controls how logs are batched and sent. |
+
+`endpoint` and `headers` must both be set in the block. The `GENERIC_LOGGER_ENDPOINT` and `GENERIC_LOGGER_HEADERS` environment variables do not fill them in. A block without `headers` is skipped with a `missing endpoint or headers` warning. If the callback is listed under `callbacks`, the proxy then fails to start with `ValueError: Empty module name`. If it is listed under `success_callback` or `failure_callback`, the proxy starts but sends no logs.
 
 ## Pre-configured Callbacks
 
@@ -122,6 +124,7 @@ callback_settings:
   my_api:
     callback_type: generic_api
     endpoint: https://your-endpoint.com
+    headers: {}
     log_format: json_array  # default if not specified
 ```
 
@@ -136,6 +139,7 @@ callback_settings:
   my_api:
     callback_type: generic_api
     endpoint: https://your-endpoint.com
+    headers: {}
     log_format: ndjson
 ```
 
@@ -160,6 +164,7 @@ callback_settings:
   my_api:
     callback_type: generic_api
     endpoint: https://your-endpoint.com
+    headers: {}
     log_format: single
 ```
 
