@@ -410,11 +410,11 @@ OpenCode reads them from `opencode.json`:
 
 :::warning[Deprecated]
 
-`delegate_auth_to_upstream` is the original flag-based form of client-forwarded OAuth and is deprecated. It no longer bypasses LiteLLM admission: on current versions LiteLLM still requires its own API key, SSO, or JWT on every request that carries a bearer, and the proxy logs a deprecation warning when a server is loaded with `auth_type: oauth2` and `delegate_auth_to_upstream: true`. New servers should use `auth_type: oauth_delegate` (admission required, upstream token forwarded) or `auth_type: true_passthrough` (no admission). Existing configs should migrate to one of those two. The section below describes what the legacy flag still does.
+`delegate_auth_to_upstream` is the original flag-based form of client-forwarded OAuth and is deprecated. For backwards compatibility, it still admits callers without a LiteLLM credential anonymously and forwards their upstream bearer token while logging a deprecation warning when a server is loaded with `auth_type: oauth2` and `delegate_auth_to_upstream: true`. New servers should use `auth_type: oauth_delegate` (LiteLLM admission required, upstream token forwarded) or `auth_type: true_passthrough` (no LiteLLM admission). Existing configs should migrate to one of those two. The section below describes what the legacy flag does.
 
 :::
 
-For OAuth2 MCP servers where the client authenticates directly against the upstream server's own OAuth issuer, the legacy flag lets a credential-free client reach the upstream's OAuth challenge through LiteLLM so it can start PKCE. Once the client holds an upstream token it must also present a LiteLLM credential, exactly as with `oauth_delegate`.
+For OAuth2 MCP servers where the client authenticates directly against the upstream server's own OAuth issuer, the legacy flag lets a client complete PKCE directly with the upstream issuer and send the resulting upstream bearer token without a LiteLLM credential.
 
 ### Setup
 
@@ -440,8 +440,8 @@ Delegated servers are interactive, so they take `oauth2_flow: authorization_code
 1. The client sends an MCP request to LiteLLM with no `Authorization` header and no `x-litellm-api-key`.
 2. Because every target server is `auth_type: oauth2` with `delegate_auth_to_upstream: true`, LiteLLM admits this credential-free request anonymously so the upstream's own `401` + `WWW-Authenticate` flows back to the client.
 3. The client completes PKCE directly with the upstream OAuth issuer.
-4. The client retries with `Authorization: Bearer <upstream-token>`. LiteLLM runs its own admission on this request. With no LiteLLM credential the request fails with `401`; the client has to send a LiteLLM key in `x-litellm-api-key` alongside the upstream bearer, which is the `oauth_delegate` request shape.
-5. Once admitted, LiteLLM forwards the upstream bearer untouched and never forwards the LiteLLM credential.
+4. The client retries with `Authorization: Bearer <upstream-token>` (with no LiteLLM credential). For legacy `auth_type: oauth2` servers with `delegate_auth_to_upstream: true`, LiteLLM admits the request anonymously and forwards the upstream bearer token untouched.
+5. If the client also sends a LiteLLM credential in `x-litellm-api-key`, LiteLLM admits that credential, strips it, and forwards only the upstream bearer token.
 
 ```mermaid
 sequenceDiagram
@@ -460,10 +460,7 @@ sequenceDiagram
     Auth-->>Client: access_token
 
     Client->>LiteLLM: MCP request + Bearer access_token (no LiteLLM key)
-    LiteLLM-->>Client: 401 (LiteLLM admission required)
-
-    Client->>LiteLLM: MCP request + x-litellm-api-key + Bearer access_token
-    Note over LiteLLM: Admit caller, strip admission credential
+    Note over LiteLLM: Legacy anonymous admission
     LiteLLM->>MCP: Forward request + Bearer access_token
     MCP-->>LiteLLM: MCP response
     LiteLLM-->>Client: MCP response
@@ -482,9 +479,9 @@ The anonymous cold start fires only when the request carries no bearer and **eve
 
 ### Security Trade-offs
 
-- Only the credential-free discovery step is anonymous. Tool calls run under a LiteLLM identity, so spend tracking, per-key rate limits, and guardrails apply as they do for `oauth_delegate`.
+- Requests without a LiteLLM credential run anonymously, so per-key spend tracking and rate limits do not apply unless a LiteLLM credential is also provided.
 - LiteLLM forwards the upstream token without inspecting it, so the upstream still owns tool-level authorization and token validation.
-- Because the flag is deprecated and behaves like `oauth_delegate` once a bearer is present, migrate to `auth_type: oauth_delegate` rather than relying on it.
+- Because the flag is deprecated, migrate to `auth_type: oauth_delegate` (to require LiteLLM admission) or `auth_type: true_passthrough` (for anonymous passthrough).
 
 ### Config Reference
 

@@ -20,7 +20,7 @@ Use this reference after [configuring a custom authentication handler](../custom
 | Team / user / project budget | the team / user / project record | `custom_auth_run_common_checks` |
 | Team / user / project model allowlist | the team / user / project record | `custom_auth_run_common_checks` |
 | End-user budget | the end-user record | `custom_auth_run_common_checks` or `enable_post_custom_auth_checks` |
-| Key model allowlist (`models`) | returned object | both flags |
+| Key model allowlist (`models`) | returned object | `custom_auth_run_common_checks` (controlled by `custom_auth_enforce_key_models`, default `true`) |
 | Key per-model budget (`model_max_budget`) | returned object | `enable_post_custom_auth_checks` |
 | Key expiry (`expires`) | returned object | `enable_post_custom_auth_checks` |
 | Key scalar budget (`max_budget` / `soft_budget`) | not supported; use a per-scope budget | n/a |
@@ -159,21 +159,21 @@ An empty `models` list (`[]`) means no restriction. Names must match the model g
 
 ## Key-level enforcement {#key-level-enforcement}
 
-The following are enforced from the returned object, but only when `litellm.enable_post_custom_auth_checks: true` is also set:
+The following are enforced from the returned object. `models` requires `custom_auth_run_common_checks: true` (controlled by `general_settings.custom_auth_enforce_key_models`, default `true`); `model_max_budget` and `expires` require `litellm_settings.enable_post_custom_auth_checks: true`:
 
 ```yaml
 general_settings:
   custom_auth: custom_auth.user_api_key_auth
-  custom_auth_run_common_checks: true   # required for the key models allowlist
+  custom_auth_run_common_checks: true   # enforces key models allowlist (and team/user/project checks)
 
 litellm_settings:
-  enable_post_custom_auth_checks: true
+  enable_post_custom_auth_checks: true  # required for model_max_budget and expires
 ```
 
 ```python
 return UserAPIKeyAuth(
     api_key=api_key,
-    models=["{{openai_small}}"],                                   # key model allowlist (needs both flags)
+    models=["{{openai_small}}"],                                   # key model allowlist (requires custom_auth_run_common_checks)
     model_max_budget={"{{openai_large}}": {"budget_limit": 100, "time_period": "30d"}},  # key per-model budget
 )
 ```

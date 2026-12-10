@@ -545,13 +545,9 @@ API Base: `None`
 - **Per-instance**: Digest state is held in memory per proxy instance. If you run multiple instances (e.g., Cloud Run with autoscaling), each instance maintains its own digest and emits its own summary.
 - **Not durable**: If an instance is terminated before the digest interval expires, the aggregated alerts for that instance are lost.
 
-## Region-outage alerting (Enterprise feature) {#region-outage-alerting--enterprise-feature}
+## Region-outage alerting {#region-outage-alerting--enterprise-feature}
 
-:::info
-[Get a free 2-week license](https://forms.gle/P518LXsAZ7PhXpDn8)
-:::
-
-Setup alerts if a provider region is having an outage. 
+Setup alerts if a provider region is having an outage. (`region_outage_alerts` runs in open-source LiteLLM; editing `region_outage_alert_ttl` in the Admin UI is marked as an Enterprise setting.)
 
 ```yaml
 general_settings:

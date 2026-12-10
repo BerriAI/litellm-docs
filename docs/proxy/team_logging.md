@@ -16,15 +16,12 @@ Team 3 -> Disabled Logging (for GDPR compliance)
 ```
 
 ## Supported Logging Integrations
-- `langfuse`
-- `gcs_bucket`
-- `langsmith`
-- `arize`
+Per-team and per-key dynamic callback credentials are supported for `langfuse`, `langfuse_otel`, `langsmith`, `arize`, `gcs_bucket`, `datadog`, `braintrust`, `posthog`, `humanloop`, `lunary`, `slack`, `newrelic`, `signoz`, and `mixpanel` (with `LITELLM_OTEL_V2`).
 
 
 ## [BETA] Team Logging
 
-<EnterpriseFeature />
+Setting `metadata.logging` via `/team/new`, `/team/update`, `/key/generate`, or `/key/update` requires an Enterprise license. Configuring team callbacks via `POST /team/{team_id}/callback`, `POST /team/{team_id}/disable_logging`, or `config.yaml` does not require an Enterprise license.
 
 ### UI Usage
 
@@ -107,7 +104,7 @@ curl -X POST 'http:/localhost:4000/team/dbe2f686-a686-4896-864a-4c3924458709/cal
 
 | Field | Supported Values | Notes |
 |-------|------------------|-------|
-| `callback_name` | `"langfuse"`, `"gcs_bucket"`| Currently only supports `"langfuse"`, `"gcs_bucket"` |
+| `callback_name` | string | Callback name, such as `"langfuse"`, `"langfuse_otel"`, `"langsmith"`, `"arize"`, `"gcs_bucket"`, `"datadog"`, `"newrelic"`, or `"mixpanel"` |
 | `callback_type` | `"success"`, `"failure"`, `"success_and_failure"` | |
 | `callback_vars` | | dict of callback settings |
 | &nbsp;&nbsp;&nbsp;&nbsp;`langfuse_public_key` | string | Required for Langfuse |

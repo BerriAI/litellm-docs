@@ -68,7 +68,7 @@ Go to the public url (`PROXY_BASE_URL/ui/model_hub_table`) and see available mod
 
 ### API Endpoints
 
-- `GET /public/model_hub` – returns the list of public model groups. Requires a valid user API key.
+- `GET /public/model_hub` – returns the list of public model groups. Public endpoint; does not require a user API key.
 - `GET /public/model_hub/info` – returns metadata (docs title, version, useful links) for the public model hub.
 
 ## Agents

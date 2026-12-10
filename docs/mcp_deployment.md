@@ -108,7 +108,7 @@ LiteLLM exposes all resource types through standard endpoints:
 |----------|---------|
 | `GET /v1/models` | All registered LLMs |
 | `GET /v1/mcp/server` | All MCP servers |
-| `GET /mcp` | All MCP tools (across all servers) |
+| `GET /mcp-rest/tools/list` | All MCP tools (across all servers; `/mcp` serves Streamable HTTP JSON-RPC) |
 | `GET /a2a/{agent_id}/.well-known/agent-card.json` | A2A agent card |
 
 **MCP registry** (opt-in): expose a discovery endpoint for Claude Desktop / Cursor:
