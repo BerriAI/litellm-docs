@@ -25,7 +25,9 @@ In LiteLLM Enterprise v1.114.0, we're launching native [Okta Agent Identity](/do
 
 ## Why Static API Keys Break Down
 
-Teams start with a static API key. That works until you have dozens of agents running and need to limit which tools each one can reach, trace a call back to a user, or turn an agent off without rotating keys everywhere.
+Most teams start by giving agents a shared API key. That breaks down once dozens of agents run in production.
+
+A shared key cannot scope which models or tools each agent can reach. It cannot trace a call back to the employee who triggered it. And turning off one misbehaving agent means rotating keys across every service that shares it.
 
 ## Autonomous vs. Delegated Agents
 
