@@ -63,6 +63,12 @@ components in your system, including in logging tools.
 
 Set `litellm.turn_off_message_logging=True` This will prevent the messages and responses from being logged to your logging provider, but request metadata - e.g. spend, will still be tracked. Useful for privacy/compliance when handling sensitive data.
 
+:::info Guardrails in `logging_only` mode still scan the real text
+
+Message redaction controls what gets logged. It does not hide the call from a guardrail in `logging_only` mode that scans through its provider API (for example Model Armor, Bedrock Guardrails or `generic_guardrail_api`). That guardrail sends the real request and response to its provider so the verdict is accurate, and only the verdict is written to the logs, with any prompt or response text in it replaced by `redacted-by-litellm`. This applies whether redaction comes from this setting, a key or team setting, or a per-request header. Presidio, Microsoft Purview, XecGuard and Guardrails AI have their own logging hooks and keep scanning the redacted text. See [Guardrails quick start](/docs/proxy/guardrails/quick_start#message-logging-turned-off).
+
+:::
+
 <Tabs>
 
 <TabItem value="global" label="Global">
