@@ -128,3 +128,40 @@ llm_provider-x-ratelimit-limit-requests: 30000
 llm_provider-x-ratelimit-limit-tokens: 150000000
 ```
 
+On a 429, the proxy also sends the error's `retry-after` and `retry-after-ms` under their plain names, whether the provider or a LiteLLM deployment limit raised it, so OpenAI SDK clients wait that long before retrying. Other error statuses carry only the prefixed `llm_provider-retry-after`. <SinceVersion v="1.115.0" />
+
+## Choosing which headers the proxy sends
+
+<SinceVersion v="1.115.0" />
+
+Some load balancers reset a response that carries too many header fields, and the full set of `x-litellm-*` and `llm_provider-*` headers can pass that limit. Two `litellm_settings` options trim them. `include_litellm_headers` covers the proxy's own `x-litellm-*` headers, and `include_llm_provider_headers` covers the forwarded `llm_provider-*` ones. Each takes `true` (the default, send them all), `false` (send none of them), or a list of header names to keep. Headers outside the option's prefix, such as `content-type`, `retry-after`, and the unprefixed `x-ratelimit-*`, are never removed.
+
+```yaml
+litellm_settings:
+  include_litellm_headers: [x-litellm-call-id]
+  include_llm_provider_headers: [llm_provider-x-request-id]
+```
+
+With that config, a request like this one
+
+```bash
+curl -sD - -o /dev/null http://localhost:4000/v1/chat/completions \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "my-chat-model", "messages": [{"role": "user", "content": "hi"}]}'
+```
+
+returns `x-litellm-call-id` and `llm_provider-x-request-id` as the only prefixed headers, next to the unprefixed `x-ratelimit-*` ones and the standard HTTP headers.
+
+The list follows these rules:
+
+| Rule | Behavior |
+|---|---|
+| Name matching | Case-insensitive |
+| Entry without the option's prefix, such as `retry-after` in `include_llm_provider_headers` | The proxy refuses to start and names the option |
+| Provider retry hints | An `include_llm_provider_headers` list always keeps `llm_provider-retry-after` and `llm_provider-retry-after-ms`. `false` drops them too |
+| A value that is not `true`, `false`, or a list | The proxy logs a warning and keeps every header |
+
+Set both options in `config.yaml`. Saving them through `/config/update` stores them in the database, but the proxy does not apply them.
+
+A list without `x-litellm-response-cost` hides the call's cost from the dashboard playground and from a LiteLLM SDK or proxy that calls this one, since both read the cost from that header. Pass-through routes such as `/anthropic/v1/messages` forward provider headers under their original names, so `include_llm_provider_headers` does not remove them. With `LITELLM_RUST_FIRST=1`, setting either option sends every request to the Python path.

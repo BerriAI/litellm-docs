@@ -142,18 +142,18 @@ The headers on a failed response carry the diagnostic context that the JSON body
 | Header | When present | Description |
 |---|---|---|
 | `x-litellm-call-id` | Any failure after authentication succeeds | The request's correlation id. This is the value to quote in a support ticket and to search for in your logs; it ties the HTTP response to the gateway's log line, the spend-log row, and the OpenTelemetry trace. Absent on authentication failures, which are rejected before a call id is assigned |
-| `retry-after` | Gateway rate limits and router cooldowns | Seconds to wait. See the note below about what its presence implies |
+| `retry-after` | Gateway rate limits, router cooldowns, and provider 429s that sent a wait time | Seconds to wait. See the note below about what its presence implies |
 | `rate_limit_type` | Gateway rate limits | Which dimension was exceeded: `requests`, `tokens`, or `concurrent_requests` |
 | `rate_limited_by` | Gateway rate limits | Which limit was exceeded, as the limiter names it: `api_key`, `team`, `end_user`, `model_per_key`, `model_per_team`, `model_per_end_user`, `model_per_project`, and so on. Read with `rate_limit_type`: `model_per_end_user` plus `tokens` is the customer's `model_tpm_limit` |
 | `reset_at` | Gateway rate limits | UTC timestamp at which the exceeded window resets |
 | `x-litellm-key-rpm-limit`, `x-litellm-key-max-budget`, `x-litellm-key-spend` | Most failures after authentication | The calling key's configured ceilings and current spend, so you can confirm whether the key itself is the constraint |
 | `x-litellm-timeout` | Failures on a request that reached a deployment | The timeout that was in force for the call, in seconds |
 
-Three families of header appear on successful responses only, so do not build failure handling around them: `llm_provider-*` (the upstream's own response headers, forwarded verbatim with a prefix), `x-ratelimit-*` (the upstream's rate-limit counters), and `x-litellm-attempted-retries` / `x-litellm-attempted-fallbacks` (how many retries and fallback hops it took to succeed)
+`x-litellm-attempted-retries` and `x-litellm-attempted-fallbacks` (how many retries and fallback hops it took to succeed) appear on successful responses only, so do not build failure handling around them. A failure the provider returned also carries the provider's own response headers as `llm_provider-*` and its rate-limit counters as `x-ratelimit-*`, unless `include_llm_provider_headers` trims them ([details](./response_headers.md#choosing-which-headers-the-proxy-sends))
 
 :::tip
 
-`retry-after` is a strong disambiguation signal. The gateway sets it on its own rate limits and cooldowns, and on the OpenAI-shaped routes it does not forward the provider's `retry-after` onto an error response. So on those routes a 429 that carries `retry-after` is the gateway's limit, and a 429 without it is the provider's. The `/anthropic/` routes do pass the provider's `retry-after` back, so on the Anthropic Messages routes, use the checks in [Errors on the Anthropic Messages routes](#errors-on-the-anthropic-messages-routes) instead
+`retry-after` alone does not tell you who rate limited the request. The gateway sets it on its own rate limits and cooldowns, and it also passes the provider's `retry-after` back on a provider's 429 so clients wait the time the provider asked for. <SinceVersion v="1.115.0" /> To tell the two apart on the OpenAI-shaped routes, look for `rate_limit_type`, `rate_limited_by`, or `reset_at`, which only the gateway's rate limits set, and for a `<Provider>Exception` in the message, which only a provider's 429 has. On the Anthropic Messages routes, use the checks in [Errors on the Anthropic Messages routes](#errors-on-the-anthropic-messages-routes) instead
 
 :::
 
@@ -174,7 +174,7 @@ The presence of a `<Provider>Exception` token means the request left the gateway
 | `message` contains `OpenAIException`, `AnthropicException`, `AzureException`, `BedrockException`, `VertexAIException`, or any other `<Provider>Exception` | Upstream provider |
 | `message` contains no provider name, and `type` (`litellm_error_type` on the Anthropic Messages routes) is a LiteLLM value such as `budget_exceeded`, `expired_key`, `token_not_found_in_db`, `key_model_access_denied` | LiteLLM gateway |
 | `message` starts with `No deployments available for selected model` or `There are no healthy deployments for this model` | LiteLLM gateway (routing) |
-| 429 with a `retry-after`, `rate_limit_type`, `rate_limited_by`, or `reset_at` header, on the OpenAI-shaped routes | LiteLLM gateway (rate limiting) |
+| 429 with a `rate_limit_type`, `rate_limited_by`, or `reset_at` header, on the OpenAI-shaped routes | LiteLLM gateway (rate limiting) |
 | 429 with no such headers, on the OpenAI-shaped routes | Upstream provider |
 
 Worked example, gateway origin. The virtual key is capped below its accrued spend, so the request is rejected with HTTP 422 before any provider is contacted:
