@@ -18,6 +18,7 @@ import Head from '@docusaurus/Head';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import GptAstraHero from './Hero';
+import {PricingCard, ChangeTable, AliasDiagram} from './visuals';
 
 <Head>
   <meta property="og:video" content="https://docs.litellm.ai/img/blog/gpt-6-3-astra/hero.mp4" />
@@ -35,27 +36,21 @@ LiteLLM now supports [GPT-6.3 Astra](https://developers.openai.com/api/docs/mode
 
 ## GPT-6.3 Astra pricing
 
-Prices per 1M tokens:
-
-- **Input:** $8.00 / MTok, or $16.00 / MTok above 272K input tokens
-- **Output:** $40.00 / MTok, or $60.00 / MTok above 272K input tokens
-- **Cached input:** $0.40 / MTok, or $0.80 / MTok above 272K input tokens
-- **Cache write:** $10.00 / MTok for 30 minutes and $20.00 / MTok for 12 hours
-
-These are the same prices as GPT-6.2 Astra. Above 272K input tokens, the long-context rates apply to the whole request. Fast mode costs 2x and Batch is 50% off. GPT-6.3 Astra does not support Flex. Audio input is billed at the text input rate, at 20 tokens per second of audio.
+<PricingCard />
 
 Details on pricing: https://models.litellm.ai/models/gpt-6.3-astra
 
 ## What changes from GPT-6.2 Astra
 
-- **Pro mode and Ultrafast return a 400.** `reasoning.mode: "pro"` and `service_tier: "ultrafast"` fail on GPT-6.3 Astra. Remove `mode`, and use `"fast"` or the default tier instead.
-- **`gpt-astra-latest` now points at GPT-6.3 Astra.** After you reload prices, requests to that alias go to the new model. Budgets and rate limits that you set on `gpt-6.2-astra` no longer cover them. The `azure/` and `azure_ai/` aliases still point at GPT-6.2 Astra.
-- **Audio and video in.** You can send audio directly in the Responses API, and the `video_read` tool lets the model choose which parts of a video to inspect.
-- **Persistent reasoning (beta).** In the Responses API, the model can use up to 24 hours per turn to use tools, check its work and try again.
+<ChangeTable />
+
+Before you switch, remove `reasoning.mode: "pro"` and swap `service_tier: "ultrafast"` for `"fast"` or the default tier. Budgets and rate limits set on `gpt-6.2-astra` stop covering `gpt-astra-latest` traffic once it points at 6.3, which happens when you reload prices on `v1.110.0` and above. Hosted provider aliases (`azure/`, `azure_ai/`, `bedrock/`, `bedrock_mantle/`, `github_copilot/`) still point at GPT-6.2 Astra.
+
+<AliasDiagram />
 
 ## Use GPT-6.3 Astra with LiteLLM
 
-No upgrade needed: open **Price Data** under **Models + Endpoints** in the UI and click **Reload Price Data** (or `POST /reload/model_cost_map`), on `v1.76.0` and above.
+No upgrade needed: open **Price Data** under **Models + Endpoints** in the UI and click **Reload Price Data** (or `POST /reload/model_cost_map`), on `v1.76.0` and above. The `gpt-astra-latest` alias moves to GPT-6.3 Astra only on `v1.110.0` and above.
 
 <Tabs>
 <TabItem value="proxy" label="LiteLLM Proxy">
@@ -77,7 +72,7 @@ docker run -d \
   -p 4000:4000 \
   -e OPENAI_API_KEY=$OPENAI_API_KEY \
   -v $(pwd)/config.yaml:/app/config.yaml \
-  ghcr.io/berriai/litellm:v1.109.1 \
+  ghcr.io/berriai/litellm:v1.113.2 \
   --config /app/config.yaml
 ```
 
@@ -145,4 +140,5 @@ Questions and feedback go in [GitHub discussion #58200](https://github.com/Berri
 ## References
 
 - LiteLLM pricing for `gpt-6.3-astra` and `chatgpt/gpt-6.3-astra`: [PR #58143](https://github.com/BerriAI/litellm/pull/58143)
+- Bedrock rows `global.openai.gpt-6.3-astra` and `us.openai.gpt-6.3-astra`: [PR #58146](https://github.com/BerriAI/litellm/pull/58146)
 - OpenAI: [GPT-6.3 Astra model page](https://developers.openai.com/api/docs/models/gpt-6.3-astra), [migration guide](https://developers.openai.com/api/docs/guides/latest-model/gpt-6.3-astra) and [pricing](https://developers.openai.com/api/docs/pricing)
