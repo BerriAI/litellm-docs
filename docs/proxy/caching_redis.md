@@ -319,7 +319,12 @@ it had when the task or pod started.
 
 The password has to be an `os.environ/` reference, or be left out so that `REDIS_PASSWORD` is used.
 A password written in the config cannot be read again, so it stays fixed and the proxy logs a
-warning.
+warning. The proxy also logs a warning when the refresh has no secret manager to read and can only
+re-read its own environment.
+
+When the password is inside a Redis `url` and no `password` is set, the proxy re-reads the url
+instead and takes the password from it. Give the url as an `os.environ/` reference, or leave it out
+so that `REDIS_URL` is used. The user in the url is kept unless `username` is set.
 
 A password that was read is reused for 30 seconds, so a burst of new connections makes one secret
 manager call. The proxy also runs a native Redis client beside redis-py, and
@@ -332,12 +337,16 @@ rotation.
 
 If a read fails, or the secret manager has no value for the name, the proxy keeps using the last
 password it read and tries again after the window. It logs one warning for the outage, which names
-the secret and never the password.
+the secret and never the password, and it hides the secret manager client's own errors for the
+retries until a read works again. A new connection waits at most one second for a slow read, then
+uses the last password read while the read finishes.
 
 If the named secret has no value when the proxy starts, new Redis connections fail until the secret
 has one. The proxy does not connect without a password in that case.
 
-The same setting works in `general_settings.coordination_redis`. To turn it on for every Redis
+The same setting works in `general_settings.coordination_redis`, and in `router_settings` as
+`cache_kwargs: {password_refresh: true}` next to a `redis_password` given as an `os.environ/`
+reference. To turn it on for every Redis
 client the proxy builds, including a config with no `cache_params` that relies on `REDIS_HOST`,
 `REDIS_PORT`, and `REDIS_PASSWORD`, set the environment variable `REDIS_PASSWORD_REFRESH=true`.
 The proxy reads this switch from its process environment or from the `environment_variables` block
@@ -345,10 +354,8 @@ of the config file, not from the secret manager.
 
 A few cases are not refreshed:
 
-- A password that only the Redis `url` holds. It stays fixed and the proxy logs a warning. Set
-  `password` next to the `url` to refresh it. The refreshed password then replaces the one in the
-  url, and the user in the url is kept unless `username` is set.
-- `router_settings.redis_password`, which is read once at startup.
+- A Redis `url` written in the config with its password in it. It stays fixed and the proxy logs a
+  warning.
 - The `redis-semantic` cache.
 - A client that already uses IAM authentication, which signs a new token for every connection.
 - A secret manager client that caches its own reads for longer than the window. The Google Secret
