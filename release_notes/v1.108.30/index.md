@@ -28,6 +28,14 @@ import TabItem from '@theme/TabItem';
 
 :::
 
+:::danger Breaking Changes
+
+Changes from [`v1.108.29`](/release_notes/v1.108.29/v1-108-29) that need action when upgrading.
+
+**The `proxy` extra now installs `meteorjson` in place of `orjson`, and the proxy imports `meteorjson` at startup.** A pip upgrade that leaves out the extra, such as `pip install litellm==1.108.30`, does not install `meteorjson`, so the proxy fails to start with `ModuleNotFoundError: No module named 'meteorjson'`. Upgrade with `pip install 'litellm[proxy]==1.108.30'`. Docker images already include it. See [PR #57934](https://github.com/BerriAI/litellm/pull/57934).
+
+:::
+
 ## Deploy this version
 
 <Tabs>
@@ -46,7 +54,7 @@ docker.litellm.ai/berriai/litellm:1.108.30
 <TabItem value="pip" label="Pip">
 
 ```bash
-pip install litellm==1.108.30
+pip install 'litellm[proxy]==1.108.30'
 ```
 
 </TabItem>
