@@ -47,6 +47,8 @@ Choose the credential source to match the server's auth mode. Per-request header
 
 For server-level settings, see [MCP Non-OAuth Authentication](./mcp_authentication.md) and [MCP OAuth](./mcp_oauth.md)
 
+Stored credentials are encrypted with a key derived from `LITELLM_SALT_KEY`. To keep that key under AWS KMS, see [Protect stored MCP credentials with KMS](./secret_managers/aws_kms.md#protect-stored-mcp-credentials-with-kms)
+
 ## Per-request header override
 
 For static-credential and BYOK servers, a caller can supply its upstream credential on each request using `x-mcp-{server_alias}-{header_name}`. For example, `x-mcp-github-authorization: Bearer ghp_xxx` supplies an `Authorization` header for the `github` server. Include the scheme when sending `Authorization`; use the header name required by the upstream, such as `x-api-key`, for other credential types
