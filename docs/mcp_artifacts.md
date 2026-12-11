@@ -163,9 +163,9 @@ curl -X DELETE "$LITELLM_BASE_URL/artifact/sharing_limit/team/$TEAM_ID" \
 
 `GET /artifact/sharing_limit/list` returns every limit that is set. All of these routes are for proxy admins only.
 
-A share wider than the limit is refused when it is asked for, from the dashboard, the API, or an agent, and the answer says where the limit is set. A share made before the limit is not rewritten. It stops opening the page and stops listing it, the owner and proxy admins keep access, and it works again when the limit is lifted. An owner can still update such a page or narrow its audience, since sending back the audience and invites a page already has is always accepted. The Share dialog offers only the audiences the limit allows.
+A share wider than the limit is refused when it is asked for, from the dashboard, the API, or an agent's `litellm_publish_artifact` or `litellm_share_artifact` call, and the answer says where the limit is set. A share made before the limit is not rewritten. It stops opening the page and stops listing it, on the Artifacts tab and in `litellm_find_artifacts`. The owner and proxy admins keep access, and the share works again when the limit is lifted. An owner can still update such a page or narrow its audience, since sending back the audience and invites a page already has is always accepted. The Share dialog offers only the audiences the limit allows.
 
-Deleting an organization, team, user, or artifact removes its limit with it.
+The limits are saved as one settings row, and at most 500 can be set. A limit can only be set for an organization, team, user, or artifact that exists. If that is deleted later, its limit stays until a proxy admin removes it with `DELETE`, so a user created again under the same ID picks the old limit up.
 
 ## Which keys can use artifacts
 
@@ -254,7 +254,7 @@ Settings that do not validate leave artifacts off, with an error in the proxy lo
 
 ## When users and teams are deleted
 
-Deleting a user deletes the artifacts they own and the invites made out to them. The database does this through foreign keys, in the same statement that deletes the user, so a user created later under the same ID starts with nothing. Deleting a team leaves its artifacts with their owners. A page that was shared with that team no longer opens for its former members, and its owner can share it again another way.
+Deleting a user deletes the artifacts they own and the invites made out to them. The database does this through foreign keys, in the same statement that deletes the user, so a user created later under the same ID starts with no artifacts and no invites. A [sharing limit](#sharing-limits) set for that user is not deleted with them. Deleting a team leaves its artifacts with their owners. A page that was shared with that team no longer opens for its former members, and its owner can share it again another way.
 
 ## Troubleshooting
 
