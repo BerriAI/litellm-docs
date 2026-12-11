@@ -1,6 +1,17 @@
 [
   {
     "folders": [
+      "v1.113.2",
+      "v1.114.0rc2"
+    ],
+    "title": "LiteLLM v1.113.2 and v1.114.0rc2 fix Fireworks router spend logs",
+    "points": [
+      "Fireworks router calls log the model that served them instead of `auto`, and their spend is the cost that Fireworks reports.",
+      "In `v1.114.0rc2`, migrations that drop or swap keys wait one hour after every pod runs the new version, so older pods do not fail."
+    ]
+  },
+  {
+    "folders": [
       "v1.112.4"
     ],
     "title": "LiteLLM v1.112.4 speeds up MCP tools/list",
@@ -200,17 +211,6 @@
       "Cancelled OpenAI and Azure `/v1/responses` streams now bill the usage the provider reports instead of nothing or a local estimate.",
       "`GET /audit` no longer returns 500 after team or key updates, and update rows saved before the upgrade also load.",
       "A tool message with a non-string `tool_call_id` now gets a 400, and LiteLLM does not send it to Anthropic."
-    ]
-  },
-  {
-    "folders": [
-      "v1.108.19"
-    ],
-    "title": "LiteLLM v1.108.19 (LTS) adds Volcengine Seedream and Perplexity agent tools",
-    "points": [
-      "Volcengine Ark Seedream image generation, image edits and prices join the LTS line, and Perplexity Agent API models take function tools on chat completions.",
-      "Agent calls on chat, `/v1/responses` and `/v1/messages` bill at the agent's own price, and vLLM mid-stream aborts no longer end as a clean `stop`.",
-      "The Docker images bundle OpenSSL 3.5 LTS for Prisma instead of the end-of-life OpenSSL 3.6."
     ]
   }
 ]
