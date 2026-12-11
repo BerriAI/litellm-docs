@@ -25,6 +25,7 @@ LiteLLM provides exact token counting by calling provider-specific token countin
 | Gemini | Google AI Studio countTokens API | Anthropic Messages |
 | Vertex AI (Gemini) | Vertex AI countTokens API | Anthropic Messages |
 | Azure AI (Claude) | Azure AI Anthropic Messages `/count_tokens` | Anthropic Messages |
+| xAI (grok), and Azure AI grok that opts in | xAI `/v1/tokenize-text`, plus the framing from the cost map (see [xAI grok models](#xai-grok-models)) | Text in the grok chat template |
 | Providers with no count API (Groq, Together AI, Fireworks AI, OpenRouter, self-hosted vLLM, and other providers) | Local tiktoken count, or the Hugging Face tokenizer of the model if you set one | N/A |
 
 ## SDK Usage
@@ -100,7 +101,7 @@ TokenCountResponse(
     total_tokens=15,           # Token count
     request_model="openai/{{openai_large}}",  # Model requested
     model_used="{{openai_large}}",      # Model used for counting
-    tokenizer_type="openai_api",    # "openai_api", "anthropic_api", "mistral_api", "bedrock_api", "bedrock_mantle_api", "local_tokenizer"
+    tokenizer_type="openai_api",    # "openai_api", "anthropic_api", "mistral_api", "bedrock_api", "bedrock_mantle_api", "xai_api", "local_tokenizer"
     original_response={"input_tokens": 15},  # Raw API response
     error=False,               # True if counting failed
     error_message=None,        # Error details if failed
@@ -214,7 +215,7 @@ Each error uses the error format of the API that you used: Anthropic, OpenAI, or
 | A non-Claude Bedrock model, such as Amazon Nova, has no count API | The 400 or 404 from AWS |
 | `litellm.disable_token_counter` is set, and the provider has no count API | A 503 |
 
-If the deployment sets `token_count_framing` or another framing key, the proxy returns a local estimate in place of a 400 or a 404 from the provider. Refer to [Local estimates for models without a count API](#local-estimates-for-models-without-a-count-api). A Vertex AI partner model with `custom_tokenizer` in `model_info` continues to use a local count and does not return the 400.
+If the deployment sets `token_count_framing` or another framing key, the proxy returns a local estimate in place of a 400 or a 404 from the provider. Refer to [Local estimates for models without a count API](#local-estimates-for-models-without-a-count-api). A Vertex AI partner model with `custom_tokenizer` in `model_info` continues to use a local count and does not return the 400. An `xai/` deployment returns a local estimate in place of any error from xAI. Refer to [xAI grok models](#xai-grok-models).
 
 This change does not apply to providers with no count API, such as Groq. They continue to use a local count. The SDK function `litellm.acount_tokens()` also continues to use a local count.
 
@@ -224,7 +225,7 @@ To get a local estimate for a model that the provider cannot count, set `token_c
 
 A framing key changes only a 400 or a 404 from the provider into a local estimate. The framing keys are `token_count_framing` and the three keys in [Framing for tool requests and the Responses API](#framing-for-tool-requests-and-the-responses-api). Any one of them turns on the local estimate for every request to the deployment, also for a request that the key does not apply to. On v1.107.0 to v1.109.x, only `token_count_framing` turns it on. For example, from v1.110.0, with only `token_count_tool_framing` set, a chat request with no function tool gets a local estimate with the `token_count_framing` value of the cost map entry, or with no framing when the entry has none. So set `token_count_framing` too. For a 401, 403, 429, or 5xx error, the proxy returns the error. Set the framing keys on each deployment of the model group. A deployment without them continues to return the 400.
 
-As an alternative, set `token_count_model` to count with a different model that the provider can count. Use the keys `model` and `region`. The key `region` is optional. If you set `token_count_model`, a 400 or a 404 from the provider gets a count with that model in place of a local estimate. If the count with `token_count_model` fails, the proxy returns the error. Each local estimate still adds the framing keys, for example for a provider with no count API, or a `/utils/token_counter` request without `call_endpoint=true`.
+As an alternative, set `token_count_model` to count with a different model that the provider can count. Use the keys `model`, `region`, and `litellm_provider`. The keys `region` and `litellm_provider` are optional. `litellm_provider` names the provider that counts `model`, for example `xai`. A `model` that starts with `xai/` implies `litellm_provider: xai`. For xAI, refer to [Azure AI grok](#azure-ai-grok). If you set `token_count_model`, a 400 or a 404 from the provider gets a count with that model in place of a local estimate. If the count with `token_count_model` fails, the proxy returns the error. Each local estimate still adds the framing keys, for example for a provider with no count API, or a `/utils/token_counter` request without `call_endpoint=true`.
 
 ```yaml
 model_list:
@@ -262,7 +263,7 @@ Some hosts add a different hidden prompt when a request has tools, or when it go
 | `token_count_responses_framing` | A native Responses request |
 | `token_count_responses_tool_framing` | A native Responses request with a function tool |
 
-The proxy adds one framing value to each local estimate. A count from the count API of the provider gets no framing, and neither does a `/utils/token_counter` request with only a `prompt`. A narrower key replaces `token_count_framing` and is not added to it. For example, with `token_count_framing: 149` and `token_count_tool_framing: 302`, a request with one function tool adds 302 tokens, not 451.
+The proxy adds one framing value to each local estimate. A count from the count API of the provider gets no framing, and neither does a `/utils/token_counter` request with only a `prompt`. A count from xAI is the exception. It gets the framing, because xAI counts only the text and not the hidden prompt. Refer to [xAI grok models](#xai-grok-models). A narrower key replaces `token_count_framing` and is not added to it. For example, with `token_count_framing: 149` and `token_count_tool_framing: 302`, a request with one function tool adds 302 tokens, not 451.
 
 A function tool is a tool with a name, other than the Anthropic `web_search` tool. This includes OpenAI function tools, Anthropic custom tools, and Anthropic built-in tools such as `web_fetch` and `code_execution`. A request whose only tools are the Anthropic `web_search` tool or tools with no name, such as the Responses `web_search` and `file_search` tools, uses the keys for a request with no function tool.
 
@@ -315,6 +316,9 @@ The cost map has measured framing values for these entries and for others:
 | Cost map entry | Keys set |
 |----------------|----------|
 | `azure_ai/grok-4-1-fast-reasoning` | All four keys |
+| `azure_ai/grok-4-1-fast-non-reasoning` | All four keys |
+| `xai/grok-4.7` | `token_count_framing`, `token_count_tool_framing` |
+| `xai/grok-4.20` | `token_count_framing`, `token_count_tool_framing` |
 | `xai/grok-4.3` | `token_count_framing`, `token_count_tool_framing` |
 | `deepseek/deepseek-v4-flash` | `token_count_framing`, `token_count_tool_framing` |
 | `deepseek/deepseek-v4-pro` | `token_count_framing`, `token_count_tool_framing` |
@@ -322,6 +326,76 @@ The cost map has measured framing values for these entries and for others:
 | `fireworks_ai/accounts/fireworks/models/deepseek-v4p1-flash` | `token_count_framing` |
 
 The proxy loads the cost map from GitHub when it starts and on `/reload/model_cost_map`, so these values also reach older proxies. v1.107.0 to v1.109.x and the patch releases from v1.104.4, v1.105.2, and v1.106.1 add the `token_count_framing` value of the entry to every local estimate, tool requests included, and do not read the three newer keys. To use a different value there, set `token_count_framing` in `model_info`, which replaces the built-in value. Older releases do not read any framing key. [`LITELLM_LOCAL_MODEL_COST_MAP=True`](./proxy/config_settings.md) keeps the cost map of the installed version, but it also keeps the model prices of that version.
+
+### xAI grok models
+
+xAI has no API that counts a chat request, but its `/v1/tokenize-text` API returns the tokens of a text. For an `xai/` deployment, the proxy renders the request in the chat template of grok and sends that text to `tokenize-text`. Then it adds the framing of the deployment, because the text does not include the hidden prompt that xAI adds to each request. The source of the count is `provider`. Before v1.114.0, these deployments got a local estimate. <SinceVersion v="1.114.0" />
+
+```yaml
+model_list:
+  - model_name: grok-4.7
+    litellm_params:
+      model: xai/grok-4.7
+      api_key: os.environ/XAI_API_KEY
+```
+
+```bash
+curl -X POST "http://localhost:4000/v1/messages/count_tokens" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -d '{
+    "model": "grok-4.7",
+    "messages": [{"role": "user", "content": "What is the capital of France?"}]
+  }'
+# {"input_tokens": 1222, "litellm_count_source": "provider"}
+```
+
+xAI bills 1222 input tokens, cached tokens included, for the same request to `/v1/messages`. `/v1/responses/input_tokens` and `/utils/token_counter?call_endpoint=true` count the same way. In the SDK, `litellm.acount_tokens(model="xai/grok-4.7", ...)` also counts with `tokenize-text`, adds the framing from the cost map, and returns `tokenizer_type: "xai_api"`.
+
+The built-in framing comes from the [`token_count_framing`](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json) and `token_count_tool_framing` fields of the cost map entry. Values in `model_info` replace them, as in [Framing for tool requests and the Responses API](#framing-for-tool-requests-and-the-responses-api). xAI can change its hidden prompt, so a built-in value can go out of date. If neither the cost map nor `model_info` sets `token_count_framing` for the model, the proxy does not call xAI and returns a local estimate. `xai/grok-4.20-multi-agent` is an example. To count such a model with xAI, set `token_count_framing` in `model_info`.
+
+The proxy uses the `api_key` and `api_base` of the deployment for the call to xAI. If the deployment does not set them, it uses `XAI_API_KEY` and `XAI_API_BASE`. A deployment with no key and no `XAI_API_KEY` gets a local estimate.
+
+If the call to xAI fails for any reason, for example a bad key, a 429, a 5xx, or no answer in 30 seconds, the proxy returns the local estimate plus the framing, with `local_estimate` as the source. This is different from the other providers, which return the error. A request with an image, a Google `:countTokens` request, and an Anthropic request that the proxy cannot convert to chat messages also get the local estimate plus the framing.
+
+A `response_format` JSON schema or `json_object`, an Anthropic `output_format`, or a Responses `text.format` schema goes to xAI with the prompt, and the count adds the instruction tokens that the host bills for it.
+
+The cost map on GitHub got `token_count_framing` values for more `xai/` grok models in December 2026, such as `xai/grok-4.7` and `xai/grok-4.20`. Older proxies that read the framing keys add these values to their local estimate for `xai/` deployments, so their counts change without an upgrade. `LITELLM_LOCAL_MODEL_COST_MAP=True` keeps the old counts.
+
+#### Azure AI grok
+
+Azure AI has no count API for grok models, and the proxy sends an Azure prompt to xAI only when you opt in. To count an Azure AI grok deployment with xAI, set `token_count_model` in the `model_info` of the deployment to the xAI model, with `litellm_provider: xai`, and set `XAI_API_KEY` in the environment of the proxy. A `token_count_model` that is in the cost map does not opt in. Only `model_info` does.
+
+```yaml
+model_list:
+  - model_name: prod-grok
+    litellm_params:
+      model: azure_ai/prod-grok
+      api_base: https://my-resource.services.ai.azure.com
+      api_key: os.environ/AZURE_AI_API_KEY
+    model_info:
+      base_model: azure_ai/grok-4-1-fast-reasoning
+      token_count_model:
+        model: grok-4-1-fast-reasoning  # or xai/grok-4-1-fast-reasoning, which needs no litellm_provider
+        litellm_provider: xai
+```
+
+```bash
+curl -X POST "http://localhost:4000/v1/messages/count_tokens" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -d '{
+    "model": "prod-grok",
+    "messages": [{"role": "user", "content": "请用三句话介绍一下长城的历史，以及它为什么被列为世界文化遗产。"}]
+  }'
+# {"input_tokens": 174, "litellm_count_source": "token_count_model", "litellm_count_model": "grok-4-1-fast-reasoning"}
+```
+
+Azure bills 174 input tokens, cached tokens included, for the same request. Without `token_count_model`, the proxy returns a local estimate of 195 tokens.
+
+The proxy never sends the `api_key` or the `api_base` of the Azure deployment to xAI. It uses `XAI_API_KEY` and `XAI_API_BASE`. If `XAI_API_KEY` is not set, the proxy returns a 401 that names it. If the call to xAI fails, the proxy returns the status and the message from xAI, because you asked for the xAI count.
+
+The count adds the framing of the Azure deployment, because Azure adds its own hidden prompt. The proxy finds the cost map entry from `base_model`, as in [Framing for tool requests and the Responses API](#framing-for-tool-requests-and-the-responses-api). When this was written, only the `azure_ai/grok-4-1-fast-reasoning` and `azure_ai/grok-4-1-fast-non-reasoning` entries, and their `eu/` and `us/` copies, had a measured `token_count_framing`. For another Azure AI grok model, set `token_count_framing`, and `token_count_tool_framing` for tool requests, in `model_info`. If `token_count_framing` is not known, the proxy logs a warning and counts the deployment as if `token_count_model` were not set.
 
 ## Proxy Configuration
 
