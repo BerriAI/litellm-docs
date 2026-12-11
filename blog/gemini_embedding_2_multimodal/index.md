@@ -19,7 +19,7 @@ LiteLLM now supports **multimodal embeddings** with `gemini-embedding-2-preview`
 :::info[Response shape differs by provider]
 
 - **Gemini API** (`gemini/...`): each input element returns its own embedding, indexed `0..N-1`, the same shape as OpenAI's `/embeddings`. LiteLLM routes to the [`batchEmbedContents`](https://ai.google.dev/api/embeddings#method:-models.batchembedcontents) endpoint with one `EmbedContentRequest` per input.
-- **Vertex AI** (`vertex_ai/...`): all input elements are combined into a single unified embedding via [`embedContent`](https://cloud.google.com/vertex-ai/generative-ai/docs/model-reference/multimodal-embeddings-api). Vertex AI does not expose `batchEmbedContents` for Gemini embedding models, so `N` parts → `1` vector. To get one vector per item, call `embedding(...)` once per input.
+- **Vertex AI** (`vertex_ai/...`): all input elements are combined into a single unified embedding via [`embedContent`](https://cloud.google.com/vertex-ai/generative-ai/docs/model-reference/multimodal-embeddings-api). Vertex AI does not expose `batchEmbedContents` for Gemini embedding models, so `N` parts → `1` vector. To get one vector per item, call `embedding(...)` once per input. Later releases changed this path to return one embedding per input like the Gemini API; see the [Vertex AI embeddings docs](../../docs/providers/vertex_embedding#gemini-embedding-2-preview-multimodal) for the current shape.
 
 :::
 
@@ -201,4 +201,4 @@ embedding(
 )
 ```
 
-Useful for multi-modal retrieval where a single entity has more than one modality. See the [embedding docs](../../docs/embedding/supported_embedding#combined-multimodal-embeddings) for details. On Vertex AI this opt-in is unnecessary; every request already returns one combined vector.
+Useful for multi-modal retrieval where a single entity has more than one modality. See the [embedding docs](../../docs/embedding/supported_embedding#combined-multimodal-embeddings) for details. When this post was written, Vertex AI returned one combined vector for every request; later releases take nested lists on Vertex AI the same way.
