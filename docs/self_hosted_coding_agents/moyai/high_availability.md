@@ -1,7 +1,7 @@
 ---
 title: Deploy Moyai for high availability
 sidebar_label: High availability
-description: Run Moyai on Kubernetes across two availability zones in one region. Scale workers independently with Helm and test recovery after a node failure.
+description: Run Moyai across two Kubernetes availability zones, set worker replica limits with Helm, and test recovery after a node failure.
 ---
 
 {/* keep-version-note */}
@@ -9,7 +9,7 @@ description: Run Moyai on Kubernetes across two availability zones in one region
 Run at least two Moyai application pods on separate nodes in two availability zones. If you lose one node, you can reconnect to the same session through the surviving pod and start another turn. A turn running on the failed node can time out. You can keep your current sandbox provider.
 
 :::note Chart availability
-The [signed Moyai v0.3.0 chart](https://github.com/BerriAI/moyai/releases/tag/v0.3.0) supports HA with a worker in each application pod. Independent worker pools require a newer chart and matching application image. To use the [tested source revision](https://github.com/BerriAI/moyai/tree/d50cb8ced2f1863bf0f4e8f3044d830215faf556), build and push the image from that checkout with `--build-arg MOYAI_BUILD_SHA="$(git rev-parse HEAD)"`. Set `image.repository` and `image.digest` to that image and use `./charts/moyai` from the same checkout.
+Use the [signed Moyai v0.3.0 chart](https://github.com/BerriAI/moyai/releases/tag/v0.3.0) for HA with one worker in each application pod. For a separate worker pool, check out the [tested worker-pool revision](https://github.com/BerriAI/moyai/tree/d50cb8ced2f1863bf0f4e8f3044d830215faf556). Build and push the image with `--build-arg MOYAI_BUILD_SHA="$(git rev-parse HEAD)"`. Set `image.repository` and `image.digest` to match the image you pushed, and use the chart in `./charts/moyai` from that checkout.
 :::
 
 ## Prepare the cluster
@@ -26,7 +26,7 @@ flowchart LR
 ```
 
 - **Placement.** Provide worker nodes with `kubernetes.io/hostname` and `topology.kubernetes.io/zone` labels. Size each zone to serve the workload on its own. Allow room for one extra pod during a rollout.
-- **Shared state.** Connect both replicas to the same external PostgreSQL writer endpoint, Temporal namespace, and private object bucket. Use a PostgreSQL service with cross-zone failover and a Temporal service you can reach from either zone. This guide uses external PostgreSQL and Temporal. Set `postgresql.enabled: false` and `temporal.bundled: false`, and supply `temporal.address` and `temporal.namespace`. Put `MOYAI_DATABASE_URL` in the Secret named by `databaseSecret`.
+- **Shared state.** Connect both replicas to the same PostgreSQL writer endpoint, Temporal namespace, and private object bucket. Use a PostgreSQL service with cross-zone failover and a Temporal service you can reach from either zone. For external PostgreSQL and Temporal, set `postgresql.enabled: false` and `temporal.bundled: false`, and supply `temporal.address` and `temporal.namespace`. Put `MOYAI_DATABASE_URL` in the Secret named by `databaseSecret`.
 - **Traffic.** Route the public and broker URLs through ingress that can reach ready backends in both zones. If you manage NetworkPolicies, allow the new pods with `app.kubernetes.io/component=moyai-ha` before the switch.
 
 By default, each application pod runs the API, broker, coordinator, and worker. Both pods serve requests. One coordinator holds a PostgreSQL advisory lock for background work. The workers poll the same Temporal queue. For planned node drains, the chart includes a PodDisruptionBudget with `maxUnavailable: 1`. See the [LiteLLM Gateway single-region HA pattern](../../proxy/deploy/ha/overview.md#make-one-region-resilient).
@@ -86,13 +86,13 @@ helm upgrade "$RELEASE" "$CHART" -n "$NAMESPACE" \
   -f values.yaml -f ha.yaml --wait --timeout 15m
 ```
 
-## Scale workers independently
+## Scale the worker pool {#scale-workers-independently}
 
-Use a separate worker pool when tasks wait in Temporal while the API and broker have enough capacity. The API, broker, and coordinator stay at `application.highAvailability.replicas`. Each worker can process tasks from several sessions and pick up more as slots become available. With Lambda MicroVMs, Lambda provides the session computers and has its own capacity limits.
+Use a worker pool if tasks queue up in Temporal while the API and broker can handle incoming requests. You can add workers and keep the API, broker, and coordinator pods at `application.highAvailability.replicas`. Each worker takes tasks from multiple sessions as slots open. If you use Lambda MicroVMs, size EKS for worker pods and Lambda for session computers.
 
-Start with an activated HA installation on the [worker-pool chart and matching image](https://github.com/BerriAI/moyai/blob/d50cb8ced2f1863bf0f4e8f3044d830215faf556/charts/moyai/docs/high-availability.md#scale-workers-independently). If you already run the v0.3.0 image in HA, follow the [image upgrade procedure](#upgrade-an-ha-installation) first.
+Start from an activated HA release. If you run v0.3.0, [upgrade the HA installation](#upgrade-an-ha-installation) to the worker-pool revision before you enable the pool.
 
-For a fixed pool, set `application.highAvailability.workerPool.enabled: true` and set `workerPool.replicas` to the number of worker pods you want. For autoscaling, install KEDA 2.21 or later and save the following overlay as `workers.yaml`.
+For a fixed pool, set `application.highAvailability.workerPool.enabled` to `true` and `workerPool.replicas` to your worker count. To scale on queue depth, install KEDA 2.21 or later and save this overlay as `workers.yaml`.
 
 ```yaml
 application:
@@ -107,15 +107,15 @@ application:
         authenticationRef: moyai-temporal-scaler
 ```
 
-With autoscaling enabled, `workerPool.replicas` sets the minimum. **Each deployment must supply its own `maxReplicas`** in its Helm values. This ceiling must be at least `workerPool.replicas`. The example allows 2 to 25 worker pods. Choose a ceiling your EKS nodes and PostgreSQL connection budget can support, including an extra worker during a rollout.
+**Set `maxReplicas` in your deployment’s Helm values.** Autoscaling requires a ceiling at least as high as `workerPool.replicas`, the minimum. Budget EKS capacity and PostgreSQL connections for the ceiling plus one worker during a rollout.
 
-`targetQueueSize: 5` targets five waiting tasks per worker. KEDA checks the installation's main, control, model, and tool queues. The autoscaler uses the largest worker count those queues request.
+At `targetQueueSize: 5`, a backlog of 20 tasks on the model queue gives a target of four workers. The Horizontal Pod Autoscaler (HPA) uses the highest target across the main, control, model, and tool queues.
 
-For external Temporal with TLS, replace `moyai-temporal-scaler` with a `TriggerAuthentication` in the Moyai namespace. Give it a Temporal API key or client certificate and key with access to describe the task queues. Omit `authenticationRef` for bundled Temporal. [KEDA Temporal authentication](https://keda.sh/docs/2.21/scalers/temporal/)
+For external Temporal with TLS, set `authenticationRef` to the name of a `TriggerAuthentication` in the Moyai namespace. Use a Temporal API key or an mTLS certificate and key with permission to describe the task queues. Omit `authenticationRef` for bundled Temporal. [KEDA Temporal authentication](https://keda.sh/docs/2.21/scalers/temporal/)
 
 If you manage network policies, allow pods labeled `app.kubernetes.io/component=moyai-worker` to reach Temporal, PostgreSQL, storage, and the configured model and sandbox services.
 
-Apply the overlay to the same release. To change the ceiling later, edit `maxReplicas` in `workers.yaml` and repeat the upgrade.
+Apply the overlay to your HA release. To change the ceiling, edit `maxReplicas` in `workers.yaml` and rerun `helm upgrade` with the same values files.
 
 ```bash
 helm upgrade "$RELEASE" "$CHART" -n "$NAMESPACE" \
@@ -124,7 +124,7 @@ kubectl -n "$NAMESPACE" get hpa "keda-hpa-${RELEASE}-moyai-worker"
 kubectl -n "$NAMESPACE" get deploy "${RELEASE}-moyai-ha" "${RELEASE}-moyai-worker"
 ```
 
-Check `MINPODS` and `MAXPODS` on the HPA. With this overlay they should read `2` and `25`. Submit concurrent chats and watch the worker Deployment as the queue grows. After it drains, the autoscaler waits for a five-minute stabilization window and removes at most one worker per minute.
+Look for `2` under `MINPODS` and `25` under `MAXPODS`. Submit concurrent chats and watch the worker replica count. During scale-down, the HPA uses the highest recommendation from the past five minutes and removes at most one worker per minute.
 
 ## Verify failover
 
