@@ -6,7 +6,7 @@ import TabItem from '@theme/TabItem';
 
 <SinceVersion v="1.115.0" />
 
-LiteLLM Artifacts lets an agent publish a self-contained HTML page (a report, a dashboard, a diagram, a prototype) to the gateway and get back a link that it can update in place and share. Any client connected to the gateway's MCP endpoint gets five tools for it: `litellm_publish_artifact`, `litellm_list_artifacts`, `litellm_share_artifact`, `litellm_find_artifacts`, and `litellm_delete_artifact`. Pages are private to their owner until the owner shares them, and every view is checked against the gateway's own users and teams.
+LiteLLM Artifacts lets an agent publish a Markdown document or a self-contained HTML page to the gateway and get back a link that it can update in place and share. Any client connected to the gateway's MCP endpoint gets five tools for it: `litellm_publish_artifact`, `litellm_list_artifacts`, `litellm_share_artifact`, `litellm_find_artifacts`, and `litellm_delete_artifact`. Pages are private to their owner until the owner shares them, and every view is checked against the gateway's own users and teams.
 
 Claude Code turns its built-in artifacts off whenever a session uses a gateway credential instead of a claude.ai login, so teams that route Claude Code through LiteLLM lose that feature. Artifacts on the gateway gives it back, and because the tools are plain MCP tools they work the same from Cursor, Codex, or a custom agent, with any model.
 
@@ -83,7 +83,17 @@ The **Artifacts** tab of the dashboard lists every page a user owns or was given
 
 ## Tools
 
-`litellm_publish_artifact` stores a page and returns its link. `html` and `title` are required. `artifact_id` replaces the page of an artifact the caller owns and keeps its link. `visibility` and `share_with` set who can open it, and leaving them out on an update leaves the current sharing alone.
+`litellm_publish_artifact` stores a page and returns its link. Pass a `title` and the full file contents in exactly one of `markdown` or `html`. Choose Markdown for reports, guides, and notes. Choose HTML for a custom layout or an interactive dashboard. `artifact_id` replaces the page of an artifact the caller owns and keeps its link. `visibility` and `share_with` set who can open it, and leaving them out on an update leaves the current sharing alone.
+
+For example, send these arguments to publish a Markdown report. Open the returned URL, use **Outline** to jump to a section, or select text and choose **Link to selection** to share a passage. Passage links use the artifact's existing permissions. If the source changes, an earlier passage link opens the document and tells the reader it changed.
+
+```json
+{
+  "litellm_tool_target": "litellm_artifacts",
+  "title": "Rollout notes",
+  "markdown": "# Rollout notes\n\n## Next step\n\nReview the canary after the next traffic peak."
+}
+```
 
 `litellm_list_artifacts` returns the pages the caller published, newest first, 100 at a time, with `has_more` and an `offset` argument for the next page. Pages that other people shared with the caller are left out here. `litellm_find_artifacts` returns those.
 
@@ -95,7 +105,7 @@ The **Artifacts** tab of the dashboard lists every page a user owns or was given
 
 Clients that call a tool directly must also pass `"litellm_tool_target": "litellm_artifacts"` in its arguments. MCP clients see this required field in the tool schema.
 
-A page is one HTML document with its CSS and JavaScript inline, up to 3 MB. It cannot load scripts, styles, fonts, or images from other sites, call a backend, or link out to another site. The tool description tells the model this, so agents write pages that fit.
+Either format accepts up to 3 MiB of UTF-8 text. An HTML page includes its CSS and JavaScript inline. It cannot load scripts, styles, fonts, or images from other sites, call a backend, or link out to another site. The tool description tells the model this, so agents write pages that fit.
 
 ## Who can open a page
 
@@ -177,7 +187,9 @@ A proxy admin's key acts on the admin's own artifacts through the tools, like an
 
 ## How pages are shown
 
-A page is model-written HTML, so the gateway never serves it to a browser as a document of its own. The link opens a page of the dashboard, which fetches the artifact as JSON after checking access, shows a notice that names the user who published it and warns the viewer not to enter passwords or API keys, and puts the artifact inside two nested sandboxed frames with a strict content policy.
+Markdown opens in the dashboard reader. It displays tables, lists, and code blocks, and it treats embedded HTML as text. External images display their alternative text.
+
+For a model-written HTML page, the gateway never serves it to a browser as a document of its own. The link opens a page of the dashboard, which fetches the artifact as JSON after checking access, shows a notice that names the user who published it and warns the viewer not to enter passwords or API keys, and puts the artifact inside two nested sandboxed frames with a strict content policy.
 
 Inside those frames a page cannot act as the viewer. It runs with an opaque origin, so it cannot read the viewer's gateway cookies or storage, cannot call gateway APIs with the viewer's session, and cannot read or navigate the dashboard page around it. It also cannot load scripts, styles, images, or fonts from other sites, send requests with `fetch` or WebSockets, submit forms, or open popups.
 
@@ -189,7 +201,7 @@ If you restrict keys with `allowed_routes`, the dashboard needs `/artifact/list`
 
 ## Storage
 
-Pages are stored in Postgres by default. For heavier use, point artifacts at a bucket. The database then keeps one small row per artifact and the HTML lives in the bucket. The bucket stays private: viewers only ever reach a page through the gateway, which checks access before it reads the object.
+Pages are stored in Postgres by default. For heavier use, point artifacts at a bucket. The database then keeps one small row per artifact and the document contents live in the bucket. The bucket stays private: viewers only ever reach a page through the gateway, which checks access before it reads the object.
 
 <Tabs>
 <TabItem value="s3" label="S3 and S3-compatible">
@@ -232,7 +244,7 @@ A page can be up to 3 MB, a title 200 characters, and an artifact can have 100 i
 
 ## Guardrails, logs, and rate limits
 
-Artifact tool calls go through the same pipeline as calls to an upstream MCP tool. `pre_mcp_call` and `during_mcp_call` guardrails see the page before it is stored and can block or rewrite it, and `post_mcp_call` guardrails see the tool result. Each call writes a spend log entry with the model `MCP: ` followed by the tool's name, such as `MCP: litellm_publish_artifact`, and a call the gateway refused is logged as a failure. The log keeps the size of the page, not the HTML. Key, team, and user rate limits apply as they do to any other tool call.
+Artifact tool calls go through the same pipeline as calls to an upstream MCP tool. `pre_mcp_call` and `during_mcp_call` guardrails see the page before it is stored and can block or rewrite it, and `post_mcp_call` guardrails see the tool result. Each call writes a spend log entry with the model `MCP: ` followed by the tool's name, such as `MCP: litellm_publish_artifact`, and a call the gateway refused is logged as a failure. The log records the document size and redacts the contents for both formats. Key, team, and user rate limits apply as they do to any other tool call.
 
 Opening a public link is not counted against any key, since the visitor has none. Put the gateway's usual edge rate limiting in front of `/public/artifact` if you turn public links on.
 
