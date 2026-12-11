@@ -103,6 +103,7 @@ A page is one HTML document with its CSS and JavaScript inline, up to 3 MB. It c
 |---|---|
 | `private` (default) | The owner, and the people the owner invited. |
 | `team` | Members of the team of the key that published it. |
+| `org` | Signed-in members of the page's organization who have the link. The page's organization is the one its team belongs to, or else the only organization its owner is a member of. |
 | `everyone` | Every signed-in user of the gateway. The dashboard calls this "Everyone on this gateway". |
 | `public` | Anyone with the link, without signing in. Only when the admin sets `allow_public_links: true`. |
 
@@ -122,6 +123,49 @@ On a gateway where `scope_user_search_to_org` is on, organizations are kept apar
 Turning `allow_public_links` off closes every public link the same way. The pages stay, and they open again for visitors when the setting is turned back on.
 
 Sharing applies to the artifact, not to one version of its page. The owner can keep updating a page after it is shared.
+
+A page shared with its organization is reached by its link, like a public one, so it is not listed on the Artifacts tab of the organization's members. Membership is checked each time the page is opened, so someone who leaves the organization loses access at once. The page's organization is worked out each time too. If an admin moves the page's team to another organization, or its owner's only membership when it has no team, the page then opens for that organization's members who have the link, and no longer for the old one's. A page whose team is in no organization, published by an owner who is in none or in several, cannot be shared this way.
+
+## Sharing limits
+
+A proxy admin can limit how widely pages may be shared. There is one limit for the whole gateway, and exceptions for a single organization, team, user, or artifact. Each limit names the widest audience allowed.
+
+| `max_audience` | What a page may be shared with |
+|---|---|
+| `none` | Nobody. Only the owner and proxy admins open it. |
+| `users` | Invited people. |
+| `team` | Invited people and the page's team. |
+| `org` | The above and the page's organization. |
+| `everyone` | The above and every signed-in user of the gateway. |
+| `public` | The above and anyone with the link. Public links also need `allow_public_links: true`. |
+
+For a page, the limit that applies is the first one set among the artifact itself, its owner, the team of the key that published it, that team's organization, and the gateway. An exception can widen or narrow what its scope would inherit, so a gateway limited to invited people can let one team share with its organization, and a gateway with no limit can turn sharing off for one user. A team's limit covers the pages published with that team's keys. With no limit set anywhere, sharing works as described above.
+
+```bash
+# Limit the whole gateway to invited people
+curl -X PUT "$LITELLM_BASE_URL/artifact/sharing_limit/gateway" \
+  -H "Authorization: Bearer $LITELLM_ADMIN_KEY" -H "Content-Type: application/json" \
+  -d '{"max_audience": "users"}'
+
+# Let one team share with its organization. The level is organization, team, user, or artifact
+curl -X PUT "$LITELLM_BASE_URL/artifact/sharing_limit/team/$TEAM_ID" \
+  -H "Authorization: Bearer $LITELLM_ADMIN_KEY" -H "Content-Type: application/json" \
+  -d '{"max_audience": "org"}'
+
+# See the limit on one artifact and where it comes from, or pass user_id and team_id for a page not published yet
+curl "$LITELLM_BASE_URL/artifact/sharing_limit/effective?artifact_id=$ARTIFACT_ID" \
+  -H "Authorization: Bearer $LITELLM_ADMIN_KEY"
+
+# Remove the team's exception, so it inherits again
+curl -X DELETE "$LITELLM_BASE_URL/artifact/sharing_limit/team/$TEAM_ID" \
+  -H "Authorization: Bearer $LITELLM_ADMIN_KEY"
+```
+
+`GET /artifact/sharing_limit/list` returns every limit that is set. All of these routes are for proxy admins only.
+
+A share wider than the limit is refused when it is asked for, from the dashboard, the API, or an agent's `litellm_publish_artifact` or `litellm_share_artifact` call, and the answer says where the limit is set. A share made before the limit is not rewritten. It stops opening the page and stops listing it, on the Artifacts tab and in `litellm_find_artifacts`. The owner and proxy admins keep access, and the share works again when the limit is lifted. An owner can still update such a page or narrow its audience, since sending back the audience and invites a page already has is always accepted. The Share dialog offers only the audiences the limit allows, and under a limit of `none` it offers only the people already invited, who can still be removed.
+
+The limits are saved as one settings row, and at most 500 can be set. A limit can only be set for an organization, team, user, or artifact that exists. If that is deleted later, its limit stays until a proxy admin removes it with `DELETE`, so a user created again under the same ID picks the old limit up.
 
 ## Which keys can use artifacts
 
@@ -210,7 +254,7 @@ Settings that do not validate leave artifacts off, with an error in the proxy lo
 
 ## When users and teams are deleted
 
-Deleting a user deletes the artifacts they own and the invites made out to them. The database does this through foreign keys, in the same statement that deletes the user, so a user created later under the same ID starts with nothing. Deleting a team leaves its artifacts with their owners. A page that was shared with that team no longer opens for its former members, and its owner can share it again another way.
+Deleting a user deletes the artifacts they own and the invites made out to them. The database does this through foreign keys, in the same statement that deletes the user, so a user created later under the same ID starts with no artifacts and no invites. A [sharing limit](#sharing-limits) set for that user is not deleted with them. Deleting a team leaves its artifacts with their owners. A page that was shared with that team no longer opens for its former members, and its owner can share it again another way.
 
 ## Troubleshooting
 
