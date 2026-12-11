@@ -129,7 +129,7 @@ curl -s http://0.0.0.0:4000/v1/chat/completions \
   -d '{"model": "{{anthropic}}", "messages": [{"role": "user", "content": "Say hello."}, {"role": "assistant", "content": "Hello!"}, {"role": "user", "content": "Now say goodbye."}]}'
 ```
 
-About a minute after the last request (the callback checks for quiet conversations every quarter of the idle period, at least every 5 and at most every 60 seconds), the proxy logs a line like this, and nothing leaves your network:
+Within 75 seconds of the last request (60 seconds of quiet, then the next check; the callback checks for quiet conversations every quarter of the idle period, at least every 5 and at most every 60 seconds), the proxy logs a line like this, and nothing leaves your network:
 
 ```log
 corveil: dry run, would send conversation 7f3c... (LiteLLM user alice@acme.com): 4 turns, 48210 tokens, cost $0.3127 as LiteLLM reports it, 8312 bytes gzipped, {...}
