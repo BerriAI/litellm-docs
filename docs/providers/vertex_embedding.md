@@ -271,7 +271,7 @@ model_list:
 
 :::info[Response shape]
 
-Each element of `input` returns its **own** embedding, indexed `0..N-1` in input order, the same semantics as OpenAI's `/embeddings` and the Gemini API path. Vertex AI documents only single-content `embedContent` for this model, so LiteLLM sends one `embedContent` request per element, up to 8 at a time, and sums their usage. To embed several parts into **one** vector, such as a caption and its image, wrap them in a nested list: `input=[["a red shoe", "data:image/png;base64,..."]]` returns one combined embedding. See [combined multimodal embeddings](../embedding/supported_embedding#combined-multimodal-embeddings).
+Each element of `input` returns its **own** embedding, indexed `0..N-1` in input order, the same semantics as OpenAI's `/embeddings` and the Gemini API path. LiteLLM sends a single input in one `embedContent` call and a list in `batchEmbedContents` calls of up to 250 inputs each, the way Google's `google-genai` SDK sends a list on Vertex AI, and adds up the usage. To embed several parts into **one** vector, such as a caption and its image, wrap them in a nested list: `input=[["a red shoe", "data:image/png;base64,..."]]` returns one combined embedding. See [combined multimodal embeddings](../embedding/supported_embedding#combined-multimodal-embeddings).
 
 Older LiteLLM releases combined every element of a list into one vector on this path. Code that relied on that behavior gets the same vector by wrapping its list in one nested list.
 
