@@ -233,7 +233,7 @@ guardrails:
 
 #### Message logging turned off
 
-When message redaction is on, through `turn_off_message_logging` or a per-key, per-team or per-request setting, a `logging_only` guardrail that scans through its provider API still sees the real request and response. The proxy sends that text to the guardrail provider, writes only the verdict to the spend log and to logging callbacks such as OpenTelemetry, and replaces any prompt or response text inside the verdict with `redacted-by-litellm`. The logged messages and response stay redacted.
+When message redaction is on, through `turn_off_message_logging` or a per-key, per-team or per-request setting, a `logging_only` guardrail that scans through its provider API still sees the real request and response. The proxy sends that text to the guardrail provider, and writes only the guardrail's status (for example `guardrail_flagged`) to the spend log and to logging callbacks such as OpenTelemetry. The provider's detailed response, such as which filter matched, is replaced with `redacted-by-litellm` because it can repeat the scanned text. The logged messages and response stay redacted.
 
 Presidio, Microsoft Purview, XecGuard and Guardrails AI have their own logging hooks and keep scanning the redacted text. If your provider must never receive message content, do not run it in `logging_only` mode with message logging turned off.
 
