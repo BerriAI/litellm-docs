@@ -111,6 +111,8 @@ Errors the gateway raises before the request reaches the Messages handler (authe
 | 408, and any other 5xx | `api_error` |
 | Any other 4xx, such as a 422 budget refusal | `invalid_request_error` |
 
+A model access denial answers 404 `not_found_error` on these routes <SinceVersion v="1.115.0" />, the status Anthropic's own API gives for a model the caller cannot use. That covers a key, team, user, customer, organization, project, or agent that may not use the requested model, and a JWT none of whose teams may. `error.litellm_error_type` still names the gateway's type, such as `team_model_access_denied`. Claude Code treats a 403 on a key from its `apiKeyHelper` as an expired credential and re-runs the helper for several minutes, while it shows a 404 once and asks the user to pick another model. Earlier versions answered 403 `permission_error`, so code that catches the Anthropic SDK's `PermissionDeniedError` for a denied model catches `NotFoundError` from 1.115.0. The OpenAI-shaped routes still answer 403
+
 The `/anthropic/` routes have no Messages handler, so the gateway's own errors there, a rate limit included, use this table and carry `error.litellm_error_type`
 
 On `/v1/messages`, count_tokens, and the `/claude_code_gateway` routes, errors raised while the handler serves the request, such as a gateway rate limit, a provider rejection, a timeout, or an unknown model name, carry Anthropic's type for 400, 401, 403, 404, 413, 429, 500, and 529, and `api_error` for any other status, 402, 409, and 504 included. They carry no `error.litellm_error_type`. A provider error still names the provider in `error.message`, the same way it does on the OpenAI-shaped routes, except on a streamed request whose provider times out or drops the connection, described in [Streaming errors](#streaming-errors):
@@ -211,7 +213,7 @@ The gateway returns the status code of the underlying failure rather than collap
 |---|---|---|---|
 | 400 | Either | Malformed request, unknown model name, context window exceeded, or content policy violation. A gateway-side 400 names the missing parameter in `error.param` | No, fix the request |
 | 401 | Either | Gateway: the virtual key is unknown or expired. Provider: the credential configured for the deployment was rejected | No |
-| 403 | Gateway | The key, team, user, or organization is not permitted to use the requested model, tool, or vector store | No |
+| 403 | Gateway | The key, team, user, or organization is not permitted to use the requested model, tool, or vector store. A model denial on the [Anthropic Messages routes](#errors-on-the-anthropic-messages-routes) answers 404 instead | No |
 | 404 | Either | The requested model or route does not exist | No |
 | 408 | Either | The call exceeded the timeout in force. The message reports both the configured timeout and the elapsed time | Yes, with backoff |
 | 422 | Either | Gateway: a key, team, user, or tag spend cap was reached (`budget_exceeded`). Provider: the provider accepted the shape of the request but could not process its contents | No |
@@ -232,8 +234,8 @@ These `error.type` values are produced by the gateway itself. Seeing one of them
 | `expired_key` | 401 | The key's `expires` timestamp has passed | Issue a new key, or extend this one with `/key/update` |
 | `auth_error` | 401 | Generic authentication failure, including JWT validation failures | Check the credential and, for JWT auth, the issuer configuration |
 | `auth_provider_unavailable` | 503 | The identity provider needed to validate the request, for example its JWKS endpoint, is unreachable | Check network reachability to the identity provider |
-| `key_model_access_denied` | 403 | The key's `models` list does not include the requested model | Add the model to the key, or call `/v1/models` to see what the key may use |
-| `team_model_access_denied`, `user_model_access_denied`, `org_model_access_denied`, `project_model_access_denied` | 403 | The same restriction applied at the team, user, organization, or project level | Grant access on the object named by the type |
+| `key_model_access_denied` | 403, or 404 on the [Anthropic Messages routes](#errors-on-the-anthropic-messages-routes) | The key's `models` list does not include the requested model | Add the model to the key, or call `/v1/models` to see what the key may use |
+| `team_model_access_denied`, `user_model_access_denied`, `org_model_access_denied`, `project_model_access_denied` | 403, or 404 on the Anthropic Messages routes | The same restriction applied at the team, user, organization, or project level | Grant access on the object named by the type |
 | `tool_access_denied` | 403 | The requested tool is not in the key's or team's allowed-tools list | Add the tool to the allowed list |
 | `key_vector_store_access_denied`, `team_vector_store_access_denied`, `user_vector_store_access_denied`, `org_vector_store_access_denied` | 401 | The caller may not use the requested vector store | Add the store to `object_permission.vector_stores` on the object named by the type |
 | `team_member_permission_error` | 401 | The caller lacks the team-member permission for this management action | Ask a team admin to perform it or to grant the permission |
