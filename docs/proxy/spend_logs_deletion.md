@@ -106,6 +106,8 @@ Three things are left alone on purpose. Budgets are enforced from the stored spe
 
 Before a run deletes anything it records the day it is pruning before, in one `LiteLLM_Config` row (`param_name` `daily_spend_rollups_pruned_before`), and that day only ever moves forward. It stays in place when you lengthen the period or unset it, because the deleted rows do not come back. Two readers use it. Spend log listings filtered by user or team (`/spend/logs/v2`, `/spend/logs/ui`, `/team/spend/by_user`) normally use the daily rows to find the owner's keys, and for a window that reaches days before the recorded day they skip that shortcut so the listing stays complete, including logs from keys that were deleted since. That read can be slower on a very large spend log table. The PTU flat cost catch-up never back-fills a day before the recorded day, so it does not recreate rows the cleanup removed.
 
+Turn the setting on only after every proxy pod runs a version that has it. An older pod ignores the setting but shares the database, so it has neither safeguard: its listings by user or team can miss logs from deleted keys for pruned days, and its PTU catch-up writes pruned days back every night. The same holds after a rollback to an older version, because pruned rows do not come back.
+
 ### Configuration Options
 
 #### `maximum_spend_logs_retention_period` (required)
