@@ -8,7 +8,7 @@ authors:
   - kerry
 description: "GPT-6.3 Astra costs $8 per 1M input tokens and $40 per 1M output tokens, the same as GPT-6.2 Astra, and drops Pro mode and Ultrafast. LiteLLM supports it on day 0."
 card_title: "GPT-6.3 Astra"
-card_summary: "$8 / $40 per 1M tokens with native audio input, a video_read tool and persistent reasoning. Pro mode and Ultrafast now return a 400."
+card_summary: "$8 / $40 per 1M tokens, native audio input, video_read and 24h reasoning. Pro mode and Ultrafast now return a 400."
 image: ./hero.png
 tags: [openai, gpt-6.3, gpt-6.3-astra, pricing, day 0 support]
 hide_table_of_contents: false
