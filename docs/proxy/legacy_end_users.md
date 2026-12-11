@@ -256,7 +256,7 @@ Create that customer through `/customer/new` with its own budget. That satisfies
 
 ## Restricting Which Models a Customer Can Use
 
-Set `models` on a customer to limit which models requests made on its behalf can call. A request that carries this customer's ID, through the `user` field or the `x-litellm-customer-id` header, is rejected with a 403 when the requested model is not in the list, even if the virtual key and team allow it. An empty or missing list means the customer adds no model restriction. The customer list only narrows access: the key's and team's own model restrictions still apply on top, so listing a model on the customer never grants a key access to it
+Set `models` on a customer to limit which models requests made on its behalf can call. A request that carries this customer's ID, through the `user` field or the `x-litellm-customer-id` header, is rejected with a 403 when the requested model is not in the list (a 404 on the [Anthropic Messages routes](./error_reference.md#errors-on-the-anthropic-messages-routes) from 1.115.0), even if the virtual key and team allow it. An empty or missing list means the customer adds no model restriction. The customer list only narrows access: the key's and team's own model restrictions still apply on top, so listing a model on the customer never grants a key access to it
 
 Entries follow the same rules as key and team `models`, so a wildcard such as `anthropic/*` or a model access group name works here too
 
