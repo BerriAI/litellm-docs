@@ -215,7 +215,7 @@ Each error uses the error format of the API that you used: Anthropic, OpenAI, or
 | A non-Claude Bedrock model, such as Amazon Nova, has no count API | The 400 or 404 from AWS |
 | `litellm.disable_token_counter` is set, and the provider has no count API | A 503 |
 
-If the deployment sets `token_count_framing` or another framing key, the proxy returns a local estimate in place of a 400 or a 404 from the provider. Refer to [Local estimates for models without a count API](#local-estimates-for-models-without-a-count-api). A Vertex AI partner model with `custom_tokenizer` in `model_info` continues to use a local count and does not return the 400. An `xai/` deployment returns a local estimate in place of any error from xAI. Refer to [xAI grok models](#xai-grok-models).
+If the deployment sets `token_count_framing` or another framing key, the proxy returns a local estimate in place of a 400 or a 404 from the provider. Refer to [Local estimates for models without a count API](#local-estimates-for-models-without-a-count-api). A Vertex AI partner model with `custom_tokenizer` in `model_info` continues to use a local count and does not return the 400. An `xai/` deployment returns a local estimate in place of any error from xAI, unless `litellm.disable_token_counter` is set. Refer to [xAI grok models](#xai-grok-models).
 
 This change does not apply to providers with no count API, such as Groq. They continue to use a local count. The SDK function `litellm.acount_tokens()` also continues to use a local count.
 
@@ -356,9 +356,9 @@ The built-in framing comes from the [`token_count_framing`](https://github.com/B
 
 The proxy uses the `api_key` and `api_base` of the deployment for the call to xAI. If the deployment does not set them, it uses `XAI_API_KEY` and `XAI_API_BASE`. A deployment with no key and no `XAI_API_KEY` gets a local estimate.
 
-If the call to xAI fails for any reason, for example a bad key, a 429, a 5xx, or no answer in 30 seconds, the proxy returns the local estimate plus the framing, with `local_estimate` as the source. This is different from the other providers, which return the error. A request with an image, a Google `:countTokens` request, and an Anthropic request that the proxy cannot convert to chat messages also get the local estimate plus the framing.
+If the call to xAI fails for any reason, for example a bad key, a 429, a 5xx, or no answer in 30 seconds, the proxy returns the local estimate plus the framing, with `local_estimate` as the source. This is different from the other providers, which return the error. With `litellm.disable_token_counter` set, the proxy returns the error from xAI instead. A request with an image, a Google `:countTokens` request, and an Anthropic request that the proxy cannot convert to chat messages also get the local estimate plus the framing.
 
-A `response_format` JSON schema or `json_object`, an Anthropic `output_format`, or a Responses `text.format` schema goes to xAI with the prompt, and the count adds the instruction tokens that the host bills for it.
+A `response_format` JSON schema, an Anthropic `output_format`, or a Responses `text.format` schema goes to xAI with the prompt. The count adds the instruction tokens that the host bills for a schema or for `json_object`.
 
 The cost map on GitHub got `token_count_framing` values for more `xai/` grok models in December 2026, such as `xai/grok-4.7` and `xai/grok-4.20`. Older proxies that read the framing keys add these values to their local estimate for `xai/` deployments, so their counts change without an upgrade. `LITELLM_LOCAL_MODEL_COST_MAP=True` keeps the old counts.
 
@@ -393,7 +393,7 @@ curl -X POST "http://localhost:4000/v1/messages/count_tokens" \
 
 Azure bills 174 input tokens, cached tokens included, for the same request. Without `token_count_model`, the proxy returns a local estimate of 195 tokens.
 
-The proxy never sends the `api_key` or the `api_base` of the Azure deployment to xAI. It uses `XAI_API_KEY` and `XAI_API_BASE`. If `XAI_API_KEY` is not set, the proxy returns a 401 that names it. If the call to xAI fails, the proxy returns the status and the message from xAI, because you asked for the xAI count.
+The proxy never sends the `api_key` or the `api_base` of the Azure deployment to xAI. It uses `XAI_API_KEY` and `XAI_API_BASE`. If `XAI_API_KEY` is not set, the proxy returns a 401 that names it. If the call to xAI fails, the proxy returns the error and not an estimate, because you asked for the xAI count. The error has the status and the message from xAI, or it is a 502 when xAI times out, cannot be reached, or answers with no token ids.
 
 The count adds the framing of the Azure deployment, because Azure adds its own hidden prompt. The proxy finds the cost map entry from `base_model`, as in [Framing for tool requests and the Responses API](#framing-for-tool-requests-and-the-responses-api). When this was written, only the `azure_ai/grok-4-1-fast-reasoning` and `azure_ai/grok-4-1-fast-non-reasoning` entries, and their `eu/` and `us/` copies, had a measured `token_count_framing`. For another Azure AI grok model, set `token_count_framing`, and `token_count_tool_framing` for tool requests, in `model_info`. If `token_count_framing` is not known, the proxy logs a warning and counts the deployment as if `token_count_model` were not set.
 
