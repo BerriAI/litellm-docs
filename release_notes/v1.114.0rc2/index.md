@@ -1,5 +1,5 @@
 ---
-title: "LiteLLM v1.113.2 and v1.114.0rc2 fix Fireworks router spend logs"
+title: "LiteLLM v1.113.2, v1.114.0rc2 and v1.108.30 fix Fireworks router spend logs"
 description: "Migrations that drop or swap keys wait one hour after every pod runs the new version, and Fireworks router calls log the model that served them."
 slug: "v1-114-0-rc-2"
 date: 2026-12-11T00:07:28

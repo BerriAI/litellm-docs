@@ -2,12 +2,15 @@
   {
     "folders": [
       "v1.113.2",
-      "v1.114.0rc2"
+      "v1.114.0rc2",
+      "v1.108.30"
     ],
-    "title": "LiteLLM v1.113.2 and v1.114.0rc2 fix Fireworks router spend logs",
+    "title": "LiteLLM v1.113.2, v1.114.0rc2 and v1.108.30 fix Fireworks router spend logs",
     "points": [
       "Fireworks router calls log the model that served them instead of `auto`, and their spend is the cost that Fireworks reports.",
-      "In `v1.114.0rc2`, migrations that drop or swap keys wait one hour after every pod runs the new version, so older pods do not fail."
+      "In `v1.114.0rc2`, migrations that drop or swap keys wait one hour after every pod runs the new version, so older pods do not fail.",
+      "In `v1.108.30`, streamed responses count toward a deployment's `tpm` limit, and Vertex AI rank and Lyria pass-through calls record their spend.",
+      "Before you upgrade `v1.108.30` with pip, request the `proxy` extra so `meteorjson` installs, or the proxy does not start."
     ]
   },
   {
