@@ -185,6 +185,8 @@ guardrails:
       weight: 2  # Lower weight = less traffic
 ```
 
+Once any copy under a name sets a `weight`, a copy without one gets no traffic, so give every copy a weight. A weight is a number of 0 or more, and a number written as a string, such as `"8"`, also works. LiteLLM ignores any other value, such as `true`, a negative number, `.inf` or a word, logs a warning at startup and treats that copy as if it had no weight. When no copy sets a weight above 0, LiteLLM picks among the copies evenly.
+
 ## Bedrock Guardrails - Multi-Account Setup
 
 AWS Bedrock Guardrails have rate limits per account. Here's how to set up load balancing across multiple AWS accounts:
