@@ -221,11 +221,11 @@ curl -X POST 'http://0.0.0.0:4000/team/update' \
 
 ### `action`
 - **Type:** `String`
-- **Description:** The type of action that was performed. One of "create", "update", or "delete".
+- **Description:** The type of action that was performed. One of `"created"`, `"updated"`, `"deleted"`, `"blocked"`, `"unblocked"`, `"rotated"`, or `"kill_switch_fired"`.
 
 ### `table_name`
 - **Type:** `String`
-- **Description:** This field stores the name of the table that was affected by the audited action. It can be one of the following values: `LiteLLM_TeamTable`, `LiteLLM_UserTable`, `LiteLLM_VerificationToken`, `LiteLLM_GuardrailsTable`
+- **Description:** This field stores the name of the table that was affected by the audited action. It can be one of the following values: `LiteLLM_TeamTable`, `LiteLLM_UserTable`, `LiteLLM_VerificationToken`, `LiteLLM_ProxyModelTable`, `LiteLLM_GuardrailsTable`, `LiteLLM_ManagedFileTable`, `LiteLLM_ToolTable`, `LiteLLM_CacheConfig`, `LiteLLM_ConfigOverrides`, `LiteLLM_Config`, `LiteLLM_SSOConfig`, `LiteLLM_UISettings`, `LiteLLM_AgentsTable`.
 
 
 ### `object_id`
