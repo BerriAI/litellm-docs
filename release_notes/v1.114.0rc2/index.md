@@ -1,6 +1,6 @@
 ---
-title: "LiteLLM v1.114.0rc2 runs destructive migrations only after a rolling upgrade finishes"
-description: "Migrations that drop or swap keys wait until every pod has been on the new version for an hour, and Fireworks router calls log the model that served them."
+title: "LiteLLM v1.113.2 and v1.114.0rc2 fix Fireworks router spend logs"
+description: "Migrations that drop or swap keys wait one hour after every pod runs the new version, and Fireworks router calls log the model that served them."
 slug: "v1-114-0-rc-2"
 date: 2026-12-11T00:07:28
 authors:

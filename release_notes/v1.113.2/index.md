@@ -1,6 +1,6 @@
 ---
-title: "LiteLLM v1.113.2 logs the model that served each Fireworks router call"
-description: "Fireworks router calls now log the model that served them instead of auto, and their spend is the cost Fireworks reports."
+title: "LiteLLM v1.113.2 and v1.114.0rc2 fix Fireworks router spend logs"
+description: "Fireworks router calls log the model that served them instead of auto, and their spend is the cost that Fireworks reports."
 slug: "v1-113-2"
 date: 2026-12-11T00:00:57
 authors:
