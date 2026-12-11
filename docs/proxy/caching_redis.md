@@ -322,10 +322,10 @@ A password written in the config cannot be read again, so it stays fixed and the
 warning. The proxy also logs a warning when the refresh has no secret manager to read and can only
 re-read its own environment.
 
-When a Redis `url` is set, the proxy logs in with the password inside the url and ignores the
-`password` setting, with or without the refresh. With the refresh on, it re-reads the url and takes
-the password from it. Give the url as an `os.environ/` reference, or leave it out so that
-`REDIS_URL` is used. The user in the url is kept unless `username` is set.
+When a Redis `url` holds a password, the proxy logs in with the user and password inside the url,
+with or without the refresh, and a `password` or `username` setting does not change that. With the
+refresh on, it re-reads the url and takes the password from it, for a cluster client too. Give the
+url as an `os.environ/` reference, or leave it out so that `REDIS_URL` is used.
 
 A password that was read is reused for 30 seconds, so a burst of new connections makes one secret
 manager call. The proxy also runs a native Redis client beside redis-py, and
@@ -350,8 +350,16 @@ the secret and never the password, and it hides the secret manager client's own 
 retries until a read works again. A new connection waits at most one second for a slow read, then
 uses the last password read while the read finishes.
 
-If the named secret has no value when the proxy starts, new Redis connections fail until the secret
-has one. The proxy does not connect without a password in that case.
+If the named secret has no value when the proxy starts, new Redis connections fail with an
+authentication error until the secret has one. The proxy does not connect without a password in that
+case.
+
+The native Redis client reads the secret once per window on a timer, even when the proxy is idle,
+so expect about 2,880 reads a day from each proxy process at the default 30 seconds.
+
+Older LiteLLM versions do not know the `password_refresh` setting, and their Redis client refuses
+to start with it. Remove it from the config before you roll back, or turn the refresh on with the
+`REDIS_PASSWORD_REFRESH` environment variable instead, which older versions ignore.
 
 The same setting works in `general_settings.coordination_redis`, and in `router_settings` as
 `cache_kwargs: {password_refresh: true}` next to a `redis_password` given as an `os.environ/`
@@ -365,7 +373,7 @@ A few cases are not refreshed:
 
 - A Redis `url` written in the config with its password in it. It stays fixed and the proxy logs a
   warning.
-- The `redis-semantic` cache.
+- The `redis-semantic` cache. The proxy logs a warning when `password_refresh` is set on it.
 - A client that already uses IAM authentication, which signs a new token for every connection.
 - The Sentinel monitors' own password, `sentinel_password`. It is read once, and the proxy logs a
   warning when the refresh is on next to it.
