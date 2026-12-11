@@ -322,18 +322,26 @@ A password written in the config cannot be read again, so it stays fixed and the
 warning. The proxy also logs a warning when the refresh has no secret manager to read and can only
 re-read its own environment.
 
-When the password is inside a Redis `url` and no `password` is set, the proxy re-reads the url
-instead and takes the password from it. Give the url as an `os.environ/` reference, or leave it out
-so that `REDIS_URL` is used. The user in the url is kept unless `username` is set.
+When a Redis `url` is set, the proxy logs in with the password inside the url and ignores the
+`password` setting, with or without the refresh. With the refresh on, it re-reads the url and takes
+the password from it. Give the url as an `os.environ/` reference, or leave it out so that
+`REDIS_URL` is used. The user in the url is kept unless `username` is set.
 
 A password that was read is reused for 30 seconds, so a burst of new connections makes one secret
 manager call. The proxy also runs a native Redis client beside redis-py, and
 that one reads the password once per window instead of once per connection. Expect about one
 secret manager read per window from each proxy process, even when no new connection opens. Change
-the window with the `REDIS_PASSWORD_REFRESH_SECONDS` environment variable.
-Keep the old password valid on the Redis side for longer than this window after you update the
-secret. On ElastiCache that is the gap between the `ROTATE` and `SET` steps of an AUTH token
-rotation.
+the window with the `REDIS_PASSWORD_REFRESH_SECONDS` environment variable, set in the process
+environment or in the `environment_variables` block of the config file.
+
+Rotate in this order. First make Redis accept the new password next to the old one, then put the
+new password in the secret, then remove the old password from Redis once the window has passed. The
+proxy sends whatever the secret holds, so a secret that names a password Redis does not accept yet
+makes new connections fail. On ElastiCache, wait for the `ROTATE` step to finish before you update
+the secret, and run `SET` more than one window later.
+
+The refresh reads past the secret manager client's own cache, so the Google Secret Manager,
+HashiCorp Vault, and CyberArk clients return the current value instead of a copy kept for hours.
 
 If a read fails, or the secret manager has no value for the name, the proxy keeps using the last
 password it read and tries again after the window. It logs one warning for the outage, which names
@@ -358,11 +366,8 @@ A few cases are not refreshed:
   warning.
 - The `redis-semantic` cache.
 - A client that already uses IAM authentication, which signs a new token for every connection.
-- A secret manager client that caches its own reads for longer than the window. The Google Secret
-  Manager and HashiCorp Vault clients keep a secret for 86400 seconds by default, and the CyberArk
-  client for 300. Lower `GOOGLE_SECRET_MANAGER_REFRESH_INTERVAL`, `HCP_VAULT_REFRESH_INTERVAL`, or
-  `CYBERARK_REFRESH_INTERVAL` to at most the time your rotation keeps the old password valid. The
-  proxy logs a warning at startup when one of them is longer than the window.
+- The Redis clients of the Rust gateway that `LITELLM_RUST_FIRST` turns on. They read the password
+  once at startup, and the gateway logs a warning when the refresh is on.
 
 IAM authentication above avoids a stored password altogether and stays the recommended setup where
 the Redis cluster supports it.
