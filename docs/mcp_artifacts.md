@@ -124,7 +124,7 @@ Turning `allow_public_links` off closes every public link the same way. The page
 
 Sharing applies to the artifact, not to one version of its page. The owner can keep updating a page after it is shared.
 
-A page shared with its organization is reached by its link, like a public one, so it is not listed on the Artifacts tab of the organization's members. Membership is checked each time the page is opened, so someone who leaves the organization loses access at once. A page whose team is in no organization, published by an owner who is in none or in several, cannot be shared this way.
+A page shared with its organization is reached by its link, like a public one, so it is not listed on the Artifacts tab of the organization's members. Membership is checked each time the page is opened, so someone who leaves the organization loses access at once. The page's organization is worked out each time too. If an admin moves the page's team to another organization, or its owner's only membership when it has no team, the page then opens for that organization's members who have the link, and no longer for the old one's. A page whose team is in no organization, published by an owner who is in none or in several, cannot be shared this way.
 
 ## Sharing limits
 
@@ -163,7 +163,7 @@ curl -X DELETE "$LITELLM_BASE_URL/artifact/sharing_limit/team/$TEAM_ID" \
 
 `GET /artifact/sharing_limit/list` returns every limit that is set. All of these routes are for proxy admins only.
 
-A share wider than the limit is refused when it is asked for, from the dashboard, the API, or an agent's `litellm_publish_artifact` or `litellm_share_artifact` call, and the answer says where the limit is set. A share made before the limit is not rewritten. It stops opening the page and stops listing it, on the Artifacts tab and in `litellm_find_artifacts`. The owner and proxy admins keep access, and the share works again when the limit is lifted. An owner can still update such a page or narrow its audience, since sending back the audience and invites a page already has is always accepted. The Share dialog offers only the audiences the limit allows.
+A share wider than the limit is refused when it is asked for, from the dashboard, the API, or an agent's `litellm_publish_artifact` or `litellm_share_artifact` call, and the answer says where the limit is set. A share made before the limit is not rewritten. It stops opening the page and stops listing it, on the Artifacts tab and in `litellm_find_artifacts`. The owner and proxy admins keep access, and the share works again when the limit is lifted. An owner can still update such a page or narrow its audience, since sending back the audience and invites a page already has is always accepted. The Share dialog offers only the audiences the limit allows, and under a limit of `none` it offers only the people already invited, who can still be removed.
 
 The limits are saved as one settings row, and at most 500 can be set. A limit can only be set for an organization, team, user, or artifact that exists. If that is deleted later, its limit stays until a proxy admin removes it with `DELETE`, so a user created again under the same ID picks the old limit up.
 
