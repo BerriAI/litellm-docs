@@ -23,6 +23,7 @@ const sidebars = {
         type: "generated-index",
         title: "AI Coding Tools",
         description: "Connect coding tools and AI apps to the LiteLLM Gateway.",
+        keywords: ["AI tools"],
         slug: "/ai_tools"
       },
       items: [
@@ -313,6 +314,7 @@ const sidebars = {
         type: "generated-index",
         title: "Guardrail Providers",
         description: "Add safety and content filtering to LLM calls",
+        keywords: ["supported guardrails list"],
         slug: "/guardrail_providers"
       },
       items: [
@@ -353,7 +355,8 @@ const sidebars = {
           "proxy/guardrails/pillar_security",
           "proxy/guardrails/reco",
           { type: "doc", id: "proxy/guardrails/repelloai", customProps: { icon: "/img/integrations/repello.png" } },
-          { type: "doc", id: "proxy/guardrails/promptguard", customProps: { icon: "/img/integrations/prompt-security.png" } },
+          { type: "doc", id: "proxy/guardrails/prompt_security", customProps: { icon: "/img/integrations/prompt-security.png" } },
+          "proxy/guardrails/promptguard",
           { type: "doc", id: "proxy/guardrails/pii_masking_v2", customProps: { icon: "/img/integrations/microsoft.png" } },
           { type: "doc", id: "proxy/guardrails/panw_prisma_airs", customProps: { icon: "/img/integrations/panw.png" } },
           { type: "doc", id: "proxy/guardrails/secret_detection", customProps: { icon: "/img/brand/litellm-monogram-blue.svg" } },
@@ -489,6 +492,7 @@ const sidebars = {
               label: "Reference Architectures",
               items: [
                 { type: "doc", id: "proxy/deploy/architecture", label: "Overview" },
+                "proxy/deploy/chat",
                 {
                   type: "category",
                   label: "Cloud Deployments",
@@ -697,6 +701,7 @@ const sidebars = {
               label: "Single sign-on (SSO)",
               items: [
                 { type: "doc", id: "proxy/admin_ui_sso", label: "OpenID Connect (OIDC)", className: "sidebar-enterprise" },
+                { type: "doc", id: "proxy/okta_oin", label: "Okta OIN setup", className: "sidebar-enterprise" },
                 { type: "doc", id: "proxy/saml_sso", label: "SAML 2.0", className: "sidebar-enterprise" },
                 { type: "doc", id: "proxy/custom_sso", className: "sidebar-enterprise" },
               ],
@@ -726,7 +731,7 @@ const sidebars = {
           type: "category",
           label: "Access Management",
           items: [
-            { type: "doc", id: "proxy/access_management/overview", label: "Overview" },
+            { type: "ref", id: "proxy/multi_tenant_architecture", label: "Identities and tenancy", className: "sidebar-xlink" },
             "proxy/access_management/inheritance",
             "proxy/access_management/llm",
             "proxy/access_management/mcp",
@@ -759,22 +764,69 @@ const sidebars = {
         },
         {
           type: "category",
-          label: "Budgets & Rate Limits",
+          label: "Budgets",
+          link: { type: "doc", id: "proxy/budgets" },
           items: [
-            "proxy/users",
-            "proxy/team_budgets",
-            "proxy/ai_tool_budgets",
-            { type: "doc", id: "proxy/project_management", className: "sidebar-enterprise" },
-
-            { type: "doc", id: "proxy/ui_team_soft_budget_alerts", className: "sidebar-enterprise" },
-            "proxy/tag_budgets",
-            "proxy/model_access_group_budgets",
+            {
+              type: "category",
+              label: "Budget scopes",
+              items: [
+                { type: "doc", id: "proxy/proxy_budget", label: "Whole proxy" },
+                { type: "doc", id: "proxy/organization_budgets", label: "Organizations", className: "sidebar-enterprise" },
+                { type: "doc", id: "proxy/team_budgets", label: "Teams" },
+                { type: "doc", id: "proxy/team_member_budgets", label: "Team members" },
+                { type: "doc", id: "proxy/project_management", label: "Projects", className: "sidebar-enterprise" },
+                { type: "doc", id: "proxy/key_budgets", label: "Virtual keys" },
+                { type: "doc", id: "proxy/internal_user_budgets", label: "Internal users" },
+                { type: "link", label: "Customers", href: "/docs/proxy/customers", className: "sidebar-xlink" },
+                { type: "doc", id: "proxy/tag_budgets", label: "Tags" },
+                { type: "doc", id: "proxy/model_access_group_budgets", label: "Model access groups" },
+                { type: "link", label: "Agent sessions", href: "/docs/a2a_iteration_budgets", className: "sidebar-xlink" },
+              ],
+            },
+            {
+              type: "category",
+              label: "Budget features",
+              items: [
+                "proxy/shared_budgets",
+                "proxy/default_budgets",
+                { type: "doc", id: "proxy/per_model_budgets", className: "sidebar-enterprise" },
+                "proxy/budget_windows",
+                "proxy/budget_reset_and_tz",
+                "proxy/budget_rollover",
+                "proxy/budget_alerts",
+                "proxy/budget_exceeded_errors",
+                "proxy/budget_throttling",
+                "proxy/budget_fallbacks",
+                "proxy/temporary_budget_increase",
+                "proxy/budget_reservation",
+                "proxy/fail_closed_budgets",
+                "proxy/free_model_budgets",
+                "proxy/self_serve_budgets",
+              ],
+            },
+            {
+              type: "link",
+              label: "Budget precedence",
+              href: "/docs/proxy/access_management/inheritance#budgets",
+              className: "sidebar-xlink",
+            },
+            {
+              type: "link",
+              label: "Budget routing",
+              href: "/docs/proxy/provider_budget_routing",
+              className: "sidebar-xlink",
+            },
+          ],
+        },
+        {
+          type: "category",
+          label: "Rate Limits",
+          link: { type: "doc", id: "proxy/rate_limits" },
+          items: [
             "proxy/dynamic_rate_limit",
             "proxy/io_token_rate_limits",
             { type: "doc", id: "proxy/rate_limit_tiers", className: "sidebar-enterprise" },
-            { type: "doc", id: "proxy/temporary_budget_increase", className: "sidebar-enterprise" },
-            "proxy/budget_reset_and_tz",
-            "proxy/budget_fallbacks",
           ],
         },
         // Enterprise pages live in enterpriseSidebar (the Enterprise tab). This ref is a door into it.
@@ -1003,8 +1055,6 @@ const sidebars = {
           items: [
             "proxy/architecture",
             "proxy/multi_tenant_architecture",
-            "proxy/identities_and_budgets",
-            "proxy/user_management_heirarchy",
             "proxy/key_auth_arch",
             "proxy/db_info",
           ],
@@ -1077,6 +1127,7 @@ const sidebars = {
             "mcp_cost",
             "mcp_guardrail",
             "mcp_tool_search",
+            "mcp_artifacts",
             "mcp_rest_api",
             "mcp_semantic_filter",
           ],
@@ -1087,11 +1138,30 @@ const sidebars = {
     },
     {
       type: "category",
-      label: "Agent Gateway",
+      label: "Agent Identity & Gateway",
       // Part of the LiteLLM Gateway: the rail ties it to the LiteLLM Gateway item above
       className: "sidebar-rail",
       link: { type: "doc", id: "a2a" },
       items: [
+        {
+          type: "category",
+          label: "Agent Identity",
+          link: { type: "doc", id: "proxy/agent_identity/overview" },
+          items: [
+            { type: "doc", id: "proxy/agent_identity/okta_setup", className: "sidebar-enterprise" },
+            { type: "doc", id: "proxy/agent_identity/entra_setup", className: "sidebar-enterprise" },
+            { type: "doc", id: "proxy/agent_identity/subagents_and_mcp", className: "sidebar-enterprise" },
+            { type: "doc", id: "proxy/agent_identity/best_practices", className: "sidebar-enterprise" },
+          ],
+        },
+        {
+          type: "category",
+          label: "Agent Spend Tracking",
+          items: [
+            "proxy/agent_identity/spend_tracking_customers",
+            "proxy/agent_identity/spend_tracking_internal_users",
+          ],
+        },
         { type: "doc", id: "a2a_invoking_agents", label: "Quickstart" },
         "a2a_agent_card",
         "a2a_databricks_agent",
@@ -1383,6 +1453,7 @@ const sidebars = {
         type: "generated-index",
         title: "Tool Calling",
         description: "Function calling, web search and fetch, computer use, code interpreter, and knowledge bases.",
+        keywords: ["function calling guides"],
         slug: "/guides/tools_integrations",
       },
       items: [
@@ -1459,6 +1530,7 @@ const sidebars = {
         type: "generated-index",
         title: "Self-Hosted Coding Agents",
         description: "Run coding agents on your own infrastructure, with LiteLLM as the model gateway",
+        keywords: ["self host coding agents"],
         slug: "/self_hosted_coding_agents"
       },
       items: [
@@ -1469,9 +1541,11 @@ const sidebars = {
           items: [
             "self_hosted_coding_agents/moyai/architecture",
             "self_hosted_coding_agents/moyai/setup",
+            "self_hosted_coding_agents/moyai/aws",
+            "self_hosted_coding_agents/moyai/helm",
+            "self_hosted_coding_agents/moyai/gke",
             "self_hosted_coding_agents/moyai/deployment",
             "self_hosted_coding_agents/moyai/high_availability",
-            "self_hosted_coding_agents/moyai/aws",
           ],
         },
       ]
@@ -2076,6 +2150,8 @@ const providersSidebar = {
     "providers/minimax",
     "providers/moonshot",
     "providers/morph",
+    "providers/nace",
+    "providers/nace_ocr",
     "providers/nadir",
     "providers/nano-gpt",
     "providers/nebius",

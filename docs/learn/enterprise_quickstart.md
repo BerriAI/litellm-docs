@@ -610,7 +610,7 @@ You set the team `max_budget` in Step 2. After Step 3:
 2. Make sure that the spend includes the LLM, MCP, and agent calls.
 3. Optional: set the team `max_budget` to a very low value, for example `$0.0001`. Send one LLM request, and make sure that the gateway returns a budget error.
 
-To send an email to a team before it reaches its budget, use [soft budget alerts](/docs/proxy/ui_team_soft_budget_alerts).
+To send an email to a team before it reaches its budget, use [soft budget alerts](/docs/proxy/budget_alerts#team-soft-budget-alerts).
 
 ### 5b. Projects
 

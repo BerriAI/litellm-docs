@@ -5,7 +5,9 @@ import LiteLLMFlow from '@site/src/components/LiteLLMFlow';
 
 # Agent Gateway (A2A Protocol) - Overview
 
-Add A2A Agents on LiteLLM AI Gateway, Invoke agents in A2A Protocol, track request/response logs in LiteLLM Logs. Manage which Teams, Keys can access which Agents onboarded.
+Register and invoke A2A agents through LiteLLM. Control which teams and keys can call each agent, and inspect requests and responses in Logs.
+
+Use [Agent Identity](./proxy/agent_identity/overview.md) to connect agents to Okta or Microsoft Entra. For model requests authenticated with Okta Agent Identity, track spend by [customer](./proxy/agent_identity/spend_tracking_customers.md) or [employee](./proxy/agent_identity/spend_tracking_internal_users.md).
 
 <LiteLLMFlow copyCommand={false} agentPrompt={false} highlight="A2A agents" />
 

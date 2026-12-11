@@ -517,7 +517,7 @@ A read replica takes the same key under `database.reader`, and it requires the w
 ### --local
    - **Default:** `False`
    - **Type:** `bool` (Flag)
-   - For local debugging purposes.
+   - No-op flag kept for backwards compatibility.
    - **Usage:** 
      ```shell
      litellm --local
@@ -527,7 +527,7 @@ A read replica takes the same key under `database.reader`, and it requires the w
 
 ### --test
    - **Type:** `bool` (Flag)
-   - Proxy chat completions URL to make a test request to.
+   - Sends a test chat completion request to the local proxy (using `--host` and `--port`, with `LITELLM_MASTER_KEY` if set).
    - **Usage:** 
      ```shell
      litellm --test

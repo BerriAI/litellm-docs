@@ -105,8 +105,8 @@ We will update this table in place as items complete, and say so when they do no
 | 13 | Alerts on every action the threat actor took in GitHub on October 10 | Complete | Nov 30, 2026 |
 | 14 | Alerts on policy violations and overrides the threat actor did not make use of | Complete | Nov 30, 2026 |
 | 15 | Chainguard Libraries for Python and Chainguard Catalog in use for dependencies and build images | Delayed | Nov 30, 2026 |
-| 16 | Trail of Bits application code hardening engagement, first round of fixes shipped | In progress | Nov 30, 2026 |
-| 17 | Organization-level restrictions on third-party OAuth apps and approval required for fine-grained personal access tokens | Planned | Dec 31, 2026 |
+| 16 | Trail of Bits application code hardening engagement, first round of fixes shipped | Complete | Nov 30, 2026 |
+| 17 | Organization-level restrictions on third-party OAuth apps and approval required for fine-grained personal access tokens | Complete | Dec 31, 2026 |
 | 18 | Enterprise-level rulesets protecting `main` and the release repository with no bypass actors | Planned | Dec 31, 2026 |
 | 19 | Post-publish verifier, running outside GitHub, comparing PyPI wheels and sdist against the tag and alerting a human on mismatch | Planned | Dec 31, 2026 |
 | 20 | Post-publish verifier extended to Docker Hub and GHCR images | Planned | Dec 31, 2026 |

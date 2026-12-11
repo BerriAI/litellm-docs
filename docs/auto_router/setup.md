@@ -1,7 +1,8 @@
 ---
-title: Admin Setup
+title: Auto Router Admin Setup
 sidebar_label: Admin Setup
 description: Create and configure an Auto Router through the dashboard, an agent skill, config.yaml, the model-management API, or lite autoroute.
+keywords: [auto router setup, configure auto router]
 ---
 
 import NavigationCards from '@site/src/components/NavigationCards';

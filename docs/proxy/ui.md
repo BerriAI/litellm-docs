@@ -1,3 +1,9 @@
+---
+title: Admin UI Quick Start
+sidebar_label: Quick Start
+keywords: [admin ui, proxy dashboard, admin console]
+---
+
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';

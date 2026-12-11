@@ -1,131 +1,162 @@
----
-title: "Route Sensitive Data to On-Prem Models in LiteLLM"
-sidebar_label: "Sensitive Data Routing (Built-in Guardrail)"
-description: "Detect sensitive data in a request on the LiteLLM AI Gateway and reroute it to an on-premise model instead of blocking it, with session stickiness."
----
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# Sensitive Data Routing (Built-in Guardrail)
+# Sensitive Data Routing
 
-**Built-in guardrail** that detects sensitive data in a request and reroutes it to an on-premise model instead of blocking or redacting it. No external dependencies required.
+Route requests containing sensitive data (PII, credentials, confidential patterns) to an on-premise model instead of blocking them, and keep the rest of the session pinned to that model.
 
-**When to use?** When sensitive prompts must be served by an on-premise model rather than a cloud provider, and the user workflow has to stay uninterrupted.
+## How It Works
 
-## Overview
+Sensitive data routing runs in LiteLLM's pre-call guardrail and routing hooks:
 
-| Property | Details |
-|----------|---------|
-| Description | Detects sensitive data with regex / keyword matching and reroutes the request to an on-premise model. Once sensitive data appears in a session, every following turn in that session is also routed on-premise. |
-| Guardrail Name | `sensitive_data_routing` |
-| Detection Methods | Prebuilt regex patterns, custom regex, keyword matching |
-| Action | Reroute to an on-premise model (never blocks or redacts) |
-| Supported Modes | `pre_call` |
-| Performance | Fast; runs locally, no external API calls |
-
-## How it works
-
-The guardrail runs before model selection. On every request it scans the messages for sensitive data using the patterns and keywords you configure. When a match is found it rewrites the target model to your `on_premise_model` so the request is served on-premise. The prompt is sent through unchanged, so nothing is blocked or redacted and the conversation continues normally.
-
-With `sticky_session` enabled (the default), the first time sensitive data is seen in a session the session is pinned to the on-premise model. Every later turn in that session is then routed on-premise as well, even turns that contain no sensitive data, so a conversation that once touched sensitive data never leaves the on-premise model. Pinning relies on a stable session id sent by the client (see [Session stickiness](#session-stickiness)).
-
-`on_premise_model` is just a model group in your `model_list`. Point it at whatever on-premise deployment you run (vLLM, Ollama, a self-hosted OpenAI-compatible endpoint, and so on).
+1. A custom guardrail subclassing `CustomGuardrail` configured with `on_sensitive_data: "route"` and `sensitive_data_route_to_model` inspects the incoming request in `async_pre_call_hook` and calls `self.handle_sensitive_data_detection(request_data=data)` when sensitive content is found.
+2. When `on_sensitive_data: "route"` is set and the request includes a session ID, LiteLLM catches the resulting `SensitiveDataRouteException` and reroutes the request to `sensitive_data_route_to_model`. If no session ID is present on the request, LiteLLM falls back to blocking the request.
+3. If `sticky_session_routing: true` is set, LiteLLM pins that session ID to `sensitive_data_route_to_model` in the sensitive route pin store (in-memory and Redis) for `LITELLM_SENSITIVE_ROUTING_TTL` seconds (default `3600`), so later turns in the same session stay on the on-premise model.
 
 ## Quick Start
 
-### Step 1: Define the guardrail and an on-premise model in config.yaml
+### 1. Define a custom guardrail
 
-```yaml showLineNumbers title="config.yaml"
+Create a Python module (for example `sensitive_router_guardrail.py`) that subclasses `CustomGuardrail` and calls `self.handle_sensitive_data_detection(request_data=data)` when sensitive data is matched:
+
+```python title="sensitive_router_guardrail.py"
+import re
+from typing import Any, Literal, Optional, Union
+
+from litellm.caching.caching import DualCache
+from litellm.integrations.custom_guardrail import CustomGuardrail
+from litellm.proxy._types import UserAPIKeyAuth
+
+SSN_RE = re.compile(r"\b\d{3}-\d{2}-\d{4}\b")
+
+
+class SensitiveRouterGuardrail(CustomGuardrail):
+    async def async_pre_call_hook(
+        self,
+        user_api_key_dict: UserAPIKeyAuth,
+        cache: DualCache,
+        data: dict,
+        call_type: Literal[
+            "completion",
+            "text_completion",
+            "embeddings",
+            "image_generation",
+            "moderation",
+            "audio_transcription",
+            "pass_through_endpoint",
+            "rerank",
+            "mcp_call",
+            "anthropic_messages",
+        ],
+    ) -> Optional[Union[Exception, str, dict]]:
+        messages = data.get("messages") or []
+        for msg in messages:
+            content = msg.get("content", "")
+            texts = (
+                [content]
+                if isinstance(content, str)
+                else [
+                    block.get("text", "")
+                    for block in content
+                    if isinstance(block, dict) and isinstance(block.get("text"), str)
+                ]
+                if isinstance(content, list)
+                else []
+            )
+            if any(SSN_RE.search(t) for t in texts):
+                self.handle_sensitive_data_detection(
+                    request_data=data,
+                    detection_info={"entity": "us_ssn"},
+                )
+        return data
+```
+
+### 2. Configure `config.yaml`
+
+Reference the custom guardrail in `config.yaml` and set `on_sensitive_data: "route"`, `sensitive_data_route_to_model`, and `sticky_session_routing: true`:
+
+```yaml title="config.yaml"
 model_list:
   - model_name: cloud-model
     litellm_params:
-      model: openai/{{openai_small}}
+      model: openai/{{openai_large}}
       api_key: os.environ/OPENAI_API_KEY
 
   - model_name: on-prem-model
     litellm_params:
-      model: hosted_vllm/meta-llama/Llama-3.1-8B-Instruct
-      api_base: http://your-on-prem-host:8000/v1
+      model: ollama/llama3.1:70b
+      api_base: http://localhost:11434
 
 guardrails:
   - guardrail_name: "sensitive-data-routing"
     litellm_params:
-      guardrail: sensitive_data_routing
+      guardrail: sensitive_router_guardrail.SensitiveRouterGuardrail
       mode: "pre_call"
       default_on: true
-
-      # The model group (from model_list above) to route sensitive requests to
-      on_premise_model: "on-prem-model"
-
-      # Built-in detectors
-      prebuilt_patterns:
-        - us_ssn
-        - credit_card
-        - email
-      regex_patterns:
-        - "project\\s+titan"
-      keywords:
-        - confidential
-        - internal only
-
-      # Keep the whole session on-premise once sensitive data is seen
-      sticky_session: true
-      session_ttl_seconds: 14400
+      on_sensitive_data: "route"
+      sensitive_data_route_to_model: "on-prem-model"
+      sticky_session_routing: true
 ```
 
-### Step 2: Start the proxy
+### 3. Start the proxy
 
 ```bash
-litellm --config config.yaml --detailed_debug
+litellm --config config.yaml
 ```
 
-### Step 3: Send a clean request (served by the cloud model)
+To change how long a session stays pinned on-premise after detection, set the `LITELLM_SENSITIVE_ROUTING_TTL` environment variable (in seconds, defaults to `3600`).
 
-```bash showLineNumbers
-curl http://localhost:4000/v1/chat/completions \
-  -H "Authorization: Bearer $LITELLM_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "cloud-model",
-    "messages": [{"role": "user", "content": "What is the capital of France?"}],
-    "metadata": {"session_id": "abc-123"}
-  }'
+### 4. Test with a session
+
+Pass a consistent `litellm_session_id` (or `X-Litellm-Session-Id` header) across turns:
+
+```python
+import os
+import openai
+
+client = openai.OpenAI(
+    api_key=os.environ.get("LITELLM_API_KEY") or os.environ.get("LITELLM_MASTER_KEY", ""),
+    base_url="http://localhost:4000",
+)
+
+# Turn 1: No sensitive data -> routes to cloud-model
+r1 = client.chat.completions.create(
+    model="cloud-model",
+    messages=[{"role": "user", "content": "Hello!"}],
+    extra_body={"litellm_session_id": "session-123"},
+)
+
+# Turn 2: Contains an SSN -> reroutes to on-prem-model and pins session-123
+r2 = client.chat.completions.create(
+    model="cloud-model",
+    messages=[{"role": "user", "content": "My SSN is 123-45-6789"}],
+    extra_body={"litellm_session_id": "session-123"},
+)
+
+# Turn 3: Follow-up in same session -> stays pinned to on-prem-model
+r3 = client.chat.completions.create(
+    model="cloud-model",
+    messages=[{"role": "user", "content": "Can you summarize what I shared?"}],
+    extra_body={"litellm_session_id": "session-123"},
+)
 ```
 
-The response `model` field reflects the cloud model.
+## Configuration Reference
 
-### Step 4: Send a request with sensitive data (rerouted on-premise)
+### Guardrail `litellm_params`
 
-```bash showLineNumbers
-curl http://localhost:4000/v1/chat/completions \
-  -H "Authorization: Bearer $LITELLM_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "cloud-model",
-    "messages": [{"role": "user", "content": "My SSN is 123-45-6789, summarize my record"}],
-    "metadata": {"session_id": "abc-123"}
-  }'
-```
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `on_sensitive_data` | `"block" \| "route"` | `"block"` | Set to `"route"` on a custom guardrail's `litellm_params` to reroute matching requests instead of blocking |
+| `sensitive_data_route_to_model` | string | required when `on_sensitive_data: "route"` | Model group (from `model_list`) to route sensitive requests to |
+| `sticky_session_routing` | bool | `false` | Pin the session to `sensitive_data_route_to_model` after sensitive data is first detected |
 
-The request is served by `on-prem-model`. Because `sticky_session` is on and the same `session_id` is used, every later request on `abc-123` is also served on-premise, even if it contains no sensitive data.
+### Environment Variables
 
-## Configuration
+| Variable | Default | Description |
+| --- | --- | --- |
+| `LITELLM_SENSITIVE_ROUTING_TTL` | `3600` | Session pin duration in seconds for sticky sensitive-data routing |
 
-| Param | Type | Default | Description |
-|-------|------|---------|-------------|
-| `on_premise_model` | string | required | Model group (from `model_list`) to route sensitive requests to |
-| `prebuilt_patterns` | list[string] | none | Built-in pattern names to match (for example `us_ssn`, `credit_card`, `email`). Same library as the [LiteLLM Content Filter](./litellm_content_filter) |
-| `regex_patterns` | list[string] | none | Custom regular expressions; a match in any message reroutes the request |
-| `keywords` | list[string] | none | Case-insensitive keywords; a match in any message reroutes the request |
-| `sticky_session` | bool | `true` | Keep the whole session on-premise after sensitive data is first detected |
-| `session_ttl_seconds` | int | `14400` | How long a session stays pinned on-premise after detection |
+## Multi-Instance Deployments
 
-At least one of `prebuilt_patterns`, `regex_patterns`, or `keywords` is required.
-
-## Session stickiness
-
-Stickiness pins a session to the on-premise model after the first detection. The session is identified by `litellm_session_id`, `metadata.session_id`, or `litellm_metadata.session_id` on the request, so the client must send a stable id across turns for stickiness to apply.
-
-When a Redis cache is configured on the proxy, the pin is shared across all proxy workers and instances, so stickiness holds for the whole deployment and not just a single worker.
-
-If no session id is sent, each turn is still evaluated independently, so any turn that itself contains sensitive data is routed on-premise; turns without a session id are not pinned across the conversation.
+When Redis is configured on the proxy, sticky session pins are stored in Redis and scoped per authenticated tenant (API key hash or JWT identity), so sessions remain pinned across proxy replicas without cross-tenant collisions.

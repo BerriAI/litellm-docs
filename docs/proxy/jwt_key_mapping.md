@@ -10,9 +10,17 @@ Let a client authenticate with an identity-provider JWT in place of a static Lit
 
 ## How it works
 
-LiteLLM validates the JWT using your configured signing keys, issuer, and audience, then looks up the configured claim. A matching mapping identifies the virtual key used for authorization and usage tracking. Configure that key's permissions through [Access Management](./access_management/overview.md).
+LiteLLM validates the JWT using your configured signing keys, issuer, and audience, then looks up the configured claim. A matching mapping identifies the virtual key used for authorization and usage tracking. Configure that key's permissions through [Access Management](./access_management/inheritance.md).
 
 If no mapping exists, `unregistered_jwt_client_behavior` determines whether to reject the request, use standard JWT authorization, create a key, or link an existing one.
+
+:::warning Unmapped JWTs are accepted by default
+
+`unregistered_jwt_client_behavior` defaults to `fallback_team_mapping`. In that mode, a valid JWT with no mapping, or with the mapping claim missing, is not rejected. It falls through to standard JWT authorization and never picks up a virtual key's model list, budget, or rate limits. Unless you set `enforce_rbac` or `enforce_team_based_model_access` in [JWT permissions](./access_management/jwt_permissions.md), a token that resolves to no team or user can call every model on the proxy.
+
+Set `unregistered_jwt_client_behavior: reject` when only registered clients should get access. Keep the default only if you want unmapped callers to be governed by their JWT team, user, and role settings.
+
+:::
 
 ## Prerequisites
 
@@ -139,18 +147,18 @@ The workload sends only its JWT as the bearer credential. LiteLLM charges spend 
 
 | `unregistered_jwt_client_behavior` | When no mapping exists |
 | --- | --- |
-| `fallback_team_mapping` | Use standard JWT authorization. This is the default. |
+| `fallback_team_mapping` | Use standard JWT authorization, with no virtual key restrictions. This is the default, and it [accepts unmapped JWTs](#how-it-works). |
 | `reject` | Return 403. |
 | `auto_register` | Create a virtual key and mapping after JWT authorization. Optionally try an existing key first. |
 | `link_only` | Link an eligible existing user key, or return 403. Never create a key. |
 
-A missing claim also returns 403 in `reject`, `auto_register`, and `link_only` modes.
+A missing claim also returns 403 in `reject`, `auto_register`, and `link_only` modes. In `fallback_team_mapping` mode, a missing claim falls through to standard JWT authorization like an unmapped one.
 
 ### Create mappings automatically {#create-mappings-automatically}
 
 Set `unregistered_jwt_client_behavior: auto_register` to create a key and mapping on the first request from an unmapped identity. Configure the user, team, and organization claims you want the new key to inherit using the [identity claim settings](./jwt_auth_reference.md#tracking-end-users--internal-users--team--org).
 
-Before creating anything, LiteLLM runs JWT authorization, including configured role and scope checks, `custom_validate`, and email-domain restrictions. The new key inherits the resolved identity. Use manual mapping when administrators must configure the key before its first request; see [Access Management](./access_management/overview.md).
+Before creating anything, LiteLLM runs JWT authorization, including configured role and scope checks, `custom_validate`, and email-domain restrictions. The new key inherits the resolved identity. Use manual mapping when administrators must configure the key before its first request; see [Access Management](./access_management/inheritance.md).
 
 Set `auto_register_map_existing_key: true` to reuse an eligible user key first and create a new one only if none exists. For reuse, `virtual_key_claim_field` must match `user_id_jwt_field` or `user_email_jwt_field`. A database connection is required. Unmapped proxy-admin JWTs authenticate directly without creating a mapping.
 
@@ -231,7 +239,7 @@ See [mapping-management permissions](./access_management/jwt_permissions.md#virt
 | 404 | Mapping not found. |
 | 409 | A mapping already exists for that issuer, claim name, and claim value. |
 
-For signature, issuer, audience, or signing-key errors, see [JWT troubleshooting](./jwt_auth_reference.md#troubleshooting). If a mapped credential is accepted but its resource request is denied, check the linked key's permissions in [Access Management](./access_management/overview.md).
+For signature, issuer, audience, or signing-key errors, see [JWT troubleshooting](./jwt_auth_reference.md#troubleshooting). If a mapped credential is accepted but its resource request is denied, check the linked key's permissions in [Access Management](./access_management/inheritance.md).
 
 ## Related guides
 
