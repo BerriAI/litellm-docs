@@ -1500,7 +1500,7 @@ When `allowed_fails` and `allowed_fails_policy` are not set, the router cools do
 | **High Failure Rate** | >50% failures in current minute | 5 seconds (default) |
 | **Non-Retryable Errors** | 401 (Auth), 404 (Not Found), 408 (Timeout) | 5 seconds (default) |
 
-A 404 from another LiteLLM proxy that refused the caller the model (its body's `litellm_error_type` is a model access type such as `team_model_access_denied`) doesn't cool the deployment down <SinceVersion v="1.115.0" />, because it says nothing about the deployment's health. A LiteLLM proxy returns that 404 on its Anthropic routes from 1.115.0 and a 403 before, so when one proxy sends requests on to another over those routes, upgrade the proxy that sends them first. An older sending proxy cools the deployment down on the newer proxy's 404, which blocks every other caller of that deployment for the cooldown.
+A 404 from another LiteLLM proxy that refused the caller the model (its body's `litellm_error_type` is a model access type such as `team_model_access_denied`, also when another proxy in between passed that body on) doesn't cool the deployment down <SinceVersion v="1.115.0" />, because it says nothing about the deployment's health. A LiteLLM proxy returns that 404 on its Anthropic routes from 1.115.0 and a 403 before, so when one proxy sends requests on to another over those routes, upgrade the proxy that sends them first. An older sending proxy cools the deployment down on the newer proxy's 404, which blocks every other caller of that deployment for the cooldown.
 
 During cooldown, the specific deployment is temporarily removed from the available pool, while other healthy deployments continue serving requests.
 
