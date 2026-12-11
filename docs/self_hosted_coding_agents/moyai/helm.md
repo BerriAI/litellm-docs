@@ -150,3 +150,5 @@ To test recovery, wait for Moyai to accept a checkpoint in S3. Terminate the tes
 <span id="execution-and-recovery-evidence" />
 
 We verified recovery with in-cluster Jobs in [v0.2.1](https://github.com/BerriAI/moyai/releases/tag/v0.2.1). EKS + Lambda recovery still needs a live test for this release.
+
+To run across zones and give Temporal workers their own replica count, follow the [HA guide for independent worker scaling](./high_availability.md#scale-workers-independently). It lists the chart and image revisions that support each mode.
