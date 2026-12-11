@@ -332,7 +332,8 @@ manager call. The proxy also runs a native Redis client beside redis-py, and
 that one reads the password once per window instead of once per connection. Expect about one
 secret manager read per window from each proxy process, even when no new connection opens. Change
 the window with the `REDIS_PASSWORD_REFRESH_SECONDS` environment variable, set in the process
-environment or in the `environment_variables` block of the config file.
+environment or in the `environment_variables` block of the config file. It takes 0 to 86400
+seconds. With 0, every new connection reads the secret, and the native client reads it every second.
 
 Rotate in this order. First make Redis accept the new password next to the old one, then put the
 new password in the secret, then remove the old password from Redis once the window has passed. The
@@ -366,6 +367,8 @@ A few cases are not refreshed:
   warning.
 - The `redis-semantic` cache.
 - A client that already uses IAM authentication, which signs a new token for every connection.
+- The Sentinel monitors' own password, `sentinel_password`. It is read once, and the proxy logs a
+  warning when the refresh is on next to it.
 - The Redis clients of the Rust gateway that `LITELLM_RUST_FIRST` turns on. They read the password
   once at startup, and the gateway logs a warning when the refresh is on.
 
