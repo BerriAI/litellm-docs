@@ -213,7 +213,7 @@ The gateway returns the status code of the underlying failure rather than collap
 |---|---|---|---|
 | 400 | Either | Malformed request, unknown model name, context window exceeded, or content policy violation. A gateway-side 400 names the missing parameter in `error.param` | No, fix the request |
 | 401 | Either | Gateway: the virtual key is unknown or expired. Provider: the credential configured for the deployment was rejected | No |
-| 403 | Gateway | The key, team, user, customer, organization, project or agent is not permitted to use the requested model or tool. From 1.115.0 a model denial on the [Anthropic Messages routes](#errors-on-the-anthropic-messages-routes) returns a 404 instead. | No |
+| 403 | Gateway | The caller is not allowed to use the requested model or tool, because of a limit on its key, team, user, customer, organization, project, or agent. From 1.115.0 a model denial on the [Anthropic Messages routes](#errors-on-the-anthropic-messages-routes) returns a 404 instead. | No |
 | 404 | Either | The requested model or route doesn't exist. From 1.115.0 onwards the Anthropic Messages routes will also return a 404 if the caller isn't permitted to use the model. | No |
 | 408 | Either | The call exceeded the timeout in force. The message reports both the configured timeout and the elapsed time | Yes, with backoff |
 | 422 | Either | Gateway: a key, team, user, or tag spend cap was reached (`budget_exceeded`). Provider: the provider accepted the shape of the request but could not process its contents | No |
