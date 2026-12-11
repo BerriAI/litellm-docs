@@ -288,6 +288,101 @@ instead of a password, so no Redis password ever exists in your config or secret
 [AWS ElastiCache IAM Authentication](./elasticache_iam.md) for ElastiCache and Valkey, and
 [GCP Memorystore IAM Authentication](./gcp_memorystore_iam.md) for Memorystore.
 
+## Rotate the Redis password without a restart
+
+By default the proxy reads the Redis password once at startup. If the password lives in a secret
+manager and is rotated on a schedule, every new Redis connection after a rotation still sends the
+old password and fails with `WRONGPASS` until the proxy restarts. Connections that were already
+open keep working, so the failures start only when the pool opens a new one.
+
+Set `password_refresh: true` to make the proxy read the password again, by the name in its
+`os.environ/` reference, when it opens a new Redis connection.
+
+```yaml
+litellm_settings:
+  cache: true
+  cache_params:
+    type: redis
+    host: os.environ/REDIS_HOST
+    port: os.environ/REDIS_PORT
+    password: os.environ/REDIS_PASSWORD
+    password_refresh: true
+
+general_settings:
+  key_management_system: aws_secret_manager
+```
+
+The refresh reads the configured secret manager, so set `key_management_system`. Without one the
+password comes from the process environment, which does not change while the proxy runs. This
+matters on ECS and Kubernetes, where a secret injected as an environment variable keeps the value
+it had when the task or pod started.
+
+The password has to be an `os.environ/` reference, or be left out so that `REDIS_PASSWORD` is used.
+A password written in the config cannot be read again, so it stays fixed and the proxy logs a
+warning. The proxy also logs a warning when the refresh has no secret manager to read and can only
+re-read its own environment.
+
+When a Redis `url` holds a password, the proxy logs in with the user and password inside the url,
+with or without the refresh, and a `password` or `username` setting does not change that. With the
+refresh on, it re-reads the url and takes the password from it, for a cluster client too. Give the
+url as an `os.environ/` reference, or leave it out so that `REDIS_URL` is used.
+
+A password that was read is reused for 30 seconds, so a burst of new connections makes one secret
+manager call. The proxy also runs a native Redis client beside redis-py, and
+that one reads the password once per window instead of once per connection. Expect about one
+secret manager read per window from each proxy process, even when no new connection opens. Change
+the window with the `REDIS_PASSWORD_REFRESH_SECONDS` environment variable, set in the process
+environment or in the `environment_variables` block of the config file. It takes 0 to 86400
+seconds. With 0, every new connection reads the secret, and the native client reads it every second.
+
+Rotate in this order. First make Redis accept the new password next to the old one, then put the
+new password in the secret, then remove the old password from Redis once the window has passed. The
+proxy sends whatever the secret holds, so a secret that names a password Redis does not accept yet
+makes new connections fail. On ElastiCache, wait for the `ROTATE` step to finish before you update
+the secret, and run `SET` more than one window later.
+
+The refresh reads past the secret manager client's own cache, so the Google Secret Manager,
+HashiCorp Vault, and CyberArk clients return the current value instead of a copy kept for hours.
+
+If a read fails, or the secret manager has no value for the name, the proxy keeps using the last
+password it read and tries again after the window. It logs one warning for the outage, which names
+the secret and never the password, and it hides the secret manager client's own errors for the
+retries until a read works again. A new connection waits at most one second for a slow read, then
+uses the last password read while the read finishes.
+
+If the named secret has no value when the proxy starts, new Redis connections fail with an
+authentication error until the secret has one. The proxy does not connect without a password in that
+case.
+
+The native Redis client reads the secret once per window on a timer, even when the proxy is idle,
+so expect about 2,880 reads a day from each proxy process at the default 30 seconds.
+
+Older LiteLLM versions do not know the `password_refresh` setting, and their Redis client refuses
+to start with it. Remove it from the config before you roll back, or turn the refresh on with the
+`REDIS_PASSWORD_REFRESH` environment variable instead, which older versions ignore.
+
+The same setting works in `general_settings.coordination_redis`, and in `router_settings` as
+`cache_kwargs: {password_refresh: true}` next to a `redis_password` given as an `os.environ/`
+reference. To turn it on for every Redis
+client the proxy builds, including a config with no `cache_params` that relies on `REDIS_HOST`,
+`REDIS_PORT`, and `REDIS_PASSWORD`, set the environment variable `REDIS_PASSWORD_REFRESH=true`.
+The proxy reads this switch from its process environment or from the `environment_variables` block
+of the config file, not from the secret manager.
+
+A few cases are not refreshed:
+
+- A Redis `url` written in the config with its password in it. It stays fixed and the proxy logs a
+  warning.
+- The `redis-semantic` cache. The proxy logs a warning when `password_refresh` is set on it.
+- A client that already uses IAM authentication, which signs a new token for every connection.
+- The Sentinel monitors' own password, `sentinel_password`. It is read once, and the proxy logs a
+  warning when the refresh is on next to it.
+- The Redis clients of the Rust gateway that `LITELLM_RUST_FIRST` turns on. They read the password
+  once at startup, and the gateway logs a warning when the refresh is on.
+
+IAM authentication above avoids a stored password altogether and stays the recommended setup where
+the Redis cluster supports it.
+
 ## Redis max_connections
 
 You can set the `max_connections` parameter in your `cache_params` for Redis. This is passed directly to the Redis client and controls the maximum number of simultaneous connections in the pool. If you see errors like `No connection available`, try increasing this value:
