@@ -89,7 +89,7 @@ For generic guardrail APIs you can also set **static headers** (`headers`: key/v
 - `pre_call` Run **before** LLM call, on **input**
 - `post_call` Run **after** LLM call, on **input & output**
 - `during_call` Run **during** LLM call, on **input** Same as `pre_call` but runs in parallel as LLM call.  Response not returned until guardrail check completes
-- `logging_only` Scan logged input and output after the call finishes, on the background logging worker, without changing the client response or adding latency to it. Support depends on the guardrail integration
+- `logging_only` Scan the call's input and output after it finishes, on the background logging worker, without changing the client response or adding latency to it. Support depends on the guardrail integration
 - A list of the supported values to run multiple modes, e.g. `mode: [pre_call, post_call]`
 
 ### Run on streaming or non-streaming requests only with `stream_scope`
@@ -230,6 +230,12 @@ guardrails:
 ```
 
 `input` and `output` only ever scan one direction, so the flag is ignored when `logging_only_scope` is set.
+
+#### Message logging turned off
+
+When message redaction is on, through `turn_off_message_logging` or a per-key, per-team or per-request setting, a `logging_only` guardrail that scans through its provider API still sees the real request and response. The proxy sends that text to the guardrail provider, and writes only the guardrail's status (for example `guardrail_flagged`) to the spend log and to logging callbacks such as OpenTelemetry. The provider's detailed response, such as which filter matched, is replaced with `redacted-by-litellm` because it can repeat the scanned text. The logged messages and response stay redacted.
+
+Presidio, Microsoft Purview, XecGuard and Guardrails AI have their own logging hooks and keep scanning the redacted text. If your provider must never receive message content, do not run it in `logging_only` mode with message logging turned off.
 
 #### Validation
 
