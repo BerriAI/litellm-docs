@@ -89,7 +89,7 @@ You can also add or configure TrendAI under **Guardrails** in the [LiteLLM Admin
 | Parameter | Description | Use |
 |-----------|-------------|-----|
 | `guardrail` | Specifies the guardrail integration. | Set to `trendai`. |
-| `mode` | Specifies when the guardrail runs. | Set to `[pre_call, post_call]` to scan prompts and responses. Also supports `during_call` and `logging_only`. |
+| `mode` | Specifies when the guardrail runs. | Set to `[pre_call, post_call]` to scan prompts and responses. Also supports `during_call`, which scans the prompt while the model call runs and can block it but never redacts it, so use `pre_call` for redaction, and a blocked request has still been sent to the model and billed. `logging_only` scans the logged copy of every request and response. |
 | `api_base` | Base URL for the AI Guard API. | Example: `https://api.xdr.trendmicro.com/v3.0/aiSecurity`. Falls back to `TRENDAI_AI_GUARD_BASE_URL`. |
 | `api_key` | API key for authenticating with the AI Guard API. | Set as `os.environ/TMV1_API_KEY` or via the `TMV1_API_KEY` environment variable. |
 
@@ -98,7 +98,7 @@ You can also add or configure TrendAI under **Guardrails** in the [LiteLLM Admin
 | Parameter | Description | Use |
 |-----------|-------------|-----|
 | `app_name` | Application name for policy assignment and tracking in Vision One. | Falls back to `TMV1_APPLICATION_NAME`, then `litellm`. |
-| `default_on` | Whether the guardrail runs on every request without explicit selection. | Default: `false`. |
+| `default_on` | Whether the guardrail runs on every request without explicit selection. A `logging_only` guardrail runs on every request either way. | Default: `false`. |
 | `unreachable_fallback` | Policy for handling AI Guard API errors. | Specify `fail_closed` to reject with HTTP `503` or `fail_open` to permit requests. With `fail_open`, a request or reply goes through once one of its scans times out or can't connect, without scanning the rest of it. A key or URL that TrendAI rejects, meaning any HTTP `4xx` other than `408` or `429`, still returns HTTP `503` with `fail_open`, so a bad key never turns scanning off. With `streaming_buffer_until_moderated: false`, each background scan of a stream still waits for its own timeout. Default: `fail_closed`. |
 | `timeout` | Timeout for AI Guard API requests, in seconds. | Default: `5.0`. |
 | `streaming_buffer_until_moderated` | Buffer streamed `post_call` responses until moderation completes. | Set to `false` for incremental delivery, where chunks keep flowing while each scan runs and a failed scan ends the stream before its next chunk. Each scan sends the whole response so far, and a new one starts on every 5th chunk while none is running, so a long response takes many scans instead of the buffered default's one. Default: `true`. |
