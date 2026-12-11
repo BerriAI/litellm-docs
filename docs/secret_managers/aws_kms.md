@@ -67,7 +67,7 @@ Decryption runs once in the `litellm` command, before uvicorn, gunicorn, hyperco
 
 ## Protect stored MCP credentials with KMS
 
-LiteLLM encrypts every MCP credential it writes to the database with a key derived from `LITELLM_SALT_KEY`. This covers server credentials such as `auth_value` and OAuth client secrets, BYOK keys, per-user environment variables, per-user OAuth tokens, and stored auth profiles. LiteLLM does not send each credential to KMS. To put these credentials under a KMS key, encrypt the salt key with [startup decryption (v2)](#startup-decryption-v2).
+LiteLLM encrypts every MCP credential it writes to the database with a key derived from `LITELLM_SALT_KEY`. This covers server credentials such as `auth_value` and OAuth client secrets, BYOK keys, per-user environment variables, and per-user OAuth tokens. LiteLLM does not send each credential to KMS. To put these credentials under a KMS key, encrypt the salt key with [startup decryption (v2)](#startup-decryption-v2).
 
 ```bash
 export USE_AWS_KMS="True"
