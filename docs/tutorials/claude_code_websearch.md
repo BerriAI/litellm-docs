@@ -162,6 +162,7 @@ Any search provider LiteLLM supports can run Claude Code's web searches. Set its
 | [**DeepSeek**](../search/deepseek.md) | `deepseek` | `DEEPSEEK_API_KEY` |
 | [**xAI X Search**](https://docs.x.ai/developers/tools/x-search) (from v1.109.0) | `xai` | `XAI_API_KEY` |
 | [**Seltz**](../search/seltz.md) | `seltz` | `SELTZ_API_KEY` |
+| [**Octen**](../search/octen.md) | `octen` | `OCTEN_API_KEY` |
 
 See [all supported search providers](../search/index.md) for full setup instructions and provider specific parameters.
 
