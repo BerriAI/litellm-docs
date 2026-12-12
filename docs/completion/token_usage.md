@@ -15,6 +15,23 @@ response = litellm.completion(
 print(response._hidden_params["response_cost"])
 ```
 
+A streamed call's `response_cost` is final once the stream ends. While chunks arrive it keeps its starting value, `0.0` for a priced model and `None` for a model with no price, and after the last chunk it holds what the whole call cost. A stream you stop reading early never reaches its end, so it keeps the starting value. <SinceVersion v="1.114.0" />
+
+```python
+from litellm import completion
+
+stream = completion(
+    model="{{openai_small}}",
+    messages=[{"role": "user", "content": "Hey, how's it going?"}],
+    stream=True,
+    stream_options={"include_usage": True},
+)
+for chunk in stream:
+    pass
+
+print(stream._hidden_params["response_cost"])
+```
+
 LiteLLM also exposes some helper functions:
 
 - `encode`: This encodes the text passed in, using the model-specific tokenizer. [**Jump to code**](#1-encode)
