@@ -521,7 +521,7 @@ All models listed [here](https://ai.google.dev/gemini-api/docs/models/gemini) ar
 
 :::info[Response shape]
 
-For the Gemini API path (`gemini/gemini-embedding-2-preview`), each input element returns its **own** embedding (indexed `0..N-1`), the same semantics as OpenAI's `/embeddings`. LiteLLM routes to Gemini's `batchEmbedContents` endpoint with one `EmbedContentRequest` per input. This differs from the Vertex AI path, which combines all parts into a single unified vector; see [Vertex AI embeddings docs](../providers/vertex_embedding#gemini-embedding-2-preview-multimodal).
+For the Gemini API path (`gemini/gemini-embedding-2-preview`), each input element returns its **own** embedding (indexed `0..N-1`), the same semantics as OpenAI's `/embeddings`. LiteLLM routes to Gemini's `batchEmbedContents` endpoint with one `EmbedContentRequest` per input. The Vertex AI path returns the same shape through Vertex's `batchEmbedContents`; see [Vertex AI embeddings docs](../providers/vertex_embedding#gemini-embedding-2-preview-multimodal).
 
 :::
 
@@ -621,7 +621,7 @@ curl -X POST http://localhost:4000/embeddings \
 </TabItem>
 </Tabs>
 
-This is useful for representing multi-modal entities (e.g., a product with a name + photo) as a single vector for search and retrieval. Gemini API only. Vertex AI always returns a single combined vector regardless of input shape (see [Vertex AI embeddings docs](../providers/vertex_embedding#gemini-embedding-2-preview-multimodal)).
+This is useful for representing multi-modal entities (e.g., a product with a name + photo) as a single vector for search and retrieval. Vertex AI takes nested lists the same way (see [Vertex AI embeddings docs](../providers/vertex_embedding#gemini-embedding-2-preview-multimodal)).
 
 #### Video Clips and Explicit MIME Types
 

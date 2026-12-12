@@ -269,11 +269,11 @@ model_list:
 
 `gemini-embedding-2-preview` supports **unified multimodal embeddings**: text, images, audio, video, and PDF in a single request. See [blog post](/blog/gemini_embedding_2_multimodal) for details. The GA model id `gemini-embedding-2` exposes the same behavior, so swap the model name in any example below. See [GA blog](/blog/gemini_embedding_2_ga) for cost-map coverage and pricing notes.
 
-:::warning[Response shape: Vertex returns one combined vector]
+:::info[Response shape]
 
-Vertex AI's Gemini embedding endpoint only exposes single-content `embedContent` (no `batchEmbedContents`), so passing `N` items in `input=[...]` returns **1 unified embedding** that fuses all parts rather than N separate vectors. To get one vector per item, call `embedding(...)` once per input.
+Each element of `input` returns its **own** embedding, indexed `0..N-1` in input order, the same semantics as OpenAI's `/embeddings` and the Gemini API path. LiteLLM sends a single input in one `embedContent` call and a list in `batchEmbedContents` calls of up to 250 inputs each, the way Google's `google-genai` SDK sends a list on Vertex AI, and adds up the usage. To embed several parts into **one** vector, such as a caption and its image, wrap them in a nested list: `input=[["a red shoe", "data:image/png;base64,..."]]` returns one combined embedding. See [combined multimodal embeddings](../embedding/supported_embedding#combined-multimodal-embeddings).
 
-This differs from the Gemini API path (`gemini/gemini-embedding-2-preview`), which returns one embedding per input element (OpenAI-compatible). See [Gemini embedding docs](../embedding/supported_embedding#gemini-embedding-2-preview-multimodal).
+Older LiteLLM releases combined every element of a list into one vector on this path. Code that relied on that behavior gets the same vector by wrapping its list in one nested list.
 
 :::
 
@@ -295,7 +295,7 @@ from litellm import embedding
 litellm.vertex_project = "your-project-id"
 litellm.vertex_location = "us-central1"
 
-# Text + Image (GCS URL)
+# Text and image (GCS URL): one embedding each
 response = embedding(
     model="vertex_ai/gemini-embedding-2-preview",
     input=[
@@ -304,13 +304,13 @@ response = embedding(
     ],
 )
 
-# Text + Image (base64)
+# Text and image (base64) combined into one embedding
 response = embedding(
     model="vertex_ai/gemini-embedding-2-preview",
-    input=[
+    input=[[
         "The food was delicious",
         "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAIAQMAAAD+wSzIAAAABlBMVEX///+/v7+jQ3Y5AAAADklEQVQI12P4AIX8EAgALgAD/aNpbtEAAAAASUVORK5CYII"
-    ],
+    ]],
 )
 ```
 
@@ -341,7 +341,7 @@ curl -X POST http://localhost:4000/embeddings \
 
 #### Video Clips and Explicit MIME Types
 
-To embed one window of a video, or to name a MIME type LiteLLM cannot infer from a GCS extension or a data URI, pass the element as the OpenAI file content block that [chat completions](./vertex#video-metadata-control) already take: `file.file_id` (`gs://...`) or `file.file_data` (a data URI), an optional `file.format` MIME type, and an optional `file.video_metadata` with `fps`, `start_offset`, and `end_offset`, which LiteLLM forwards as the part's `videoMetadata`. On Vertex the block is combined with the other elements into the single vector like any other part; nested lists stay unsupported on this path.
+To embed one window of a video, or to name a MIME type LiteLLM cannot infer from a GCS extension or a data URI, pass the element as the OpenAI file content block that [chat completions](./vertex#video-metadata-control) already take: `file.file_id` (`gs://...`) or `file.file_data` (a data URI), an optional `file.format` MIME type, and an optional `file.video_metadata` with `fps`, `start_offset`, and `end_offset`, which LiteLLM forwards as the part's `videoMetadata`. On Vertex the block gets its own embedding like any other element, or joins the other parts of its nested list in one combined embedding.
 
 ```python
 response = embedding(
