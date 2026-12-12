@@ -166,10 +166,10 @@ export default function OpenCodeSSO() {
         <div className={styles.heroInner}>
           <div className={styles.masthead}>
             <Link to="/blog">← Blog</Link>
-            <span>LITELLM WITH OPENCODE · DECEMBER 2026</span>
+            <span>COMPANY SSO · DECEMBER 2026</span>
           </div>
           <div className={styles.heroText}>
-            <h1>LiteLLM Enterprise, out of the box in OpenCode</h1>
+            <h1>OpenCode <span className={styles.x} aria-label="and">×</span> LiteLLM</h1>
             <p className={styles.lede}>Developers sign in with their company SSO. LiteLLM then links each developer to a LiteLLM user and team.</p>
           </div>
           <FlowHero />
