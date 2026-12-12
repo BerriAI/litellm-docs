@@ -13,7 +13,7 @@ import CrossClusterRoutingDiagram from '@site/src/components/CacheAwareRoutingDi
 
 Route requests from the same session to the same inference pod so the server can reuse its prompt cache. This is useful for multi-turn conversations and agent workloads served by self-hosted models on Kubernetes.
 
-LiteLLM discovers pod IPs behind a Kubernetes headless service and uses the request's session ID to select a pod. Requests without an explicit session ID, including those with proxy-generated session IDs, are distributed across the pods using round robin.
+LiteLLM discovers pod IPs behind a Kubernetes headless service. It assigns each new session to the eligible pod with the fewest in-flight requests observed by the proxy. Open streams count until they close. Traffic sent directly to the inference server does not count. Requests without an explicit session ID, including those with proxy-generated session IDs, use round robin and still count toward pod load.
 
 The inference server must support and enable prompt or prefix caching for cache reuse. LiteLLM provides session affinity; it does not inspect the contents of each pod's cache or guarantee a cache hit.
 
@@ -23,9 +23,9 @@ Pod selection happens after LiteLLM selects a deployment. Enable it with `kubern
 
 ### Session affinity and retries
 
-LiteLLM uses rendezvous hashing to rank pods for a session. Proxy workers that see the same pod IPs select the same pod for the same session, without a shared session-to-pod mapping. When pods are added or removed, some sessions move to a different pod and need to warm its cache again.
+LiteLLM uses rendezvous hashing to break ties and pins the session to the selected pod. The pin expires after one hour without a request for that session. Configure the same [router Redis](./config_settings.md#router_settings---reference) on each worker or replica to share pins and in-flight counts. Without Redis configured, each proxy process keeps its own pins and counts.
 
-When LiteLLM retries a request, it selects the next pod in that session's stable ranking. After all pods have been tried, the ranking wraps around. A retry does not permanently move the session to the replacement pod. Configure retries through the existing [retry settings](./reliability.md#fallbacks--retries--timeouts--cooldowns).
+If a DNS refresh no longer lists the pinned pod, LiteLLM assigns the session to an available pod. Adding a pod does not move existing pins. When another eligible pod is available, a retry can use it without moving the pin. Configure retries through the existing [retry settings](./reliability.md#fallbacks--retries--timeouts--cooldowns).
 
 Affinity applies within the selected deployment. If a model group contains multiple deployments, the routing strategy still chooses between those deployments first. Cooldowns and rate limits remain associated with the configured deployment, rather than individual discovered pods.
 
@@ -126,4 +126,4 @@ Register A and B as two deployments in the same model group on C, and enable `se
 
 Send a stable `x-litellm-session-id` header to C and enable `general_settings.forward_client_headers_to_llm_api: true` on C to forward it to A or B. For this pattern, omit a separate `x-litellm-trace-id`: C's deployment affinity reads `metadata.session_id`, which that trace header overrides.
 
-With an active cluster affinity pin and an unchanged local pod set, a session returns to the same cluster and pod, allowing the inference server to reuse its prefix cache. Failover, affinity expiration, retries, or pod changes can move a session and require a new cache warm-up. If C has multiple replicas, configure [shared Redis for deployment affinity](../routing.md#session-affinity-sticky-sessions) so they share cluster pins.
+With active cluster and pod pins, a session returns to the same cluster and pod, allowing the inference server to reuse its prefix cache. Failover, pin expiration, or pod removal can move a session and require a new cache warm-up. If C has multiple replicas, configure [shared Redis for deployment affinity](../routing.md#session-affinity-sticky-sessions) so they share cluster pins.
