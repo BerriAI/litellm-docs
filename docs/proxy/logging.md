@@ -61,7 +61,9 @@ components in your system, including in logging tools.
 
 ### Redact Messages, Response Content
 
-Set `litellm.turn_off_message_logging=True` This will prevent the messages and responses from being logged to your logging provider, but request metadata - e.g. spend, will still be tracked. Useful for privacy/compliance when handling sensitive data.
+Set `litellm.turn_off_message_logging=True`. This prevents messages and responses from being logged to your logging provider, and it also redacts tool-call argument text (plus request-controlled tool names and parser contexts) from the related parser warnings and parse-error messages. Request metadata such as spend is still tracked. Useful for privacy/compliance when handling sensitive data.
+
+This setting is not a guarantee that every process log, debug dump, third-party integration, or unrelated exception path is content-free. When it is false, those parser diagnostics may still include argument previews or the full argument string.
 
 <Tabs>
 
