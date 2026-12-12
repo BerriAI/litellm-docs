@@ -890,6 +890,13 @@
       "chat"
     ]
   },
+  "providers/tensorgrid": {
+    "prefix": "tensorgrid",
+    "capabilities": [
+      "chat",
+      "embeddings"
+    ]
+  },
   "providers/tensormesh": {
     "prefix": "tensormesh",
     "capabilities": [
