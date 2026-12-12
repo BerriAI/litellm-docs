@@ -550,6 +550,7 @@ const sidebars = {
           items: [
             { type: "doc", id: "proxy/configuration/overview", label: "Overview" },
             { type: "doc", id: "proxy/configs", label: "YAML" },
+            "proxy/zero_data_retention",
             { type: "doc", id: "proxy/configuration/ui", label: "UI" },
             { type: "doc", id: "proxy/configuration/api", label: "Management API" },
             { type: "doc", id: "proxy/configuration/terraform", label: "Terraform" },
