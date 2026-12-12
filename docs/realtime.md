@@ -333,3 +333,9 @@ litellm_settings:
   ## OR ## 
   logged_real_time_event_types: ["session.created", "response.create", "response.done"] # Log only these event types
 ```
+
+### Hang-ups mid-answer
+
+When a client closes an OpenAI or Azure realtime session while an answer is still streaming, the provider still charges for what it generated. LiteLLM cancels the open answer, waits for the provider to report its usage, and logs the session with those tokens and their cost, which also count toward the key's `tpm_limit`. <SinceVersion v="1.115.0" />
+
+The wait is set by [`REALTIME_OPEN_RESPONSE_USAGE_WAIT_SECONDS`](./proxy/config_settings#environment-variables---reference) and defaults to 5 seconds. During the wait the session still holds the key's `max_parallel_requests` slot, so an app that reconnects right away on a key with that limit can have its new session closed with a rate limit error.
