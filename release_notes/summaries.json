@@ -1,6 +1,17 @@
 [
   {
     "folders": [
+      "v1.114.0rc3"
+    ],
+    "title": "LiteLLM v1.114.0rc3 fixes /v1/messages stream spend and speeds up tools/list",
+    "points": [
+      "Streamed `/v1/messages` calls bill input and cache tokens when the final usage event sends them as null or 0.",
+      "MCP `tools/list` reads permissions once and skips the guardrail scan when no guardrail applies, so tool lists come back faster.",
+      "Before you upgrade with pip, request the `proxy` extra so `meteorjson` installs, or the proxy does not start."
+    ]
+  },
+  {
+    "folders": [
       "v1.113.2",
       "v1.114.0rc2",
       "v1.108.30"
@@ -203,17 +214,6 @@
     "title": "LiteLLM v1.108.21 (LTS) stops recording failed requests as zero-cost spend rows",
     "points": [
       "Failed requests stop being recorded as zero-cost rows in spend logs and daily usage."
-    ]
-  },
-  {
-    "folders": [
-      "v1.108.20"
-    ],
-    "title": "LiteLLM v1.108.20 (LTS) fixes cancelled Responses billing and GET /audit",
-    "points": [
-      "Cancelled OpenAI and Azure `/v1/responses` streams now bill the usage the provider reports instead of nothing or a local estimate.",
-      "`GET /audit` no longer returns 500 after team or key updates, and update rows saved before the upgrade also load.",
-      "A tool message with a non-string `tool_call_id` now gets a 400, and LiteLLM does not send it to Anthropic."
     ]
   }
 ]
