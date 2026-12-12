@@ -80,6 +80,8 @@ export OTEL_EXPORTER_OTLP_ENDPOINT="http://otel-collector:4318"
 
 The metric names, label names, and the settings in [Configuring Metrics and Labels](#configuring-metrics-and-labels) are the same in every mode. Counters and histograms are pushed with delta temporality: each push carries only what was recorded since the previous push, and the worker forgets those series afterwards, so the receiver does the aggregation. A counter keeps the name the proxy gives it and does not get the `_total` suffix a Prometheus scrape adds. Gauges are pushed as their current value on every push
 
+The push also carries the `litellm_` metrics the proxy records outside this callback: [`litellm_in_flight_requests`](#pod-health-metrics), the `prometheus_system` service metrics with the Redis circuit breaker, and the admission control, spend log cleanup, accounting, and Lens export metrics when those features are on. Their counters and histograms are pushed as deltas too, and a counter is pushed under the name a scrape shows without its `_total` suffix. `litellm_in_flight_requests` is a per-worker gauge, so sum it across instances
+
 Each worker pushes on its own and identifies itself with the resource attributes `service.name` (`OTEL_SERVICE_NAME`, default `litellm`) and `service.instance.id` (`<hostname>:<pid>`). Sum counters and histograms across instances. A gauge such as a remaining budget is reported by every worker that has seen it, so query it with `max` or the latest value across instances
 
 The exporter reads the standard OpenTelemetry variables
