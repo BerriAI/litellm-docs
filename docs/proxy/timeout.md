@@ -47,7 +47,7 @@ For each model, you can set `timeout` and `stream_timeout` under `litellm_params
 - **`timeout`** → maximum time for the *complete response*.  
   Use this to cap long-running completions.
 
-- **`stream_timeout`** → maximum time to wait for the *first chunk* (i.e., first token) in a streaming response.  
+- **`stream_timeout`** → maximum time to wait for each chunk of a streaming response, the first one included. To cap the time to the first model output instead, see [Time to First Output on Streams](#time-to-first-output-on-streams).  
   Use this to abort “hanging” providers (e.g., Bedrock slow start) and retry another model.
 
 Some requests can't be streamed by the provider, for example a `json_schema` response format on a Bedrock model without native structured output. LiteLLM then makes one non-streaming call and sends the answer back as chunks once it is complete, so no chunk arrives until the whole answer is written. These requests use the longer of `timeout` and `stream_timeout`, so a short `stream_timeout` meant for stalled streams does not cut off a slow structured answer.
@@ -142,6 +142,42 @@ model_list:
 A request with `"service_tier": "flex"` in its body now waits up to 900 seconds on `/v1/chat/completions`, `/v1/responses` and every other route that accepts `service_tier`. A request without `service_tier`, or with a tier that has no entry in the map, keeps the deployment's `timeout` and `stream_timeout`, so adding the maps changes nothing for existing traffic.
 
 Per attempt, LiteLLM picks the first value that is set: a timeout sent with the request (the `timeout` parameter or the `x-litellm-timeout` header), then `timeout_by_service_tier` for the request's tier, then the deployment's `timeout`, then the router and global defaults described above. Streaming requests go through the same order with `stream_timeout_by_service_tier` and `stream_timeout`; a tier that is only listed in `timeout_by_service_tier` keeps the deployment's `stream_timeout` for its streams. Values must be numbers of seconds; the proxy refuses to start on anything else. Tier names are not checked against the provider, so a misspelled key is simply never matched.
+
+### Time to First Output on Streams
+
+<SinceVersion v="1.114.0" />
+
+`stream_timeout` caps the wait for each piece of a stream, so a provider that sends keepalive pings or empty events keeps it from firing even when no answer comes. A model that thinks with its reasoning hidden can hold a stream open this way for minutes, and the fallback never runs. Set `stream_ttft_timeout` on a deployment to cap the time to its first model output instead:
+
+```yaml
+model_list:
+  - model_name: claude-thinker
+    litellm_params:
+      model: anthropic/claude-sonnet-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+      stream_ttft_timeout: 10 # seconds until the first text, tool call or visible thinking
+  - model_name: claude-quick
+    litellm_params:
+      model: anthropic/claude-haiku-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+
+router_settings:
+  fallbacks:
+    - claude-thinker: ["claude-quick"]
+```
+
+```shell
+curl -N http://localhost:4000/v1/messages \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "claude-thinker", "max_tokens": 32000, "stream": true, "messages": [{"role": "user", "content": "Plan a three-day trip to Rome"}]}'
+```
+
+If `claude-thinker` sends no text, tool call or visible thinking within 10 seconds, LiteLLM stops that attempt and streams the answer from `claude-quick`.
+
+The timer starts with the attempt, so it also counts LiteLLM's own setup, such as fetching a Vertex or Bedrock credential, and the time a provider holds back its response headers. It stops at the first model output, so it never cuts a long answer short. A tool call the provider runs itself, such as Anthropic web search, counts as output too, so a slow search does not trip it. Pings, keepalives, empty opening chunks, empty `/v1/responses` item announcements and hidden reasoning items are not output. A miss raises a `litellm.Timeout` (408) that goes through the usual retries and fallbacks, and each retry starts its own timer, so with `num_retries: 2` a stalled deployment can take up to three times the deadline before the fallback starts. A deployment LiteLLM streams by making one normal call and replaying the answer, such as one with `fake_stream: true`, sends no output until the whole answer is ready, so its deadline covers the whole answer. The setting covers async streams through the Router and the proxy on `/v1/chat/completions`, `/v1/messages` and `/v1/responses`, and LiteLLM never sends it to the provider.
+
+A request can send its own `"stream_ttft_timeout": <seconds>` in the body. Only a positive number replaces the deployment's value, and a deployment value that is not a positive number of seconds, such as `"10s"`, leaves its streams without a deadline, and LiteLLM logs a warning once about it. On the proxy, a miss of the deployment's own value counts toward that deployment's cooldown, like a miss of its `timeout`, while a miss of a value the request set does not. Every miss also runs the proxy's failure logging for that attempt, so it shows up in your logging callbacks and in Prometheus as `litellm_deployment_failure_responses`.
 
 ### Keepalive Pings for Idle Streaming Connections
 

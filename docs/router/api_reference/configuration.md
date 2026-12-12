@@ -137,6 +137,7 @@ over the router-wide value.
 | `num_retries` | retries for requests that land here |
 | `max_parallel_requests` | concurrency cap |
 | `timeout`, `stream_timeout` | per-call timeouts |
+| `stream_ttft_timeout` | seconds an async stream may take to its first model output before a retry or fallback, see [Timeouts](../../proxy/timeout.md#time-to-first-output-on-streams) |
 | `model_info.team_id` | restrict the deployment to one team |
 | `model_info.blocked` | paused by an admin |
 
