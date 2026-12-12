@@ -1,10 +1,19 @@
+---
+title: YAML configuration
+sidebar_label: YAML
+description: Configure LiteLLM models, routing, logging, and server settings in config.yaml.
+---
+
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import SinceVersion from '@site/src/components/SinceVersion';
 
-# Config.yaml
-Set model list, `api_base`, `api_key`, `temperature` & proxy server settings (`master-key`) on the config.yaml. 
+# YAML configuration {#configyaml}
+
+Use `config.yaml` to define models, provider credentials, routing, logging, and server settings. Keep the file with your deployment configuration. Use environment variables for secrets.
+
+This guide covers the main sections and examples. The [settings reference](./config_settings.md) lists all options. Use [file management](./config_management.md) to split the configuration into files. See the [CLI reference](./cli.md) for startup flags. The [Configuration overview](./configuration/overview.md) helps you choose YAML, the Admin UI, the Management API, or Terraform.
 
 | Param Name           | Description                                                   |
 |----------------------|---------------------------------------------------------------|
@@ -14,7 +23,7 @@ Set model list, `api_base`, `api_key`, `temperature` & proxy server settings (`m
 | `general_settings`   | Server settings, example setting `master_key: sk-my_special_key` [**see all**](./config_settings#general_settings---reference)|
 | `environment_variables`   | Environment Variables example, `REDIS_HOST`, `REDIS_PORT` [**see all**](./config_settings#environment-variables---reference)|
 
-**Complete List:** Check the Swagger UI docs on `<your-proxy-url>/#/config.yaml` (e.g. http://0.0.0.0:4000/#/config.yaml), for everything you can pass in the config.yaml.
+**Complete list:** Open the API reference at your proxy URL and search for `config.yaml`.
 
 
 ## Quick Start 
@@ -591,7 +600,7 @@ $ litellm --config /path/to/config.yaml
 
 ### Set custom tokenizer 
 
-If you're using the [`/utils/token_counter` endpoint](https://docs.litellm.ai/api-reference/#/llm%20utils/token_counter_utils_token_counter_post), and want to set a custom huggingface tokenizer for a model, you can do so in the `config.yaml`
+If you're using the [`/utils/token_counter` endpoint](https://docs.litellm.ai/api-reference/#tag/llm~20utils/token_counter_utils_token_counter_post), and want to set a custom huggingface tokenizer for a model, you can do so in the `config.yaml`
 
 ```yaml
 model_list:
@@ -724,9 +733,9 @@ LITELLM_LICENSE="eyJ..."
 ## Extras
 
 
-### Disable Swagger UI 
+### Disable the API reference
 
-To disable the Swagger docs from the base url, set 
+To disable the Scalar API reference, set:
 
 ```env
 NO_DOCS="True"
@@ -734,15 +743,9 @@ NO_DOCS="True"
 
 in your environment, and restart the proxy. 
 
-### Disable Redoc
+On LiteLLM v1.111.1, the proxy serves Swagger UI at `/`. To disable it, unset `DOCS_URL`, set `NO_DOCS=true`, and restart the proxy. A custom `DOCS_URL` takes precedence over `NO_DOCS`.
 
-To disable the Redoc docs (defaults to `<your-proxy-url>/redoc`), set 
-
-```env
-NO_REDOC="True"
-```
-
-in your environment, and restart the proxy. 
+To also disable ReDoc (`/redoc`) and the raw schema (`/openapi.json`) on that version, unset `REDOC_URL` and `OPENAPI_URL` and set `NO_REDOC=true` and `NO_OPENAPI=true` before restarting.
 
 ### Disable OpenAPI schema
 
@@ -756,15 +759,52 @@ in your environment, and restart the proxy.
 
 ### Restrict all API documentation for production/air-gapped deployments
 
-Swagger, Redoc and the raw OpenAPI schema are three independent surfaces, each disabled by its own env var. To fully lock down a production or air-gapped deployment, set all three: 
+To disable the API reference and the raw OpenAPI schema on a production or air-gapped deployment, set both variables:
 
 ```env
 NO_DOCS="True"
-NO_REDOC="True"
 NO_OPENAPI="True"
 ```
 
-Restart the proxy after setting these. `/redoc` and `/openapi.json` then 404 with no schema in the response, `/` returns only the plain `"LiteLLM: RUNNING"` status string, and inference and management routes are unaffected.
+Restart the proxy after setting these. `/openapi.json` then returns 404, `/` returns the `"LiteLLM: RUNNING"` status string, and inference and management routes are unaffected.
+
+### Customize the API docs page
+
+<EnterpriseFeature feature="Customizing the API docs page">
+
+Set [`LITELLM_LICENSE`](#litellm-license-key-enterprise) on the proxy. Without a valid license the proxy ignores `DOCS_TITLE`, `DOCS_DESCRIPTION` and `DOCS_FILTERED` and serves the default page.
+
+</EnterpriseFeature>
+
+The proxy serves a Scalar API reference at `/` and Swagger UI at `/swagger` <SinceVersion v="1.114.0" />, both built from `/openapi.json`. Earlier releases serve Swagger UI at `/`. Three environment variables change what those pages show. They are read once at startup, so restart the proxy after changing them.
+
+#### Set the title and description
+
+```env
+LITELLM_LICENSE="eyJ..."
+DOCS_TITLE="Acme Gateway"
+DOCS_DESCRIPTION="Internal AI gateway"
+```
+
+`DOCS_TITLE` replaces `LiteLLM API` as the heading of both pages, as the browser tab title (`Acme Gateway` on the Scalar page, `Acme Gateway - Swagger UI` on Swagger UI), and as `info.title` in `/openapi.json`.
+
+`DOCS_DESCRIPTION` replaces the whole introduction under the heading, and `info.description` in `/openapi.json`. The default introduction contains the "Enterprise Edition" line and links to the Admin UI, the model cost map and the model hub, so setting `DOCS_DESCRIPTION` to your own text is how you remove them. The value is rendered as Markdown.
+
+`DOCS_DESCRIPTION` only changes the introduction. Descriptions of individual endpoints and schemas are not rewritten, and a few of them still mention Enterprise features or the model cost map.
+
+#### Show only the OpenAI-compatible endpoints
+
+```env
+LITELLM_LICENSE="eyJ..."
+DOCS_FILTERED="True"
+LITELLM_DISABLE_LAZY_ROUTES="true"
+```
+
+`DOCS_FILTERED="True"` removes the key, team, user, spend, health, `/public/*` and other management endpoints from `/openapi.json`, and so from both pages. The value must be exactly `True`. The list of endpoints that stay is fixed. You cannot choose individual endpoints to show or hide.
+
+Set `LITELLM_DISABLE_LAZY_ROUTES="true"` <SinceVersion v="1.105.0" /> together with it. Optional features such as guardrails, policies, agents, MCP management, SCIM and provider pass-through load on first use, and by default the filtered schema still lists their endpoints. In one test, a proxy with `DOCS_FILTERED="True"` alone listed 416 paths, 283 of them from those optional features. With `LITELLM_DISABLE_LAZY_ROUTES="true"` as well it listed 139 paths: the OpenAI-compatible endpoints plus six MCP endpoints (`/mcp`, `/mcp/proxy` and four under `/mcp-rest/`) that are always listed. An unfiltered proxy listed 823. `LITELLM_DISABLE_LAZY_ROUTES` loads every optional feature at startup, which uses more memory at idle.
+
+`DOCS_FILTERED` only changes what is documented. Hidden endpoints still exist and still answer requests, with the same authentication as before. To block endpoints, use [route access controls](./public_routes.md), not this setting.
 
 ### Use CONFIG_FILE_PATH for proxy (Easier Azure container deployment)
 

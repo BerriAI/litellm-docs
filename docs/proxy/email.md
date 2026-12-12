@@ -16,7 +16,7 @@ Send LiteLLM Proxy users emails for specific events.
 
 | Category | Details |
 |----------|---------|
-| Supported Events | • User added as a user on LiteLLM Proxy<br/>• Proxy API Key created for user<br/>• Proxy API Key rotated for user<br/>• Virtual key approaching or crossing its budget |
+| Supported Events | • User added as a user on LiteLLM Proxy<br/>• Proxy API Key created for user<br/>• Proxy API Key rotated for user<br/>• Virtual key approaching or crossing its budget<br/>• Virtual key about to expire |
 | Supported Email Integrations | • Resend API<br/>• SendGrid API<br/>• SMTP |
 
 ## Usage
@@ -97,11 +97,11 @@ general_settings:
 
 #### Budget Alert Types
 
-**Soft Budget Alerts**: Automatically triggered when a key exceeds its soft budget limit. These alerts help you monitor spending before reaching critical thresholds.
+**Soft Budget Alerts**: Sent to the owner of the key that made the request once a key's or project's spend reaches its `soft_budget`. These alerts help you monitor spending before reaching critical thresholds.
 
 **Max Budget Alerts**: Automatically triggered when a key reaches a specified percentage of its maximum budget (default: 80%). These alerts warn you when you're approaching budget exhaustion.
 
-Both alert types send a maximum of one email per 24-hour period to prevent spam.
+[Soft budgets and budget alerts](./budget_alerts.md#settings) lists the settings for how soon an alert can repeat and for the default 80% threshold.
 
 #### Per-key thresholds and recipients
 
@@ -123,11 +123,46 @@ curl -X POST 'http://0.0.0.0:4000/key/generate' \
   }'
 ```
 
-With the key above, spend of $50 emails the owner, $75 emails the owner and finance, and $100 emails on-call. Recipients can be a list or a comma separated string, and the key owner's email is always included alongside whoever you configure. Each threshold sends at most one email per key per `EMAIL_BUDGET_ALERT_TTL`. A 100% threshold still fires on the request that exhausts the budget, because the alert check runs before the request is rejected.
+With the key above, spend of $50 emails the owner, $75 emails the owner and finance, and $100 emails on-call. Recipients can be a list or a comma separated string, and the key owner's email is always included alongside whoever you configure. A 100% threshold still fires on the request that exhausts the budget, because the alert check runs before the request is rejected.
 
-Configuring `max_budget_alert_emails` on a key replaces the default 80% alert for that key. To change thresholds on an existing key, send the same `metadata` block to `/key/update`.
+Configuring `max_budget_alert_emails` on a key, or `default_key_max_budget_alert_emails` for every key, replaces the default 80% alert. To change thresholds on an existing key, send the same `metadata` block to `/key/update`.
 
-There is no UI field for this yet, so set it through `/key/generate` or `/key/update`.
+Configure these thresholds in the key create/edit form, or through `/key/generate` or `/key/update`.
+
+#### Team budget thresholds and recipients
+
+<SinceVersion v="1.112.0" />
+
+<EnterpriseFeature>Email budget alerts require an enterprise license.</EnterpriseFeature>
+
+For alerts on a team's combined spend, use `metadata.max_budget_alert_emails`, the same field and percentage-to-recipient format as keys. Configure a positive `max_budget` on the team and at least one recipient for each threshold. Alerts use total team spend across all its keys, including service-account keys.
+
+```shell showLineNumbers
+curl -X POST 'http://0.0.0.0:4000/team/update' \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "team_id": "my-team",
+    "max_budget": 1000,
+    "metadata": {
+      "max_budget_alert_emails": {
+        "50": ["finance@your-company.com"],
+        "75": ["finance@your-company.com"],
+        "90": ["finance@your-company.com"]
+      }
+    }
+  }'
+```
+
+When you use `/team/update`, include any other metadata you want to keep. `/team/new` accepts the same configuration. In the Admin UI, open **Teams**, select the team, choose **Settings > Edit Settings**, set a positive **Max Budget (USD)**, and add percentages and recipients under **Team Budget Alerts**. Legacy dollar controls are under **Legacy dollar alerts (deprecated)**.
+
+In this example, alerts become eligible at $500, $750, and $900 of combined team spend. Recorded team spend is checked on the next inference request, so one request can send several levels at once. Non-inference checks, such as team eligibility and MCP grantor lookups, do not send these emails. Only the configured recipients are emailed; key owners are not added, and `default_key_max_budget_alert_emails` does not apply to teams.
+
+Team create and update requests are rejected if a percentage is not a plain whole number from 1 to 100 (for example, `"050"` is rejected), a percentage has no recipients, or `max_budget` is missing or not positive. To remove `max_budget`, remove the alerts in the same update. To turn off percentage alerts, remove `max_budget_alert_emails` from the team's metadata.
+
+##### Legacy fixed-dollar team alerts
+
+Fixed-dollar team alerts (`soft_budget` with `metadata.soft_budget_alerting_emails`) are deprecated in favor of percentage alerts, and [Team soft budget alerts](./budget_alerts.md#team-soft-budget-alerts) covers how the two work together. To migrate, add `email` to `general_settings.alerting`, add the percentages and recipients, then remove `soft_budget_alerting_emails` from the team's metadata.
 
 #### Team member budget thresholds and recipients
 
@@ -149,7 +184,7 @@ curl -X POST 'http://0.0.0.0:4000/team/update' \
   }'
 ```
 
-With the team above, a member who has spent $50 of their $100 budget gets an email, and at $100 both the member and finance get one. The member's own email (from their user record) is always included, so an empty list means only the member is notified, and a member with no email on file gets nothing while the configured recipients still do. Alerts fire once per member, per team, per threshold within `EMAIL_BUDGET_ALERT_TTL`, and the 100% alert is sent on the request that exhausts the budget, before that request is rejected. Once spend reaches the lowest configured threshold, Slack and webhook destinations also get a `Team Member Budget` event for that member at the fixed points other budget types use (15% and 5% remaining, and budget crossed), with `event_group` set to `team_member`.
+With the team above, a member who has spent $50 of their $100 budget gets an email, and at $100 both the member and finance get one. The member's own email (from their user record) is always included, so an empty list means only the member is notified, and a member with no email on file gets nothing while the configured recipients still do. The 100% alert is sent on the request that exhausts the budget, before that request is rejected.
 
 The same block is available in the Admin UI under the team's Team Member Settings, and `/team/new` accepts it in `metadata` as well. Invalid entries, such as a threshold that is not a whole number from 1 to 100, are ignored.
 
@@ -166,18 +201,39 @@ litellm_settings:
     "80": ["platform-team@your-company.com"]
 ```
 
-#### Configuration Options
+### 4. Configure Key Expiry Alerts (Optional)
 
-Customize budget alert behavior using these environment variables:
+<SinceVersion v="1.111.0" />
 
-```bash showLineNumbers title=".env"
-# Percentage of max budget that triggers alerts (as decimal: 0.8 = 80%)
-# Only applies to keys without max_budget_alert_emails configured
-EMAIL_BUDGET_ALERT_MAX_SPEND_ALERT_PERCENTAGE=0.8
+Key expiry alerts email a key's owner once before the key expires, so they can regenerate it in time. They need an Enterprise license, a database, and one of the email integrations above. The event is off by default. To turn it on, open **Email Settings** in the Admin UI, turn on **Virtual Key Expiring** under **Email events** and save, or send the same change to `PATCH /email/event_settings`.
 
-# Time-to-live for alert deduplication in seconds (default: 24 hours)
-EMAIL_BUDGET_ALERT_TTL=86400
+Then set how many days ahead to warn:
+
+```yaml showLineNumbers title="proxy_config.yaml"
+general_settings:
+  key_expiry_alert_days: 7
 ```
+
+`key_expiry_alert_days` applies to every key that has an expiry date and an owner with an email, including keys created before you set it. The owner gets one email when the key has that many days or fewer left. The proxy reads the value on each run, so a change through the Admin UI or `/config/field/update` applies without a restart.
+
+To use a different window for one key, set `key_expiry_alert_days` in its metadata. This also works when the global value is unset, so you can opt in single keys.
+
+```shell showLineNumbers
+curl -X POST 'http://0.0.0.0:4000/key/generate' \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "user_id": "owner-user-id",
+    "duration": "30d",
+    "metadata": {"key_expiry_alert_days": 3}
+  }'
+```
+
+Both values must be a whole number from 1 to 365. `/key/generate` and `/key/update` return a 400 for anything else, and an invalid global value is logged and ignored while per-key values keep working.
+
+The email goes only to the `user_email` of the key's `user_id`, so a key with no owner, an owner without an email, or a blocked key gets nothing. It shows the key alias, or a shortened key name when there is no alias, and never the key itself. It also gives the expiry time in UTC, the days left, and a link to the dashboard at `PROXY_BASE_URL`. The subject is `LiteLLM: Virtual Key Expiring`. Changing a key's expiry or its day count arms one new email for the new value.
+
+The check runs every 12 hours by default, so an email can arrive up to one interval after a key enters its window. Set `LITELLM_KEY_EXPIRY_ALERT_CHECK_INTERVAL_SECONDS` to change that. When the proxy uses Redis, one pod runs each check and a shared claim per key stops duplicate emails across pods.
 
 ## Email Templates 
 
@@ -269,9 +325,25 @@ LiteLLM allows you to customize various aspects of your email notifications. Bel
 | Invitation Subject | `EMAIL_SUBJECT_INVITATION` | string | "LiteLLM: New User Invitation" | `"Welcome to Your Company!"` | Subject line for invitation emails |
 | Key Creation Subject | `EMAIL_SUBJECT_KEY_CREATED` | string | "LiteLLM: API Key Created" | `"Your New API Key is Ready"` | Subject line for key creation emails |
 | Key Rotation Subject | `EMAIL_SUBJECT_KEY_ROTATED` | string | "LiteLLM: API Key Rotated" | `"Your API Key Has Been Rotated"` | Subject line for key rotation emails |
+| Invitation message | `EMAIL_MESSAGE_INVITATION` | plain text | Built-in message | | Opening paragraph |
+| Invitation instructions | `EMAIL_INSTRUCTIONS_INVITATION` | plain text | Built-in instructions | | Steps for the recipient |
+| Key creation message | `EMAIL_MESSAGE_KEY_CREATED` | plain text | Built-in message | | Opening paragraph |
+| Key creation instructions | `EMAIL_INSTRUCTIONS_KEY_CREATED` | plain text | Built-in instructions | | Steps for the recipient |
+| Key rotation message | `EMAIL_MESSAGE_KEY_ROTATED` | plain text | Built-in message | | Opening paragraph |
+| Key rotation instructions | `EMAIL_INSTRUCTIONS_KEY_ROTATED` | plain text | Built-in instructions | | Steps for the recipient |
 | Include API Key | `EMAIL_INCLUDE_API_KEY` | boolean | true | `"false"` | Whether to include the actual API key in emails (set to false for enhanced security) |
 | Proxy Base URL | `PROXY_BASE_URL` | string | http://0.0.0.0:4000 | `"https://proxy.your-company.com"` | Base URL for the LiteLLM Proxy (used in email links) |
 
+Set the message and instructions independently for each event. An unset, empty, or whitespace-only value uses the built-in copy. Custom instructions replace the stock guide and documentation links. The invitation button, key visibility setting, and rotation warning still apply.
+
+For example, a proxy administrator can configure the key creation email with:
+
+```dotenv
+EMAIL_MESSAGE_KEY_CREATED="Your internal platform key is ready."
+EMAIL_INSTRUCTIONS_KEY_CREATED="Follow the setup steps at https://docs.example.com/platform/keys"
+```
+
+These Enterprise settings accept literal text, including line breaks and URLs. HTML and braces are displayed as text. Email clients determine whether a plain-text URL is clickable.
 
 ## HTML Support in Email Signature
 

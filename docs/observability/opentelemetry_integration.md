@@ -1,3 +1,8 @@
+---
+title: "OpenTelemetry Tracing for LiteLLM: v1 Setup"
+sidebar_label: "OpenTelemetry v1"
+description: "Send LiteLLM traces to any OpenTelemetry collector such as Jaeger, Zipkin or Datadog with the v1 integration: span hierarchy, traceparent and redaction."
+---
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -395,9 +400,29 @@ callback_settings:
 
 `gen_ai.token.type` cannot be filtered. It is a structural discriminator stamped onto the input and output token series after filtering so the two stay distinct, and listing it in either `include_list` or `exclude_list` is rejected at startup rather than silently ignored.
 
+### Emit one value from a metadata field
+
+Some `metadata.*` fields, such as `metadata.requester_metadata`, hold many values, and some of them change on every request. To keep a single value from inside one of these fields, add its dot path to `include_list`:
+
+```yaml
+callback_settings:
+  otel:
+    attributes:
+      include_list:
+        - gen_ai.request.model
+        - metadata.requester_metadata.component
+        - metadata.requester_metadata.context.platform
+```
+
+With this config, a request that sends `"metadata": {"component": "batch", "context": {"platform": "aws"}}` produces metrics with `metadata.requester_metadata.component="batch"` and `metadata.requester_metadata.context.platform="aws"`, and nothing else from that field.
+
+A path starts with one of the `metadata.*` names listed below and continues with the keys inside it, separated by dots. The value is emitted as a string. If a request doesn't have the path, or the path points to an object or a list, that request's metrics leave the attribute out. Paths work only in `include_list`; `exclude_list` rejects them, so exclude the whole field there instead.
+
+Each distinct value creates its own time series, so pick values that come from a small, fixed set, such as a component or region name. Values under `metadata.requester_metadata` come from the caller's request, and a value that changes on every request, such as a request ID, brings back one series per request.
+
 ### Valid attribute names
 
-Both lists are validated at startup against the set below. An unknown name raises a configuration error, so a typo can never silently fall back to emitting every attribute. The valid names are the `gen_ai.*` core attributes, `hidden_params`, and the `metadata.*` keys:
+Both lists are validated at startup against the set below, and `include_list` also accepts a [path inside a metadata field](#emit-one-value-from-a-metadata-field). An unknown name raises a configuration error, so a typo can never silently fall back to emitting every attribute. The valid names are the `gen_ai.*` core attributes, `hidden_params`, and the `metadata.*` keys:
 
 - `gen_ai.operation.name`
 - `gen_ai.system`
@@ -449,6 +474,7 @@ When the `otlp_http` exporter talks to a collector behind an internal CA, it hon
 | `OTEL_SEMCONV_STABILITY_OPT_IN` | unset | Set to `gen_ai_latest_experimental` to switch to the [latest GenAI semantic conventions](#opt-in-to-latest-genai-semantic-conventions). Comma-separable per OTEL spec |
 | `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` | unset → falls back to legacy `message_logging` (default `True` → `SPAN_AND_EVENT`) | `NO_CONTENT` / `SPAN_ONLY` / `EVENT_ONLY` / `SPAN_AND_EVENT`. Boolean form accepted (`true`→`EVENT_ONLY`, `false`→`NO_CONTENT`) |
 | `LITELLM_OTEL_INTEGRATION_ENABLE_METRICS` | `false` | Enable OTLP metrics (TTFT, TPOT, response duration, cost, token usage, operation duration) |
+| `OTEL_METRIC_EXPORT_INTERVAL` | `5000` | <SinceVersion v="1.114.0" /> How often metrics are exported, in milliseconds. With the default cumulative temporality, each proxy worker's export resends every series that worker recorded so far, so a longer interval such as `60000` cuts the datapoints a per-datapoint-billed backend ingests. A value that is not a finite number of at least `1000` keeps `5000` and logs a warning, and a value already set for other services applies to LiteLLM too. When the app already set up its own OpenTelemetry `MeterProvider`, the handler reuses it and that provider's reader sets the interval. A handler with `skip_set_global=True` builds its own reader and follows this variable instead. `langfuse_otel` records metrics only when its Langfuse keys are unset and it falls back to these `OTEL_*` settings |
 | `LITELLM_OTEL_INTEGRATION_ENABLE_EVENTS` | `false` | Enable OTLP semantic logs (`gen_ai.content.prompt`/`gen_ai.content.completion`, or `gen_ai.client.inference.operation.details` in semconv mode) |
 | `OTEL_IGNORE_CONTEXT_PROPAGATION` | `false` | If `true`, ignore inbound `traceparent` headers and any active span — every LiteLLM trace becomes its own root |
 | `DEBUG_OTEL` | `false` | Print exporter and span-creation diagnostics to stderr |

@@ -12,7 +12,7 @@ const POPULAR = [
   {icon: 'sdk', title: 'SDK quickstart', text: 'Run uv add litellm. Then call a provider with completion().', to: '/docs/'},
   {icon: 'agent', title: 'Connect Claude Code and Codex', text: 'Connect coding agents and OpenAI SDKs to your gateway.', to: '/docs/proxy/client_setup/overview'},
   {icon: 'mcp', title: 'Providers', text: 'OpenAI, Anthropic, Bedrock, Agent Platform, Azure, and 100+ more.', to: '/docs/providers'},
-  {icon: 'budget', title: 'Keys, budgets, and costs', text: 'Virtual keys with limits for each key, team, and tag.', to: '/docs/proxy/virtual_keys'},
+  {icon: 'budget', title: 'Keys, budgets, and costs', text: 'Virtual keys with limits for each key, team, and tag.', to: '/docs/proxy/virtual_keys', more: 'Budgets', moreTo: '/docs/proxy/budgets'},
   {icon: 'regions', title: 'Deploy to production', text: 'Helm, Terraform, and Kubernetes on AWS, GCP, and Azure.', to: '/docs/proxy/deploy'},
 ];
 

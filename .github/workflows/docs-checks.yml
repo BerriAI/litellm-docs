@@ -20,10 +20,75 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test:search
+      - run: npm run test:mcp
       - run: npm run test:workshop
       - run: npm run typecheck
       - run: npm run test:rust-migration
-      # The required Vercel check runs npm run build, including search indexing.
+  search-rankings:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      deployments: read
+      statuses: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Wait for the Vercel preview of this commit
+        id: preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          api="repos/$GITHUB_REPOSITORY"
+          deadline=$((SECONDS + 1200))
+          echo "Waiting for the Vercel preview of $HEAD_SHA"
+          while (( SECONDS < deadline )); do
+            deployment=$(gh api "$api/deployments?sha=$HEAD_SHA&per_page=100" --jq \
+              'first(.[] | select(.creator.login == "vercel[bot]" and (.environment | startswith("Preview")))) | .id // empty')
+            if [[ -n "$deployment" ]]; then
+              status=$(gh api "$api/deployments/$deployment/statuses?per_page=1" --jq '.[0] // {}')
+              case "$(jq -r .state <<< "$status")" in
+                success)
+                  url=$(jq -r '.environment_url // empty' <<< "$status")
+                  if [[ ! "$url" =~ ^https://litellm-[a-z0-9]+-berriai\.vercel\.app$ ]]; then
+                    echo "::error::Vercel deployment $deployment did not provide an immutable litellm preview URL."
+                    exit 1
+                  fi
+                  echo "url=$url" >> "$GITHUB_OUTPUT"
+                  echo "Vercel preview ready: $url"
+                  exit 0
+                  ;;
+                failure|error|inactive)
+                  echo "::error::Vercel preview deployment $deployment did not succeed for $HEAD_SHA."
+                  exit 1
+                  ;;
+              esac
+            fi
+            state=$(gh api "$api/commits/$HEAD_SHA/status" --jq 'first(.statuses[] | select(.context == "Vercel")) | .state // empty')
+            if [[ "$state" == failure || "$state" == error ]]; then
+              echo "::error::Vercel reported $state for $HEAD_SHA."
+              exit 1
+            fi
+            sleep 15
+          done
+          echo "::error::Timed out waiting for the Vercel preview of $HEAD_SHA."
+          exit 1
+      - name: Check rankings against the preview index
+        env:
+          PREVIEW_URL: ${{ steps.preview.outputs.url }}
+        run: |
+          index="$RUNNER_TEMP/search-runtime.bin"
+          curl --fail --show-error --silent --retry 2 --max-time 60 "$PREVIEW_URL/search-runtime.bin" --output "$index"
+          node search/golden-queries.js --check search/golden-queries.json "$index"
   social-cards:
     runs-on: ubuntu-latest
     steps:
@@ -36,7 +101,13 @@ jobs:
       - run: npm run test:social-cards
       - run: npm run test:optimize-images
       - run: npm run test:llms
+      - run: npm run test:preview-links
       - run: npm run test:lens
+      # Supported Endpoints page: warn only for now, never fail the job.
+      - name: Check src/data/endpoints.js against the sidebar (warning only)
+        run: npm run test:endpoints || echo "::warning title=Supported Endpoints::src/data/endpoints.js is out of sync with the Supported Endpoints sidebar. See the test output above."
+      - name: Check src/data/endpoints.js against BerriAI/litellm (warning only)
+        run: npm run check:endpoints || echo "::warning title=Supported Endpoints::The upstream endpoints check could not run. See the output above."
       - run: node --test scripts/docs-models.test.cjs
   writing-style:
     runs-on: ubuntu-latest
@@ -45,6 +116,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - run: npm run test:writing
       - run: node scripts/check-writing-style.js docs blog release_notes
   structure:
     runs-on: ubuntu-latest
@@ -68,6 +140,7 @@ jobs:
       - run: python3 scripts/test_docs_models.py
       - run: python3 scripts/test_check_docs_version_note.py
       - run: python3 scripts/test_check_docs_author_person.py
+      - run: python3 scripts/test_lens_cli_dataset.py
       - run: python3 scripts/check-docs.py docs
       - name: Require a version badge on new pages and config settings
         if: github.event_name == 'pull_request'

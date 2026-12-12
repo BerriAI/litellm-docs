@@ -1,4 +1,5 @@
 ---
+keywords: [connect clients to gateway, gateway client setup]
 title: Client Setup
 sidebar_label: Overview
 ---
@@ -23,6 +24,7 @@ Expand your harness under **Client Setup** in the sidebar, choose the client, th
 | Claude | Code | [SSO](../../tutorials/claude_code_gateway.md) | [Virtual keys](./claude_code.md) |
 | Codex | Desktop | [SSO](./codex_chatgpt_desktop_sso.md) | [Virtual keys](./codex_chatgpt_desktop.md) |
 | Codex | CLI | [SSO](./codex_cli_sso.md) | [Virtual keys](./codex_cli.md) |
+| Antigravity | CLI | [Google subscription](../../integrations/antigravity_subscription.md) or [pay-as-you-go gateway](../../integrations/antigravity_gateway.md) | [Virtual keys](../../integrations/antigravity_gateway.md#use-a-virtual-key) |
 | Hermes | CLI | [SSO](./hermes_sso.md) | [Virtual keys](./hermes.md) |
 
 The **Desktop & Cowork** guides use one shared gateway configuration, including Code sessions and Chat when enabled. See [Claude's official deployment overview](https://claude.com/docs/third-party/claude-desktop/overview). Other harness dropdowns link to their setup guides: [Cursor](../../tutorials/cursor_integration.md), [Gemini CLI](../../tutorials/litellm_gemini_cli.md), [GitHub Copilot](../../tutorials/github_copilot_integration.md), [OpenClaw](../../tutorials/openclaw_integration.md), [OpenCode](../../tutorials/opencode_integration.md), and [Qwen Code](../../tutorials/litellm_qwen_code_cli.md).
@@ -42,7 +44,7 @@ The **Desktop & Cowork** guides use one shared gateway configuration, including 
 
 A request through LiteLLM is authenticated twice. The client authenticates to LiteLLM with a virtual key or a sign-in token, which identifies the user and team and decides which models, budgets, and guardrails apply. LiteLLM then calls the provider with the credentials in its own `model_list`, so developers never hold OpenAI or Anthropic keys and their personal Claude or ChatGPT subscriptions are not used
 
-Billing a user's own subscription is a separate, opt-in setup: [Claude Code Max](../../tutorials/claude_code_max_subscription.md) and [BYOK](../../tutorials/claude_code_byok.md) forward the user's Anthropic credential upstream, and the [ChatGPT subscription provider](../../providers/chatgpt.md) routes models through a ChatGPT login on the proxy
+To bill a user's own subscription you need to opt in to [Claude subscription routing](../../tutorials/claude_code_max_subscription.md) for Claude Ultra and other plans that include Claude Code. Subscription routing and [BYOK](../../tutorials/claude_code_byok.md) will forward the user's Anthropic credential upstream. The [ChatGPT subscription provider](../../providers/chatgpt.md) will route the models through a ChatGPT login on the proxy.
 
 ## Choose how users sign in
 
