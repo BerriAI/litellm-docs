@@ -37,6 +37,7 @@
 .heroGrid { display: grid; grid-template-columns: 1fr 1.05fr; gap: 56px; align-items: center; padding-top: 64px; }
 .heroGrid > div { min-width: 0; }
 .hero h1 { margin: 0 0 22px !important; color: var(--ink) !important; font-size: clamp(40px, 5.6cqw, 66px) !important; line-height: 1.05 !important; letter-spacing: -.045em !important; font-weight: 600 !important; }
+.hero h1 .x { color: var(--muted); font-weight: 400; margin: 0 .08em; }
 .root .lede { margin: 0; max-width: 480px; color: var(--text); font-size: 19px; line-height: 1.6; }
 
 /* Config panel in the hero */
