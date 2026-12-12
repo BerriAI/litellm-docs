@@ -60,6 +60,14 @@ Skip this step without a database. Helm runs schema changes through a separate m
 
 Run one migration job with the **target image** before application rollout. Require successful schema migration and request-log indexing. Helm and the official Terraform modules provide this job; custom deployments use [`litellm --skip_server_startup`](./database_migrations.md#run-the-migration-job). See [dry runs](./database_migrations.md#dry-run-the-migrations-before-the-upgrade) and [job timeouts](./database_migrations.md#migration-duration-and-timeouts).
 
+### Check compatibility while old pods are serving
+
+The migration job can change a shared database while old gateway pods still serve traffic. `DISABLE_SCHEMA_UPDATE=true` stops gateway pods from running schema updates. Old pods still query the database, and existing connections can keep prepared statements that expect the old result shape.
+
+On a restored copy of production, start the installed gateway version and send representative requests before running the target migration job. Keep the old pods and their database sessions alive. After the job completes, repeat those requests against the old pods before rolling out the target version. Include a request authenticated with a virtual key and any reads or writes that use the changed tables. Check for HTTP errors and PostgreSQL errors such as `cached plan must not change result type`. See [the virtual-key authentication incident](https://github.com/BerriAI/litellm/issues/36418).
+
+If the old version fails against the new schema, schedule a maintenance window. Drain traffic and stop every old gateway that uses the shared database before running the migration job. Start the target version after the job succeeds, then verify readiness and representative requests before restoring traffic.
+
 ## 3. Roll out the new version {#upgrade-with-helm-or-terraform}
 
 | Deployment | Action |
