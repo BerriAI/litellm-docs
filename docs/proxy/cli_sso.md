@@ -130,7 +130,7 @@ Example poll response (after SSO completes):
    lite login
    ```
 
-   This will open a browser window to authenticate. If you have connected LiteLLM Proxy to your SSO provider, you should be able to login with your SSO credentials. Once logged in, you can use the CLI to make requests to the LiteLLM Gateway.
+   This will open a browser window to authenticate. If you have connected LiteLLM Proxy to your SSO provider, you should be able to login with your SSO credentials. A proxy with a custom UI SSO handler signs the browser in through that handler instead, and on a proxy with neither you sign in with your username and password on the Admin UI login form. Either way the browser comes back to the code page <SinceVersion v="1.114.0" />. Once logged in, you can use the CLI to make requests to the LiteLLM Gateway.
 
    The browser page asks for the verification code the terminal printed. To skip typing it, either have the proxy [pre-fill the verification code](#pre-fill-the-verification-code) or, when the browser already holds your SSO session, use [`lite login --pkce`](#browser-sign-in-with-pkce), which needs no code at all
 
