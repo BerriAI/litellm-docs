@@ -2137,6 +2137,7 @@ const providersSidebar = {
       "providers/huggingface_rerank",
     ] },
     "providers/hyperbolic",
+    "providers/impact_relay",
     "providers/inception",
     "providers/inferenceapis",
     "providers/jina_ai",
