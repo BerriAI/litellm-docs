@@ -8,6 +8,8 @@ description: Install Moyai with the Terraform Helm provider and give each agent 
 
 Use Terraform to install Moyai on an existing EKS cluster and run agent commands in isolated Kubernetes pods. This example gives each workspace **4 vCPUs and 16 GiB of memory**. Moyai creates a Kubernetes Job when a workspace starts, so you can size the workspace independently of the Moyai application pod. Existing Lambda workspaces keep their original provider.
 
+If you need 16 GiB from startup, the pod in this example requests that full amount. Lambda MicroVM images accept a baseline of up to 8 GB at creation. At runtime, Lambda can grow a 4 GB baseline to 16 GB or an 8 GB baseline to 32 GB. Use the baseline when configuring a Lambda image. [AWS MicroVM sizing](https://docs.aws.amazon.com/lambda/latest/dg/microvms-images.html#microvms-images-sizing)
+
 ## Prepare the cluster
 
 Use EKS Auto Mode on Kubernetes 1.36 or later with network policy enforcement. Allow the Moyai worker to reach sandbox pods on TCP 8443. Plan for 20 GiB of ephemeral storage and 256 MiB of runtime memory overhead per active workspace in addition to its CPU and memory requests. If you need to provision a cluster, see [AWS's EKS Terraform examples](https://github.com/aws-samples/sample-eks-docs/tree/main/agents/terraform). [Moyai sandbox prerequisites](https://github.com/BerriAI/moyai/blob/v0.3.0/docs/kubernetes-sandboxes.md#prerequisites)
