@@ -2023,6 +2023,7 @@ LiteLLM supports OpenAI's `detail` parameter for specifying the image resolution
 - `"medium"` - Maps to `MEDIA_RESOLUTION_MEDIUM`
 - `"high"` - Maps to `MEDIA_RESOLUTION_HIGH` (1120 tokens for images)
 - `"ultra_high"` - Maps to `MEDIA_RESOLUTION_ULTRA_HIGH`
+- `"original"` maps to `MEDIA_RESOLUTION_ULTRA_HIGH` on Gemini 3+ <SinceVersion v="1.115.0" /> for an image whose type LiteLLM can see (from a data URL, a file extension, the content type of an image URL that it downloads, or `format` - e.g. `"image/png"`). Videos, documents and Gemini Files API references with no `format` use the default and a file id from LiteLLM's `/v1/files` is one of those references. On Gemini 2.x it is treated as no `detail` so another image's `detail` will set the resolution for the whole request. Codex will replace `"original"` with `"high"` unless its model catalog entry for the model has `supports_image_detail_original: true` set (which is off for models that Codex doesn't know about) so you'll need to add that entry via Codex's `model_catalog_json` setting.
 - `"auto"` or `None` - Model decides optimal resolution (no `media_resolution` set)
 
 **Usage Examples:**
@@ -2105,6 +2106,8 @@ response = completion(
 **Gemini 3+ Per-Part Resolution:** Each image or video can have its own `detail` setting, allowing mixed-resolution requests (e.g., a high-res chart alongside a low-res icon). This works with both `image_url` and `file` content types.
 
 **Gemini 2.x Global Resolution:** When multiple images have different `detail` values, LiteLLM uses the highest resolution found and applies it globally via `mediaResolution` in `generationConfig` (e.g., if one image has `"low"` and another has `"high"`, all images will use `"high"`).
+
+**Gemini image generation models:** `gemini-3-pro-image`, `gemini-3.1-flash-image`, their previews and `nano-banana-pro-preview` take no per-image resolution on Google AI Studio. `"original"`, `"auto"` and no `detail` send the default. An explicit `"low"`, `"medium"`, `"high"` or `"ultra_high"` will return a 400 unless `drop_params` is set, in which case it will drop it <SinceVersion v="1.115.0" />. Google will answer 400 to any `detail` on `gemini-2.5-flash-image` (which is not on this list) even with `drop_params` set. LiteLLM gets this from the price map via `supports_media_resolution`. It's `false` on the models and `true` on the other Gemini 3+ image generation models. A proxy that loads an older version of the map via `LITELLM_MODEL_COST_MAP_URL` will send the default for `"original"` on every Gemini image generation model until its own copy of the map has those rows.
 :::
 
 ## Video Metadata Control
