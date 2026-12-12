@@ -714,6 +714,19 @@ Use this when:
 
 The tradeoff is that every query pays the prepare cost instead of amortizing it, which adds a small per-query overhead. An explicit `pgbouncer` key in `database_extra_connection_params` takes precedence over this flag.
 
+### Running Behind a Self-Managed PgBouncer
+
+<SinceVersion v="1.112.2" />
+
+{/* keep-version-note */} LiteLLM v1.112.0 and v1.112.1 send the `extra_float_digits` startup parameter and an empty `options` parameter on every database connection. A stock PgBouncer refuses a connection with a startup parameter it doesn't track, so every virtual key auth fails behind a self-managed PgBouncer on those versions. Upgrade to <SinceVersion v="1.112.2" />, which sends only the parameters PgBouncer accepts. If you can't upgrade, add both names to `pgbouncer.ini`:
+
+```ini
+[pgbouncer]
+ignore_startup_parameters = extra_float_digits,options
+```
+
+The in-container PgBouncer that the Helm chart's `database.connectionPool` starts already ignores `extra_float_digits`, so it isn't affected. LiteLLM still sends `options` when you set `database_statement_timeout` or `database_lock_timeout`, and PgBouncer before 1.20 refuses it unless `ignore_startup_parameters` lists `options`. Listing it makes PgBouncer drop the parameter, so those timeouts don't apply on pooled connections. See [PR #56231](https://github.com/BerriAI/litellm/pull/56231).
+
 ## LiteLLM License Key (Enterprise)
 
 To enable [LiteLLM Enterprise features](https://docs.litellm.ai/docs/enterprise), set your license key as an environment variable:
