@@ -32,13 +32,13 @@ Before you begin, ensure you have:
 
 ## Option 1: LiteLLM extension for VS Code
 
-The extension lives in the LiteLLM repository under [`vscode-extension/`](https://github.com/BerriAI/litellm/tree/main/vscode-extension). It reads the gateway's `GET /model_group/info` for the key you configure, so the picker shows exactly the chat models that key can use, each with its input and output price per 1M tokens. Models whose gateway entry lists `supported_reasoning_efforts` get a Reasoning Effort option in the model picker, and the effort you pick is sent as `reasoning_effort` on every request to that model. Requests go to `POST /v1/chat/completions` as streaming chat completions with tools and images passed through, so routing, fallbacks, guardrails, and spend tracking all apply as usual.
+The extension lives in the LiteLLM repository under [`vscode-extension/`](https://github.com/BerriAI/litellm/tree/main/litellm/vscode-extension). It reads the gateway's `GET /model_group/info` for the key you configure, so the picker shows exactly the chat models that key can use, each with its input and output price per 1M tokens. Models whose gateway entry lists `supported_reasoning_efforts` get a Reasoning Effort option in the model picker, and the effort you pick is sent as `reasoning_effort` on every request to that model. Requests go to `POST /v1/chat/completions` as streaming chat completions with tools and images passed through, so routing, fallbacks, guardrails, and spend tracking all apply as usual.
 
 ### Step 1: Build and install the extension
 
 ```bash
 git clone https://github.com/BerriAI/litellm.git
-cd litellm/vscode-extension
+cd litellm/litellm/vscode-extension
 npm ci
 npm run package
 code --install-extension litellm-vscode-0.1.0.vsix
@@ -48,7 +48,7 @@ Every push to `main` that touches the extension also builds a `litellm-vscode` a
 
 ### Step 2: Connect to your gateway
 
-1. Run `Chat: Manage Language Models` from the Command Palette and pick `LiteLLM`
+1. Run `Chat: Manage Language Models` from the Command Palette. In the Language Models editor, click **Add Models** and select **LiteLLM**. The extension from Step 1 adds this provider. If **LiteLLM** is missing, open the Extensions view and check that the LiteLLM extension is installed and enabled in the current profile. Then run `Developer: Reload Window` and open **Add Models** again.
 2. Enter a name for the connection, the gateway URL (for example `https://litellm.example.com`), and a LiteLLM API key: a virtual key, or on an SSO gateway the output of `lite auth print-token` (see [the next section](#sign-in-with-sso-instead-of-a-virtual-key)). The key is stored in VS Code's secret storage
 
 The Language Models editor now lists the chat models that key can reach under the name you chose. Add `LiteLLM` again with another name to reach a second gateway or a second key.

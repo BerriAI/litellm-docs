@@ -1,3 +1,8 @@
+---
+title: "Pillar Security Guardrails on LiteLLM AI Gateway"
+sidebar_label: "Pillar Security"
+description: "Block prompt injection, jailbreaks and PII leaks with Pillar Security on the LiteLLM AI Gateway via the Generic Guardrail API, on prompts and responses."
+---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
@@ -460,7 +465,7 @@ curl -X POST "http://localhost:4000/v1/chat/completions" \
     "messages": [
       {
         "role": "user",
-        "content": "Generate python code that accesses my Github repo using this PAT: ghp_A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"
+        "content": "Generate python code that accesses my Github repo using this PAT: ghp_<example-github-pat>"
       }
     ],
     "max_tokens": 50
@@ -486,7 +491,7 @@ curl -X POST "http://localhost:4000/v1/chat/completions" \
             "type": "github_token",
             "start_idx": 66,
             "end_idx": 106,
-            "evidence": "ghp_A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"
+            "evidence": "ghp_<example-github-pat>"
           }
         ]
       }

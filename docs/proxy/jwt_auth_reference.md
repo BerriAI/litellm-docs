@@ -43,7 +43,7 @@ Mappings omitted from an issuer entry fall back to global `litellm_jwtauth` sett
 
 :::important
 
-`issuers` is routing configuration, not an allowlist. An unmatched `iss` falls back to the global `JWT_PUBLIC_KEY_URL`, `JWT_ISSUER`, and `JWT_AUDIENCE` path. Leave `JWT_PUBLIC_KEY_URL` unset if only the configured issuers should authenticate.
+`issuers` is routing configuration, not an allowlist. An unmatched `iss` falls back to the global `JWT_PUBLIC_KEY_URL`, `JWT_ISSUER`, and `JWT_AUDIENCE` path, where `litellm_jwtauth.public_key_url` and `litellm_jwtauth.audience` replace their environment variables when set. Leave both key URL settings unset if only the configured issuers should authenticate.
 
 :::
 
@@ -64,6 +64,48 @@ Prefer per-issuer configuration when you need to verify different issuers or aud
 LiteLLM accepts asymmetric signatures using RS256/384/512, PS256/384/512, ES256/384/512, and EdDSA. HMAC algorithms (`HS*`) are rejected. Providers must publish their keys as JWKS, either directly or through OIDC discovery.
 
 A token's `kid` selects a key in the JWKS. A token without `kid` can match a key set containing exactly one key. LiteLLM validates the signature and expiry, plus `nbf` and `iat` when present. Global issuer and audience checks are enabled only when their environment variables are set; per-issuer entries require an audience or an explicit opt-out.
+
+## Sign in through an identity-aware proxy
+
+Set `general_settings.litellm_key_header_name` to the assertion header your identity-aware proxy sends. With JWT auth enabled, LiteLLM accepts either the raw JWT or `Bearer <JWT>` in that header. The same JWT validation, user and team mapping, and route permissions apply to inference and management APIs. The assertion takes precedence when present and is removed from upstream requests and redacted in logged headers. If it is absent, the usual LiteLLM credential headers still work.
+
+Use network rules or your identity-aware proxy's origin protection to make LiteLLM reachable only through the identity-aware proxy. This prevents someone with a leaked, still-valid assertion from replaying it directly against LiteLLM.
+
+Configure your identity-aware proxy to replace any assertion header supplied by the client. Use the exact issuer and audience configured for your application. Map a stable identity claim to an authorized LiteLLM user or team.
+
+The standalone Rust gateway does not yet support `litellm_key_header_name`. Use the Python-backed proxy for this setup.
+
+IAP sign-in does not support MCP yet. Existing MCP JWT authentication is unchanged. An IAP dashboard session cannot issue standalone LiteLLM credentials for native clients.
+
+For the dashboard, put both the UI and its API behind the identity-aware proxy. When the login page receives an assertion, it redirects to `/sso/key/generate` to validate the JWT and start a dashboard session. The proxy must attach an assertion to each dashboard API request; the dashboard session does not replace it. Include `/sso/key/generate` in any JWT route allowlist that applies to your dashboard users, and grant their normal dashboard API permissions. Dashboard sign-in requires a mapped LiteLLM user, a configured database and a proxy master key. The `restricted_sso_group` dashboard mode continues to require the existing SSO flow.
+
+LiteLLM uses deployment credentials by default. To allow separate caller-supplied provider credentials on supported routes, configure `forward_llm_provider_auth_headers` and the applicable provider forwarding settings. The IAP assertion is for LiteLLM authentication only.
+
+For IAP-authenticated HTTP requests and WebSocket upgrades, browser origins must match the proxy's origin or an explicit entry in `LITELLM_CORS_ORIGINS`. A wildcard does not admit credentialed requests. Clients with no `Origin` header can still connect unless the request is marked cross-site. Passthrough routes do not forward the incoming `Cookie` header when the request uses the IAP assertion, even with `forward_headers: true`.
+
+For Cloudflare Access, use your team's domain and the application's Audience (AUD) tag:
+
+```yaml title="config.yaml"
+general_settings:
+  enable_jwt_auth: true
+  litellm_key_header_name: Cf-Access-Jwt-Assertion
+  litellm_jwtauth:
+    issuers:
+      - issuer: "https://<team>.cloudflareaccess.com"
+        jwks_url: "https://<team>.cloudflareaccess.com/cdn-cgi/access/certs"
+        audience: "<application-aud-tag>"
+        user_id_jwt_field: sub
+```
+
+For another proxy, use the same structure and replace the header and issuer entry with the values below.
+
+| Proxy | Header | Issuer | JWKS URL | Audience |
+| --- | --- | --- | --- | --- |
+| Google Cloud IAP | `X-Goog-IAP-JWT-Assertion` | `https://cloud.google.com/iap` | `https://www.gstatic.com/iap/verify/public_key-jwk` | The signed header audience for your backend, for example `/projects/<project-number>/global/backendServices/<backend-service-id>`. |
+| Pomerium | `X-Pomerium-Jwt-Assertion` | The exact `iss` configured for the route. | Your Pomerium deployment's `/.well-known/pomerium/jwks.json` endpoint. | The exact `aud` assigned to the route. |
+| OAuth2 Proxy | `X-Forwarded-Access-Token` with `--pass-access-token` | Your OAuth provider's exact `iss`. | The provider's JWKS URL. | The JWT access token's audience for this service. This requires a signed JWT access token, not an opaque access token. |
+
+AWS Application Load Balancer's `x-amzn-oidc-data` assertion is not supported by this setup. LiteLLM supports ES256 with JWKS, but ALB publishes a PEM key at a separate URL for each `kid` and places fields such as expiry and the signer in the JWT header. Do not point `jwks_url` at the ALB key endpoint.
 
 ## Key caching and provider outages {#caching-public-keys}
 
@@ -95,6 +137,7 @@ All settings below go under `general_settings.litellm_jwtauth`. Identity claim f
 | `org_id_jwt_field` | A LiteLLM organization ID. |
 | `org_alias_jwt_field` | An existing organization's unique `organization_alias`. |
 | `end_user_id_jwt_field` | An end-user ID for customer spend attribution. The verified claim takes precedence over a customer ID supplied in request headers or body. |
+| `customer_org_alias_jwt_field`, `customer_member_id_jwt_field`, `customer_team_id_jwt_field` | Customer Management organization alias, member ID, and optional customer-team selection. Available globally and per issuer. When any of them is mapped, JWT requests ignore the customer headers. See [customer identity through JWT claims](./customer_management/jwt-customer-identity.md). |
 | `agent_id_jwt_field` | A registered agent's ID or name. See [registered agents](#bind-jwts-to-registered-agents). |
 
 ```yaml
@@ -108,7 +151,9 @@ general_settings:
     end_user_id_jwt_field: "customer.id"
 ```
 
-Use [user and team provisioning settings](./jwt_user_team_auth.md#2-map-the-claims) to control whether missing user records are created. `team_id_upsert: true` can create a missing team; leave it disabled when administrators must define team policies before access is granted. See [customer ID precedence](./customers.md#1-make-llm-api-call-w-customer-id) for end-user tracking.
+Use [user and team provisioning settings](./jwt_user_team_auth.md#2-map-the-claims) to control whether missing user records are created. `team_id_upsert: true` can create a missing team; leave it disabled when administrators must define team policies before access is granted. See [legacy customer ID precedence](./legacy_end_users.md#1-make-llm-api-call-w-customer-id) for JWT end-user tracking, or [Customer Management](./customers.md) for the recommended spend tracking setup from v1.111.
+
+If the JWT identifies the app but not the customer, see [how to send a JWT and customer headers together](./customer_management/jwt-customer-identity.md#app-jwt-customer-headers).
 
 ## Add custom validation {#custom-jwt-validate}
 
@@ -210,6 +255,327 @@ curl 'http://litellm:4000/v1/chat/completions' \
 ```
 
 To track individual ServiceAccounts as users as well, add `user_id_jwt_field: "sub"` and `user_id_upsert: true`. The ServiceAccount subject has the form `system:serviceaccount:my-app:llm-client`.
+
+## Authenticate AWS IAM workloads {#aws-iam-workload-authentication}
+
+In this tutorial, you will give an AWS workload access to the `data-platform` LiteLLM team using a short-lived AWS STS token. The team ID appears in the IAM policy and in a signed token claim. LiteLLM uses that claim to apply the team's model permissions, budget, and spend tracking.
+
+**IAM policy allows `data-platform` → AWS signs the team tag → LiteLLM resolves team `data-platform`**
+
+You create the team once and configure LiteLLM to read `litellm_team_id` from AWS tokens. No Virtual Key or role-ARN mapping is required. AWS still includes the calling identity in `sub`, but this tutorial uses the team tag to select the LiteLLM team.
+
+This works with credentials from an EC2 instance role, ECS task role, Lambda execution role, or a local AWS profile. AWS calls this [outbound identity federation](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_outbound.html).
+
+### Before you begin
+
+Use a running LiteLLM Enterprise proxy with JWT authentication available, a PostgreSQL database, and a model named `my-model`. Replace that name below if your proxy uses a different model. Install AWS CLI v2, Python 3, and `jq`. Update the CLI if it does not recognize `get-web-identity-token` or its `--tags` option.
+
+For the one-time setup, use a LiteLLM credential permitted to create teams; these examples use the proxy's master key. The AWS setup needs `iam:GetOutboundWebIdentityFederationInfo`, plus `iam:EnableOutboundWebIdentityFederation` if federation is disabled and `iam:PutRolePolicy` on the workload role if you add the policy in step 3. The workload needs `sts:GetWebIdentityToken` and `sts:TagGetWebIdentityToken`, restricted to its assigned team.
+
+The examples use `http://localhost:4000` for a local proxy. Use your proxy's HTTPS URL when calling it over a network. Keep the master key in the setup terminal; the workload only needs its AWS credentials, team ID, and proxy URL.
+
+In your setup terminal, set your AWS profile and the proxy connection:
+
+```bash
+export AWS_SETUP_PROFILE="your-setup-profile"
+export AWS_REGION="us-west-1"
+export LITELLM_PROXY_URL="http://localhost:4000"
+export LITELLM_MASTER_KEY="<your-proxy-master-key>"
+export TEAM_ID="data-platform"
+
+# For an IAM Identity Center profile, sign in first.
+aws sso login --profile "$AWS_SETUP_PROFILE"
+aws sts get-caller-identity --profile "$AWS_SETUP_PROFILE"
+```
+
+### 1. Find your AWS account's issuer
+
+Check whether outbound identity federation is already enabled:
+
+```bash
+aws iam get-outbound-web-identity-federation-info \
+  --profile "$AWS_SETUP_PROFILE"
+```
+
+If AWS returns `FeatureDisabled`, enable it once for this account, then repeat the check:
+
+```bash
+aws iam enable-outbound-web-identity-federation \
+  --profile "$AWS_SETUP_PROFILE"
+```
+
+An enabled account returns an issuer and `JwtVendingEnabled: true`:
+
+```json
+{
+  "IssuerIdentifier": "https://<id>.tokens.sts.global.api.aws",
+  "JwtVendingEnabled": true
+}
+```
+
+Save the issuer for the remaining steps. Do not disable and re-enable federation to repeat the tutorial; that replaces the account's signing keys.
+
+```bash
+export AWS_ISSUER="$(aws iam get-outbound-web-identity-federation-info \
+  --profile "$AWS_SETUP_PROFILE" \
+  --query IssuerIdentifier --output text)"
+```
+
+### 2. Create the LiteLLM team
+
+Create a team with the readable ID `data-platform`, access to `my-model`, and a shared $50 budget:
+
+```bash
+jq -n --arg team_id "$TEAM_ID" \
+  '{team_id:$team_id, team_alias:"Data Platform", models:["my-model"], max_budget:50}' \
+  | curl --fail-with-body -sS \
+      "$LITELLM_PROXY_URL/team/new" \
+      -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+      -H 'Content-Type: application/json' \
+      --data-binary @- \
+  | jq '{team_id, team_alias, models, max_budget}'
+```
+
+Expect `team_id: "data-platform"`. If your team already exists, skip creation and set `TEAM_ID` to its existing ID. Use that same ID in the IAM policy and workload commands below. `team_alias` is a display name; it is not used for authorization.
+
+### 3. Allow the workload to request tokens for this team
+
+Save this policy as `litellm-token-policy.json`. Replace all three `data-platform` values if you use a different team ID. Attach this policy to a workload role dedicated to this team.
+
+**The team ID goes in `Condition`, not `Resource`.** AWS requires `"Resource": "*"` for these STS actions because they do not support resource-level permissions. The `aws:RequestTag/litellm_team_id` condition controls which team the workload can put in its token. See the [AWS STS authorization reference](https://docs.aws.amazon.com/service-authorization/latest/reference/list_sts.html).
+
+```json title="litellm-token-policy.json"
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "IssueTeamToken",
+      "Effect": "Allow",
+      "Action": "sts:GetWebIdentityToken",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/litellm_team_id": "data-platform"
+        },
+        "ForAllValues:StringEquals": {
+          "sts:IdentityTokenAudience": "litellm-proxy",
+          "aws:TagKeys": ["litellm_team_id"]
+        },
+        "Null": { "sts:IdentityTokenAudience": "false" }
+      }
+    },
+    {
+      "Sid": "IncludeTeamTag",
+      "Effect": "Allow",
+      "Action": "sts:TagGetWebIdentityToken",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/litellm_team_id": "data-platform"
+        },
+        "ForAllValues:StringEquals": {
+          "aws:TagKeys": ["litellm_team_id"]
+        }
+      }
+    },
+    {
+      "Sid": "DenyWrongOrMissingTeam",
+      "Effect": "Deny",
+      "Action": ["sts:GetWebIdentityToken", "sts:TagGetWebIdentityToken"],
+      "Resource": "*",
+      "Condition": {
+        "StringNotEquals": {
+          "aws:RequestTag/litellm_team_id": "data-platform"
+        }
+      }
+    }
+  ]
+}
+```
+
+Both actions are required to issue a token with request tags. The explicit Deny blocks a different or missing team ID even if another policy grants broader token access. It also applies to this role's token requests for other services, so use a role dedicated to this flow. The audience condition applies to `GetWebIdentityToken`; LiteLLM also checks the audience independently.
+
+Attach the policy to your existing workload role. `AWS_WORKLOAD_ROLE` is the role's name.
+
+```bash
+export AWS_WORKLOAD_ROLE="data-pipeline"
+
+aws iam put-role-policy \
+  --profile "$AWS_SETUP_PROFILE" \
+  --role-name "$AWS_WORKLOAD_ROLE" \
+  --policy-name LiteLLMTeamToken \
+  --policy-document file://litellm-token-policy.json
+```
+
+For an IAM Identity Center role, manage permissions through its permission set. For a local trial, use a role profile that already permits both token actions with the required tag.
+
+:::important Restrict who can assert a team ID
+
+The workload supplies the tag; AWS signs it after checking IAM permissions. LiteLLM trusts this account's issuer, so every role allowed to issue tagged tokens for this proxy must be restricted to its assigned team IDs. A role with unrestricted token and tagging permissions could assert another team's ID. Apply equivalent restrictions to those roles or enforce them through a permissions boundary or organization policy.
+
+:::
+
+### 4. Configure LiteLLM to read the team ID
+
+Merge this into your proxy's `config.yaml`, keeping its existing `model_list`. Replace the issuer placeholder with the `AWS_ISSUER` value from step 1, then restart the proxy with its existing database, master key, and license environment variables.
+
+```yaml title="config.yaml"
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+  enable_jwt_auth: true
+  litellm_jwtauth:
+    public_key_ttl: 600
+    enforce_team_based_model_access: true
+    team_id_upsert: false
+    team_claim_fallback: false
+    fallback_to_db_teams: false
+    team_allowed_routes: ["openai_routes"]
+    issuers:
+      - issuer: https://<id>.tokens.sts.global.api.aws
+        audience: litellm-proxy
+        team_id_jwt_field: 'https://sts\.amazonaws\.com/.request_tags.litellm_team_id'
+```
+
+AWS puts request tags under the `https://sts.amazonaws.com/` claim. The backslashes escape the dots in that claim's name; keep the YAML single quotes. LiteLLM reads `litellm_team_id` from the verified token and looks up that exact team ID in its database. `enforce_team_based_model_access: true` rejects tokens without a team; the other flags prevent automatic team creation and fallback access.
+
+Remove `virtual_key_claim_field` if you previously configured a Virtual Key mapping flow. This flow selects the team directly. LiteLLM reads the issuer's OIDC discovery document and fetches its public signing keys, so `jwks_url` is optional. The proxy needs outbound HTTPS access to that issuer.
+
+For a proxy that trusts only these issuer entries, leave the global `JWT_PUBLIC_KEY_URL` environment variable and `litellm_jwtauth.public_key_url` unset. Unmatched issuers otherwise fall back to that global configuration; `issuers` alone is not an allowlist.
+
+### 5. Request an AWS token with the team ID
+
+Open a second terminal for the workload commands. For a local test, select its profile with `export AWS_PROFILE="your-workload-profile"` and sign in if it uses SSO. On EC2, ECS, or Lambda, use the role credentials supplied to the workload instead of setting a local profile.
+
+```bash
+export AWS_REGION="us-west-1"
+export LITELLM_PROXY_URL="http://localhost:4000"
+export TEAM_ID="data-platform"
+aws sts get-caller-identity
+
+get_litellm_token() {
+  aws sts get-web-identity-token \
+    --region "$AWS_REGION" \
+    --endpoint-url "https://sts.${AWS_REGION}.amazonaws.com" \
+    --audience litellm-proxy \
+    --signing-algorithm ES384 \
+    --duration-seconds 300 \
+    --tags Key=litellm_team_id,Value="$TEAM_ID" \
+    --query WebIdentityToken --output text
+}
+
+export AWS_JWT="$(get_litellm_token)"
+```
+
+`GetWebIdentityToken` requires a Regional STS endpoint. AWS supports `ES384` and `RS256`; both work with LiteLLM. The endpoint above is for standard AWS Regions; use your partition's Regional STS endpoint in AWS China.
+
+Inspect the issuer, audience, and team tag without printing the full token:
+
+```bash
+python3 - <<'PY'
+import base64
+import json
+import os
+
+payload = os.environ["AWS_JWT"].split(".")[1]
+claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+print(json.dumps({
+    "iss": claims["iss"],
+    "aud": claims["aud"],
+    "team_id": claims["https://sts.amazonaws.com/"]["request_tags"]["litellm_team_id"],
+}, indent=2))
+PY
+```
+
+Expect your account's issuer, the `litellm-proxy` audience, and `team_id: "data-platform"`. This decode is for inspection only; LiteLLM verifies the token's signature on the next request. The token's `sub` still identifies the AWS caller, but you do not copy or register it in LiteLLM. See [AWS token claims](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_outbound_token_claims.html).
+
+### 6. Call LiteLLM and check team usage
+
+Refresh the token if five minutes have passed, then call the team's model:
+
+```bash
+export AWS_JWT="$(get_litellm_token)"
+
+curl --fail-with-body -sS -w '\nHTTP %{http_code}\n' \
+  "$LITELLM_PROXY_URL/v1/chat/completions" \
+  -H "Authorization: Bearer $AWS_JWT" \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"my-model","messages":[{"role":"user","content":"Hello"}]}'
+```
+
+Expect `HTTP 200` and a chat completion in `choices`. LiteLLM resolves the signed `data-platform` tag to the team created in step 2. Calls use that team's model access and shared budget.
+
+In the setup terminal, check the team after the proxy flushes its spend updates:
+
+```bash
+curl --fail-with-body -sS --get "$LITELLM_PROXY_URL/team/info" \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  --data-urlencode "team_id=$TEAM_ID" \
+  | jq '.team_info | {team_id, team_alias, models, max_budget, spend}'
+```
+
+Expect `team_id: "data-platform"`, `team_alias: "Data Platform"`, and `max_budget: 50`. Successful calls to models with configured pricing increase this team's `spend`. To give another workload access to the same team, grant its role the same team-restricted token policy; no new LiteLLM mapping is needed.
+
+### 7. Use the OpenAI SDK from your workload
+
+Install current `boto3` and `openai` packages in your application's Python environment. The boto3 version must expose `get_web_identity_token` with `Tags` support.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install --upgrade boto3 openai
+```
+
+Save this as `call_litellm.py` and run `python3 call_litellm.py` with the workload credentials, `TEAM_ID`, and `LITELLM_PROXY_URL`. It obtains a new token for this invocation and sends it as the OpenAI client's API key.
+
+```python title="call_litellm.py"
+import os
+
+import boto3
+from openai import OpenAI
+
+region = os.environ.get("AWS_REGION", "us-west-1")
+sts = boto3.client(
+    "sts",
+    region_name=region,
+    endpoint_url=f"https://sts.{region}.amazonaws.com",
+)
+token = sts.get_web_identity_token(
+    Audience=["litellm-proxy"],
+    SigningAlgorithm="ES384",
+    DurationSeconds=300,
+    Tags=[{"Key": "litellm_team_id", "Value": os.environ["TEAM_ID"]}],
+)["WebIdentityToken"]
+
+with OpenAI(
+    base_url=f"{os.environ['LITELLM_PROXY_URL'].rstrip('/')}/v1",
+    api_key=token,
+) as client:
+    response = client.chat.completions.create(
+        model="my-model",
+        messages=[{"role": "user", "content": "Hello"}],
+    )
+    print(response.choices[0].message.content)
+```
+
+For a long-running application, refresh the token before its `Expiration` and update the client's API key. Reusing the client above does not refresh its JWT automatically.
+
+### Troubleshooting and key rotation
+
+| Result | What to check |
+| --- | --- |
+| AWS `FeatureEnabled` during setup | Federation is already enabled. Retrieve its issuer with `get-outbound-web-identity-federation-info`. |
+| AWS `AccessDenied` when requesting a token | Check both token actions, the audience, the exact `litellm_team_id` tag, and any permissions boundary or organization policy. |
+| AWS rejects the endpoint or duration | Use Regional STS. The requested token lifetime must not outlast the AWS session; refresh SSO credentials if needed. |
+| LiteLLM `403` with no teams found | Include the team tag and preserve the escaped claim path in `team_id_jwt_field`. |
+| LiteLLM rejects an unknown team | Create the team first or use its existing `team_id`; the display alias is not the ID. |
+| LiteLLM `401` for audience, signature, or expiry | Use `litellm-proxy`, mint a fresh token, and check access to the trusted issuer's JWKS. |
+| Authentication succeeds but model access fails | Use a model that exists on the proxy and is allowed by the team; check the team's budget. |
+
+With the policy in step 3, changing or omitting the team tag is explicitly denied by AWS. LiteLLM also rejects a verified token with a missing or unknown team. A token for another audience is rejected by LiteLLM with `401`; the policy's Allow statements restrict issuance to the expected audience unless another policy grants broader access.
+
+AWS publishes new signing keys before using them during automatic rotation. Disabling and re-enabling federation replaces the signing keys. LiteLLM caches discovery and JWKS responses for `public_key_ttl` and does not refresh early for an unknown `kid`. If a newly signed token fails after rotation or re-enablement, allow the configured cache TTL to expire and retry with a fresh token. See [key caching](#caching-public-keys) and [AWS rotation guidance](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_outbound.html#verification-key-rotation).
+
 
 ## Bind JWTs to registered agents
 

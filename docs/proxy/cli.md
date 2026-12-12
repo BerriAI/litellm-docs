@@ -1,3 +1,7 @@
+---
+displayed_sidebar: tutorialSidebar
+---
+
 # CLI Arguments
 
 This page documents all command-line interface (CLI) arguments available for the LiteLLM proxy server.
@@ -64,7 +68,8 @@ This page documents all command-line interface (CLI) arguments available for the
 ### --keepalive_timeout
    - **Default:** `None`
    - **Type:** `int`
-   - Set the uvicorn keepalive timeout in seconds (uvicorn timeout_keep_alive parameter).
+   - Set the uvicorn keepalive timeout in seconds (uvicorn timeout_keep_alive parameter). Uvicorn's default is 5 seconds. Behind a load balancer that reuses connections, set it above the load balancer's idle timeout, see [Keepalive timeout](./server_tuning.md#keepalive-timeout).
+   - `--run_gunicorn` ignores it, and its workers keep Gunicorn's 2-second keep-alive.
    - **Usage:** 
      ```shell
      litellm --keepalive_timeout 30
@@ -74,6 +79,16 @@ This page documents all command-line interface (CLI) arguments available for the
     export KEEPALIVE_TIMEOUT=30
     litellm
     ```
+
+### --log_pipelined_requests
+
+This boolean is off by default. Set `--log_pipelined_requests` or `LOG_PIPELINED_REQUESTS=True` to log a warning when a new HTTP/1.1 request arrives on a connection prior to the previous response having finished. The proxy will keep the connection open and process the requests in order. If you enable both logging and resetting, [`--reset_pipelined_requests`](#--reset_pipelined_requests) takes precedence.
+
+### --reset_pipelined_requests
+
+This boolean is off by default. `--reset_pipelined_requests` or `RESET_PIPELINED_REQUESTS=True` can be set to reset the connection when a new request comes in prior to the previous response having finished. The proxy will log a warning with the peer address for each such reset. Clients that are intentionally pipelining their requests will also get resets. Clients can of course still reuse the connection after each response has finished.
+
+See [Pipelined requests](./server_tuning.md#pipelined-requests) for supported servers.
 
 ### --max_request_header_size
 
@@ -112,6 +127,7 @@ This sets Uvicorn's `h11_max_incomplete_event_size`, the number of bytes buffere
    - **Type:** `int`
    - Recycle each worker after it has served this many HTTP requests, health probes included. This is useful for mitigating memory growth over time.
    - Only safe with `--num_workers` 2 or more. With a single worker the whole proxy stops serving when the limit is hit: Uvicorn exits the process and Gunicorn accepts no connections until the replacement worker has booted. The proxy prints a warning at startup in that case.
+   - Each recycle drops requests behind a keep-alive reverse proxy, and from v1.108.0 cancels requests still running after `GRACEFUL_SHUTDOWN_TIMEOUT`. Use it only as a last resort for memory growth, see [Recycle workers](./server_tuning.md#recycle-workers).
    - For uvicorn: maps to `limit_max_requests`
    - For gunicorn: maps to `max_requests`
    - **Usage:** 
@@ -462,7 +478,7 @@ A read replica takes the same key under `database.reader`, and it requires the w
 ### --check_migrations_against_existing_data
    - **Default:** `False`
    - **Type:** `bool` (Flag)
-   - Dry-run this version's pending migrations on `DATABASE_URL`: the real SQL runs inside one transaction that is rolled back, so PostgreSQL reports the row or schema that would make the upgrade fail, then exit. Exit code 0 lists each migration with its duration, 2 prints PostgreSQL's error. Holds the same locks the upgrade will, so run it off-peak. Requires `DATABASE_URL`. See the [Upgrade Guide](./upgrade_guide.md#dry-run-the-migrations-before-the-upgrade).
+   - Dry-run this version's pending migrations on `DATABASE_URL`: the real SQL runs inside one transaction that is rolled back, so PostgreSQL reports the row or schema that would make the upgrade fail, then exit. Exit code 0 lists each migration with its duration, 2 prints PostgreSQL's error. Holds the same locks the upgrade will, so run it off-peak. Requires `DATABASE_URL`. See the [Database Migrations](./database_migrations.md#dry-run-the-migrations-before-the-upgrade).
    - **Usage:**
      ```shell
      litellm --check_migrations_against_existing_data
@@ -501,7 +517,7 @@ A read replica takes the same key under `database.reader`, and it requires the w
 ### --local
    - **Default:** `False`
    - **Type:** `bool` (Flag)
-   - For local debugging purposes.
+   - No-op flag kept for backwards compatibility.
    - **Usage:** 
      ```shell
      litellm --local
@@ -511,7 +527,7 @@ A read replica takes the same key under `database.reader`, and it requires the w
 
 ### --test
    - **Type:** `bool` (Flag)
-   - Proxy chat completions URL to make a test request to.
+   - Sends a test chat completion request to the local proxy (using `--host` and `--port`, with `LITELLM_MASTER_KEY` if set).
    - **Usage:** 
      ```shell
      litellm --test

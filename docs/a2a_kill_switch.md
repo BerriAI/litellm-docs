@@ -84,7 +84,7 @@ agents:
 | `body` | no | JSON object sent as the request body |
 | `auth` | no | One of the auth shapes below |
 
-The `auth` block is a tagged union on `type`. `{"type": "bearer", "token": "..."}` sends `Authorization: Bearer <token>`. `{"type": "api_key", "header_name": "X-API-Key", "key": "..."}` sends the key under the header you name. `{"type": "basic", "username": "...", "password": "..."}` sends an `Authorization: Basic` header. Leave `auth` out for an unauthenticated endpoint.
+The `auth` block is a tagged union on `type`. `{"type": "bearer", "token": "..."}` sends `Authorization: Bearer <token>`. `{"type": "api_key", "header_name": "X-API-Key", "api_key": "..."}` sends the key under the header you name. `{"type": "basic", "username": "...", "password": "..."}` sends an `Authorization: Basic` header. Leave `auth` out for an unauthenticated endpoint.
 
 ## Fire the kill switch
 

@@ -6,6 +6,8 @@ import TabItem from '@theme/TabItem';
 
 Sign in to the Admin UI with OpenID Connect (OIDC), the identity layer built on OAuth 2.0. For SAML providers, use [SAML SSO](./saml_sso.md).
 
+For the **LiteLLM Gateway integration in the Okta Integration Network (OIN)**, follow the [Okta OIN setup guide](./okta_oin.md). It covers the catalog app, deployment configuration, IdP- and SP-initiated sign-in, Just-In-Time provisioning, and XAA resource access.
+
 <EnterpriseFeature feature="SSO">From v1.76.0, SSO is free for up to 5 users. Beyond that, an enterprise license is required.</EnterpriseFeature>
 
 ## How it works
@@ -34,6 +36,8 @@ Choose your provider and register `<PROXY_BASE_URL>/sso/callback` as its sign-in
 
 <Tabs>
 <TabItem value="okta" label="Okta SSO">
+
+Use the [Okta OIN setup guide](./okta_oin.md) for the LiteLLM Gateway catalog integration. The steps below configure a custom Okta OIDC application.
 
 #### Video Walkthrough
 
@@ -212,11 +216,7 @@ PROXY_LOGOUT_URL="https://www.google.com"
 
 ### Okta security settings {#step-4-configure-okta-security-settings}
 
-**GENERIC_CLIENT_STATE** is recommended for Okta to prevent CSRF attacks:
-
-```bash
-GENERIC_CLIENT_STATE="random-string"
-```
+Leave `GENERIC_CLIENT_STATE` unset. LiteLLM generates a random state for each UI login. With `GENERIC_CLIENT_USE_PKCE=true`, a fixed state makes logins that happen at the same time overwrite each other's PKCE verifier and fail.
 
 **PKCE (Proof Key for Code Exchange).** If your Okta application is configured to require PKCE, enable it by setting:
 
@@ -262,7 +262,6 @@ GENERIC_USER_FIRST_NAME_ATTRIBUTE="first_name"
 GENERIC_USER_LAST_NAME_ATTRIBUTE="last_name"
 GENERIC_USER_PROVIDER_ATTRIBUTE="provider"
 GENERIC_USER_EXTRA_ATTRIBUTES="department,employee_id,manager" # comma-separated list of additional fields to extract from SSO response
-GENERIC_CLIENT_STATE="some-state" # if the provider needs a state parameter
 GENERIC_INCLUDE_CLIENT_ID="false" # some providers enforce that the client_id is not in the body
 GENERIC_SCOPE="openid profile email" # default scope openid is sometimes not enough to retrieve basic user info like first_name and last_name located in profile scope
 ```
@@ -346,4 +345,4 @@ Open `/fallback/login` to sign in with a username and password while SSO is enab
 - [SSO permissions](./access_management/sso_permissions.md): sign-in restrictions, roles, team membership, and key creation.
 - [CLI sign-in](./cli_sso.md): sign in from a command-line client.
 - [Custom SSO](./custom_sso.md): customize the sign-in integration.
-- [Customize UI branding](./ui/ui_edit_logo.md): logos and color themes.
+- [Customize UI branding](./ui/ui_edit_logo.md): logos and favicon.

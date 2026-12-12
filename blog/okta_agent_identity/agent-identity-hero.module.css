@@ -1,0 +1,150 @@
+.hero {
+  position: relative;
+  margin: 0;
+  background: #050811;
+  color: #edf2ff;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #1b2846;
+  box-shadow: 0 22px 54px -22px rgba(2, 6, 20, 0.85);
+}
+
+.stage {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.prismTitle {
+  font-family: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.26em;
+  fill: #e8f1ff;
+}
+
+.prismSub {
+  font-family: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  fill: #84a1d6;
+}
+
+.cornerMeta {
+  font-family: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  fill: #647aa8;
+}
+
+.oktaWord {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  fill: #dbeafe;
+}
+
+.gateStatus {
+  font-family: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  fill: #6ee7b7;
+}
+
+.runnerLabel {
+  font-family: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.destTitle {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  fill: #f1f5ff;
+}
+
+.destSub {
+  font-family: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 500;
+  opacity: 0.86;
+}
+
+.bloomPulse {
+  animation: bloomPulse 5.5s ease-in-out infinite;
+}
+
+.scanBeam {
+  animation: scanSweep 4.8s ease-in-out infinite;
+}
+
+.paused .bloomPulse,
+.paused .scanBeam {
+  animation-play-state: paused !important;
+}
+
+@keyframes bloomPulse {
+  0%, 100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes scanSweep {
+  0% {
+    transform: translateY(-76px);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.85;
+  }
+  85% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(292px);
+    opacity: 0;
+  }
+}
+
+.control {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 5px 11px;
+  border-radius: 6px;
+  border: 1px solid rgba(138, 174, 240, 0.3);
+  background: rgba(8, 14, 30, 0.78);
+  color: #cdddf8;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+.control:hover {
+  border-color: rgba(138, 174, 240, 0.62);
+  color: #ffffff;
+}
+
+.control:focus-visible {
+  outline: 2px solid #8fb4ff;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bloomPulse,
+  .scanBeam {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,55 @@
+name: Preview links
+
+# Runs when Vercel marks a PR preview ready, right after vercel[bot] comments.
+# Comments on the PR with a link to every page the PR changed on that preview,
+# and edits the same comment on later pushes.
+on: deployment_status
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  comment:
+    if: >-
+      github.event.deployment_status.state == 'success' &&
+      github.event.deployment.creator.login == 'vercel[bot]' &&
+      startsWith(github.event.deployment.environment, 'Preview')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.deployment.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/preview-links.cjs > routes.json
+      - uses: actions/github-script@v7
+        env:
+          PREVIEW_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
+          SHA: ${{ github.event.deployment.sha }}
+        with:
+          script: |
+            const fs = require('fs');
+            const {MARKER, changedPages, commentBody} = require('./scripts/preview-links.cjs');
+            const {owner, repo} = context.repo;
+            const {PREVIEW_URL: previewUrl, SHA: sha} = process.env;
+
+            const {data: prs} = await github.rest.repos.listPullRequestsAssociatedWithCommit({owner, repo, commit_sha: sha});
+            const pr = prs.find((p) => p.state === 'open' && p.head.sha === sha);
+            if (!pr) return core.info(`No open PR has ${sha.slice(0, 7)} as its head`);
+
+            const routes = JSON.parse(fs.readFileSync('routes.json', 'utf8'));
+            const files = await github.paginate(github.rest.pulls.listFiles, {owner, repo, pull_number: pr.number, per_page: 100});
+            const pages = changedPages(files, routes);
+
+            const comments = await github.paginate(github.rest.issues.listComments, {owner, repo, issue_number: pr.number, per_page: 100});
+            const existing = comments.find((c) => c.user.login === 'github-actions[bot]' && c.body.startsWith(MARKER));
+            if (!pages.length && !existing) return core.info('No rendered pages changed');
+
+            const body = commentBody({pages, previewUrl, sha});
+            if (existing) await github.rest.issues.updateComment({owner, repo, comment_id: existing.id, body});
+            else await github.rest.issues.createComment({owner, repo, issue_number: pr.number, body});
