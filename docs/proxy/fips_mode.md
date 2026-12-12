@@ -1,44 +1,64 @@
 ---
-description: Learn how to enable FIPS mode in LiteLLM, what it currently supports, and what's still being worked on.
+description: Turn on FIPS mode so LiteLLM runs its cryptography in FIPS 140-3 validated modules, and see what it changes and what it doesn't cover.
 ---
 
-# FIPS Mode (Work in Progress)
+# FIPS Mode
 
 <SinceVersion v="1.110.0" />
 
-:::danger[FIPS support is not yet complete]
-FIPS mode is still under development, and some of the changes on this page aren't in a stable release yet. Some setups aren't supported with FIPS mode on, and a few features run part of their cryptography outside the FIPS module. Both are listed under [Known Limitations](#known-limitations).
+FIPS mode makes LiteLLM run its cryptography in FIPS 140-3 validated modules: the OpenSSL FIPS provider of the environment for Python, and the AWS-LC FIPS module that the FIPS build compiles into LiteLLM's Rust layer. LiteLLM itself is not FIPS 140-3 certified. This page shows how to turn FIPS mode on, what it changes, and which setups and operations it doesn't cover.
 
-**FIPS mode is intended for new deployments only.** Enabling it on an existing deployment is not supported. Existing passwords, encrypted secrets, and tokens will not be migrated: password rows and secrets stored without FIPS mode can't be read with it on.
-
-LiteLLM itself is not FIPS 140-3 certified. Instead, it relies on FIPS 140-3 validated cryptographic modules: the OpenSSL FIPS provider of the environment for Python, and the AWS-LC FIPS module that the FIPS build compiles into LiteLLM's Rust layer.
+:::warning[New deployments only]
+Turn FIPS mode on for a new deployment. Turning it on for an existing deployment isn't supported: passwords, encrypted secrets, and tokens stored without FIPS mode can't be read with it on, and nothing migrates them.
 :::
 
-## Enabling FIPS Mode
+## Turn on FIPS mode
 
-To enable FIPS mode, add the following to your LiteLLM configuration:
+Set `fips_mode` in `config.yaml`:
 
 ```yaml
 general_settings:
   fips_mode: true
 ```
 
-When enabled, LiteLLM checks the cryptographic environment during startup. The proxy will refuse to start if:
+<SinceVersion v="1.113.3" /> You can set `LITELLM_FIPS_MODE=true` in the process environment instead. Use it when startup makes AWS calls before the config file is read, such as fetching the config from S3, KMS decryption, AWS Secrets Manager reads during config load, or RDS IAM login tokens. Only `true` turns it on, in any letter case, and no value of it turns off `fips_mode: true` in the config. The proxy and the Rust gateway both read it, so in Helm or Terraform deployments that configure each component separately, set it on both, or they derive different keys for stored secrets.
 
-- Python's OpenSSL is not running with the FIPS provider enabled and `default_properties = fips=yes`.
-- The `cryptography` library is not using a working FIPS provider.
-- `LITELLM_SALT_KEY` is not set or is shorter than 14 bytes. FIPS mode derives its encryption keys from it, and never from the master key.
-- `fips_mode` is not set to a valid boolean, or references an environment variable that is missing.
+FIPS mode also needs a salt key and a master key of at least 14 bytes each:
 
-If any of these checks fail, LiteLLM raises a `FipsModeError` explaining the issue.
+```shell
+export LITELLM_SALT_KEY="sk-$(openssl rand -hex 32)"
+export LITELLM_MASTER_KEY="sk-$(openssl rand -hex 32)"
+```
 
-The master key must also be at least 14 characters. Startup doesn't check it, but FIPS mode signs Admin UI login cookies, invite links, and other HS256 tokens with it, and they fail with `general_settings.fips_mode is on and needs an HMAC key of at least 112 bits` when it is shorter.
+FIPS mode derives its encryption keys from `LITELLM_SALT_KEY`, and never from the master key, so keep the salt key stable and backed up. The master key signs Admin UI login cookies, invite links, and other HS256 tokens. With a shorter one, they fail with `general_settings.fips_mode is on and needs an HMAC key of at least 112 bits`.
 
-## What Changes in FIPS Mode
+## Startup checks
 
-With FIPS mode on, Admin UI passwords are hashed with PBKDF2, and logins are checked one at a time, so a burst of logins queues. Stored secrets are encrypted with AES-256-GCM, whatever `encryption_algorithm` says, under keys derived with KBKDF from `LITELLM_SALT_KEY`. MCP session and OAuth bridge keys are derived with KBKDF too, so rotating `LITELLM_SALT_KEY` ends open MCP sessions. HS256 tokens are signed with the FIPS provider's HMAC.
+With FIPS mode on, the proxy checks the cryptographic environment at startup. It refuses to start with a `FipsModeError` that says what to fix when:
 
-Outbound TLS from Python uses TLS 1.2 or newer without RSA key exchange or ChaCha20. If `SSL_SECURITY_LEVEL` leaves no TLS 1.2 cipher, only TLS 1.3 is offered and servers that only speak TLS 1.2 fail. The Rust layer's TLS runs in the AWS-LC FIPS module and ignores `SSL_ECDH_CURVE=X25519` and ChaCha20 cipher suites. In the FIPS build, JWT authentication refuses RSA keys under 2048 bits or with an odd number of bits.
+| Check | Refuses to start when |
+|---|---|
+| Python's OpenSSL | The FIPS provider isn't enabled with `default_properties = fips=yes` |
+| `cryptography` library | It isn't using a working FIPS provider |
+| `LITELLM_SALT_KEY` | It isn't set, or is shorter than 14 bytes |
+| `fips_mode` | It isn't a boolean, or references an environment variable that is missing |
+
+Startup doesn't check the master key's length.
+
+## What FIPS mode changes
+
+| Area | With FIPS mode on |
+|---|---|
+| Admin UI passwords | Hashed with PBKDF2. Logins are checked one at a time, so a burst of logins queues |
+| Stored secrets | Encrypted with AES-256-GCM whatever `encryption_algorithm` says, under keys derived with KBKDF from `LITELLM_SALT_KEY` |
+| MCP sessions | Keys derived with KBKDF from `LITELLM_SALT_KEY`, so rotating it ends open MCP sessions |
+| MCP OAuth bridge | Keys derived with KBKDF from `LITELLM_SALT_KEY`. <SinceVersion v="1.113.3" /> Grants with `dcr_bridge: true` are sealed with the FIPS provider's AES-256-GCM, and bridge tokens issued before the upgrade are refused with 401, so clients sign in again |
+| HS256 tokens | Signed with the FIPS provider's HMAC |
+| AWS Signature Version 4 | <SinceVersion v="1.113.3" /> Signed inside the FIPS module, by LiteLLM's Rust signer and by botocore. botocore needs an AWS secret access key of at least 10 characters, and fails with `fips_mode needs an AWS secret access key of at least 10 characters` otherwise |
+| Outbound TLS from Python | TLS 1.2 or newer, without RSA key exchange or ChaCha20. If `SSL_SECURITY_LEVEL` leaves no TLS 1.2 cipher, only TLS 1.3 is offered, and servers that only speak TLS 1.2 fail |
+| TLS in the Rust layer | Runs in the AWS-LC FIPS module, and ignores `SSL_ECDH_CURVE=X25519` and ChaCha20 cipher suites |
+| JWT authentication | Refuses RSA keys under 2048 bits or with an odd number of bits |
+| UI plugin session claims | Encrypted with a key derived with KBKDF, see [UI plugin keys](#ui-plugin-keys) |
 
 ### UI plugin keys
 
@@ -51,9 +71,7 @@ print(base64.urlsafe_b64encode(KBKDFHMAC(hashes.SHA256(), Mode.CounterMode, 32, 
 
 The plugin decrypts its claims the same way as without FIPS mode.
 
-## Known Limitations
-
-FIPS support is still being implemented, so some setups aren't supported yet.
+## Setups FIPS mode doesn't support
 
 ### PostgreSQL logins
 
@@ -86,14 +104,23 @@ openssl pkcs8 -topk8 -v2 aes-256-cbc -v2prf hmacWithSHA256 -in client.key -out c
 
 LiteLLM still starts with a refused key and logs `Redis is not usable from the Rust stores, their state stays in memory` with the reason. Until you replace the key, the stores in LiteLLM's Rust layer, such as rate limits, spend counters, and router cooldowns, keep their state in each instance's memory instead of Redis, so each instance enforces its own limits.
 
-### Operations that run outside the FIPS module
+## Operations outside the FIPS module
 
-The following operations work with FIPS mode on, but part of their cryptography runs outside the FIPS 140-3 validated module. If your policy requires every cryptographic operation to use the module, don't use these features.
+These operations work with FIPS mode on, but part of their cryptography runs outside the FIPS 140-3 validated module. If your policy requires every cryptographic operation to use the module, don't use them.
 
-**AWS Signature Version 4.** LiteLLM's Rust layer signs some AWS requests itself: Bedrock calls on `/v1/messages` and audio transcription, Textract OCR, ElastiCache IAM tokens for Redis, STS role assumption, and uploads by the `s3_v2` logging callback. Their HMAC-SHA-256 steps, and for most of them the SHA-256 hashes too, run in a Rust implementation outside the module, and `s3_v2` also computes each upload's `Content-MD5` checksum outside it. Bedrock calls on `/v1/chat/completions` and the older `s3` logging callback are signed by the AWS SDK for Python (botocore), which computes each HMAC with Python's `hmac.new`. That HMAC runs in OpenSSL outside the FIPS provider's HMAC service.
+### AWS signing
 
-**Google Cloud credentials sourced from AWS.** When `vertex_credentials` holds a Workload Identity Federation credential (`"type": "external_account"`) whose `credential_source` is AWS, LiteLLM signs an AWS `GetCallerIdentity` request with Signature Version 4 to get a Google access token. On routes the Rust layer serves, such as Vertex AI calls on `/v1/messages`, that signature, including its SHA-256 hashes, is computed outside the module. On other routes, Google's Python auth library computes its HMAC with `hmac.new`, the same way botocore does.
+From v1.113.3, LiteLLM signs AWS Signature Version 4 requests inside the module, with these exceptions:
 
-## What's Next
+- **Startup calls with config-only FIPS mode.** With `fips_mode: true` only in `config.yaml`, AWS calls made before the config is read, such as fetching the config from S3, KMS decryption, and RDS IAM login tokens, are signed outside the module. Set `LITELLM_FIPS_MODE=true` to cover them.
+- **SigV4a.** Requests to S3 Multi-Region Access Points are signed by `awscrt`.
+- **Bedrock knowledge-base ingestion and Bedrock realtime.** They sign with their own code, `requests_aws4auth` for knowledge-base ingestion.
+- **`s3_v2` uploads.** The `s3_v2` logging callback computes each upload's `Content-MD5` checksum outside the module.
 
-We're working on publishing a prebuilt LiteLLM FIPS Docker image. We'll update this page when it's available.
+Before v1.113.3, every AWS signature, from LiteLLM's Rust layer and from botocore, was computed outside the module.
+
+### Google Cloud credentials sourced from AWS
+
+When `vertex_credentials` holds a Workload Identity Federation credential (`"type": "external_account"`) whose `credential_source` is AWS, LiteLLM signs an AWS `GetCallerIdentity` request to get a Google access token. On routes the Python layer serves, Google's Python auth library computes that signature's HMAC with `hmac.new`, outside the FIPS provider's HMAC service. Before v1.113.3, routes the Rust layer serves, such as Vertex AI calls on `/v1/messages`, also signed it outside the module.
+
+To keep Vertex AI logins inside the module, use a service account key in `vertex_credentials`, or a Workload Identity Federation credential whose `credential_source` is a `file` or `url` holding an OIDC token from a non-AWS identity provider, with or without `service_account_impersonation_url`. Neither signs an AWS request.

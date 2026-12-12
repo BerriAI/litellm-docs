@@ -18,7 +18,7 @@ The flow works with any SSO provider LiteLLM supports (Google, Microsoft Entra I
 
 ## How it works
 
-Claude Code reads the gateway URL from a managed settings file, fetches the gateway's OAuth discovery document, and asks the developer once to trust the gateway. It then starts an [OAuth device authorization](https://www.rfc-editor.org/rfc/rfc8628) flow: the terminal shows a short code and opens the browser on LiteLLM's SSO login, the developer signs in with your identity provider, picks a team if they are on more than one <SinceVersion v="1.109.0" />, and confirms the code, and Claude Code, which has been polling the token endpoint, receives a LiteLLM CLI token and a refresh token. The CLI token is a JWT scoped to the developer's user and team, valid for 24 hours by default, and Claude Code renews it with the refresh token before it expires, so a developer who keeps using Claude Code is not sent back to the browser (see [Session lifetime and sign-out](#session-lifetime-and-sign-out)). Claude Code stores both, fetches managed settings with the CLI token, and sends every inference request to `/claude_code_gateway/v1/messages` with it as the bearer token. Under the hood the gateway reuses the proxy's existing [CLI SSO device flow](../proxy/cli_sso), so anything that works for `lite login` (SSO providers, team membership, model access, budgets) works here
+Claude Code reads the gateway URL from a managed settings file, fetches the gateway's OAuth discovery document, and asks the developer once to trust the gateway. It then starts an [OAuth device authorization](https://www.rfc-editor.org/rfc/rfc8628) flow: the terminal shows a short code and opens the browser on LiteLLM's SSO login, the developer signs in with your identity provider, picks a team if they are on more than one <SinceVersion v="1.109.0" /> and no [default team](#set-a-default-team-for-gateway-sign-in) is configured, and confirms the code, and Claude Code, which has been polling the token endpoint, receives a LiteLLM CLI token and a refresh token. The CLI token is a JWT scoped to the developer's user and team, valid for 24 hours by default, and Claude Code renews it with the refresh token before it expires, so a developer who keeps using Claude Code is not sent back to the browser (see [Session lifetime and sign-out](#session-lifetime-and-sign-out)). Claude Code stores both, fetches managed settings with the CLI token, and sends every inference request to `/claude_code_gateway/v1/messages` with it as the bearer token. Under the hood the gateway reuses the proxy's existing [CLI SSO device flow](../proxy/cli_sso), so anything that works for `lite login` (SSO providers, team membership, model access, budgets) works here
 
 ## 1. Turn the gateway on
 
@@ -55,6 +55,24 @@ litellm --config config.yaml
 Two optional settings tune the flow. `LITELLM_CLI_JWT_EXPIRATION_HOURS` sets the session token's lifetime between renewals (default `24`). Claude Code renews the session token with the refresh token before it expires, so a developer stays signed in past that lifetime. A session ends when 14 days pass without a renewal, when a renewal is refused, or when the developer runs `/logout` (see [Session lifetime and sign-out](#session-lifetime-and-sign-out)). Keep it at or below `336`, since a session token that lives longer than the 14-day refresh token outlives the token that would renew it, and the developer is back to `/login` when it expires. `allow_cli_sso_verification_uri_complete: true` under `general_settings` adds `verification_uri_complete` to the device authorization response, which carries the code in the URL so a client that honors it opens the browser page with the code already filled in. It is off by default because typing the code is what ties the browser page to the terminal that started the login; see [Pre-fill the verification code](../proxy/cli_sso#pre-fill-the-verification-code)
 
 With more than one worker or replica, the browser leg and the terminal's polling can land on different processes, and the sign-in state lives in the proxy's CLI SSO cache. The record of which refresh tokens were already used or revoked lives in the proxy's cache too, and a process that never saw that record accepts a refresh token another process already rotated or revoked. Configure Redis (`REDIS_HOST`, `REDIS_PORT`, and `REDIS_PASSWORD` in the environment, or `general_settings.coordination_redis`) so that cache is shared, or run a single worker. While Redis is unreachable a renewal or a sign-out answers `503 temporarily_unavailable` rather than guessing, and Claude Code keeps using the session token it has and renews again later
+
+### Set a default team for gateway sign-in
+
+Set `general_settings.claude_code_gateway.default_team_id` to the ID of an existing LiteLLM team. On the next gateway device-code sign-in, the browser shows the team name instead of a team dropdown. The user still confirms the verification code. LiteLLM binds the session to that team and attributes spend to it. Omit `default_team_id` to keep the existing team selection behavior.
+
+```yaml
+general_settings:
+  enable_claude_code_gateway: true
+  claude_code_gateway:
+    default_team_id: "claude-desktop-dev"
+    auto_enroll: false
+```
+
+With `auto_enroll: false` (the default), existing members can sign in without choosing a team. Nonmembers receive HTTP 403 without any database writes. If the configured team does not exist, sign-in fails.
+
+Set `auto_enroll: true` to add users who successfully authenticate through your organization's SSO to the default team, including users with no teams. This preserves all existing team memberships and requires `default_team_id`. To prevent a user from rejoining, revoke their access to the SSO application at your identity provider. Removing them from the LiteLLM team alone lets them rejoin on their next successful gateway sign-in.
+
+Configure this block in the proxy YAML file. `/config/update` rejects it. The block applies only to the Claude gateway device-code flow. It does not change the sign-in flow for the LiteLLM UI, `lite login`, or [direct OIDC bearer token setups](./claude_code_okta_sso). Auto-enrollment changes the user's LiteLLM team membership, so other LiteLLM clients can see that membership.
 
 ## 2. Verify from the command line
 
