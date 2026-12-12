@@ -67,7 +67,8 @@ function routeOf(provider) {
 // provider missing here is shown by its slug.
 const DISPLAY_NAMES = dict(Object.entries({
   a2a: 'A2A (Agent-to-Agent)', abliteration: 'Abliteration', agentcore: 'AgentCore', ai21: 'AI21',
-  ai21_chat: 'AI21 Chat', aihubmix: 'AIHubMix', aiand: 'ai&', aiml: 'AI/ML API', amazon_nova: 'Amazon Nova', anthropic: 'Anthropic',
+  ai21_chat: 'AI21 Chat', aihubmix: 'AIHubMix', aiand: 'ai&', aiml: 'AI/ML API', amazon_nova: 'Amazon Nova',
+  amd_tokenlab: 'AMD Token Lab', anthropic: 'Anthropic',
   anthropic_text: 'Anthropic Text', anyscale: 'Anyscale', apertis: 'Apertis', apiserpent: 'APISerpent',
   assemblyai: 'AssemblyAI', auto_router: 'Auto Router', aws_polly: 'AWS - Polly', azure: 'Azure',
   azure_ai: 'Azure AI', azure_text: 'Azure Text', baseten: 'Baseten', bedrock: 'AWS - Bedrock',
