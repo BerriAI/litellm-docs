@@ -3,7 +3,6 @@ title: "LiteLLM v1.114.0rc3 fixes /v1/messages stream spend and speeds up tools/
 description: "Streamed /v1/messages calls bill input and cache tokens again, MCP tools/list returns faster, and the proxy extra installs meteorjson in place of orjson."
 slug: "v1-114-0-rc-3"
 date: 2026-12-12T00:25:18
-date: 2026-12-11T00:07:28
 authors:
   - name: Krrish Dholakia
     title: CEO, LiteLLM
