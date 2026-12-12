@@ -1168,49 +1168,6 @@ The accepted values are `no_content` and `span_only`. `event_only` and `span_and
 
 When upgrading, a stored team or key entry with no value used to receive whatever the first OTel callback in `litellm_settings.callbacks` captured. On a proxy that also loads the same callback itself, for example `callbacks: ["otel", "langfuse_otel"]`, that entry now follows the proxy's own exporter for that backend. Set `capture_message_content: span_only` on each entry that should keep prompts and responses
 
-### Keep Redis and Postgres spans out of tenant traces
-
-A request also produces spans for the proxy's own datastore work: Redis lookups for the auth and response caches, and the Postgres spend write. A key or team that sends traces to its own account receives those as well. Set `excluded_services` to stop forwarding them to key and team destinations, while the request root, auth, guardrail and model-call spans still go through:
-
-```yaml
-callback_settings:
-  otel:
-    excluded_services: ["redis", "postgres"]
-```
-
-Or in the proxy environment:
-
-```shell
-LITELLM_OTEL_EXCLUDED_SERVICES=redis,postgres
-```
-
-The config value wins over the env var when both are set. The accepted service names are `redis`, `postgres`, `batch_write_to_db` and `redis_*` names (`postgresql` works too), in any case. A span is dropped when its `db.system.name`, or the older `db.system`, is one of the listed systems. An unknown name such as `auth` is logged as an error and ignored; the valid names next to it still apply and the proxy starts normally. With neither set, nothing is dropped
-
-The global setting narrows key and team destinations, meaning a `langfuse_otel`, `arize`, `weave_otel`, `newrelic` or `mixpanel` callback set on a team or key as in [Set it on a team](#set-it-on-a-team). Your own exporters, the `otel` collector and any preset listed in `litellm_settings.callbacks` (a proxy-wide `langfuse_otel` included), keep receiving every span. Configure the global setting in proxy YAML or the environment.
-
-### Override exclusions for one team or key
-
-Set `excluded_services` in the destination's `callback_vars` to replace the global exclusion set. The accepted values are the same datastore names as the global setting, supplied as a comma-separated string. For example, `"redis,postgres"` excludes Redis and PostgreSQL spans from that destination, even when the global setting is empty. `"none"` excludes no database spans, even when the global setting excludes them. Omitting the variable follows the global setting. Values replace the global set rather than merging with it.
-
-The override requires `LITELLM_OTEL_V2=true` and a destination-capable callback: `langfuse_otel`, `arize`, `weave_otel`, `newrelic` or `mixpanel`. It is available on `success` and `success_and_failure` entries, not failure-only entries. For example, register it on a team's New Relic destination:
-
-```shell
-curl -X POST 'http://localhost:4000/team/<team-id>/callback' \
-  -H "Authorization: Bearer $LITELLM_API_KEY" -H 'Content-Type: application/json' \
-  -d '{
-    "callback_name": "newrelic",
-    "callback_type": "success",
-    "callback_vars": {
-      "newrelic_api_key": "<team ingest license key>",
-      "excluded_services": "redis,postgres"
-    }
-  }'
-```
-
-The same `callback_vars` setting is available on key logging callbacks. Invalid or empty values, unknown names such as `"auth"`, and `"none"` combined with another name are rejected when the callback is saved.
-
-`langfuse_span_scope: llm_only` already drops these spans for a Langfuse project, together with the request root, auth and guardrail spans. Use `excluded_services` when the tenant should keep the rest of the request tree
-
 ### Add request metadata keys for one team or key
 
 <SinceVersion v="1.111.0" />
@@ -1251,6 +1208,34 @@ This routing applies to traces only. The GenAI client metrics (see [Metrics](#me
 
 If the incoming request has a W3C `traceparent` header, LiteLLM continues that trace instead of starting a new one. Your LiteLLM spans then appear inline inside whatever distributed trace your application already has, so you can follow a request from your app, through the proxy, to the LLM provider, in one view.
 
+<span id="keep-redis-and-postgres-spans-out-of-tenant-traces"></span>
+<span id="override-exclusions-for-one-team-or-key"></span>
+
+## Keeping Redis/Postgres spans out of traces {#keeping-redis-postgres-spans-out-of-traces}
+
+Filter LiteLLM's Redis and Postgres spans while keeping the rest of the OpenTelemetry v2 request trace, including auth, routing, cache phases, and model calls
+
+| Environment variable | YAML key under `callback_settings.otel` | What it controls |
+| --- | --- | --- |
+| `LITELLM_OTEL_EXCLUDED_SERVICES` | `excluded_services` | Datastores to exclude, including within requests. Use `redis,postgres` in env or a YAML list. Defaults to empty. |
+| `LITELLM_OTEL_EXCLUDED_SERVICES_SCOPE` | `excluded_services_scope` | `tenant` (default): key/team destinations only. `operator`: proxy-wide exporters only. `all`: both. |
+| `LITELLM_OTEL_EMIT_BACKGROUND_SERVICE_SPANS` | `emit_background_service_spans` | Independently set to `false` to suppress standalone service and job spans, including post-response roots, for both operator and tenant. Defaults to `true`. |
+
+For example, exclude Redis and Postgres from both destinations:
+
+```yaml
+callback_settings:
+  otel:
+    excluded_services: ["redis", "postgres"]
+    excluded_services_scope: all
+```
+
+YAML takes precedence over env. Omit the YAML list to inherit env; `[]` clears it, as does `null` with `operator` or `all`. A blank or null scope inherits env; LiteLLM logs an invalid nonblank scope and uses `tenant`. The list accepts `redis`, `postgres`, `postgresql`, `batch_write_to_db`, and `redis_*` names, regardless of case, and logs and ignores unknown names. Restart the proxy after changing these settings
+
+A key or team can replace its own list with `callback_vars.excluded_services` (a comma-separated list or `"none"` to exclude nothing) on a supported [trace destination](#per-key--per-team-credentials-multi-tenant), without changing the global scope
+
+Operator filtering covers LiteLLM-managed OTel v2 exporters, including generic OTLP, Langfuse, and Arize. It does not cover OTel v1, third-party instrumentation, or caller-supplied tracer providers. A shared backend can still receive a span through the tenant route if that destination allows it, or if SDK limits remove the attributes used by tenant filtering. In the latter case a surviving Postgres span may retain endpoint metadata. If you embed LiteLLM, use the same policy across operator loggers to avoid dropping a shared-backend copy
+
 ## Configuration reference
 
 All values are environment variables. Boolean flags accept `true`/`false`.
@@ -1261,7 +1246,6 @@ All values are environment variables. Boolean flags accept `true`/`false`.
 | `LITELLM_OTEL_TENANT_DESTINATION_MODE` | `override` | `additive` keeps your own exporter's copy of a request a key or team routed to its own account. |
 | `LITELLM_OTEL_LANGFUSE_SPAN_SCOPE` | `full` | `llm_only` sends just the model-call spans to your own Langfuse exporter and is the recommended setting; `full` can multiply the volume ingested into Langfuse. Tenants set theirs with `langfuse_span_scope` on the key or team. See [Send only the model calls to Langfuse](#send-only-the-model-calls-to-langfuse). |
 | `LITELLM_OTEL_LANGFUSE_DESTINATION_SPAN_SCOPE` | `full` | Default `langfuse_span_scope` for key and team `langfuse_otel` callbacks that do not set one. `callback_settings.otel.langfuse_destination_span_scope` overrides it. See [Send only the model calls to Langfuse](#send-only-the-model-calls-to-langfuse). |
-| `LITELLM_OTEL_EXCLUDED_SERVICES` | none | Comma-separated datastores, `redis` and `postgres`, whose spans are not forwarded to key and team destinations. `callback_settings.otel.excluded_services` overrides it. See [Keep Redis and Postgres spans out of tenant traces](#keep-redis-and-postgres-spans-out-of-tenant-traces). |
 | `OTEL_EXPORTER` (alias `OTEL_EXPORTER_OTLP_PROTOCOL`) | `console` | Exporter kind: `console`, `otlp_http`, `otlp_grpc`. |
 | `OTEL_ENDPOINT` (alias `OTEL_EXPORTER_OTLP_ENDPOINT`) | none | OTLP collector URL. Setting an endpoint implies `otlp_http` unless you override `OTEL_EXPORTER`. For traces, a `callback_settings.otel.exporters` list replaces it; see [Send to more than one collector](#send-to-more-than-one-collector). |
 | `OTEL_HEADERS` (alias `OTEL_EXPORTER_OTLP_HEADERS`) | none | Comma-separated `key=value` auth headers for your backend. |
