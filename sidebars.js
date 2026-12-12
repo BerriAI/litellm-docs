@@ -744,6 +744,7 @@ const sidebars = {
           items: [
             "proxy/cost_tracking",
             "proxy/model_cost_map",
+            "proxy/model_cost_map_fields",
             "proxy/model_updates_feed",
             { type: "doc", id: "fallback_generalizations", label: "Fallback generalizations" },
             "proxy/request_tags",
