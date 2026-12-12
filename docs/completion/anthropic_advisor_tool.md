@@ -17,6 +17,7 @@ The advisor tool is in beta. Include `anthropic-beta: advisor-tool-2026-03-01` i
 | Provider | Chat Completions API | Messages API | Notes |
 |----------|---------------------|--------------|-------|
 | **Anthropic API** | ✅ | ✅ | Native — runs server-side |
+| **Claude on Google Cloud (Anthropic managed)** | ✅ | ✅ | Native, runs server-side <SinceVersion v="1.114.0" /> |
 | **OpenAI / Azure OpenAI** | ✅ | ✅ | LiteLLM orchestration loop |
 | **Amazon Bedrock** | ✅ | ✅ | LiteLLM orchestration loop |
 | **Google Vertex AI** | ✅ | ✅ | LiteLLM orchestration loop |

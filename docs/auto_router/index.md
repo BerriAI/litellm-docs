@@ -1,7 +1,7 @@
 ---
 title: Auto Router [Add-on]
 sidebar_label: Overview
-keywords: [autorouter, auto router]
+keywords: [autorouter, auto router, automatic model routing, llm auto router]
 description: Choose a model for each request using prompt complexity or your own rules. Start in Python or set up Auto Router in the LiteLLM gateway.
 ---
 

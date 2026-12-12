@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="840" viewBox="0 0 960 840" role="img" aria-labelledby="title description">
+  <title id="title">Moyai on EKS with Kubernetes Jobs or Lambda MicroVMs</title>
+  <desc id="description">HTTPS ingress routes requests to the Moyai application pod on EKS. The API, coordinator, broker and worker share the pod. It uses Kubernetes Secrets, a retained encrypted volume for installation keys, PostgreSQL for records, Temporal for workflows, S3 for files and LiteLLM for model calls. In step 5, choose where the worker sends agent commands: an isolated Job in a separate EKS namespace or an AWS Lambda MicroVM outside the cluster. Each workspace saves and restores its files using short-lived S3 URLs.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#767386"/>
+    </marker>
+    <marker id="command-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#7052a6"/>
+    </marker>
+    <style>
+      text { font-family: Geist, Arial, Helvetica, sans-serif; fill: #292337; }
+      .region { fill: #faf9fc; stroke: #c7c4d2; stroke-width: 1.5; }
+      .box { fill: #fff; stroke: #c7c4d2; stroke-width: 1.5; }
+      .workspace { fill: #f4f0fa; stroke: #9b87bf; stroke-width: 1.5; }
+      .boundary { font-size: 25px; font-weight: 500; }
+      .group { font-size: 16px; font-weight: 500; letter-spacing: 1px; fill: #555163; }
+      .name { font-size: 25px; font-weight: 500; }
+      .service { font-size: 21px; font-weight: 500; }
+      .detail { font-size: 18px; fill: #514d5d; }
+      .connection, .flow, .command { fill: none; stroke-linejoin: round; stroke: #767386; stroke-width: 2; }
+      .flow { marker-end: url(#arrow); }
+      .command { stroke: #7052a6; stroke-width: 2.5; marker-end: url(#command-arrow); }
+    </style>
+  </defs>
+  <rect width="960" height="840" rx="14" fill="#fff"/>
+
+  <!-- Boundaries for the installation described in the guide -->
+  <rect x="16" y="108" width="532" height="604" rx="14" class="region"/>
+  <text x="36" y="145" class="boundary">Amazon EKS</text>
+  <rect x="36" y="168" width="492" height="274" rx="10" class="box"/>
+  <text x="54" y="197" class="group">APPLICATION NAMESPACE</text>
+  <rect x="596" y="108" width="348" height="352" rx="14" class="region"/>
+  <text x="616" y="145" class="boundary">Services you connect</text>
+  <rect x="36" y="548" width="492" height="144" rx="10" class="workspace"/>
+  <text x="54" y="577" class="group">SANDBOX NAMESPACE</text>
+  <rect x="596" y="548" width="348" height="144" rx="10" class="workspace"/>
+  <text x="616" y="577" class="group">AWS LAMBDA</text>
+
+  <!-- Entry point and application pod -->
+  <rect x="36" y="24" width="206" height="60" rx="9" class="box"/>
+  <text x="139" y="62" text-anchor="middle" class="service">Browser or Slack</text>
+  <rect x="308" y="16" width="220" height="76" rx="9" class="box"/>
+  <text x="418" y="47" text-anchor="middle" class="service">HTTPS ingress</text>
+  <text x="418" y="74" text-anchor="middle" class="detail">UI and broker routes</text>
+  <path d="M242 54H308" class="flow"/>
+  <path d="M470 92V216" class="flow"/>
+  <rect x="54" y="216" width="456" height="102" rx="9" class="box"/>
+  <text x="282" y="250" text-anchor="middle" class="name">Moyai application pod</text>
+  <text x="282" y="278" text-anchor="middle" class="detail">API · coordinator · broker · worker</text>
+  <text x="282" y="302" text-anchor="middle" class="detail">The worker calls models and sends commands.</text>
+
+  <rect x="54" y="354" width="207" height="68" rx="8" class="box"/>
+  <text x="157.5" y="382" text-anchor="middle" class="service">Kubernetes Secrets</text>
+  <text x="157.5" y="407" text-anchor="middle" class="detail">Runtime credentials</text>
+  <path d="M157.5 354V318" class="flow"/>
+  <rect x="303" y="354" width="207" height="68" rx="8" class="box"/>
+  <text x="406.5" y="382" text-anchor="middle" class="service">Encrypted volume</text>
+  <text x="406.5" y="407" text-anchor="middle" class="detail">Installation keys</text>
+  <path d="M406.5 318V354" class="flow"/>
+
+  <!-- Application connections shared by both workspace options -->
+  <path d="M510 267H572M572 198V408" class="connection"/>
+  <path d="M572 198H616" class="flow"/>
+  <path d="M572 268H616" class="flow"/>
+  <path d="M572 338H616" class="flow"/>
+  <path d="M572 408H616" class="flow"/>
+  <rect x="616" y="168" width="308" height="60" rx="8" class="box"/>
+  <text x="634" y="193" class="service">PostgreSQL</text>
+  <text x="634" y="216" class="detail">Users, conversations and runs</text>
+  <rect x="616" y="238" width="308" height="60" rx="8" class="box"/>
+  <text x="634" y="263" class="service">Temporal</text>
+  <text x="634" y="286" class="detail">Workflows and execution history</text>
+  <rect x="616" y="308" width="308" height="60" rx="8" class="box"/>
+  <text x="634" y="333" class="service">LiteLLM gateway</text>
+  <text x="634" y="356" class="detail">Model provider (e.g. Bedrock)</text>
+  <rect x="616" y="378" width="308" height="60" rx="8" class="box"/>
+  <text x="634" y="403" class="service">Private S3 object storage</text>
+  <text x="634" y="426" class="detail">Attachments and output files</text>
+
+  <!-- Only the selected branch handles commands for a new workspace -->
+  <path d="M282 318V598" class="command"/>
+  <path d="M282 510H770V598" class="command"/>
+  <circle cx="282" cy="510" r="4" fill="#7052a6"/>
+  <text x="302" y="494" style="font-size:19px;fill:#61468f">Choose one in step 5</text>
+
+  <rect x="54" y="598" width="456" height="76" rx="8" class="box"/>
+  <text x="282" y="629" text-anchor="middle" class="name">Kubernetes Job</text>
+  <text x="282" y="656" text-anchor="middle" class="detail">One isolated pod per active workspace</text>
+  <rect x="616" y="598" width="308" height="76" rx="8" class="box"/>
+  <text x="770" y="629" text-anchor="middle" class="name">Lambda MicroVM</text>
+  <text x="770" y="656" text-anchor="middle" class="detail">Worker connects with its IAM role</text>
+
+  <path d="M282 674V744" class="flow"/>
+  <path d="M770 674V744" class="flow"/>
+  <rect x="144" y="744" width="708" height="80" rx="9" class="box"/>
+  <text x="498" y="778" text-anchor="middle" class="name">Workspace checkpoints in S3</text>
+  <text x="498" y="806" text-anchor="middle" class="detail">Each workspace uses a short-lived URL to save or restore its files.</text>
+</svg>

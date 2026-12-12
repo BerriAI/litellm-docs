@@ -1,80 +1,79 @@
 ---
 slug: /proxy/lens
 title: LiteLLM Lens
-description: Trace agent runs and investigate recurring failures with LiteLLM Lens.
-image: /img/lens/lens_hero_labeled.gif
+description: Lens is LiteLLM's tracing product. Inspect agent runs in the Developer view and follow AI spend by team and work type in the Internal view.
+image: /img/lens/company-usage-demo.png
 ---
+
+import {ReportScreenshot as LensScreenshot} from '@site/src/components/LensReports';
+import {LensHero} from '@site/blog/litellm_lens_launch/LensHero';
 
 # LiteLLM Lens
 
-<p>
-  <a className="button button--primary button--sm" href="https://forms.gle/3GC1Ner4vjthGWi18">Early access</a>
-</p>
+:::info Beta
+Lens is in [Beta](../../development_stages.md#beta).
+:::
 
-![Agent swarms flow through the LiteLLM gateway into one trace per run, and LiteLLM Lens feeds improvements back.](/img/lens/lens_hero_labeled.gif)
+Lens is the intelligence layer for your LiteLLM gateway. [Set up tracing](./first-trace.md) to record agent runs and coding sessions as [traces](./traces.md) with their messages, model calls, tool calls, timing, and cost. Use those traces to inspect failures, compare changes, and apply what you learn. Connected to LiteLLM, Lens shows spend by user and team with your existing permissions, matches model calls to gateway spend logs, and lets an admin turn a behavior found in traces into a gateway guardrail.
 
-Once your agents are in production, you cannot manually review every trace.
+<LensHero />
 
-LiteLLM Lens uses AI agents to analyze your agent traces and find recurring problems. You specify the expected behavior. Lens investigates failures, groups similar problems, and links each finding to the original traces.
+Lens has two views of the same traces. The **Developer** view is for people building agents. The **Internal** view is for people who need to know how their company uses AI and what it costs. [Switch between them](#change-workspaces) from the top bar at any time.
 
-Use **Lens > Traces** to manually inspect individual runs. Use **Lens > Findings** to review recurring problems and open investigation history.
+<span id="feature-guides" />
 
-Before setup, turn on **Demo data** at the top right of Lens to explore sample traces, investigations, and linked evidence. Turn it off to return to your own workspace. To see the fields of a finding before you set anything up, read the [sample finding](./api.md#read-findings) in the API reference.
+## Developer view
+
+Inspect what an agent did, save the runs that matter, and test a change against them. The view opens on **Traces**. [Developer view guide](./agent-development.md)
+
+<LensScreenshot src="/img/lens/evals-demo.png" alt="An eval run shows its verdict, the result of each test case, and the recorded conversation for the selected case." maxWidth="min(94%, 960px)" />
+
+**[Send your first trace](./first-trace.md).** Open **Agents > Connect agent**, choose your framework, and run your agent once.
+
+**[Inspect a run](./traces.md#inspect-a-run).** Read the conversation in **Thread**, then open **Steps** for each model and tool call with its input, output, and timing.
+
+**[Flag runs with a signal](./alerts.md).** In **Signals**, flag a run that exceeds a duration, has a failed model call, or matches a condition you describe, such as prompt injection.
+
+**[Manage and release prompts](./prompt-management.md).** Version prompts and model settings together, test drafts, and promote or roll back without redeploying your application.
+
+**[Test a change with an eval](./evals.md).** Save representative runs to a [dataset](./datasets.md), add the response you expect, and run the same cases after you change the prompt, tools, or model.
+
+**[Compare models](./model-optimizations.md).** Compare answer quality, cost, and latency on your agent's work before you change its default model.
+
+<span id="how-lens-works" />
+
+## Internal view
+
+See how teams use AI and where the money goes. Start with company spend, drill into the work behind it, and open the session that explains it. The view opens on **Overview**. [AI usage and efficiency guide](./company-usage.md)
+
+<LensScreenshot src="/img/lens/company-usage-demo.png" alt="The company dashboard shows daily AI spend, a breakdown by work type, and usage by team." maxWidth="min(94%, 960px)" />
+
+**[Follow spend to the work](./company-usage.md).** In **Overview**, choose a team or person. Use **Work** to compare activities by cost, then open a category to see its traces.
+
+**[Explore savings in Insights](./insights.md).** See how much a change could save and inspect the sessions behind the estimate.
+
+**[Turn a repeated workflow into a skill](./potential-skills.md).** Review the steps people repeat across sessions and download a skill your team can reuse.
+
+**[Build a guardrail from a signal](./signal-to-guardrail.md).** Find a behavior in recorded traces, check the matches, then use the same question to screen new requests in the gateway.
+
+To see your first coding session here, [connect a coding agent](./coding-agents.md), run one task, and open **Traces**.
 
 ## Get started
 
-Lens runs on its own. Start Docker, then run this in an empty folder:
+**[Connect Lens to your gateway](./deployment/litellm.md)** to see spend by user and team with your existing LiteLLM permissions. Gateway admins can also turn trace signals into guardrails.
 
-```sh
-curl -fsSLO https://raw.githubusercontent.com/BerriAI/lens/main/deploy/lens/compose.yaml && docker compose up --wait && docker compose logs -n1 credentials
-```
+<span id="try-lens-locally" />
 
-Open [http://localhost:4318/ui/](http://localhost:4318/ui/) and paste the setup token that the command prints. You do not need a LiteLLM gateway, Kubernetes, or a model provider key. The [standalone quickstart](./deployment/local.md) covers sign-in and the first trace.
+To try Lens with sample sessions first, follow the [standalone Docker quickstart](./deployment/local.md) and turn on **Demo data**.
 
-Already run a LiteLLM gateway? [Add Lens to it](./deployment/litellm.md). People sign in with their LiteLLM login, and the users, teams and permissions you already set up in the gateway [carry over to Lens](./rbac.md#gateway-permissions), so there is nothing to set up twice.
+## Switch views {#change-workspaces}
 
-If your team already runs Lens, [send your first trace](./first-trace.md). Choose your framework, give the agent a name, and run the example.
+Select **Developer** or **Internal** in the top bar, in standalone Lens and inside the gateway. Lens remembers your choice in the browser. The scope dropdown follows the view: it filters by agent in the Developer view and by team or person in the Internal view. The documentation link in the sidebar opens the [Developer view guide](./agent-development.md) from the Developer view and the [AI usage guide](./company-usage.md) from the Internal view.
 
-For a team, deploy Lens on [a server](./deployment/server.md) or [Kubernetes](./deployment/kubernetes.md), or [add it to your LiteLLM dashboard](./deployment/litellm.md). If Lens already runs, [connect that deployment to your gateway](./deployment/litellm.md#1-get-the-lens-address). Each guide ends with a connection check and a first trace.
+## Background analysis {#background-analysis}
 
-**See your coding agent sessions:** start Lens, generate a tracing key, then install the Lens plugin for [Claude Code](./coding-agents.md#claude-code) or [Codex](./coding-agents.md#codex). Open **Traces** to see the recorded activity.
+Both views read recorded traces, which needs no model. Work types, Potential Skills, and decision signals come from the analysis models. An administrator chooses which analyses can make model calls: open **Settings > Background analysis**, set **Run analysis for** to **Company usage only**, **Agent development only**, or **Both experiences**, and select **Save changes**. The choice applies to everyone in the workspace.
 
-Once traces are available, [run an investigation](./investigations.md) or use the [API reference](./api.md).
+The setting also decides what each view can save. With **Company usage only**, Lens refuses changes to signals, datasets, evals, and model optimizations in the Developer view and answers **Enable developer analysis in workspace Settings**. With **Agent development only**, Lens stops classifying work, drafting Potential Skills, and evaluating decision signals in the Internal view. To use both views, choose **Both experiences**.
 
-Use [Model optimizations](./model-optimizations.md) to compare models on live traffic or a saved dataset. Choose Live, Shadow, or Offline and inspect quality, cost, latency, and individual answers.
-
-## How Lens works
-
-**1. Capture your agent's traces**
-
-Send traces from your agent to Lens. Open a run to inspect its inputs, responses, and tool calls, along with latency and cost.
-
-![Lens Traces page showing support agent runs with inputs, duration, cost, findings, and user feedback.](/img/lens/traces-list-demo.png)
-
-**2. Find where your agent falls short**
-
-Run an investigation to find problems across your traces. Review findings with examples, suggested fixes, and how often each problem occurs in the traces analyzed.
-
-![Lens finding showing repeated order lookups, a suggested handoff to support, and the share of affected traces.](/img/lens/findings-demo.png)
-
-**3. Turn those runs into test cases**
-
-Save runs into a dataset and add the responses you expect. Export the dataset to test changes to your agent's prompts, tools, or models.
-
-![Lens dataset with support requests, recorded replies, expected responses, and an Export JSONL button.](/img/lens/datasets-demo.png)
-
-## Feature guides
-
-The guides cover setup, a first useful result, and what to check when no results appear. Screenshots show demo data in the Lens UI preview
-
-| Task | Guide |
-| --- | --- |
-| Inspect an agent run | [Traces and agents](./traces.md) |
-| Review recurring problems | [Findings](./findings.md) and [Investigations](./investigations.md) |
-| Flag individual runs | [Alerts](./alerts.md) |
-| Understand task usage and spend | [Profiles](./profiles.md) |
-| Save examples for testing | [Datasets](./datasets.md) |
-| Catch regressions in agent changes | [Evals](./evals.md) |
-| Compare model quality, cost, and latency | [Model optimizations](./model-optimizations.md) |
-| Send findings or alerts to a channel | [Slack notifications](./slack.md) |
-| Let a coding agent read Lens | [MCP connectors](./mcp.md) |
+A new installation has neither enabled. Setting up the four analysis models in the Internal view turns on **Company usage only**. An upgraded installation that already had tracing keys or signal settings starts as **Agent development only**.

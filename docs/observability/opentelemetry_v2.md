@@ -1,4 +1,5 @@
 ---
+keywords: [opentelemetry, otel observability, gateway otel tracing]
 title: "OpenTelemetry v2 Tracing for LiteLLM AI Gateway"
 sidebar_label: "OpenTelemetry v2"
 description: "Get one trace per request from the LiteLLM AI Gateway with OpenTelemetry v2: HTTP, auth, guardrail and LLM spans, sent to any OTLP collector."
@@ -873,7 +874,6 @@ Identity is attached right after the key is authenticated, and the root HTTP ser
 Datastore spans also set `litellm.metadata.table_name` and `litellm.metadata.db_operation` themselves. Those two come from the span mapper, not from `baggage_metadata_keys`, so they appear whatever the allowlist holds.
 
 ## Metrics
-## Metrics
 
 Alongside traces, OTel v2 can emit GenAI **client metrics**: histograms for call latency, token usage, and cost that your backend aggregates across requests. Like the rest of OTel v2 they stay off until you turn them on.
 
@@ -885,6 +885,18 @@ LITELLM_OTEL_INTEGRATION_ENABLE_METRICS=true
 ```
 
 Metrics ship through the exporter you already configured for traces. `OTEL_EXPORTER` (`console`, `otlp_http`, `otlp_grpc`), `OTEL_ENDPOINT`, and `OTEL_HEADERS` decide where the metric stream goes exactly as they do for spans, so the collector that receives your traces receives the metrics too. A `callback_settings.otel.exporters` list does not change this: it routes traces only, and metrics keep following the `OTEL_*` variables.
+
+### How often metrics are exported
+
+<SinceVersion v="1.114.0" /> LiteLLM exports metrics every 5 seconds by default. With the default cumulative temporality, each proxy worker's export resends every series that worker has recorded so far, so on a backend that bills per datapoint the cost grows with the export rate, the number of series, and the number of workers. Set the standard `OTEL_METRIC_EXPORT_INTERVAL` variable, in milliseconds, to export less often, and see [Control metric attribute cardinality](#control-metric-attribute-cardinality) to keep the number of series down:
+
+```shell
+OTEL_METRIC_EXPORT_INTERVAL=60000
+```
+
+An unset or empty value keeps the 5 second default. Any other value that is not a finite number of at least `1000` keeps it too and logs a warning. So `OTEL_METRIC_EXPORT_INTERVAL=60`, meant as a minute, keeps exporting every 5 seconds and warns that the value is in milliseconds. A value of `1000` or more is always read as milliseconds, so `3600` meant as an hour exports every 3.6 seconds. The same variable sets the interval for the [v1 OpenTelemetry integration](./opentelemetry_integration), and a value already set for other services applies to LiteLLM too.
+
+When the app already set up its own OpenTelemetry `MeterProvider`, for example under `opentelemetry-instrument`, LiteLLM reuses it. That provider's own reader then sets the interval, so the 5 second default and the fallback rules above do not apply. The reader `opentelemetry-instrument` sets up reads `OTEL_METRIC_EXPORT_INTERVAL` itself, with the OpenTelemetry SDK's 60 second default and no 1 second minimum.
 
 ### What's recorded
 
@@ -947,6 +959,30 @@ callback_settings:
 ```
 
 `gen_ai.token.type` is never filtered out. It is stamped on `gen_ai.client.token.usage` after the filter runs, so the input/output split survives whatever list you set, and naming it in either `include_list` or `exclude_list` is rejected.
+
+v2 doesn't support a path inside a metadata field, such as `metadata.requester_metadata.component`, which [v1 accepts in `include_list`](./opentelemetry_integration#emit-one-value-from-a-metadata-field). v2 logs a warning, ignores the path, and emits the metrics without it. Use [`metric_metadata_keys`](#add-caller-metadata-keys-to-metrics) instead.
+
+### Add caller metadata keys to metrics
+
+<SinceVersion v="1.115.0" /> To break metrics down by a value your callers send in request `metadata`, such as `{"metadata": {"component": "gateway"}}`, list the key in `metric_metadata_keys`. Nothing is added by default.
+
+```yaml title="config.yaml"
+litellm_settings:
+  callbacks: ["otel"]
+
+callback_settings:
+  otel:
+    metric_metadata_keys:
+      - requester_metadata.component
+```
+
+Each listed key goes on every metric, failed calls included, as `litellm.metadata.<key>`, which Prometheus shows as `litellm_metadata_<key>`. A request that doesn't send the key gets no label for it. Use a dotted path for a nested value: `requester_metadata.service.name` reads `{"metadata": {"service": {"name": "..."}}}`. Numbers and booleans are sent as text, and lists, objects and empty strings are skipped. You can also set the list with `LITELLM_OTEL_METRIC_METADATA_KEYS`, comma-separated. The YAML wins if both are set, and preset destinations such as `arize` and `langfuse_otel` read only the env var.
+
+Your callers choose these values and every new value starts a new time series, so only list keys whose values come from a small, fixed set. To keep the series count bounded, each worker labels only the first 100 distinct label sets it sees, where a label set is the listed values plus the metric's other labels such as model, key and team. After that, requests with a new label set are recorded without the listed keys, and the worker logs one warning. The setting therefore adds at most 100 series per metric, or 200 for token usage, which records input and output separately. The 100 are shared by every caller until the worker restarts, so one caller sending many values, or a proxy with more than 100 key and model pairs, can fill them up. Values over 128 characters are dropped. LiteLLM takes at most 20 keys and ignores entries that aren't `requester_metadata.<key>`, that look like proxy identity fields such as `requester_metadata.user_api_key_alias`, or that point at request headers.
+
+`include_list` and `exclude_list` don't apply to these keys. Don't name `litellm.metadata.<key>` in either list, since an unknown name there turns off the metrics.
+
+If you used v1's `include_list: [metadata.requester_metadata.component]`, the Prometheus label changes from `metadata_requester_metadata_component` to `litellm_metadata_component`, so update dashboards that group by it.
 
 ## Which routes are traced
 
@@ -1132,49 +1168,6 @@ The accepted values are `no_content` and `span_only`. `event_only` and `span_and
 
 When upgrading, a stored team or key entry with no value used to receive whatever the first OTel callback in `litellm_settings.callbacks` captured. On a proxy that also loads the same callback itself, for example `callbacks: ["otel", "langfuse_otel"]`, that entry now follows the proxy's own exporter for that backend. Set `capture_message_content: span_only` on each entry that should keep prompts and responses
 
-### Keep Redis and Postgres spans out of tenant traces
-
-A request also produces spans for the proxy's own datastore work: Redis lookups for the auth and response caches, and the Postgres spend write. A key or team that sends traces to its own account receives those as well. Set `excluded_services` to stop forwarding them to key and team destinations, while the request root, auth, guardrail and model-call spans still go through:
-
-```yaml
-callback_settings:
-  otel:
-    excluded_services: ["redis", "postgres"]
-```
-
-Or in the proxy environment:
-
-```shell
-LITELLM_OTEL_EXCLUDED_SERVICES=redis,postgres
-```
-
-The config value wins over the env var when both are set. The accepted service names are `redis`, `postgres`, `batch_write_to_db` and `redis_*` names (`postgresql` works too), in any case. A span is dropped when its `db.system.name`, or the older `db.system`, is one of the listed systems. An unknown name such as `auth` is logged as an error and ignored; the valid names next to it still apply and the proxy starts normally. With neither set, nothing is dropped
-
-The global setting narrows key and team destinations, meaning a `langfuse_otel`, `arize`, `weave_otel`, `newrelic` or `mixpanel` callback set on a team or key as in [Set it on a team](#set-it-on-a-team). Your own exporters, the `otel` collector and any preset listed in `litellm_settings.callbacks` (a proxy-wide `langfuse_otel` included), keep receiving every span. Configure the global setting in proxy YAML or the environment.
-
-### Override exclusions for one team or key
-
-Set `excluded_services` in the destination's `callback_vars` to replace the global exclusion set. The accepted values are the same datastore names as the global setting, supplied as a comma-separated string. For example, `"redis,postgres"` excludes Redis and PostgreSQL spans from that destination, even when the global setting is empty. `"none"` excludes no database spans, even when the global setting excludes them. Omitting the variable follows the global setting. Values replace the global set rather than merging with it.
-
-The override requires `LITELLM_OTEL_V2=true` and a destination-capable callback: `langfuse_otel`, `arize`, `weave_otel`, `newrelic` or `mixpanel`. It is available on `success` and `success_and_failure` entries, not failure-only entries. For example, register it on a team's New Relic destination:
-
-```shell
-curl -X POST 'http://localhost:4000/team/<team-id>/callback' \
-  -H "Authorization: Bearer $LITELLM_API_KEY" -H 'Content-Type: application/json' \
-  -d '{
-    "callback_name": "newrelic",
-    "callback_type": "success",
-    "callback_vars": {
-      "newrelic_api_key": "<team ingest license key>",
-      "excluded_services": "redis,postgres"
-    }
-  }'
-```
-
-The same `callback_vars` setting is available on key logging callbacks. Invalid or empty values, unknown names such as `"auth"`, and `"none"` combined with another name are rejected when the callback is saved.
-
-`langfuse_span_scope: llm_only` already drops these spans for a Langfuse project, together with the request root, auth and guardrail spans. Use `excluded_services` when the tenant should keep the rest of the request tree
-
 ### Add request metadata keys for one team or key
 
 <SinceVersion v="1.111.0" />
@@ -1215,6 +1208,34 @@ This routing applies to traces only. The GenAI client metrics (see [Metrics](#me
 
 If the incoming request has a W3C `traceparent` header, LiteLLM continues that trace instead of starting a new one. Your LiteLLM spans then appear inline inside whatever distributed trace your application already has, so you can follow a request from your app, through the proxy, to the LLM provider, in one view.
 
+<span id="keep-redis-and-postgres-spans-out-of-tenant-traces"></span>
+<span id="override-exclusions-for-one-team-or-key"></span>
+
+## Keeping Redis/Postgres spans out of traces {#keeping-redis-postgres-spans-out-of-traces}
+
+Filter LiteLLM's Redis and Postgres spans while keeping the rest of the OpenTelemetry v2 request trace, including auth, routing, cache phases, and model calls
+
+| Environment variable | YAML key under `callback_settings.otel` | What it controls |
+| --- | --- | --- |
+| `LITELLM_OTEL_EXCLUDED_SERVICES` | `excluded_services` | Datastores to exclude, including within requests. Use `redis,postgres` in env or a YAML list. Defaults to empty. |
+| `LITELLM_OTEL_EXCLUDED_SERVICES_SCOPE` | `excluded_services_scope` | `tenant` (default): key/team destinations only. `operator`: proxy-wide exporters only. `all`: both. |
+| `LITELLM_OTEL_EMIT_BACKGROUND_SERVICE_SPANS` | `emit_background_service_spans` | Independently set to `false` to suppress standalone service and job spans, including post-response roots, for both operator and tenant. Defaults to `true`. |
+
+For example, exclude Redis and Postgres from both destinations:
+
+```yaml
+callback_settings:
+  otel:
+    excluded_services: ["redis", "postgres"]
+    excluded_services_scope: all
+```
+
+YAML takes precedence over env. Omit the YAML list to inherit env; `[]` clears it, as does `null` with `operator` or `all`. A blank or null scope inherits env; LiteLLM logs an invalid nonblank scope and uses `tenant`. The list accepts `redis`, `postgres`, `postgresql`, `batch_write_to_db`, and `redis_*` names, regardless of case, and logs and ignores unknown names. Restart the proxy after changing these settings
+
+A key or team can replace its own list with `callback_vars.excluded_services` (a comma-separated list or `"none"` to exclude nothing) on a supported [trace destination](#per-key--per-team-credentials-multi-tenant), without changing the global scope
+
+Operator filtering covers LiteLLM-managed OTel v2 exporters, including generic OTLP, Langfuse, and Arize. It does not cover OTel v1, third-party instrumentation, or caller-supplied tracer providers. A shared backend can still receive a span through the tenant route if that destination allows it, or if SDK limits remove the attributes used by tenant filtering. In the latter case a surviving Postgres span may retain endpoint metadata. If you embed LiteLLM, use the same policy across operator loggers to avoid dropping a shared-backend copy
+
 ## Configuration reference
 
 All values are environment variables. Boolean flags accept `true`/`false`.
@@ -1225,7 +1246,6 @@ All values are environment variables. Boolean flags accept `true`/`false`.
 | `LITELLM_OTEL_TENANT_DESTINATION_MODE` | `override` | `additive` keeps your own exporter's copy of a request a key or team routed to its own account. |
 | `LITELLM_OTEL_LANGFUSE_SPAN_SCOPE` | `full` | `llm_only` sends just the model-call spans to your own Langfuse exporter and is the recommended setting; `full` can multiply the volume ingested into Langfuse. Tenants set theirs with `langfuse_span_scope` on the key or team. See [Send only the model calls to Langfuse](#send-only-the-model-calls-to-langfuse). |
 | `LITELLM_OTEL_LANGFUSE_DESTINATION_SPAN_SCOPE` | `full` | Default `langfuse_span_scope` for key and team `langfuse_otel` callbacks that do not set one. `callback_settings.otel.langfuse_destination_span_scope` overrides it. See [Send only the model calls to Langfuse](#send-only-the-model-calls-to-langfuse). |
-| `LITELLM_OTEL_EXCLUDED_SERVICES` | none | Comma-separated datastores, `redis` and `postgres`, whose spans are not forwarded to key and team destinations. `callback_settings.otel.excluded_services` overrides it. See [Keep Redis and Postgres spans out of tenant traces](#keep-redis-and-postgres-spans-out-of-tenant-traces). |
 | `OTEL_EXPORTER` (alias `OTEL_EXPORTER_OTLP_PROTOCOL`) | `console` | Exporter kind: `console`, `otlp_http`, `otlp_grpc`. |
 | `OTEL_ENDPOINT` (alias `OTEL_EXPORTER_OTLP_ENDPOINT`) | none | OTLP collector URL. Setting an endpoint implies `otlp_http` unless you override `OTEL_EXPORTER`. For traces, a `callback_settings.otel.exporters` list replaces it; see [Send to more than one collector](#send-to-more-than-one-collector). |
 | `OTEL_HEADERS` (alias `OTEL_EXPORTER_OTLP_HEADERS`) | none | Comma-separated `key=value` auth headers for your backend. |
@@ -1234,6 +1254,7 @@ All values are environment variables. Boolean flags accept `true`/`false`.
 | `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` | `no_content` | Prompt/response capture: `no_content`, `span_only`, `event_only`, `span_and_event`. |
 | `OTEL_PYTHON_FASTAPI_EXCLUDED_URLS` | health/metrics/UI routes | Comma-separated paths to exclude from tracing (substring match). Set to `""` to trace everything. |
 | `LITELLM_OTEL_INTEGRATION_ENABLE_METRICS` | `false` | Also emit the GenAI client metrics (duration, token usage, cost, streaming timings). See [Metrics](#metrics). |
+| `OTEL_METRIC_EXPORT_INTERVAL` | `5000` | How often metrics are exported, in milliseconds. See [How often metrics are exported](#how-often-metrics-are-exported). |
 | `LITELLM_OTEL_LEGACY_COMPAT` | `true` | Also emit attributes under the older Traceloop key names. See [Attribute conventions](#attribute-conventions). |
 | `LITELLM_OTEL_BAGGAGE_PROMOTED_KEYS` | see [Settings](#settings) | Identity attributes stamped on every span, comma-separated. Also `callback_settings.otel.baggage_promoted_keys`. |
 | `LITELLM_OTEL_BAGGAGE_METADATA_KEYS` | see [Settings](#settings) | Request-metadata keys stamped as `litellm.metadata.<key>`, comma-separated. Also `callback_settings.otel.baggage_metadata_keys`. |

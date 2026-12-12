@@ -325,8 +325,21 @@ Only emitted when [guardrails](guardrails/quick_start) run.
 | Metric Name          | Description                          |
 |----------------------|--------------------------------------|
 | `litellm_guardrail_requests_total` | Total number of guardrail invocations. Labels: `"guardrail_name", "status", "hook_type"` |
+| `litellm_guardrail_actions_total` | Total number of guardrail actions taken (`masked`, `blocked`, `passed`, `flagged`, `intervened`, or `error`). Default labels: `"guardrail_name", "action", "team_alias", "hook_type"`. Opt-in labels: `"pattern_name"`, `"api_key_alias"`. |
 | `litellm_guardrail_errors_total` | Total number of errors encountered during guardrail execution. Labels: `"guardrail_name", "error_type", "hook_type"` |
 | `litellm_guardrail_latency_seconds` | Histogram of guardrail execution latency (seconds). Labels: `"guardrail_name", "status", "error_type", "hook_type"` |
+
+By default, `litellm_guardrail_actions_total` omits `pattern_name` and `api_key_alias` to keep series cardinality bounded on high-volume proxies, and counts each guardrail run once even if multiple patterns matched. To include `pattern_name` (one increment per distinct matched pattern) or `api_key_alias`, opt in via `prometheus_guardrail_action_include_labels`:
+
+```yaml
+litellm_settings:
+  callbacks: ["prometheus"]
+  prometheus_guardrail_action_include_labels:
+    - pattern_name
+    - api_key_alias
+```
+
+Any unknown label in `prometheus_guardrail_action_include_labels` raises a `ValueError` at startup. Global `prometheus_exclude_labels` still applies afterward.
 
 ## MCP Gateway Metrics
 

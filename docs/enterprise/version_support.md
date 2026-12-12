@@ -1,13 +1,15 @@
 ---
 title: Version support
-description: LiteLLM supports the four most recent stable minor lines with patch releases. Enterprise and open source use one image and one version number.
+description: During the LTS pilot, LiteLLM supports the LTS line, the current stable line, and the current release candidate. Enterprise and open source use one image and one version number.
 ---
 
 # Version support
 
-:::info[Paused during the LTS pilot]
+:::info[Supported versions during the LTS pilot]
 
-Starting the week of November 2, 2026, this policy is paused while LiteLLM pilots a long-term support (LTS) line for one month. During the pilot, LiteLLM supports the LTS line, the current stable line, and the current release candidate (rc). Refer to the [LTS pilot](./lts_pilot.md) for details.
+LiteLLM currently supports the LTS line, the current stable line, and the current release candidate (rc). Starting the week of November 2, 2026, the four-line policy below is paused while LiteLLM pilots a long-term support (LTS) line for one month. Refer to the [LTS pilot](./lts_pilot.md) for details.
+
+**Update (November 30, 2026):** The LTS pilot is extended to the end of the year, so this policy stays paused through December 31, 2026.
 
 :::
 
@@ -17,7 +19,7 @@ Enterprise and open source use one image and one version number. The license key
 
 ## How the window moves
 
-LiteLLM releases a new stable minor line approximately each week. When a new line comes out, the oldest line goes out of the window and does not get more releases. There is no separate long-term support track. Enterprise customers who need longer coverage can reach out through their [support channel](./support.md).
+LiteLLM releases a new stable minor line approximately each week. When a new line comes out, the oldest line goes out of the window and does not get more releases. To give longer coverage, LiteLLM is piloting a [long-term support (LTS) line](./lts_pilot.md) so deployments can pin one version and keep getting the security and bug fixes they need to use the core product. LiteLLM is still gathering feedback on the pilot. Enterprise customers who need longer coverage can reach out through their [support channel](./support.md).
 
 This policy started on Monday, June 29, 2026. For example, in mid-June 2026 the supported lines were 1.86, 1.87, 1.88, and 1.89.
 
