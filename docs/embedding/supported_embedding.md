@@ -828,3 +828,81 @@ All supported models can be found here: https://studio.nebius.ai/models/embeddin
 | BAAI/bge-multilingual-gemma2 | `embedding(model="nebius/BAAI/bge-multilingual-gemma2", input)` | 
 | intfloat/e5-mistral-7b-instruct | `embedding(model="nebius/intfloat/e5-mistral-7b-instruct", input)`      | 
 
+## Voxell Forge Embedding Models
+
+[Voxell Forge](https://voxell.ai/forge/) exposes an OpenAI-compatible `/v1/embeddings` endpoint at `https://api.voxell.ai/v1`, so LiteLLM routes to it directly with the `openai/` model prefix and `api_base="https://api.voxell.ai/v1"` with no extra SDK dependencies. Both tiers support server-side L2-normalized Matryoshka truncation via `dimensions` and asymmetric retrieval conditioning via `input_type` (`"document"` or `"query"`).
+
+<Tabs>
+<TabItem value="sdk" label="SDK">
+
+```python
+import os
+from litellm import embedding
+
+os.environ["FORGE_API_KEY"] = "your-forge-api-key"
+
+response = embedding(
+    model="openai/turbo",
+    api_base="https://api.voxell.ai/v1",
+    api_key=os.environ["FORGE_API_KEY"],
+    input=["good morning from litellm"],
+)
+
+# Matryoshka truncation on Pro (256..2560 dimensions, L2-normalized server-side)
+pro_response = embedding(
+    model="openai/pro",
+    api_base="https://api.voxell.ai/v1",
+    api_key=os.environ["FORGE_API_KEY"],
+    input=["good morning from litellm"],
+    dimensions=1024,
+)
+```
+
+</TabItem>
+<TabItem value="proxy" label="PROXY">
+
+Configure `openai/turbo` and `openai/pro` in your LiteLLM Proxy `config.yaml`:
+
+```yaml
+model_list:
+  - model_name: voxell-turbo
+    litellm_params:
+      model: openai/turbo
+      api_base: https://api.voxell.ai/v1
+      api_key: os.environ/FORGE_API_KEY
+  - model_name: voxell-pro
+    litellm_params:
+      model: openai/pro
+      api_base: https://api.voxell.ai/v1
+      api_key: os.environ/FORGE_API_KEY
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+```
+
+Query the proxy over HTTP:
+
+```bash
+curl -X POST 'http://0.0.0.0:4000/v1/embeddings' \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model": "voxell-pro",
+    "input": ["good morning from litellm"],
+    "dimensions": 1024
+  }'
+```
+
+</TabItem>
+</Tabs>
+
+### Supported Models
+
+API keys (`FORGE_API_KEY`) can be created at https://dash.voxell.ai (`turbo` is free with no card required). Full pricing and endpoint documentation are at https://voxell.ai/pricing/.
+
+| Model Name | Dimensions | Pricing | Function Call |
+|---|---|---|---|
+| `openai/turbo` | `1024` (MRL `256..1024`) | `$0` free tier | `embedding(model="openai/turbo", api_base="https://api.voxell.ai/v1", api_key=os.environ["FORGE_API_KEY"], input=input)` |
+| `openai/pro` | `2560` (MRL `256..2560`) | `$0.25 / 1M` tokens | `embedding(model="openai/pro", api_base="https://api.voxell.ai/v1", api_key=os.environ["FORGE_API_KEY"], input=input)` |
+
+
