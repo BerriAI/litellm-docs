@@ -151,6 +151,33 @@ general_settings:
 
 For coordinating checks across multiple pods so expensive models are not probed once per pod, see [Shared Health Check State](./shared_health_check.md).
 
+### Per-model interval
+
+Set `health_check_interval` (seconds) in a model's `model_info` to probe that deployment on its own cadence instead of `general_settings.health_check_interval`. This helps when probes cost very different amounts, for example an image generation model you want to check every hour next to cheap chat models you want to check every minute. Deployments without it keep the global interval, and `disable_background_health_check: true` still skips the deployment entirely. A value that is not a positive whole number of seconds is ignored with a warning, and the global interval applies.
+
+```yaml
+model_list:
+  - model_name: chat
+    litellm_params:
+      model: openai/{{openai_small}}
+      api_key: os.environ/OPENAI_API_KEY
+    model_info:
+      health_check_interval: 60     # every minute
+  - model_name: image
+    litellm_params:
+      model: openai/gpt-image-2
+      api_key: os.environ/OPENAI_API_KEY
+    model_info:
+      mode: image_generation
+      health_check_interval: 3600   # every hour
+
+general_settings:
+  background_health_checks: true
+  health_check_interval: 300        # every other deployment
+```
+
+The background loop wakes when the next deployment is due, and at least once per global interval so newly added models are picked up, and each run probes only the deployments that are due. `/health` keeps serving the last result of the deployments that were not probed in a run, so a model checked hourly stays in the result between its probes. Each worker and each pod still runs its own loop. With [Shared Health Check State](./shared_health_check.md), pods share the result of a run that probes the same set of deployments, and a run that probes only some deployments reuses a peer's result for at most the shortest interval among them. With [health check routing](./health_check_routing.md), set `health_check_staleness_threshold` above your longest interval, otherwise a deployment's health state goes stale between its probes and it counts as healthy until the next one.
+
 ### Skip paused models
 
 <SinceVersion v="1.113.0" />
@@ -234,6 +261,7 @@ Set these under a model's `model_info` unless noted otherwise. They control how 
 | `health_check_voice` | `alloy` | Voice for `audio_speech` probes, and for chat probes of [OpenAI and Azure models that output audio](#audio-output-chat-models) <SinceVersion v="1.109.0" />. Gemini TTS deployments map `alloy` and the other OpenAI voice names to a Gemini prebuilt voice (`alloy` becomes `Kore`, see [the mapping](../providers/gemini#voice-names)) from v1.107.0, so the default passes. Set a Gemini name like `Kore` to pick one directly, which earlier releases need |
 | `health_check_model` | unset | Concrete model a wildcard route probes |
 | `disable_background_health_check` | false | Skip this model in the background loop |
+| `health_check_interval` | `general_settings.health_check_interval` | Seconds between this model's background probes, see [Per-model interval](#per-model-interval) |
 
 Reasoning models often need a higher probe `max_tokens` because providers count reasoning tokens toward the completion budget; the separate reasoning and non-reasoning keys let you raise it without listing every model. Three environment variables set global defaults: `DEFAULT_HEALTH_CHECK_PROMPT` overrides the default probe prompt (`"test from litellm"`), `BACKGROUND_HEALTH_CHECK_MAX_TOKENS` is the global `max_tokens` fallback, and `BACKGROUND_HEALTH_CHECK_MAX_TOKENS_REASONING` takes precedence for non-wildcard reasoning models.
 
