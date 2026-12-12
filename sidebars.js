@@ -2197,6 +2197,7 @@ const providersSidebar = {
     "providers/topaz",
     "providers/v0",
     "providers/volcano",
+    "providers/vora",
     "providers/voyage",
     "providers/wally",
     "providers/wandb_inference",
