@@ -285,7 +285,7 @@ This differs from the Gemini API path (`gemini/gemini-embedding-2-preview`), whi
 
 **Supported MIME types:** `image/png`, `image/jpeg`, `image/webp`, `image/bmp`, `image/heic`, `image/heif`, `image/avif`, `audio/mpeg`, `audio/wav`, `video/mp4`, `video/quicktime`, `application/pdf`
 
-Vertex AI [documents](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models/gemini/embedding-2) WebP, BMP, HEIC, HEIF, and AVIF images for this model on top of PNG and JPEG, and a `gs://` URL ending in `.webp`, `.bmp`, `.heic`, `.heif`, or `.avif` gets its MIME type from that extension. The Gemini API path (`gemini/`) keeps PNG and JPEG only, as Google [documents](https://ai.google.dev/gemini-api/docs/embeddings) for that platform.
+Vertex AI [documents](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models/gemini/embedding-2) WebP, BMP, HEIC, HEIF, and AVIF images for this model on top of PNG and JPEG, and a `gs://` URL ending in `.webp`, `.bmp`, `.heic`, `.heif`, or `.avif` gets its MIME type from that extension <SinceVersion v="1.115.0" />. The Gemini API path (`gemini/`) keeps PNG and JPEG only, as Google [documents](https://ai.google.dev/gemini-api/docs/embeddings) for that platform.
 
 <Tabs>
 <TabItem value="sdk" label="SDK">
