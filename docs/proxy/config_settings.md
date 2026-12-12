@@ -1499,9 +1499,11 @@ Size for the total number of waiting requests across deployments and workers. Te
 | MISTRAL_API_BASE | Base URL for Mistral API. Default is https://api.mistral.ai
 | MISTRAL_API_KEY | API key for Mistral API
 | MICROSOFT_AUTHORIZATION_ENDPOINT | Custom authorization endpoint URL for Microsoft SSO (overrides default Microsoft OAuth authorization endpoint)
+| MICROSOFT_CLIENT_AUTH_METHOD | <SinceVersion v="1.115.0" /> How the proxy authenticates to Microsoft Entra ID when redeeming the Admin UI sign-in code. One of `client_secret`, `projected_token` (reads `AZURE_FEDERATED_TOKEN_FILE`) or `managed_identity` (uses `MICROSOFT_MANAGED_IDENTITY_CLIENT_ID`). Default is `client_secret`
 | MICROSOFT_CLIENT_ID | Client ID for Microsoft services
 | MICROSOFT_CLIENT_SECRET | Client secret for Microsoft services
 | MICROSOFT_GRAPH_ENDPOINT | Microsoft Graph API base URL used when syncing Entra ID group memberships during SSO. Defaults to `https://graph.microsoft.com/v1.0`. Set to `https://graph.microsoft.us/v1.0` for Azure Government Cloud (GCC High)
+| MICROSOFT_MANAGED_IDENTITY_CLIENT_ID | <SinceVersion v="1.115.0" /> Client ID of the user-assigned managed identity whose token is the client assertion for Microsoft SSO when `MICROSOFT_CLIENT_AUTH_METHOD` is `managed_identity`
 | MICROSOFT_SERVICE_PRINCIPAL_ID | Service Principal ID for Microsoft Enterprise Application. (This is an advanced feature if you want litellm to auto-assign members to Litellm Teams based on their Microsoft Entra ID Groups)
 | MICROSOFT_TENANT | Tenant ID for Microsoft Azure
 | MICROSOFT_TOKEN_ENDPOINT | Custom token endpoint URL for Microsoft SSO (overrides default Microsoft OAuth token endpoint)
