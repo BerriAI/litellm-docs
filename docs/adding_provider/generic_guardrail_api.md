@@ -361,6 +361,25 @@ guardrails:
 
 See the [Pillar Security documentation](../proxy/guardrails/pillar_security.md) for full configuration options.
 
+### Example: Opami Protect
+
+[Opami Protect](https://opami.ai) uses the Generic Guardrail API to replace names, emails and other private details with placeholders before the model call.
+
+```yaml
+guardrails:
+  - guardrail_name: "opami-protect"
+    litellm_params:
+      guardrail: generic_guardrail_api
+      mode: pre_call
+      api_base: https://api-protect.opami.ai/v1/integrations/litellm
+      api_key: os.environ/OPAMI_API_KEY
+      default_on: true
+      additional_provider_specific_params:
+        model: protect-v1
+```
+
+See the [Opami Protect documentation](../proxy/guardrails/opami_protect.md) for full configuration options.
+
 ## Usage
 
 Users apply your guardrail by name:
