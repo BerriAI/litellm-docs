@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {CATALOG} from './catalog.ts';
 import {isoDay} from './check.ts';
-import {CURRENT_VERSION, GOALS, RELEASES, changesBetween, levelAt, progressAt, reachedAt, timelineFor} from './index.ts';
+import {CURRENT_VERSION, GOALS, LEVELS, PLANS, RELEASES, changesBetween, levelAt, progressAt, reachedAt, timelineFor} from './index.ts';
 import {buildModel} from './model.ts';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -58,6 +58,21 @@ test('each goal has one latest release, then plans in date order, all as days', 
       if (index > latest) assert.ok(point.date > points[index - 1].date);
     });
     if (goal.endsOn !== undefined) assert.ok(goal.endsOn > points.at(-1).date);
+  }
+});
+
+test('a dated goal has all its work done by its end', () => {
+  for (const goal of GOALS.filter(goal => goal.endsOn !== undefined)) {
+    const end = {kind: 'plan', date: goal.endsOn};
+    const open = goal.work.filter(work => levelAt(work, end) !== LEVELS.length - 1).map(work => work.id);
+    assert.deepEqual(open, [], `${goal.id} by ${goal.endsOn}`);
+  }
+});
+
+test('a goal draws only the plans before its end', () => {
+  for (const goal of GOALS.filter(goal => goal.endsOn !== undefined)) {
+    const drawn = timelineFor(goal).filter(point => point.kind === 'plan');
+    assert.deepEqual(drawn.map(point => point.id), PLANS.filter(plan => plan.date < goal.endsOn).map(plan => plan.id));
   }
 });
 

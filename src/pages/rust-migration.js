@@ -898,7 +898,7 @@ function Levels() {
 // plans should add, straight from the data the chart uses.
 function Scoring() {
   const [goal] = GOALS;
-  const lastPlan = PLANS.at(-1);
+  const lastPlan = GOAL_TIMELINES.get(goal.id).findLast(point => point.kind === 'plan');
   return (
     <>
       <p className={styles.sectionLead}>
