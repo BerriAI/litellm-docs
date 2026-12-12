@@ -52,6 +52,8 @@
 .body { width: calc(100% - 48px); max-width: 720px; margin-inline: auto; padding-top: 24px; }
 .root .body h2 { margin: 64px 0 16px !important; font-size: 28px !important; font-weight: 600 !important; letter-spacing: -.025em; line-height: 1.2; }
 .root .opening { margin-top: 40px; font-size: 19px; color: var(--ink); }
+.root .releaseNote { margin-top: -4px; font-size: 14px; color: var(--muted); }
+.root .releaseNote a { color: var(--accent); }
 .gains { margin: 0 0 8px; padding-left: 20px; }
 .gains li { margin-bottom: 10px; padding-left: 4px; }
 .gains li::marker { color: var(--accent); }

@@ -184,12 +184,15 @@ export default function OpenCodeSSO() {
           <a href="https://github.com/anomalyco/opencode/pull/68347">built-in OpenCode provider</a>, and developers can sign
           in with their <a href="https://github.com/anomalyco/opencode/pull/68709">company SSO</a> instead of an API key.
         </p>
+        <p className={styles.releaseNote}>
+          Needs <Link to="/release_notes/v1.112.0/v1-112-0">LiteLLM v1.112.0</Link> or later.
+        </p>
 
         <h2>Key benefits</h2>
         <ul className={styles.gains}>
           <li><strong>Model details from LiteLLM.</strong> OpenCode gets the limits, tool and image support, and prices of each model from LiteLLM.</li>
           <li><strong>No API keys to share.</strong> Developers sign in with their company account, such as Okta. With the <code>offline_access</code> scope, OpenCode renews the token.</li>
-          <li><strong>Team models only.</strong> LiteLLM maps Okta groups to LiteLLM teams. Each developer sees only the models of their teams.</li>
+          <li><strong>Team models only.</strong> LiteLLM maps Okta groups to LiteLLM teams. Each developer sees only the models of their team.</li>
           <li><strong>Spend per person and team.</strong> LiteLLM creates the user at the first sign-in. It records spend for the user and for the team.</li>
         </ul>
 
@@ -216,7 +219,7 @@ export default function OpenCodeSSO() {
           </li>
           <li>
             <h3>Use the team models</h3>
-            <p>OpenCode shows the models of the developer's LiteLLM teams. The developer can use any model in this list.</p>
+            <p>OpenCode shows the models of the developer's LiteLLM team. If a developer is in more than one team, the list shows the models of one team. Requests can still use the models of all their teams.</p>
             <Figure caption="Alice is in the platform group. She sees the models of the platform team.">
               <Terminal label="OpenCode model list with platform-coder and platform-vision">
                 <div className={styles.row}><span className={styles.dim}>Connected</span>alice@acme.com · Acme SSO</div>
