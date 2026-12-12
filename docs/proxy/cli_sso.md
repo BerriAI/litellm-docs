@@ -217,7 +217,7 @@ LITELLM_PROXY_KEY=$(lite auth print-token) opencode
 }
 ```
 
-Requests made with the key are attributed to your user and the team you picked, so they show up under your name on the logs page and draw down your user and team budgets
+Requests made with the key show up in logs under your user and the team you picked. For a team-scoped key, the team budget and any applicable [team member budget](./users.md#team-members) apply. The [personal budget](./users.md#internal-user) is skipped by default and applies when the key has no team.
 
 ### Log out
 
