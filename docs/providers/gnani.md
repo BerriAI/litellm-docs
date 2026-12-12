@@ -324,7 +324,7 @@ The cost map has no per-character price for either Timbre model, so the proxy cl
 
 ### 2. Stream speech
 
-Connect with your LiteLLM key and send one JSON text message per synthesis. LiteLLM sets each message's `model` to the deployment's Timbre model, so the client can leave it out. This example saves the first synthesis as raw 16 kHz PCM16.
+Connect with your LiteLLM key and send one JSON text message per synthesis. LiteLLM sets each message's `model` to the deployment's Timbre model, so the client can leave it out. This example runs two syntheses on one socket and saves each as raw 16 kHz PCM16.
 
 ```python
 import asyncio
@@ -335,38 +335,48 @@ import os
 import websockets
 
 
-async def speak(text):
+async def synthesize(ws, text):
+    await ws.send(json.dumps({
+        "text": text,
+        "voice": "Shivani",
+        "language": "en-IN",
+        "audio_config": {"container": "raw", "sample_rate": 16000},
+    }))
+    audio = bytearray()
+    started = False
+    async for message in ws:
+        event = json.loads(message)
+        if event["type"] == "start":
+            started = True
+        elif event["type"] == "audio":
+            audio.extend(base64.b64decode(event["data"]["audio"]))
+        elif event["type"] == "complete" and started:
+            return bytes(audio)
+        elif event["type"] == "error":
+            raise RuntimeError(event["message"])
+
+
+async def main():
     url = "ws://localhost:4000/gnani/api/v1/tts?model=gnani-timbre"
     headers = {"Authorization": f"Bearer {os.environ['LITELLM_API_KEY']}"}
     async with websockets.connect(url, additional_headers=headers) as ws:
-        await ws.send(json.dumps({
-            "text": text,
-            "voice": "Shivani",
-            "language": "en-IN",
-            "audio_config": {"container": "raw", "sample_rate": 16000},
-        }))
-        audio = bytearray()
-        async for message in ws:
-            event = json.loads(message)
-            if event["type"] == "audio":
-                audio.extend(base64.b64decode(event["data"]))
-            elif event["type"] == "complete":
-                return bytes(audio)
-            elif event["type"] == "error":
-                raise RuntimeError(event["message"])
+        for name, text in (("hello.pcm", "Hello from LiteLLM."), ("goodbye.pcm", "Goodbye for now.")):
+            with open(name, "wb") as output:
+                output.write(await synthesize(ws, text))
 
 
-with open("speech.pcm", "wb") as output:
-    output.write(asyncio.run(speak("Hello from LiteLLM.")))
+asyncio.run(main())
 ```
 
-Gnani answers each message with a `start` event, one or more `audio` events carrying base64 audio in `data`, and a `complete` event. Send the next message on the same socket for the next synthesis.
+Gnani answers each message with a `start` event, one or more `audio` events carrying base64 audio in `data.audio`, and a `complete` event, which can be followed by a second `complete`. Send the next message on the same socket after `complete`, and skip any `complete` that arrives before that synthesis's `start`, as the example does.
 
 ### 3. Spend and limits
 
-Each message is billed when LiteLLM sends it to Gnani, at `input_cost_per_character` times the number of characters in its `text`, spaces included. A message Gnani rejects with an `error` event is still billed. `/v1/audio/speech` does not count whitespace, so the same text costs a little more over the socket. Key and team budgets are checked when the socket opens, and the session's spend is recorded when it closes, so a long session can go past a budget.
+Each message is billed when LiteLLM sends it to Gnani, at `input_cost_per_character` times the number of characters in its `text`, spaces included. A message Gnani rejects with an `error` event is still billed. `/v1/audio/speech` does not count whitespace, so the same text costs a little more over the socket. Key and team budgets and rate limits are checked when the socket opens, and the session's spend is recorded when it closes, so a long session can go past a budget. A session refused for a rate limit is closed with code 1008 and the reason.
 
-A message that is not a JSON object, and any binary message, gets an `error` event back and the session stays open.
+Each session counts as one request against the picked deployment's `rpm` under `routing_strategy: usage-based-routing-v2`, the way a `/v1/audio/speech` call does, and a session the deployments' `rpm` cannot take is closed with code 1008.
+
+A message that is not a JSON object, any binary message, and a message whose `text` is longer than Gnani's limit of 2,048 characters get an `error` event back without reaching Gnani, are not billed, and leave the session open.
 
 The proxy closes a session with code 1000 after 60 seconds with no message in either direction. WebSocket pings do not count as activity, so send the next synthesis or reconnect.
 
