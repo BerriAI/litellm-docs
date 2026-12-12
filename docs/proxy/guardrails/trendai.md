@@ -89,7 +89,7 @@ You can also add or configure TrendAI under **Guardrails** in the [LiteLLM Admin
 | Parameter | Description | Use |
 |-----------|-------------|-----|
 | `guardrail` | Specifies the guardrail integration. | Set to `trendai`. |
-| `mode` | Specifies when the guardrail runs. | Set to `[pre_call, post_call]` to scan prompts and responses. Also supports `during_call`, which scans the prompt while the model call runs and can block it but never redacts it, so use `pre_call` for redaction, and a blocked request has still been sent to the model and billed. `logging_only` scans the logged copy of every request and response. |
+| `mode` | Specifies when the guardrail runs. | Set to `[pre_call, post_call]` to scan prompts and responses. Also supports `during_call`, which scans the prompt while the model call runs and can block it but never redacts it, so use `pre_call` for redaction, and a blocked request has still been sent to the model and billed. `logging_only` scans the logged copy of every request and response. On the Bedrock pass-through route `/bedrock/model/{model}/converse-stream`, it scans only the response. |
 | `api_base` | Base URL for the AI Guard API. | Example: `https://api.xdr.trendmicro.com/v3.0/aiSecurity`. Falls back to `TRENDAI_AI_GUARD_BASE_URL`. |
 | `api_key` | API key for authenticating with the AI Guard API. | Set as `os.environ/TMV1_API_KEY` or via the `TMV1_API_KEY` environment variable. |
 
