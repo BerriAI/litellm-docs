@@ -1,17 +1,17 @@
 ---
-description: Learn how to enable FIPS mode in LiteLLM, what it currently supports, and what's still being worked on.
+description: Learn how to enable FIPS mode in LiteLLM, what it changes, and its known limitations.
 ---
 
-# FIPS Mode (Work in Progress)
+# FIPS Mode
 
 <SinceVersion v="1.110.0" />
 
-:::danger[FIPS support is not yet complete]
-FIPS mode is still under development, and some of the changes on this page aren't in a stable release yet. Some setups aren't supported with FIPS mode on, and a few features run part of their cryptography outside the FIPS module. Both are listed under [Known Limitations](#known-limitations).
-
+:::warning[New deployments only]
 **FIPS mode is intended for new deployments only.** Enabling it on an existing deployment is not supported. Existing passwords, encrypted secrets, and tokens will not be migrated: password rows and secrets stored without FIPS mode can't be read with it on.
 
 LiteLLM itself is not FIPS 140-3 certified. Instead, it relies on FIPS 140-3 validated cryptographic modules: the OpenSSL FIPS provider of the environment for Python, and the AWS-LC FIPS module that the FIPS build compiles into LiteLLM's Rust layer.
+
+Some setups aren't supported with FIPS mode on, and a few features run part of their cryptography outside the FIPS module. Both are listed under [Known Limitations](#known-limitations).
 :::
 
 ## Enabling FIPS Mode
@@ -53,7 +53,7 @@ The plugin decrypts its claims the same way as without FIPS mode.
 
 ## Known Limitations
 
-FIPS support is still being implemented, so some setups aren't supported yet.
+With FIPS mode on, the setups below aren't supported, and a few features run part of their cryptography outside the FIPS module.
 
 ### PostgreSQL logins
 
@@ -93,7 +93,3 @@ The following operations work with FIPS mode on, but part of their cryptography 
 **AWS Signature Version 4.** LiteLLM's Rust layer signs some AWS requests itself: Bedrock calls on `/v1/messages` and audio transcription, Textract OCR, ElastiCache IAM tokens for Redis, STS role assumption, and uploads by the `s3_v2` logging callback. Their HMAC-SHA-256 steps, and for most of them the SHA-256 hashes too, run in a Rust implementation outside the module, and `s3_v2` also computes each upload's `Content-MD5` checksum outside it. Bedrock calls on `/v1/chat/completions` and the older `s3` logging callback are signed by the AWS SDK for Python (botocore), which computes each HMAC with Python's `hmac.new`. That HMAC runs in OpenSSL outside the FIPS provider's HMAC service.
 
 **Google Cloud credentials sourced from AWS.** When `vertex_credentials` holds a Workload Identity Federation credential (`"type": "external_account"`) whose `credential_source` is AWS, LiteLLM signs an AWS `GetCallerIdentity` request with Signature Version 4 to get a Google access token. On routes the Rust layer serves, such as Vertex AI calls on `/v1/messages`, that signature, including its SHA-256 hashes, is computed outside the module. On other routes, Google's Python auth library computes its HMAC with `hmac.new`, the same way botocore does.
-
-## What's Next
-
-We're working on publishing a prebuilt LiteLLM FIPS Docker image. We'll update this page when it's available.
