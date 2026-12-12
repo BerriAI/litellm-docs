@@ -149,17 +149,69 @@ sequenceDiagram
     LiteLLM-->>Client: MCP response
 ```
 
-:::warning[Keep the two credentials in separate headers]
+:::warning[Keep the two credentials in separate headers by default]
 
-If a caller sends a single credential in `Authorization` with no `x-litellm-api-key`, LiteLLM treats it as the admission credential (virtual key, IdP JWT, or SSO session token) and never forwards it upstream. That is the leak defense keeping a LiteLLM or IdP token from reaching a third-party MCP server.
+When `forward_authorized_token` is `false` (the default), sending a single credential in `Authorization` with no `x-litellm-api-key` causes LiteLLM to treat it as the admission credential (virtual key, IdP JWT, or SSO session token) and strip it before calling upstream. That leak defense keeps a LiteLLM or IdP token from reaching a third-party MCP server. Enable [`forward_authorized_token`](#single-token-jwt-forwarding-forward_authorized_token) when callers bring a single IdP JWT minted for the upstream MCP server and trusted by both LiteLLM and that server.
 
 :::
+
+### Single-token JWT forwarding (`forward_authorized_token`) {#single-token-jwt-forwarding-forward_authorized_token}
+
+Enterprise callers with a shared IdP (such as Microsoft Entra or ADFS) often send a single signed JWT in `Authorization` with no `x-litellm-api-key`. Setting `forward_authorized_token: true` on an `oauth_delegate` server instructs LiteLLM to verify that JWT against your configured JWKS, enforce per-server audience and scope rules, apply normal LiteLLM user, team, permission, budget, and rate-limit checks, and forward the exact `Authorization` header upstream.
+
+Verification fails closed. If the token has an invalid signature, is expired, is opaque, or fails the server's `accepted_audiences` check, LiteLLM rejects the request with `401` and never calls the upstream MCP server or logs spend. If any entry in `required_scopes` is missing from the claim named by `scopes_jwt_field` (default `scp`, supporting either a space-separated string or a JSON array of strings), LiteLLM rejects the request with `403 insufficient_scope`. If the caller sends `x-litellm-team-id`, LiteLLM verifies that the signed JWT's team claim grants that team and rejects ungranted headers with `403`. LiteLLM virtual keys (`sk-...`) are always stripped and never forwarded, even when `forward_authorized_token` is `true`.
+
+Per-server `accepted_audiences` isolates tokens across MCP servers when each server has its own audience. To also stop an MCP-scoped token from being accepted on `/chat/completions` or other non-MCP routes that trust the same issuer, configure a separate global or per-issuer JWT audience on the proxy (for example `JWT_AUDIENCE` or per-issuer `audience`), because gateway JWT validation leaves audience checks off on non-MCP routes unless configured. On the shared `/mcp` route, LiteLLM narrows forwarding candidates to servers whose `accepted_audiences` match the token's `aud` claim and then runs full cryptographic verification on those candidates.
+
+#### Microsoft Entra app-only example
+
+Autonomous agents using Entra client-credentials tokens receive permissions in the `roles` claim as a JSON list. Set `scopes_jwt_field: roles` and bind `accepted_audiences` to that server's Entra application ID URI.
+
+```yaml title="config.yaml" showLineNumbers
+mcp_servers:
+  billing:
+    url: "https://billing-mcp.example.internal/mcp"
+    transport: http
+    auth_type: oauth_delegate
+    forward_authorized_token: true
+    accepted_audiences:
+      - "api://att-billing-mcp"
+    scopes_jwt_field: "roles"
+    required_scopes:
+      - "Mcp.Invoke"
+```
+
+#### ADFS or delegated user token example
+
+Signed-in user tokens from ADFS or Entra delegated flows typically carry space-separated permissions in `scp` (the default `scopes_jwt_field`).
+
+```yaml title="config.yaml" showLineNumbers
+mcp_servers:
+  erp_tools:
+    url: "https://erp-mcp.example.internal/mcp"
+    transport: http
+    auth_type: oauth_delegate
+    forward_authorized_token: true
+    accepted_audiences:
+      - "https://erp-mcp.example.internal"
+    required_scopes:
+      - "Mcp.Read"
+      - "Mcp.Invoke"
+```
+
+#### Security trade-offs
+
+Reusing one JWT for both gateway admission and upstream tool calls means the upstream MCP server receives the same bearer token LiteLLM validated. Always pair `forward_authorized_token: true` with a narrow per-server `accepted_audiences` list and enforce a separate global or per-issuer JWT audience on non-MCP proxy routes so that a compromised upstream server cannot replay the token against `/chat/completions` or another MCP server.
+
+#### Migrating from `delegate_auth_to_upstream`
+
+Legacy `auth_type: oauth2` with `delegate_auth_to_upstream: true` is deprecated. If your clients send a single IdP JWT and you want LiteLLM admission, budgets, permissions, and spend attribution alongside upstream forwarding, switch the server to `auth_type: oauth_delegate` with `forward_authorized_token: true`, configure `accepted_audiences` and `required_scopes`, and remove `delegate_auth_to_upstream`. If your clients send two headers (`x-litellm-api-key` plus `Authorization`), switch to `auth_type: oauth_delegate` with `forward_authorized_token: false`.
 
 ### Security Trade-offs
 
 - Admission always runs, so there is no anonymous ingress.
 - Spend, rate limits, and audit resolve against the admission identity.
-- LiteLLM forwards the upstream token without inspecting it, so the upstream still owns tool-level authorization and token validation.
+- In two-header mode (`forward_authorized_token: false`), LiteLLM forwards the upstream token without inspecting it, so the upstream still owns tool-level authorization and token validation. In single-token mode (`forward_authorized_token: true`), LiteLLM verifies the JWT signature, issuer, expiration, `accepted_audiences`, and `required_scopes` before forwarding.
 
 ### Config Reference
 
@@ -167,6 +219,10 @@ If a caller sends a single credential in `Authorization` with no `x-litellm-api-
 |-------|----------|-------------|
 | `auth_type` | Yes | Must be `oauth_delegate`. |
 | `url` | Yes | The upstream MCP server URL. |
+| `forward_authorized_token` | No | Default `false`. When `true`, verifies a single IdP JWT in `Authorization` (no `x-litellm-api-key`) and forwards it byte-for-byte upstream. Rejected on any `auth_type` other than `oauth_delegate`. |
+| `accepted_audiences` | No | List of JWT `aud` values accepted for this server. Isolates single-token MCP JWTs from `/chat/completions` and other MCP servers. |
+| `required_scopes` | No | List of scopes that must all appear in the token's scope claim, or LiteLLM returns `403 insufficient_scope`. |
+| `scopes_jwt_field` | No | JWT claim name read for `required_scopes`. Default `scp`. Supports space-separated strings and JSON string arrays (for example `roles`). |
 
 At request time: admission in `x-litellm-api-key`, upstream token in `Authorization: Bearer <upstream-token>` (or `x-mcp-<alias>-authorization` for a specific server in an aggregate request).
 
