@@ -822,6 +822,8 @@ Size for the total number of waiting requests across deployments and workers. Te
 | CYBERARK_USERNAME | Username for CyberArk authentication
 | CYBERARK_SSL_VERIFY | Flag to enable or disable SSL certificate verification for CyberArk. Default is True
 | CONFIDENT_API_KEY | API key for DeepEval integration
+| CORVEIL_API_KEY | API key for the Corveil logging integration. Conversations are credited to the key's owner
+| CORVEIL_URL | Corveil endpoint the Corveil logging integration uploads to. Default is https://corveil.io
 | CUSTOM_TIKTOKEN_CACHE_DIR | Custom directory for Tiktoken cache
 | CONFIDENT_API_KEY | API key for Confident AI (Deepeval) Logging service
 | COHERE_API_BASE | Base URL for Cohere API. Default is https://api.cohere.com
