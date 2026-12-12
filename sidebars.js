@@ -685,7 +685,7 @@ const sidebars = {
                 { type: "doc", id: "proxy/cli_sso", label: "CLI sign-in" },
                 { type: "ref", id: "tutorials/claude_code_okta_sso", label: "Claude Code Okta SSO", className: "sidebar-xlink" },
                 { type: "ref", id: "tutorials/claude_code_byok", label: "Claude Code BYOK", className: "sidebar-xlink" },
-                { type: "ref", id: "tutorials/claude_code_max_subscription", label: "Claude Code Max Subscription", className: "sidebar-xlink" },
+                { type: "ref", id: "tutorials/claude_code_max_subscription", label: "Claude Ultra and other subscriptions", className: "sidebar-xlink" },
               ],
             },
           ],

@@ -56,6 +56,7 @@
   {"query": "use ai subscriptions", "expected_path": "/docs/subscriptions"},
   {"query": "claude max subscription", "expected_path": "/docs/tutorials/claude_code_max_subscription"},
   {"query": "claude code max plan", "expected_path": "/docs/tutorials/claude_code_max_subscription"},
+  {"query": "claude ultra subscription", "expected_path": "/docs/tutorials/claude_code_max_subscription"},
   {"query": "helm", "expected_path": "/docs/proxy/deploy/helm", "max_rank": 5},
   {"query": "helm chart install", "expected_path": "/docs/proxy/deploy/helm"},
   {"query": "proxy langchain example", "expected_path": "/docs/proxy/user_keys"},

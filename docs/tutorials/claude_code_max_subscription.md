@@ -6,7 +6,7 @@ description: Connect Claude Code to LiteLLM with your Claude subscription. Confi
 
 # Use your Claude subscription with Claude Code
 
-Send Claude Code requests through LiteLLM using your own Claude Pro, Max, Team, or Enterprise subscription. LiteLLM applies access controls, budgets, and guardrails and records usage. Claude Code keeps your login and refreshes it.
+Send Claude Code requests through LiteLLM using Claude Ultra or any other Claude subscription that includes Claude Code. LiteLLM applies access controls, budgets, and guardrails and records usage. Claude Code keeps your login and refreshes it.
 
 ## Prerequisites
 
