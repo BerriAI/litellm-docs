@@ -50,6 +50,7 @@ response = litellm.completion(
 - `compression_ratio`: fraction of tokens removed
 - `cache`: key-value mapping of stub key -> original full content
 - `tools`: retrieval tool definition (`litellm_content_retrieve`) for on-demand restoration
+- `truncated`: `True` when any message was cut down to fit `compression_target` <SinceVersion v="1.114.0" />
 
 ## Parameters
 
@@ -66,8 +67,8 @@ response = litellm.completion(
 
 - Messages below `compression_trigger` are passed through unchanged.
 - System messages, the last user message, and the last assistant message are always preserved.
-- If a relevant message does not fully fit the remaining budget, `compress()` may keep a truncated version of it.
-- Compressed-out content is never lost; it is stored in `cache` and addressable by `litellm_content_retrieve`.
+- If a relevant message does not fully fit the remaining budget, `compress()` keeps its beginning and end and cuts the middle, even when the message is one long line such as minified JSON. The text of a big tool result is cut the same way, and its tool call stays. Images and other non-text blocks in a cut message stay in place. The cut leaves part of the room for later tool calls and for other messages at least half as relevant, which can be cut too. <SinceVersion v="1.114.0" />
+- Messages replaced by stubs are stored in `cache` and can be restored with `litellm_content_retrieve`. The cut middle of a truncated message is not stored, so it cannot be restored.
 
 ## Handling Retrieval Tool Calls
 
