@@ -164,6 +164,8 @@ Realtime audio input transcription counts as streaming, so a `streaming` scope a
 
 Bedrock pass-through requests report their streaming state from the invoked Bedrock action, so `stream_scope` gates them the same way as native routes.
 
+A2A `message/stream` requests count as streaming and `message/send` requests as non-streaming, so `stream_scope` gates A2A agents the same way as native routes.
+
 #### Validation
 
 A `stream_scope` value other than `streaming`, `non_streaming` or `both` (or a map whose keys are not mode names) is rejected with `422` on create and update. At startup, whether loaded from a config file or a stored database row, an invalid `stream_scope` is ignored with a warning log and the guardrail keeps running with the default `both` scope.
