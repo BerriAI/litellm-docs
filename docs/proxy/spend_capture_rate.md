@@ -1,6 +1,6 @@
 ---
 title: Provider Cost Reconciliation
-description: Compare the spend LiteLLM tracked for OpenAI, Amazon Bedrock, Azure and Vertex AI against each provider's bill, with alerts, a Prometheus gauge, an admin endpoint and a Usage tab.
+description: Compare the spend LiteLLM tracked for OpenAI, Anthropic, Amazon Bedrock, Azure and Vertex AI against each provider's bill, with alerts, a Prometheus gauge, an admin endpoint and a Usage tab.
 ---
 
 # Provider Cost Reconciliation
@@ -20,8 +20,8 @@ A rate of 1.0 means every dollar the provider billed went through LiteLLM and wa
 requests are reaching the provider outside LiteLLM (direct API keys, another gateway) or LiteLLM's cost tracking is
 dropping spend. A rate over 1.0 means LiteLLM is pricing above the bill
 
-Four providers are supported: OpenAI, [Amazon Bedrock](#amazon-bedrock), [Azure](#azure) and
-[Google Vertex AI](#google-vertex-ai). LiteLLM's side is always the `LiteLLM_DailyUserSpend` table, summed over the
+Five providers are supported: OpenAI, [Anthropic](#anthropic), [Amazon Bedrock](#amazon-bedrock), [Azure](#azure)
+and [Google Vertex AI](#google-vertex-ai). LiteLLM's side is always the `LiteLLM_DailyUserSpend` table, summed over the
 provider's `custom_llm_provider` values (`openai` and `text-completion-openai` for OpenAI). OpenAI's side is the
 [Organization Costs API](https://platform.openai.com/docs/api-reference/usage/costs)
 (`GET https://api.openai.com/v1/organization/costs` with `bucket_width=1d`), read with an OpenAI Admin API key.
@@ -52,6 +52,48 @@ An organization on a separate OpenAI environment, such as a FedRAMP or governmen
 ```bash
 export OPENAI_ADMIN_API_BASE="https://<your-openai-environment>/v1"
 ```
+
+## Anthropic
+
+With `anthropic` in `providers`, the bill is Anthropic's Admin API cost endpoint
+(`GET https://api.anthropic.com/v1/organizations/analytics/cost` with `time_bucket_width=1d`) and captured spend is
+everything LiteLLM tracked under `custom_llm_provider` `anthropic` and `anthropic_text`. That is traffic sent to
+Anthropic's own API. Claude called through Amazon Bedrock, Vertex AI, Azure or any other provider stays on that
+provider's row.
+
+Create an Admin API key in the Claude Console under the organization's settings and set it on the proxy as
+`ANTHROPIC_ADMIN_KEY`. Anthropic rejects a regular API key on this endpoint, so the `ANTHROPIC_API_KEY` your
+deployments use does not work here. The admin key only reads billing data and never serves a request.
+
+```bash
+export ANTHROPIC_ADMIN_KEY="<your-anthropic-admin-key>"
+```
+
+```yaml
+general_settings:
+  spend_capture_rate_check:
+    providers: ["anthropic"]
+    anthropic_workspace_ids: []
+```
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `anthropic_workspace_ids` | `[]` | Anthropic workspace ids to scope the bill to. Empty means the whole organization. Captured spend is never scoped, so list every workspace LiteLLM's Anthropic keys belong to |
+
+| Environment variable | Meaning |
+| --- | --- |
+| `ANTHROPIC_ADMIN_KEY` | Required. Anthropic Admin API key used to read the bill |
+| `ANTHROPIC_ADMIN_API_BASE` | Admin API base. Unset, it is `https://api.anthropic.com/v1`, and the bill is read from `$ANTHROPIC_ADMIN_API_BASE/organizations/analytics/cost` |
+
+Anthropic reports amounts in cents, which LiteLLM converts to USD, and each day is a UTC day. Anthropic accepts at
+most 31 days per request, so LiteLLM splits a longer range into several requests.
+
+Four limits apply. The endpoint is in beta and LiteLLM sends a pinned `anthropic-beta` header
+(`analytics-usage-cost-2026-08-24`); if Anthropic retires that version, the Anthropic bill cannot be read until
+LiteLLM is upgraded. Priority Tier spend is not in this cost data, so an organization that uses Priority Tier has a
+bill that reads low and a rate that reads high. The bill covers every cost type and every key in the organization or
+the listed workspaces, so Anthropic usage outside LiteLLM lowers the rate. Workspaces are set in the config only:
+`GET /spend/capture_rate` has no workspace parameter and ignores `project_ids` for Anthropic.
 
 ## Amazon Bedrock
 
@@ -147,7 +189,7 @@ Enable the daily check under `general_settings`:
 ```yaml
 general_settings:
   spend_capture_rate_check:
-    providers: ["openai"]        # default ["openai"]; "bedrock", "azure" and "vertex_ai" are also supported
+    providers: ["openai"]        # default ["openai"]; "anthropic", "bedrock", "azure" and "vertex_ai" are also supported
     threshold: 0.9               # default 0.9, alert when the rate over the window is under it
     upper_threshold: 1.1         # default 1.1, also alert when the rate is over it; null never alerts on a rate above 1.0
     lookback_days: 7             # default 7, days in the window, 1 to 180
@@ -157,7 +199,7 @@ general_settings:
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `providers` | `["openai"]` | Providers to check: `openai`, `bedrock`, `azure`, `vertex_ai` |
+| `providers` | `["openai"]` | Providers to check: `openai`, `anthropic`, `bedrock`, `azure`, `vertex_ai` |
 | `threshold` | `0.9` | Alert when the rate over the window is under this. Over 0 and at most 1 |
 | `upper_threshold` | `1.1` | Also alert when the rate over the window is over this. Over 1. Set it to `null` to never alert on a rate above 1.0 |
 | `lookback_days` | `7` | UTC days to compare, ending at the last settled day. 1 to 180 |
@@ -193,8 +235,8 @@ UTC day: the billed USD, when it was fetched, and a hash of the billing filters 
 endpoint and the Admin UI read those rows and call the provider only for the days that are not stored, so a range the
 scheduled check already covered costs no provider call. Only the scheduled check writes; an on-demand read never does
 
-A stored day is reused only when the read asks for the same slice of the bill: the same OpenAI project ids, Bedrock
-services, linked accounts and role, Azure scopes and service names, export table, service names and project ids, and
+A stored day is reused only when the read asks for the same slice of the bill: the same OpenAI project ids, Anthropic
+workspace ids, Bedrock services, linked accounts and role, Azure scopes and service names, export table, service names and project ids, and
 the same endpoint override. A read with different filters goes to the provider. The table holds one row per provider
 per day, so the scheduled check's filters are the ones kept, and a day read again takes the provider's latest figure.
 The hash does not cover the credential itself, so after you swap a key or identity behind the same endpoint, stored
@@ -255,7 +297,7 @@ curl "http://localhost:4000/spend/capture_rate?provider=openai&start_date=2026-0
 | --- | --- | --- | --- |
 | `start_date` | yes | | First UTC day, `YYYY-MM-DD`, inclusive |
 | `end_date` | yes | | Last UTC day, `YYYY-MM-DD`, inclusive |
-| `provider` | no | `openai` | Provider to compare: `openai`, `bedrock`, `azure` or `vertex_ai` |
+| `provider` | no | `openai` | Provider to compare: `openai`, `anthropic`, `bedrock`, `azure` or `vertex_ai` |
 | `threshold` | no | `0.9` | Ratio under which `below_threshold` is true. Over 0 and at most 1 |
 | `upper_threshold` | no | `1.1` | Ratio over which `above_threshold` is true. Over 1 |
 | `project_ids` | no | | OpenAI project ids to scope the bill to. Repeat it for several. Omitted, it uses `spend_capture_rate_check.openai_project_ids`, or the whole organization when that is unset. Captured spend is never scoped |
@@ -291,7 +333,7 @@ case `below_threshold` is `false`. Values are returned as computed, without roun
 | `422` | A query parameter fails validation, such as a malformed date or a `threshold` outside (0, 1] |
 | `500` | The proxy has no database |
 | `502` | The provider's bill could not be read. The detail carries the provider's status and message |
-| `503` | The provider's billing credential or required setting is not set on the proxy, such as `OPENAI_ADMIN_KEY`, the Azure scopes or the export table |
+| `503` | The provider's billing credential or required setting is not set on the proxy, such as `OPENAI_ADMIN_KEY`, `ANTHROPIC_ADMIN_KEY`, the Azure scopes or the export table |
 
 ## Admin UI
 
@@ -330,7 +372,7 @@ entry is higher than what OpenAI now charges
 OpenAI's costs API can lag a few hours behind usage, so the most recent day can read low until it settles. That is one
 more reason the scheduled window stops three days ago by default. Set `settle_days` higher when a bill takes longer to settle
 
-Other providers, such as Anthropic, are not wired yet. For those, follow
+Other providers are not wired yet. For those, follow
 [Debugging a cost discrepancy](../troubleshoot/cost_discrepancy)
 
 ## See also
