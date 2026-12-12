@@ -2143,6 +2143,7 @@ const providersSidebar = {
     "providers/lambda_ai",
     "providers/llamagate",
     "providers/lyceum",
+    "providers/neurorouters",
     "providers/manus",
     "providers/meta",
     "providers/meta_llama",
