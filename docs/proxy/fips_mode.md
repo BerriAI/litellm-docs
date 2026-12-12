@@ -23,6 +23,8 @@ general_settings:
   fips_mode: true
 ```
 
+<SinceVersion v="1.113.3" /> You can also set `LITELLM_FIPS_MODE=true` in the process environment. Only `true` (case-insensitive, surrounding spaces ignored) enables it, and setting another value never disables `general_settings.fips_mode: true`. Prefer `LITELLM_FIPS_MODE=true` in the process environment when startup makes AWS calls before the config file is loaded, such as fetching a config from S3, KMS decryption, AWS Secrets Manager reads during config load, or RDS IAM login tokens. Both the proxy and the Rust gateway read `LITELLM_FIPS_MODE`; in Helm or Terraform deployments that configure each component separately, set it on both so they derive the same at-rest encryption keys.
+
 When enabled, LiteLLM checks the cryptographic environment during startup. The proxy will refuse to start if:
 
 - Python's OpenSSL is not running with the FIPS provider enabled and `default_properties = fips=yes`.
@@ -36,7 +38,9 @@ The master key must also be at least 14 characters. Startup doesn't check it, bu
 
 ## What Changes in FIPS Mode
 
-With FIPS mode on, Admin UI passwords are hashed with PBKDF2, and logins are checked one at a time, so a burst of logins queues. Stored secrets are encrypted with AES-256-GCM, whatever `encryption_algorithm` says, under keys derived with KBKDF from `LITELLM_SALT_KEY`. MCP session and OAuth bridge keys are derived with KBKDF too, so rotating `LITELLM_SALT_KEY` ends open MCP sessions. HS256 tokens are signed with the FIPS provider's HMAC.
+With FIPS mode on, Admin UI passwords are hashed with PBKDF2, and logins are checked one at a time, so a burst of logins queues. Stored secrets are encrypted with AES-256-GCM, whatever `encryption_algorithm` says, under keys derived with KBKDF from `LITELLM_SALT_KEY`. MCP session and OAuth bridge keys are derived with KBKDF too, so rotating `LITELLM_SALT_KEY` ends open MCP sessions. <SinceVersion v="1.113.3" /> MCP OAuth bridge (`dcr_bridge: true`) grants are also sealed with the FIPS provider's AES-256-GCM; bridge tokens issued before upgrading are refused with 401 and clients must sign in again. HS256 tokens are signed with the FIPS provider's HMAC.
+
+<SinceVersion v="1.113.3" /> AWS Signature Version 4 signing runs inside the FIPS module for both LiteLLM's Rust signer (via `aws-sigv4` on the AWS-LC FIPS module) and Python botocore (`v4`, `v4-query`, `s3v4`, and `s3v4-query`, replacing `awscrt` with OpenSSL's one-shot HMAC). Botocore signing requires an AWS secret access key of at least 10 characters; shorter keys fail with `fips_mode needs an AWS secret access key of at least 10 characters`.
 
 Outbound TLS from Python uses TLS 1.2 or newer without RSA key exchange or ChaCha20. If `SSL_SECURITY_LEVEL` leaves no TLS 1.2 cipher, only TLS 1.3 is offered and servers that only speak TLS 1.2 fail. The Rust layer's TLS runs in the AWS-LC FIPS module and ignores `SSL_ECDH_CURVE=X25519` and ChaCha20 cipher suites. In the FIPS build, JWT authentication refuses RSA keys under 2048 bits or with an odd number of bits.
 
@@ -90,7 +94,7 @@ LiteLLM still starts with a refused key and logs `Redis is not usable from the R
 
 The following operations work with FIPS mode on, but part of their cryptography runs outside the FIPS 140-3 validated module. If your policy requires every cryptographic operation to use the module, don't use these features.
 
-**AWS Signature Version 4.** LiteLLM's Rust layer signs some AWS requests itself: Bedrock calls on `/v1/messages` and audio transcription, Textract OCR, ElastiCache IAM tokens for Redis, STS role assumption, and uploads by the `s3_v2` logging callback. Their HMAC-SHA-256 steps, and for most of them the SHA-256 hashes too, run in a Rust implementation outside the module, and `s3_v2` also computes each upload's `Content-MD5` checksum outside it. Bedrock calls on `/v1/chat/completions` and the older `s3` logging callback are signed by the AWS SDK for Python (botocore), which computes each HMAC with Python's `hmac.new`. That HMAC runs in OpenSSL outside the FIPS provider's HMAC service.
+**AWS Signature Version 4.** <SinceVersion v="1.113.3" /> LiteLLM's Rust SigV4 signer (Bedrock calls on `/v1/messages`, ElastiCache IAM tokens for Redis, STS role assumption, and `s3_v2` signing) and Python botocore SigV4 (Bedrock calls on `/v1/chat/completions`, the `s3` logging callback, Secrets Manager, KMS, STS, and RDS IAM tokens) now run inside the FIPS module. The remaining AWS signing and checksum paths that still run outside the module are: `s3_v2` `Content-MD5` upload checksums, SigV4a (S3 Multi-Region Access Points, which stays in `awscrt`), `requests_aws4auth` (Bedrock knowledge-base ingestion), Bedrock realtime signing, and startup AWS calls signed before config load when FIPS mode is set only via `general_settings.fips_mode: true` instead of `LITELLM_FIPS_MODE=true` in the process environment.
 
 **Google Cloud credentials sourced from AWS.** When `vertex_credentials` holds a Workload Identity Federation credential (`"type": "external_account"`) whose `credential_source` is AWS, LiteLLM signs an AWS `GetCallerIdentity` request with Signature Version 4 to get a Google access token. On routes the Rust layer serves, such as Vertex AI calls on `/v1/messages`, that signature, including its SHA-256 hashes, is computed outside the module. On other routes, Google's Python auth library computes its HMAC with `hmac.new`, the same way botocore does.
 
