@@ -1,12 +1,14 @@
 [
   {
     "folders": [
+      "v1.113.3",
       "v1.112.5"
     ],
-    "title": "LiteLLM v1.112.5 fixes spend delivery retry backlogs",
+    "title": "LiteLLM v1.113.3 and v1.112.5 fix spend delivery retry backlogs",
     "points": [
       "Key, team and user spend totals keep up when a large backlog of spend deliveries waits on retry.",
       "With `use_spend_logs_ledger: false`, queued ledger spend stays out of totals until you set the flag back to `true`.",
+      "In `v1.113.3`, Bedrock Runtime Responses calls for OpenAI GPT models keep `web_search`, so the IAM role needs `bedrock-websearch:InvokeSearch`.",
       "Before you upgrade with pip, request the `proxy` extra so `meteorjson` installs, or the proxy does not start."
     ]
   },
