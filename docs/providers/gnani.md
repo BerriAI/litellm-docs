@@ -1,22 +1,23 @@
 ---
-title: "Gnani Speech to Text with LiteLLM"
+title: "Gnani Speech to Text and Text to Speech with LiteLLM"
 sidebar_label: "Gnani"
-description: "Transcribe audio with Gnani Prisma v3.0 and v2.5 using litellm.transcription(), the OpenAI-compatible /audio/transcriptions endpoint, or live over the /v1/realtime WebSocket on the LiteLLM AI Gateway."
+description: "Transcribe audio with Gnani Prisma v3.0 and v2.5 using litellm.transcription(), the OpenAI-compatible /audio/transcriptions endpoint, or live over the /v1/realtime WebSocket, and stream Gnani Timbre speech over the /gnani/api/v1/tts WebSocket on the LiteLLM AI Gateway."
 ---
 
 # Gnani
 
 <SinceVersion v="1.112.0" />
 
-LiteLLM supports Gnani's Prisma REST speech-to-text API for a single recording of up to 30 seconds, and the proxy will stream the live audio to Gnani via the OpenAI-compatible `/v1/realtime` WebSocket ([see below](#realtime-transcription)).
+LiteLLM supports Gnani's Prisma REST speech-to-text API for a single recording of up to 30 seconds, and the proxy will stream the live audio to Gnani via the OpenAI-compatible `/v1/realtime` WebSocket ([see below](#realtime-transcription)). The proxy also relays Gnani's Timbre text-to-speech WebSocket ([see below](#text-to-speech-websocket)).
 
 | Property | Details |
 |-------|-------|
 | Description | Gnani's Prisma models transcribe Indic and English speech, including mixed-language audio. |
 | Provider Route on LiteLLM | `gnani/` |
-| Supported Models | `gnani/prisma-v3.0`, `gnani/prisma-v2.5` |
+| Supported Models | `gnani/prisma-v3.0`, `gnani/prisma-v2.5`, `gnani/timbre-v3.0`, `gnani/timbre-v2.5` |
 | Provider Doc | [Gnani REST reference ↗](https://docs.gnani.ai/api/STT/speech-to-text) |
 | Supported OpenAI Endpoints | `/audio/transcriptions`, `/realtime` (transcription only, proxy) |
+| Native Gnani Routes | `/gnani/api/v1/tts` (Timbre text-to-speech WebSocket, proxy) |
 
 Gnani accepts WAV, MP3, OGG, FLAC, AAC and M4A. Keep the correct extension on the upload because Gnani selects its decoder from the filename. For in-memory compressed audio, pass a tuple such as `("clip.mp3", audio_bytes)`.
 
@@ -296,3 +297,79 @@ model_list:
 A session on `gnani-prisma` will remain open for up to 5 minutes without any speech.
 
 On Python 3.13 and above the resampler requires the `audioop-lts` package, which is installed by `pip install 'litellm[proxy]'`. {/* keep-python-version */}
+
+## Text to Speech WebSocket
+
+<SinceVersion v="1.115.0" />
+
+The proxy serves Gnani's Timbre streaming text-to-speech at `/gnani/api/v1/tts`. Clients use [Gnani's own WebSocket protocol](https://docs.gnani.ai/api/TTS/tts-websocket). LiteLLM picks a Gnani deployment for the model named in the `?model=` query string, connects to Gnani with that deployment's key, and relays the frames in both directions.
+
+### 1. Add the model to your config
+
+```yaml showLineNumbers title="config.yaml"
+model_list:
+  - model_name: gnani-timbre
+    litellm_params:
+      model: gnani/timbre-v3.0
+      api_key: os.environ/GNANI_API_KEY
+      input_cost_per_character: 0.00002
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+```
+
+The cost map has no per-character price for either Timbre model, so the proxy closes every session with code 1008 until the deployment sets `input_cost_per_character`. Set it to your contracted rate.
+
+`api_key` falls back to `GNANI_API_KEY`. `api_base` falls back to `GNANI_API_BASE` and then to `https://api.vachana.ai`, and LiteLLM connects over `wss://` to `/api/v1/tts` on that host. A credential named with `litellm_credential_name` and a team's `model_config` credential override work the same way they do for `/v1/audio/speech`.
+
+### 2. Stream speech
+
+Connect with your LiteLLM key and send one JSON text message per synthesis. LiteLLM sets each message's `model` to the deployment's Timbre model, so the client can leave it out. This example saves the first synthesis as raw 16 kHz PCM16.
+
+```python
+import asyncio
+import base64
+import json
+import os
+
+import websockets
+
+
+async def speak(text):
+    url = "ws://localhost:4000/gnani/api/v1/tts?model=gnani-timbre"
+    headers = {"Authorization": f"Bearer {os.environ['LITELLM_API_KEY']}"}
+    async with websockets.connect(url, additional_headers=headers) as ws:
+        await ws.send(json.dumps({
+            "text": text,
+            "voice": "Shivani",
+            "language": "en-IN",
+            "audio_config": {"container": "raw", "sample_rate": 16000},
+        }))
+        audio = bytearray()
+        async for message in ws:
+            event = json.loads(message)
+            if event["type"] == "audio":
+                audio.extend(base64.b64decode(event["data"]))
+            elif event["type"] == "complete":
+                return bytes(audio)
+            elif event["type"] == "error":
+                raise RuntimeError(event["message"])
+
+
+with open("speech.pcm", "wb") as output:
+    output.write(asyncio.run(speak("Hello from LiteLLM.")))
+```
+
+Gnani answers each message with a `start` event, one or more `audio` events carrying base64 audio in `data`, and a `complete` event. Send the next message on the same socket for the next synthesis.
+
+### 3. Spend and limits
+
+Each message is billed when LiteLLM sends it to Gnani, at `input_cost_per_character` times the number of characters in its `text`, spaces included. A message Gnani rejects with an `error` event is still billed. `/v1/audio/speech` does not count whitespace, so the same text costs a little more over the socket. Key and team budgets are checked when the socket opens, and the session's spend is recorded when it closes, so a long session can go past a budget.
+
+A message that is not a JSON object, and any binary message, gets an `error` event back and the session stays open.
+
+The proxy closes a session with code 1000 after 60 seconds with no message in either direction. WebSocket pings do not count as activity, so send the next synthesis or reconnect.
+
+The proxy refuses a session with code 1008 and a reason when the key, its team, or the deployment has a `pre_call` or `during_call` guardrail, since guardrails cannot check the socket's messages. It does the same when the key or `general_settings` sets `enforced_params`, since a socket has no request body to carry them.
+
+When the picked deployment fails to connect (a key Gnani rejects or an unreachable host), the client gets code 1011. LiteLLM does not retry on another deployment or follow `fallbacks`, but it reports the failure to the router so `allowed_fails` and `cooldown_time` apply, and the client's next connection goes to a healthy deployment. A connection made with a team's own `model_config` credential cools nothing when Gnani rejects it, so other keys keep using the deployment.
