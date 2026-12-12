@@ -311,7 +311,7 @@ Need to distribute guardrail requests across multiple accounts or regions? See [
 
 By default, when a guardrail in `config.yaml` fails its configuration checks, for example because a PANW Prisma AIRS guardrail has no API key, its `mode` is not supported, or one of its `litellm_params` has an invalid value, the proxy logs `Skipping guardrail '<name>': invalid configuration, proxy is starting WITHOUT this guardrail` and starts anyway. Traffic is then served without that guardrail, even when it is `default_on: true` or a request names it. A guardrail that fails at startup with any other kind of error already stops the proxy, with or without this setting.
 
-Set `fail_startup_on_invalid_guardrail: true` under `general_settings` to make the proxy refuse to start instead. The startup error names the guardrail and says why it failed.
+Set `fail_startup_on_invalid_guardrail: true` under `general_settings` to make the proxy refuse to start instead. The startup error names the guardrail and says why it failed. With the setting on, an invalid or misplaced `logging_only_scope`, `logging_only_continue_on_input_failure`, or `scan_tool_descriptions_as_text`, which the proxy would otherwise log and ignore, also stops startup. For example, a `logging_only_scope` on a guardrail whose `mode` has no `logging_only` stops startup.
 
 ```yaml
 general_settings:
@@ -334,9 +334,9 @@ litellm.proxy.guardrails.init_guardrails.GuardrailInitializationError: Guardrail
 ERROR:    Application startup failed. Exiting.
 ```
 
-With `--num_workers` above 1, the parent process can exit with code 0 once its workers fail (seen with uvicorn 0.51.0), so check the log as well as the exit code.
+With `--num_workers` above 1, the parent process can exit with code 0 once its workers fail (seen with uvicorn 0.52.4), so check the log as well as the exit code.
 
-`litellm --config config.yaml --validate_config` fails with the same error, so you can catch a broken guardrail in CI before you deploy. The setting covers guardrails defined in the config file, not guardrails stored in the database. Set it in `config.yaml`, because the proxy reads it before it connects to its database. The value must read as a boolean. With an `os.environ/` reference, set the variable to `true` or `false`. An unset variable, or a value that does not read as a boolean, such as `enabled`, stops startup.
+`litellm --config config.yaml --validate_config` fails with the same error, so you can catch a broken guardrail in CI before you deploy. The setting covers guardrails defined in the config file, not guardrails stored in the database. Set it in `config.yaml`, because the proxy reads it before it connects to its database, so `/config/update` and `/config/field/update` refuse it with a 400. The value must read as a boolean. With an `os.environ/` reference, set the variable to `true` or `false`. An unset variable, or a value that does not read as a boolean, such as `enabled`, stops startup.
 
 ## 2. Start LiteLLM Gateway
 
