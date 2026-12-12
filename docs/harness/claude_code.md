@@ -119,4 +119,4 @@ Skills are copied into `$CLAUDE_CONFIG_DIR/skills/<name>/`. Structured output wo
 
 ## Limits
 
-Custom Python `tools=` and `history()` raise `CapabilityUnsupported`. Subscription login (Claude Max) isn't used, because every model call goes through LiteLLM.
+Custom Python `tools=` and `history()` raise `CapabilityUnsupported`. Subscription sign-in (including for Claude Ultra) is currently unavailable as every model call goes via LiteLLM.

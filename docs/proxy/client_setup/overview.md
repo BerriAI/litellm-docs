@@ -44,7 +44,7 @@ The **Desktop & Cowork** guides use one shared gateway configuration, including 
 
 A request through LiteLLM is authenticated twice. The client authenticates to LiteLLM with a virtual key or a sign-in token, which identifies the user and team and decides which models, budgets, and guardrails apply. LiteLLM then calls the provider with the credentials in its own `model_list`, so developers never hold OpenAI or Anthropic keys and their personal Claude or ChatGPT subscriptions are not used
 
-Billing a user's own subscription is a separate, opt-in setup: [Claude Code Max](../../tutorials/claude_code_max_subscription.md) and [BYOK](../../tutorials/claude_code_byok.md) forward the user's Anthropic credential upstream, and the [ChatGPT subscription provider](../../providers/chatgpt.md) routes models through a ChatGPT login on the proxy
+To bill a user's own subscription you need to opt in to [Claude subscription routing](../../tutorials/claude_code_max_subscription.md) for Claude Ultra and other plans that include Claude Code. Subscription routing and [BYOK](../../tutorials/claude_code_byok.md) will forward the user's Anthropic credential upstream. The [ChatGPT subscription provider](../../providers/chatgpt.md) will route the models through a ChatGPT login on the proxy.
 
 ## Choose how users sign in
 
