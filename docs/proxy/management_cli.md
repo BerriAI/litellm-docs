@@ -333,7 +333,7 @@ lite logout             # clear the keychain entry and the token file, and revok
 
   `--check` reports how many of the old values are still there; a residual of `0` means everything's on the new format.
 
-## Updating the CLI
+## Updating the CLI <SinceVersion v="1.115.0" />
 
 `lite update` upgrades the CLI to the latest stable release available on PyPI. A `lite` installed via the install script will keep itself up to date as well. On an interactive launch it will check PyPI at most once a day in a background detached process, upgrade via `uv tool upgrade litellm` and the new version will take effect on the next launch. The command you ran is not delayed at all and a failed upgrade will simply leave the installed version in place.
 
