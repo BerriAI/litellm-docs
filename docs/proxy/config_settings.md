@@ -552,10 +552,10 @@ router_settings:
 | Name | Type | Default | Description |
 |------|------|---------|-------------|
 | routing_strategy | string | `simple-shuffle` | The strategy used for routing requests. Options: "simple-shuffle", "least-busy", "usage-based-routing", "latency-based-routing". Default is "simple-shuffle". [More information here](../routing) |
-| redis_host | string | `null` | The host address for the Redis server. **Only set this if you have multiple instances of LiteLLM Proxy and want current tpm/rpm tracking to be shared across them** |
-| redis_password | string | `null` | The password for the Redis server. **Only set this if you have multiple instances of LiteLLM Proxy and want current tpm/rpm tracking to be shared across them** |
-| redis_port | string | `null` | The port number for the Redis server. **Only set this if you have multiple instances of LiteLLM Proxy and want current tpm/rpm tracking to be shared across them**|
-| redis_db | int | `null` | The database number for the Redis server. **Only set this if you have multiple instances of LiteLLM Proxy and want current tpm/rpm tracking to be shared across them**|
+| redis_host | string | `null` | Redis host for shared router state, including TPM/RPM tracking and [Kubernetes pod pins and in-flight counts](./cache_aware_routing.md). |
+| redis_password | string | `null` | Password for the router's Redis server, if required. |
+| redis_port | string | `null` | Port for the router's Redis server. |
+| redis_db | int | `null` | Database number for the router's Redis server. |
 | content_policy_fallbacks | array of objects | `[]` | Specifies fallback models for content policy violations. [More information here](reliability) |
 | fallbacks | array of objects | `[]` | Specifies fallback models for all types of errors. [More information here](reliability) |
 | enable_tag_filtering | boolean | `false` | If true, uses tag based routing for requests [Tag Based Routing](tag_routing) |
