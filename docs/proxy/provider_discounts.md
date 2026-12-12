@@ -36,6 +36,8 @@ The discount will be automatically applied to all cost calculations for the conf
   - `x-litellm-response-cost-original` - Cost before discount
   - `x-litellm-response-cost-discount-amount` - Discount amount in USD
 
+<SinceVersion v="1.113.2" /> Fireworks AI router calls that return `usage.cost` (such as [FireRouter](../providers/fireworks_ai.md#cost-tracking)) record Fireworks' reported cost as is and skip `cost_discount_config`, so those responses omit `x-litellm-response-cost-discount-amount`. Direct Fireworks model calls still apply configured discounts.
+
 ## Supported Providers
 
 You can apply discounts to all LiteLLM supported providers. Common examples:
