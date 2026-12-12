@@ -743,6 +743,7 @@ const sidebars = {
           label: "Spend Tracking",
           items: [
             "proxy/cost_tracking",
+            "proxy/copilot_spend",
             "proxy/model_cost_map",
             "proxy/model_updates_feed",
             { type: "doc", id: "fallback_generalizations", label: "Fallback generalizations" },
