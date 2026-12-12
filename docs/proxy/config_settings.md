@@ -1160,6 +1160,9 @@ Size for the total number of waiting requests across deployments and workers. Te
 | FOCUS_CRON_OFFSET | Minute offset used when scheduling hourly/daily Focus exports. Defaults to `5` minutes.
 | FOCUS_INTERVAL_SECONDS | Interval (in seconds) for Focus exports when `frequency` is `interval`.
 | FOCUS_PREFIX | Object key prefix (or folder) used when uploading Focus export files. Defaults to `focus_exports`.
+| FOCUS_SOURCE | <SinceVersion v="1.115.0" /> Usage table the Focus export reads: `daily_spend` (default) or `spend_logs` for per-request rows split by token meter. `callback_settings.focus.source` wins over it. See [Focus Export](../observability/focus.md#enhanced-export-opt-in).
+| FOCUS_DATA_GRANULARITY | <SinceVersion v="1.115.0" /> Charge period length for the Focus export: `daily` (default) or `hourly`, which requires `FOCUS_SOURCE=spend_logs`. `callback_settings.focus.data_granularity` wins over it.
+| FOCUS_PROVIDER_ENTITY_NAMES | <SinceVersion v="1.115.0" /> Set to `true` to write company and product names, such as `OpenAI`, in the Focus export's provider columns instead of LiteLLM provider slugs. Defaults to `false`.
 | FOCUS_S3_BUCKET_NAME | S3 bucket to upload Focus export files when using the S3 destination.
 | HEX_S3_BUCKET_NAME | <SinceVersion v="1.110.0" /> Required S3 bucket for the Hex spend callback. See [Hex](../observability/hex.md).
 | HEX_S3_PATH | <SinceVersion v="1.110.0" /> S3 object prefix for Hex spend exports. Default is `litellm-spend`.
