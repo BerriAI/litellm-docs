@@ -318,6 +318,20 @@ Monitor failures while shipping logs to downstream callbacks like S3 cold storag
 - `otel` -  OpenTelemetry logging failures
 - `audit_log_database` - audit log entries the proxy was unable to save to its database after having retried for approximately 30 seconds, one per lost entry <SinceVersion v="1.113.0" />
 
+### SpendLogs accounting delivery metrics
+
+<SinceVersion v="1.110.0" /> Emitted by the background SpendLogs accounting delivery worker when `general_settings.use_spend_logs_ledger` is `true` (the default) and `prometheus-client` is installed. <SinceVersion v="1.112.5" /> When `use_spend_logs_ledger` is `false`, the delivery worker no longer runs, so these metrics stop updating.
+
+| Metric Name | Type | Description |
+|---|---|---|
+| `litellm_accounting_pending` | Gauge | Pending SpendLogs deliveries waiting to be applied to key, team, user, and daily spend totals. With multiple workers, reports the maximum across live workers (`livemax`). |
+| `litellm_accounting_parked` | Gauge | SpendLogs deliveries parked after exhausting retries on permanent failures (`livemax`). |
+| `litellm_accounting_oldest_pending_seconds` | Gauge | Age in seconds of the oldest pending SpendLogs delivery (`livemax`). |
+| `litellm_accounting_batch_seconds` | Histogram | Duration in seconds of each SpendLogs delivery worker flush. |
+| `litellm_accounting_batch_deliveries` | Gauge | Retained batch deliveries in `LiteLLM_SpendLogDelivery`, updated on the storage check cadence (`livemax`). |
+| `litellm_accounting_delivery_table_bytes` | Gauge | Size in bytes of the `LiteLLM_SpendLogDelivery` table, updated on the storage check cadence (`livemax`). |
+| `litellm_accounting_deferred_deliveries_total` | Counter | <SinceVersion v="1.112.5" /> SpendLogs deliveries left for a later flush after lock contention or split limits, incremented each time a delivery is deferred. |
+
 ## Guardrail Metrics
 
 Only emitted when [guardrails](guardrails/quick_start) run.
