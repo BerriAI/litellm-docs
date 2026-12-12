@@ -4,7 +4,7 @@ sidebar_label: "Web Search Interception"
 
 # Web Search Integration
 
-Enable transparent server-side web search execution for any LLM provider. LiteLLM automatically intercepts web search tool calls and executes them using your configured search provider (Parallel, Perplexity, Tavily, and others).
+Enable transparent server-side execution of web searches for any LLM provider. LiteLLM will automatically intercept any web search tool calls and run them via your configured search provider (Parallel, Perplexity, Tavily etc).
 
 ## Quick Start
 
@@ -98,7 +98,7 @@ sequenceDiagram
 
 ## The Search Tool the Model Sees
 
-Whatever web search tool the request carries, LiteLLM replaces it with its own `litellm_web_search` definition before the model sees it. Anthropic's `web_search_20250305`, the Responses API's `web_search_preview`, Claude Code's `web_search`, and a `litellm_web_search` function tool you define yourself with only a `query` parameter all reach the model as the schema below, in the tool format of the API you called (an Anthropic `input_schema`, a Chat Completions `function.parameters`, or a flat Responses function tool).
+Whatever web search tool is in the request is replaced out by LiteLLM's own `litellm_web_search` definition before the model even sees it. Anthropic's `web_search_20250305`, the Responses API's `web_search_preview`, Claude Code's `web_search` and your own `litellm_web_search` function tool (which you can create with just a `query` parameter) all get passed to the model in the schema below in the tool format of the API you invoked (an Anthropic `input_schema`, a Chat Completions `function.parameters` or a flat Responses function tool).
 
 ```json title="litellm_web_search input schema"
 {
@@ -122,11 +122,11 @@ Whatever web search tool the request carries, LiteLLM replaces it with its own `
 }
 ```
 
-`query` is required and is what most search providers receive. `objective` and `search_queries` are optional: they let the model say what it is after and fan out several keyword searches in one tool call. LiteLLM forwards them only to search providers whose API takes that shape natively, which today means [Parallel AI](../search/parallel_ai.md). There the `search_queries` list becomes the provider's queries and `objective` goes alongside it, unless the search tool's `litellm_params` already sets an `objective`, which is kept over the model's. Every other search provider (Perplexity, Tavily, Exa, and the rest) keeps receiving the single `query` string, and a model that fills only `query` behaves exactly as before on every provider.
+`query` is required and that's what the majority of search providers will receive. `objective` and `search_queries` are optional and they enable the model to state what it is and to take a number of keyword searches and turn them into a single tool call. LiteLLM will only pass these on to search providers whose API is set up to accept that format natively (i.e. [Parallel AI](../search/parallel_ai.md)). In that scenario the `search_queries` list becomes the provider's queries and the `objective` is provided in conjunction with it unless the search tool's `litellm_params` has already set an `objective` which will be preserved. All the other search providers (Perplexity, Tavily, Exa etc) will continue to receive the single `query` string and a model that only populates `query` will behave exactly as it has in the past on all providers.
 
-The optional fields are validated before they are forwarded: a blank `objective` is ignored, `search_queries` has to be an array (a bare string is ignored rather than split into characters), entries that are not non-empty strings are dropped, and only the first five queries are kept, matching Parallel's own cap.
+The optional fields are validated before being passed on. A blank `objective` is simply ignored. `search_queries` has to be an array (a bare string is ignored rather than being split into individual characters). Any entries which aren't non-empty strings are dropped and only the first five queries are retained (in keeping with Parallel's own limit).
 
-With a Parallel AI search tool configured, a tool call from the model and the request LiteLLM builds from it look like this. The outbound body is what `--detailed_debug` prints as the request sent to `https://api.parallel.ai/v1/search`.
+With a Parallel AI search tool configured the tool call from the model and the request that LiteLLM builds up from that is as follows. The outbound body is what `--detailed_debug` prints out as the request that it sends to `https://api.parallel.ai/v1/search`.
 
 ```json title="Tool call emitted by the model"
 {
@@ -148,7 +148,7 @@ With a Parallel AI search tool configured, a tool call from the model and the re
 }
 ```
 
-The same tool call with a Tavily search tool sends Tavily `"query": "latest stable Node.js release"` and nothing from the other two fields. For clients that sent an Anthropic-native `web_search_*` tool, the `server_tool_use` block in the final response still shows only `query`.
+The same tool call using the Tavily search tool returns Tavily `"query": "latest stable Node.js release"` and nothing from the other two fields. For clients who had previously sent an Anthropic native `web_search_*` tool the `server_tool_use` block in the final response still only contains `query`.
 
 ## Supported Providers
 
@@ -201,8 +201,8 @@ Web search integration works with **all providers** that use:
 
 | Parameter | Type | Required | Description | Example |
 |-----------|------|----------|-------------|---------|
-| `enabled_providers` | List[String] | Yes | List of providers to enable web search for | `[openai, minimax, anthropic]` |
-| `search_tool_name` | String | No | Specific search tool from `search_tools` config. If not set, uses first available. | `perplexity-search` |
+| `enabled_providers` | List[String] | No | Providers to intercept web search for. Omit to intercept Bedrock only. From v1.114.0 `[]` also means Bedrock only and `["*"]` intercepts all providers. Prior to v1.114.0 setting either one in `config.yaml` had no effect at all. | `[openai, minimax, anthropic]` |
+| `search_tool_name` | String | No | Specific search tool from `search_tools` config. If not set then the first available is used. | `perplexity-search` |
 
 ### Provider Values
 
@@ -224,6 +224,30 @@ Use these values in `enabled_providers`:
 | Compactif | `compactif` | Cometapi | `cometapi` |
 | A2A | `a2a` | Bytez | `bytez` |
 
+### Intercept Every Provider
+
+<SinceVersion v="1.114.0" />
+
+Set `enabled_providers` to `["*"]` to intercept web search on all providers (all of them, including those not in the table above).
+
+```yaml
+litellm_settings:
+  callbacks: ["websearch_interception"]
+  websearch_interception_params:
+    enabled_providers: ["*"]
+    search_tool_name: tavily-search
+
+search_tools:
+  - search_tool_name: tavily-search
+    litellm_params:
+      search_provider: tavily
+      api_key: os.environ/TAVILY_API_KEY
+```
+
+LiteLLM will also override the provider's own web search if it's been intercepted (whether you've named the provider or it's been matched by `"*"`) when the request is using an Anthropic `web_search_*`, OpenAI `web_search`, OpenAI `web_search_preview` or `litellm_web_search` tool in which case your configured search tool will be used. All the other methods of turning on search (e.g. `web_search_options`, a Gemini `googleSearch` tool or a model that always searches) will continue to use the provider's own search.
+
+When web search is the only tool in a `/v1/messages` request LiteLLM will do the search and reply with the results without ever actually calling the model on any of the providers (OpenAI, Gemini, Bedrock's Nova, Llama and `bedrock/converse/` etc). That's what Claude Code's search requests are expecting. Anthropic and Claude on Vertex/Azure/Bedrock on the default route will still do the search and then answer with the model. This is true for every provider that we've intercepted, not just the ones that `"*"` adds.
+
 ## Search Providers
 
 Configure which search provider to use. LiteLLM supports multiple search providers:
@@ -244,7 +268,7 @@ Configure which search provider to use. LiteLLM supports multiple search provide
 | **SearchAPI.io** | `searchapi` | `SEARCHAPI_API_KEY` |
 | **Microsoft Web IQ** | `webiq` | `WEBIQ_API_KEY` |
 
-See [Search Providers Documentation](../search/index.md) for detailed setup instructions.
+See [Search Providers Documentation](../search/index.md) for full setup instructions.
 
 ## Complete Configuration Example
 
@@ -477,4 +501,4 @@ The handler automatically detects response format:
 
 ## Contributing
 
-Found a bug or want to add support for a new provider? See our [Contributing Guide](https://github.com/BerriAI/litellm/blob/main/.github/CONTRIBUTING.md).
+Found a bug or want to add support for a new provider? Go over to our [Contributing Guide](https://github.com/BerriAI/litellm/blob/main/.github/CONTRIBUTING.md).
