@@ -769,6 +769,29 @@ If your stdio MCP server needs per-request credentials, you can map HTTP headers
 
 In this example, when a client makes a request with the `X-GITHUB_PERSONAL_ACCESS_TOKEN` header, the proxy forwards that value into the stdio process as the `GITHUB_PERSONAL_ACCESS_TOKEN` environment variable.
 
+## Forwarding Client `_meta` to MCP Servers
+
+An MCP client can attach a `_meta` object to a `tools/call` request. ChatGPT, for example, sends `openai/session` and `openai/userLocation` there. By default LiteLLM does not pass the client's `_meta` to the upstream MCP server. Set `forward_client_meta: true` on a server to forward the client's custom `_meta` keys on tool calls to that server.
+
+```yaml title="config.yaml with forward_client_meta" showLineNumbers
+mcp_servers:
+  my_server:
+    url: "https://my-mcp-server.example.com/mcp"
+    transport: "http"
+    forward_client_meta: true
+```
+
+For a server stored in the database, send the same field to the MCP server API.
+
+```bash title="Turn on forward_client_meta for an existing server" showLineNumbers
+curl -X PUT "http://localhost:4000/v1/mcp/server" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"server_id": "<server_id>", "forward_client_meta": true}'
+```
+
+LiteLLM keeps control of the keys it owns on the upstream connection, so `progressToken`, `traceparent`, `tracestate`, `baggage`, and every key that starts with `io.modelcontextprotocol/` are never copied from the client. The forwarded `_meta` is limited to 16 KiB when serialized as JSON, and a larger or non-serializable object is dropped as a whole.
+
 ## Control MCP Access for End Users
 
 Control which MCP servers end users of your AI application can access (e.g. users of an internal chat UI). Pass the customer ID in the `x-litellm-end-user-id` header to:
