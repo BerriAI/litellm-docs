@@ -1,5 +1,5 @@
 ---
-title: "LiteLLM v1.112.5 fixes spend delivery retry backlogs"
+title: "LiteLLM v1.113.3 and v1.112.5 fix spend delivery retry backlogs"
 description: "Key, team and user spend totals keep up when many spend deliveries wait on retry, and `use_spend_logs_ledger: false` stops the delivery drain."
 slug: "v1-112-5"
 date: 2026-12-12T04:17:52
@@ -66,7 +66,7 @@ Changes from [`v1.112.4`](/release_notes/v1.112.4/v1-112-4) that need action whe
 - **Cost tracking and pricing:** Changed `use_spend_logs_ledger: false` to also stop the delivery drain, retry scan and cleanup - [PR #58203](https://github.com/BerriAI/litellm/pull/58203)
 - **Deployment:** Changed the `proxy` extra to install `meteorjson` in place of `orjson` - [PR #57973](https://github.com/BerriAI/litellm/pull/57973)
 
-Each change is a backport to the 1.112 stable line, linked above.
+Each change is a backport to the 1.112 stable line, linked above. The spend changes also ship in [`v1.113.3`](/release_notes/v1.113.3/v1-113-3). {/* keep-version-note */}
 
 ## Full Changelog
 
