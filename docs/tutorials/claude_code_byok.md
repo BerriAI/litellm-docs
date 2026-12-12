@@ -1,6 +1,6 @@
 # Claude Code with Bring Your Own Key (BYOK)
 
-Use Claude Code with your own Anthropic credentials through the LiteLLM proxy. Claude Code authenticates to Anthropic one of two ways: `/login` sends an OAuth token as `Authorization: Bearer <token>` (tied to your Claude account), while a configured Anthropic API key is sent as `x-api-key`. LiteLLM forwards either credential to Anthropic instead of using proxy-configured keys, so you pay Anthropic directly while still benefiting from LiteLLM's routing, logging, and guardrails.
+Use Claude Code with your own Anthropic credentials via the LiteLLM proxy. Claude Code can authenticate to Anthropic in one of two ways: `/login` will send an OAuth token as `Authorization: Bearer <token>` (that's tied to your Claude account), or a configured Anthropic API key will be sent as `x-api-key`. LiteLLM will use the forwarded credential for the Anthropic request, so you pay Anthropic directly and still get LiteLLM's routing, logging, and guardrails.
 
 ## How It Works
 
