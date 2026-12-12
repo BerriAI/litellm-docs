@@ -1,6 +1,6 @@
 ---
 title: Use your Claude subscription with Claude Code
-sidebar_label: Claude subscription
+sidebar_label: Claude Ultra and other subscriptions
 description: Connect Claude Code to LiteLLM with your Claude subscription. Configure the proxy, create a virtual key, sign in, and verify usage.
 ---
 
