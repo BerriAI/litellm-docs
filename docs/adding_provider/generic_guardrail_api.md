@@ -108,6 +108,8 @@ Implement `POST /beta/litellm_basic_guardrail_api`
 }
 ```
 
+With `send_images: false` or `exclude_payload_fields` set, the withheld data is absent from this payload. See [Controlling what is sent to the guardrail](#controlling-what-is-sent-to-the-guardrail).
+
 ### Response Format
 
 ```json nolint
@@ -261,6 +263,8 @@ litellm_settings:
         fail_on_error: true  # default: true (fail closed). Set to false to proceed on ANY guardrail error. See "Error handling" below before changing this.
         num_retries: 1  # optional. Resend a check that timed out waiting for the answer or lost its connection, on a fresh connection. See "Retries" below.
         forward_messages_as_sent: false  # default: false. Set to true to receive structured_messages as the client sent it. See below.
+        send_images: true  # default: true. Set to false to keep image, video, and file data away from the guardrail. See "Controlling what is sent to the guardrail" below.
+        exclude_payload_fields: ["request_headers"]  # optional. Request fields left out of the payload sent to the guardrail.
         additional_provider_specific_params:
           # your custom parameters
           threshold: 0.8
@@ -310,6 +314,24 @@ litellm_params:
 - When every attempt fails, `unreachable_fallback` and `fail_on_error` decide what happens to the request, the same as without retries.
 
 Only enable retries when your guardrail endpoint is safe to call twice for the same input, which is the case for classification-style guardrails that do not keep state per call. Each retry is logged at warning level (`Generic Guardrail API check timed out or lost its connection, retrying on a fresh connection`).
+
+### Controlling what is sent to the guardrail
+
+Two options shrink the payload LiteLLM posts to your endpoint.
+
+`send_images: false` drops the top-level `images` field. In `structured_messages`, the URL of every `image_url` and `video_url` part and the `file_data` of every `file` part are replaced with `[omitted]`, so each part keeps its place. This holds for inline data URLs and remote URLs alike, and whether or not `forward_messages_as_sent` is on. It also covers Anthropic images and documents (PDFs) on `/v1/messages` and `input_image` and `input_file` on `/v1/responses`, since LiteLLM turns those into the same parts. Audio parts, text documents, and `texts` are still sent, so a route that carries a media URL as text, such as OCR or embeddings, still sends it.
+
+`exclude_payload_fields` lists top-level request fields to leave out, such as `request_headers`, `tools`, `tool_calls`, or `structured_messages`. `input_type` and `litellm_call_id` are always sent, because your endpoint needs them to read the payload. An unknown field name is ignored with a warning.
+
+:::warning
+
+Content LiteLLM does not send is never scanned. With `send_images: false` your guardrail cannot see text written inside an image or a PDF, and an excluded field is not checked at all. Use these options only for content your guardrail does not need to inspect.
+
+:::
+
+Your endpoint can only rewrite what it was sent. A rewrite to a field LiteLLM did not send is ignored with a warning, and when the only real change in a `GUARDRAIL_INTERVENED` answer goes to such a field, the call is rejected rather than sent without the rewrite. Returned `images` are never written back to the request. In `structured_messages`, a media part you return as it was sent, still holding `[omitted]`, gets the caller's original media back. That also holds when you drop only metadata such as `detail` or `cache_control` from it. A rewrite that changes, moves, or empties a withheld media part is rejected, and so is a row that gains an `[omitted]` placeholder it was not sent with.
+
+`exclude_payload_fields` is set in `config.yaml` or through the guardrails API, and the Admin UI form does not show it. An invalid value for either option, such as `send_images: "maybe"` or a single string instead of a list, is ignored with a warning and the default is kept.
 
 ### Static and dynamic headers
 
