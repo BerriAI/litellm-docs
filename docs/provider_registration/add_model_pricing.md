@@ -75,6 +75,33 @@ Batch API lines bill from the `*_batches` keys when the entry carries them. An e
 
 The `above_272k` keys apply to a batch line whose prompt exceeds 272K tokens, the long-context threshold OpenAI prices from. Any tier key the entry leaves out falls back to that entry's flat `*_batches` rate for the same tokens
 
+### Scheduled pricing
+
+When a provider announces a price change ahead of time, such as a promotion that ends on a set date, add it to the entry as `scheduled_pricing`. The top-level prices stay the price in effect today, and each scheduled entry names the moment it takes effect and only the price keys that change then.
+
+```json
+{
+    "sample_spec": {
+        "input_cost_per_token": 1e-06,
+        "output_cost_per_token": 5e-06,
+        "scheduled_pricing": [
+            {
+                "effective_at": "2026-12-01",
+                "source": "https://example.com/pricing",
+                "input_cost_per_token": 2e-06,
+                "output_cost_per_token": 1e-05
+            }
+        ]
+    }
+}
+```
+
+`effective_at` is either a calendar date (`YYYY-MM-DD`), read as 00:00 UTC on that day, or a timestamp to the second with `Z` or a UTC offset, such as `2026-12-01T00:00:00-08:00`. Use the timestamp whenever the provider states an hour. `source` is an optional link to the announcement.
+
+LiteLLM checks the schedule once per UTC hour, on the first price or model info lookup of that hour. Every entry whose `effective_at` has passed is then written onto the entry in memory, oldest first, so a later entry wins for a key that two entries change. A price key set to `null` is removed. A date or an on-the-hour time switches on time, and any other time switches at the start of the next UTC hour. From then on requests are billed at the new price, and `get_model_info`, `/model/info` and the Admin UI show it. The price used is the one in the cost map when the cost is computed, so a batch that finishes after the switch is billed at the new price. The switch needs no cost map reload, so a proxy that runs on the bundled cost map with no outbound network access still switches once it runs a release that carries the entry. The standalone Rust gateway does not read `scheduled_pricing` yet.
+
+A promotion needs two entries, one for the start with the promotional prices and one for the end that restores the regular prices. Prices set through `register_model`, a deployment's `model_info` or per-request custom pricing still win over the schedule.
+
 ### Examples
 
 #### Anthropic Claude

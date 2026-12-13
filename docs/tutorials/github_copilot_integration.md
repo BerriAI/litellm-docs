@@ -48,7 +48,7 @@ Every push to `main` that touches the extension also builds a `litellm-vscode` a
 
 ### Step 2: Connect to your gateway
 
-1. Run `Chat: Manage Language Models` from the Command Palette and pick `LiteLLM`
+1. Run `Chat: Manage Language Models` from the Command Palette. In the Language Models editor, click **Add Models** and select **LiteLLM**. The extension from Step 1 adds this provider. If **LiteLLM** is missing, open the Extensions view and check that the LiteLLM extension is installed and enabled in the current profile. Then run `Developer: Reload Window` and open **Add Models** again.
 2. Enter a name for the connection, the gateway URL (for example `https://litellm.example.com`), and a LiteLLM API key: a virtual key, or on an SSO gateway the output of `lite auth print-token` (see [the next section](#sign-in-with-sso-instead-of-a-virtual-key)). The key is stored in VS Code's secret storage
 
 The Language Models editor now lists the chat models that key can reach under the name you chose. Add `LiteLLM` again with another name to reach a second gateway or a second key.

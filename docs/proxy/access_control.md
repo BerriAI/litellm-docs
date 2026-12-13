@@ -1,36 +1,16 @@
-import { TenancyDiagram } from '@site/src/components/CloudArchitecture';
+---
+keywords: [gateway permissions, gateway rbac]
+---
 
 # Role-based Access Controls (RBAC)
 
 Role-based access control (RBAC) is based on Organizations, Teams and Internal User Roles
 
+Roles apply to the organizations, teams, internal users and keys described in [Identities and tenancy](./multi_tenant_architecture.md#identities), which also explains which kind of key to use.
+
 ### Video Walkthrough
 
 <iframe width="100%" height="415" src="https://www.loom.com/embed/a980e25027ad4ecc9e8db1af2777b2a2" frameBorder="0" allowFullScreen></iframe>
-
-<TenancyDiagram />
-
-
-- `Organizations` are the top-level entities that contain Teams.
-- `Team` - A Team is a collection of multiple `Internal Users`
-- `Internal Users` - users that can create keys, make LLM API calls, view usage on LiteLLM. Users can be on multiple teams.
-- `Virtual Keys` - Keys are used for authentication to the LiteLLM API. Each key can optionally be associated with a `user_id`, a `team_id`, or both:
-  - **User-only key**: Has a `user_id` but no `team_id`. Tracked individually, deleted when the user is deleted.
-  - **Team key (Service Account)**: Has a `team_id` but no `user_id`. Shared by the team, not deleted when users are removed. [Learn more about service account keys](https://docs.litellm.ai/docs/proxy/virtual_keys#service-account-keys).
-  - **User + Team key**: Has both `user_id` and `team_id`. Belongs to a specific user within a team context. Deleted when the user is removed from that team or when the user is deleted. Removed keys appear in the [Deleted Keys](./deleted_keys_teams.md) audit log.
-
-### When to Use Each Key Type
-
-| Key Type | Use Case | Spend Tracking | Lifecycle |
-|----------|----------|----------------|-----------|
-| **User-only** | Personal API keys for individual developers | Tracked to the user | Deleted when user is deleted |
-| **Team (Service Account)** | Production apps, CI/CD pipelines, shared services | Tracked to the team only | Persists even when team members leave |
-| **User + Team** | User working within a team context | Tracked to both user and team | Deleted when the user is removed from the team or deleted |
-
-**Example scenarios:**
-- Use **user-only keys** for developers testing locally
-- Use **team service account keys** for your production application that shouldn't break when employees leave
-- Use **user + team keys** when you want individual accountability within a team budget
 
 ---
 
@@ -220,7 +200,7 @@ curl -X POST 'http://0.0.0.0:4000/team/member_add' \
 
 #### Choosing what team admins can edit
 
-By default team admins cannot change team settings at all: `/team/update` from a team admin returns 403 and names the setting a proxy admin needs to enable. A proxy admin picks the fields in the Admin UI under Settings > UI > "Team admin editable fields", or sets `team_admin_editable_team_fields` through the API. The same key also works under `general_settings` in the proxy config yaml; a value saved through the UI or API takes precedence over the yaml. The list applies to every team admin on the proxy, only for the teams they administer. Proxy admins and org admins are not affected by it.
+By default team admins cannot change team settings at all: `/team/update` from a team admin returns 403 and names the setting a proxy admin needs to enable. A proxy admin picks the fields in the Admin UI under Settings > UI > "Team admin editable fields", or sets `team_admin_editable_team_fields` through the API. The same key also works under `general_settings` in the proxy YAML config. When the file declares the key, its value controls what team admins can edit. A successful `PATCH /update/ui_settings` can still save a different value to the database, but that value only takes effect after you remove the key from the config file and reload the config. The list applies to every team admin on the proxy, only for the teams they administer. Proxy admins and org admins are not affected by it.
 
 ```shell
 curl -X PATCH 'http://localhost:4000/update/ui_settings' \
@@ -240,7 +220,13 @@ Read the current value back with `GET /get/ui_settings`.
 | `soft_budget` | Change or clear the team's `soft_budget` on `/team/update`. It must stay below the team's `max_budget`, the same rule proxy admins follow |
 | `projects` | Create and update projects for those teams (`/project/new`, `/project/update`) |
 | `member_key_budgets` | Update budget fields on keys owned by other members of those teams (`/key/update`) |
+| `create_member_keys` | Create keys owned by other members of those teams via `/key/generate`. The key authenticates as its owner, so the owner must have the `internal_user` or `internal_user_viewer` role, and the key is always an `llm_api` key confined to LLM API routes |
 | `metadata` | Add, change and remove the team's own metadata keys on `/team/update`. Keys the proxy reads as settings (guardrails, tags, callbacks, rate limit tiers and similar) stay with proxy admins and return 403 naming the key. Keys declared in `team_metadata_schema` can be changed but not removed or left empty |
+| `team_member_budget` | Change the team's default `max_budget` for individual members on `/team/update` |
+| `team_member_budget_duration` | Change the team's default budget duration for individual members on `/team/update` |
+| `team_member_rollover_max_budget` | Change or clear the team's default cap on each member's base budget plus carried allowance on `/team/update`. The cap requires a reset period and must exceed the base member budget |
+| `team_member_tpm_limit` | Change the team's default TPM limit for individual members on `/team/update` |
+| `team_member_rpm_limit` | Change the team's default RPM limit for individual members on `/team/update` |
 
 A raise is capped by the organization's `max_budget` when the team belongs to an organization that has one: going above it returns 400 with `Team max_budget (...) exceeds organization's max_budget (...)`. Teams outside an organization, or in an organization without a budget, have no ceiling. Org-scoped teams must also stay within the organization's budget and TPM/RPM limits no matter who edits them.
 
@@ -393,7 +379,7 @@ Any user with role=`proxy_admin` can create a new organization
 
 **Usage**
 
-[**API Reference for /organization/new**](https://docs.litellm.ai/api-reference/#/organization%20management/new_organization_organization_new_post)
+[**API Reference for /organization/new**](https://docs.litellm.ai/api-reference/#tag/organization~20management/new_organization_organization_new_post)
 
 ```shell
 curl --location 'http://0.0.0.0:4000/organization/new' \
