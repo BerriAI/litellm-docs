@@ -255,10 +255,9 @@ On a custom pass-through endpoint, LiteLLM reads these top-level keys of a JSON 
 
 | Body key | What LiteLLM does with it |
 |----------|---------------------------|
-| `metadata`, `litellm_metadata` | Adds the entries to the request's logging metadata, so spend logs and callbacks show them |
+| `metadata`, `litellm_metadata` | Adds the entries to the request's logging metadata, so spend logs and callbacks show them. Both must be JSON objects |
 | Any other name in [`all_litellm_params`](https://github.com/BerriAI/litellm/blob/main/litellm/types/utils.py), such as `tags`, `id`, `order`, `client_id` or `fallbacks` | Reads it as a LiteLLM setting for the request |
-| Pricing overrides such as `input_cost_per_token` | Prices the request with them only when the key's or team's metadata sets `allow_client_pricing_override: true` |
-| `pricing_currency` | Rejects the request with a 400, since only `/v1/chat/completions` supports it |
+| Credential, endpoint and pricing keys such as `api_base`, `base_url`, `vertex_project`, `input_cost_per_token` or `pricing_currency`, at the top level or inside `metadata` | Rejects the request with a 401 unless `general_settings.allow_client_side_credentials` is `true` |
 | `custom_body` | Sends its value upstream as the request body |
 | `query_params` | Sends its entries upstream as query parameters |
 | `stream` | Streams the upstream response back when `true` |
@@ -285,11 +284,13 @@ curl -X POST http://localhost:4000/orders \
   -d '{"id": 7, "metadata": {"source": "checkout"}, "order": {"sku": "a-1"}, "params": {"q": "hi"}}'
 ```
 
-The upstream receives `{"id": 7, "metadata": {"source": "checkout"}, "order": {"sku": "a-1"}, "params": {"q": "hi"}}`. Without the setting, it receives only `{"params": {"q": "hi"}}`. The forwarded keys can come after the other keys in the JSON body, with the same values.
+The upstream receives `{"id": 7, "metadata": {"source": "checkout"}, "order": {"sku": "a-1"}, "params": {"q": "hi"}}`. Without the setting, it receives only `{"params": {"q": "hi"}}`.
 
 Keep the default on endpoints that point at an LLM provider. Providers such as Anthropic reject unknown body keys like `tags` with a 400.
 
-LiteLLM still reads those keys from its own copy of the body, as the table above describes. [Guardrails on the endpoint](./pass_through_guardrails.md) check the forwarded keys too, `metadata` included.
+LiteLLM still reads those keys from its own copy of the body, as the table above describes. [Guardrails on the endpoint](./pass_through_guardrails.md) check the forwarded keys too, `metadata` included. When a guardrail or pre-call hook changes a value the client sent, such as masking an email inside `metadata`, the upstream gets the changed value. Entries LiteLLM or a hook adds to `metadata` stay inside LiteLLM and are never forwarded.
+
+`strip_litellm_params: false` does not lift the 401 on credential, endpoint and pricing keys, since that check runs before the request reaches the endpoint.
 
 The setting also works on endpoints created through `POST /config/pass_through_endpoint`. An update that leaves `strip_litellm_params` out keeps the endpoint's current value.
 
