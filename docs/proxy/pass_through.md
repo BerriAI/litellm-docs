@@ -256,8 +256,9 @@ On a custom pass-through endpoint, LiteLLM reads these top-level keys of a JSON 
 | Body key | What LiteLLM does with it |
 |----------|---------------------------|
 | `metadata`, `litellm_metadata` | Adds the entries to the metadata LiteLLM passes to logging callbacks. Both must be JSON objects |
+| `model_list` | Rejects the request, even when `general_settings.allow_client_side_credentials` is `true` |
 | Any other name in [`all_litellm_params`](https://github.com/BerriAI/litellm/blob/main/litellm/types/utils.py), such as `tags`, `id`, `order` or `fallbacks` | Reads it as a LiteLLM setting for the request |
-| Credential, endpoint, pricing and logging integration keys such as `api_base`, `client_id`, `vertex_project`, `input_cost_per_token`, `pricing_currency` or `langfuse_secret_key`. Inside `metadata` the same keys are rejected, except the Vertex AI project and location keys and the Azure Entra ID keys such as `client_id`, `client_secret` and `tenant_id` | Rejects the request with a 401 unless `general_settings.allow_client_side_credentials` is `true` |
+| Credential, endpoint, pricing and logging integration keys such as `api_base`, `client_id`, `vertex_project`, `input_cost_per_token`, `pricing_currency` or `langfuse_secret_key`. Inside `metadata` the same keys are rejected, except the Vertex AI project and location keys and the Azure Entra ID keys such as `client_id`, `client_secret` and `tenant_id`. The same keys inside `extra_body` or `litellm_embedding_config` are rejected too | Rejects the request with a 401 unless `general_settings.allow_client_side_credentials` is `true` |
 | `custom_body` | Sends its value upstream as the request body |
 | `query_params` | Sends its entries upstream as query parameters and keeps the key in the forwarded body |
 | `stream` | Streams the upstream response back when `true` and keeps the key in the forwarded body |
@@ -303,7 +304,7 @@ LiteLLM still reads those keys from its own copy of the body, as the table above
 
 When client-side credentials are allowed and the key or team has `allow_client_pricing_override: true` in its metadata, an endpoint that keeps the default answers `pricing_currency` with a 400, since LiteLLM only converts that currency on `/v1/chat/completions`. With `strip_litellm_params: false`, the endpoint forwards it like any other key.
 
-The setting also works on endpoints created through `POST /config/pass_through_endpoint`. An update that leaves `strip_litellm_params` out keeps the endpoint's current value. The API answers a value it cannot read as `true` or `false`, such as `flase`, with a 422, while the config file keeps the default for that endpoint and logs an error naming its path, so the proxy's other endpoints still start.
+The setting also works on endpoints created through `POST /config/pass_through_endpoint`. An update that leaves `strip_litellm_params` out keeps the endpoint's current value. The API answers a value it cannot read as `true` or `false`, such as `flase`, with a 422, while the config file keeps the default for that endpoint and logs an error naming its path, so the proxy's other endpoints still start. Until the value is fixed, that endpoint still serves requests but drops out of `GET /config/pass_through_endpoint` and the endpoint list in the Admin UI.
 
 ### Restricting Keys and Teams to Routes
 
