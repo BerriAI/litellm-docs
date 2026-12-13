@@ -147,7 +147,7 @@ Per attempt, LiteLLM picks the first value that is set: a timeout sent with the 
 
 `timeout` and `stream_timeout` cap how long a request is allowed to run. A separate problem is that load balancers and reverse proxies in front of the proxy often close connections that look idle, even when the client is legitimately waiting on a response. Streaming requests to models with long silent gaps before the first token, such as extended or adaptive thinking models, or otherwise slow providers, can trip these idle-connection timeouts before any content arrives.
 
-Set `keepalive_seconds` under a deployment's `litellm_params` to keep the connection alive during these gaps. Once a stream goes silent for longer than `keepalive_seconds`, the proxy sends an SSE comment frame (`: ping`) down the connection, repeating every `keepalive_seconds` until real content resumes. Comment frames are part of the SSE spec, and clients and intermediate proxies are expected to ignore them, so they don't affect the response your application sees.
+Set `keepalive_seconds` under a deployment's `litellm_params` to keep the connection alive during these gaps. Once a stream goes silent for longer than `keepalive_seconds`, the proxy sends an SSE comment frame (`: ping`) down the connection, repeating every `keepalive_seconds` until real content resumes. Comment frames are part of the SSE spec, and clients and intermediate proxies are expected to ignore them, so they don't change the content your application sees. They do change how a failure arrives. Once a ping has gone out, the response has already started with status 200, so an error after that point comes as an SSE frame instead of an HTTP error status. See [Streaming errors](/docs/proxy/error_reference#streaming-errors) for the frames each route sends.
 
 ```yaml
 model_list:
@@ -236,6 +236,30 @@ Two things follow from opening the response that early, and both are why this st
 - LiteLLM's `x-litellm-*` response headers are not known yet, so they are absent on a stream that pinged
 
 
+### Upstream Connection Keep-Alive Timeout
+
+`AIOHTTP_KEEPALIVE_TIMEOUT` (default `15` seconds) sets how long LiteLLM keeps idle pooled TCP connections open to upstream LLM providers across the entire proxy. When one provider or self-hosted gateway closes idle connections more aggressively than others, lowering the global variable penalizes every other provider with extra TCP and TLS handshakes, while raising it can trigger stale-connection errors against the stricter upstream.
+
+Set `keepalive_timeout` under a deployment's `litellm_params` to override the upstream idle keep-alive timeout for that deployment alone. Deployments that omit `keepalive_timeout` continue using `AIOHTTP_KEEPALIVE_TIMEOUT`. This setting controls outbound connection pooling to the upstream provider and is separate from `keepalive_seconds`, which sends downstream SSE `: ping` comments to clients during silent streaming gaps.
+
+```yaml
+model_list:
+  - model_name: self-hosted-vllm
+    litellm_params:
+      model: hosted_vllm/meta-llama/Llama-3.3-70B-Instruct
+      api_base: http://vllm-gateway.internal:8000/v1
+      api_key: os.environ/VLLM_API_KEY
+      keepalive_timeout: 5
+  - model_name: openai-default
+    litellm_params:
+      model: openai/{{openai_large}}
+      api_key: os.environ/OPENAI_API_KEY
+```
+
+`keepalive_timeout` accepts any non-negative number of seconds (for example `5` or `0` to disable idle connection reuse for that deployment). It is operator-only; request-level `keepalive_timeout` values sent by API callers are stripped and ignored. On the proxy, LiteLLM maintains separate shared `aiohttp` connection pools per effective timeout and also propagates `keepalive_expiry` to native `httpx` clients (including OpenAI and Azure async clients) when `DISABLE_AIOHTTP_TRANSPORT=True` or `http2` is enabled.
+
+You can also set or clear `keepalive_timeout` in the Admin UI under **Models + Endpoints**, select the model, click **Edit Settings**, and update **Keep-Alive Timeout (seconds)**. Clearing the field removes the override so the deployment falls back to `AIOHTTP_KEEPALIVE_TIMEOUT`.
+
 ### Setting Dynamic Timeouts - Per Request
 
 LiteLLM supports setting a `timeout` per request 
@@ -271,7 +295,6 @@ curl --location 'http://0.0.0.0:4000/chat/completions' \
         "messages": [
             {"role": "user", "content": "what color is red"}
         ],
-        "logit_bias": {12481: 100},
         "timeout": 1
      }'
 ```
@@ -292,7 +315,6 @@ response = client.chat.completions.create(
     messages=[
         {"role": "user", "content": "what color is red"}
     ],
-    logit_bias={12481: 100},
     extra_body={"timeout": 1} # KEY CHANGE
 )
 

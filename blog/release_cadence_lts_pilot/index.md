@@ -28,3 +28,5 @@ We chose LLM translation and cost tracking so you can support new models with ac
 While the pilot runs, the policy of patching the [four most recent stable lines](/docs/enterprise/version_support) is paused. The [LTS pilot](/docs/enterprise/lts_pilot) page has the details.
 
 **Update (November 6):** The `lts` image tag now always points to the latest LTS release. Pull `docker.litellm.ai/berriai/litellm:lts` to stay on the newest LTS patch, or pin a version such as `docker.litellm.ai/berriai/litellm:1.108.2`.
+
+**Update (November 30):** The LTS pilot is extended to the end of the year, through December 31, 2026.

@@ -34,7 +34,7 @@ Make these decisions before the first deployment. Each one is difficult to chang
 - **Redis.** Run Redis 7.0 or newer when you run more than one instance or more than one worker. Without Redis, each instance enforces rate limits and budgets independently. Refer to [What needs Redis](/docs/proxy/redis_requirements).
 - **Salt key.** Set `LITELLM_SALT_KEY` before you add the first model. The salt key encrypts the stored credentials, and you must not change it after you add a model. Refer to [Set the salt key](/docs/proxy/prod#set-the-salt-key).
 - **Master key.** Keep the master key in your secret manager. Applications must use virtual keys, not the master key.
-- **Version.** Pin an exact version or image digest, and [verify the image signature](/docs/proxy/docker_image_security). Stay on a [supported version](/docs/enterprise/version_support).
+- **Version.** Pin an exact version or image digest, and [verify the image signature](/docs/proxy/docker_image_security). Stay on a [supported version](/docs/enterprise/version_support). You can pull Enterprise images from the [private container registry](/docs/enterprise/private_registry).
 - **Topology.** For more than one region, read [Multi-region deployment](/docs/proxy/multi_region) before you deploy.
 
 The full list is in [Production best practices](/docs/proxy/prod) and [Security best practices](/docs/proxy/security_best_practices).
@@ -54,7 +54,7 @@ The full list is in [Production best practices](/docs/proxy/prod) and [Security 
 Follow the [Quickstart](/docs/proxy/docker_quick_start). Condensed steps:
 
 ```bash
-curl -O https://raw.githubusercontent.com/BerriAI/litellm/main/docker-compose.yml
+curl -O https://raw.githubusercontent.com/BerriAI/litellm/main/litellm/deploy/compose/docker-compose.yml
 ```
 
 Create `.env`:
@@ -84,8 +84,20 @@ general_settings:
   store_model_in_db: true
 ```
 
+Create `docker-compose.override.yml` to mount the config file:
+
+```yaml title="docker-compose.override.yml"
+services:
+  litellm:
+    command: ["--config", "/app/config.yaml"]
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+```
+
+Point the downloaded Compose file at the `.env` in this directory, then start it:
+
 ```bash
-docker compose up
+LITELLM_ENV_FILE=.env docker compose up -d
 ```
 
 </TabItem>
@@ -598,7 +610,7 @@ You set the team `max_budget` in Step 2. After Step 3:
 2. Make sure that the spend includes the LLM, MCP, and agent calls.
 3. Optional: set the team `max_budget` to a very low value, for example `$0.0001`. Send one LLM request, and make sure that the gateway returns a budget error.
 
-To send an email to a team before it reaches its budget, use [soft budget alerts](/docs/proxy/ui_team_soft_budget_alerts).
+To send an email to a team before it reaches its budget, use [soft budget alerts](/docs/proxy/budget_alerts#team-soft-budget-alerts).
 
 ### 5b. Projects
 

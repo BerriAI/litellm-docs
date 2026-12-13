@@ -11,11 +11,11 @@ import Image from '@theme/IdealImage';
 />
 
 
-As a Proxy Admin, you can check if and when a entity (key, team, user, model) was created, updated, deleted, or regenerated, along with who performed the action. This is useful for auditing and compliance.
+As a Proxy Admin, you can check if and when a entity (key, team, user, model, guardrail) was created, updated, deleted, or regenerated, along with who performed the action. This is useful for auditing and compliance.
 
 LiteLLM tracks changes to the following entities and actions:
 
-- **Entities:** Keys, Teams, Users, Models
+- **Entities:** Keys, Teams, Users, Models, Guardrails
 - **Actions:** Create, Update, Delete, Regenerate
 
 <EnterpriseFeature />
@@ -58,6 +58,20 @@ On the LiteLLM UI, navigate to Logs -> Audit Logs. You should see the audit log 
   style={{width: '100%', display: 'block', margin: '2rem auto'}}
 />
 
+
+## When an Audit Log Write Fails <SinceVersion v="1.113.0" />
+
+A change to a key/team/user/model or other audited object will still succeed even if the database fails to save its audit log. The proxy will log a warning and then retry the write in the background for up to 30 seconds. If it still can't save the entry then that is logged as an error with the name of the object and is counted on `litellm_callback_logging_failures_metric` with `callback_name="audit_log_database"` so you can alert on lost audit entries:
+
+```yaml
+groups:
+  - name: litellm-audit
+    rules:
+      - alert: AuditLogEntriesLost
+        expr: increase(litellm_callback_logging_failures_metric_total{callback_name="audit_log_database"}[5m]) > 0
+```
+
+If the DB is down past the retry window then the rule will fire whilst any entry was lost in the last 5 minutes and the proxy logs will show `Failed Creating audit log for <action> <table> <object id>` for each of them.
 
 ## Export Audit Logs to External Storage
 
@@ -146,7 +160,7 @@ curl -X POST 'http://0.0.0.0:4000/key/update' \
 
 #### 2. Set `LiteLLM-Changed-By` in request headers
 
-Set the 'user_id' in request headers, when calling a management endpoint. [View Full List](https://docs.litellm.ai/api-reference/#/team%20management).
+Set the 'user_id' in request headers, when calling a management endpoint. [View Full List](https://docs.litellm.ai/api-reference/#tag/team~20management).
 
 - Update Team budget with the opted-in admin key. 
 - Attribute change to 'krrish@berri.ai'. 
@@ -207,11 +221,11 @@ curl -X POST 'http://0.0.0.0:4000/team/update' \
 
 ### `action`
 - **Type:** `String`
-- **Description:** The type of action that was performed. One of "create", "update", or "delete".
+- **Description:** The type of action that was performed. One of `"created"`, `"updated"`, `"deleted"`, `"blocked"`, `"unblocked"`, `"rotated"`, or `"kill_switch_fired"`.
 
 ### `table_name`
 - **Type:** `String`
-- **Description:** This field stores the name of the table that was affected by the audited action. It can be one of the following values: `LiteLLM_TeamTable`, `LiteLLM_UserTable`, `LiteLLM_VerificationToken`
+- **Description:** This field stores the name of the table that was affected by the audited action. It can be one of the following values: `LiteLLM_TeamTable`, `LiteLLM_UserTable`, `LiteLLM_VerificationToken`, `LiteLLM_ProxyModelTable`, `LiteLLM_GuardrailsTable`, `LiteLLM_ManagedFileTable`, `LiteLLM_ToolTable`, `LiteLLM_CacheConfig`, `LiteLLM_ConfigOverrides`, `LiteLLM_Config`, `LiteLLM_SSOConfig`, `LiteLLM_UISettings`, `LiteLLM_AgentsTable`.
 
 
 ### `object_id`

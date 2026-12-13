@@ -28,7 +28,7 @@ os.environ["OPENAI_API_KEY"] = "sk-.."
 
 speech_file_path = Path(__file__).parent / "speech.mp3"
 response = speech(
-        model="openai/tts-1",
+        model="openai/tts-1-1106",
         voice="alloy",
         input="the quick brown fox jumped over the lazy dogs",
     )
@@ -47,7 +47,7 @@ os.environ["OPENAI_API_KEY"] = "sk-.."
 async def test_async_speech(): 
     speech_file_path = Path(__file__).parent / "speech.mp3"
     response = await aspeech(
-            model="openai/tts-1",
+            model="openai/tts-1-1106",
             voice="alloy",
             input="the quick brown fox jumped over the lazy dogs",
             api_base=None,
@@ -73,7 +73,7 @@ curl http://0.0.0.0:4000/v1/audio/speech \
   -H "Authorization: Bearer $LITELLM_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "tts-1",
+    "model": "tts-1-1106",
     "input": "The quick brown fox jumped over the lazy dog.",
     "voice": "alloy"
   }' \
@@ -83,9 +83,9 @@ curl http://0.0.0.0:4000/v1/audio/speech \
 **Setup**
 
 ```bash
-- model_name: tts
+- model_name: tts-1-1106
   litellm_params:
-    model: openai/tts-1
+    model: openai/tts-1-1106
     api_key: os.environ/OPENAI_API_KEY
 ```
 
@@ -256,32 +256,3 @@ curl http://0.0.0.0:4000/v1/audio/speech \
 AWS Polly provides neural and standard text-to-speech engines with support for multiple voices and languages.
 
 See the [AWS Polly provider documentation](../docs/providers/aws_polly) for detailed usage examples.
-
-## Enterprise LiteLLM Proxy - Set Max Request File Size
-
-Use this when you want to limit the file size for requests sent to `audio/transcriptions`
-
-```yaml
-- model_name: whisper
-  litellm_params:
-    model: whisper-1
-    api_key: sk-*******
-    max_file_size_mb: 0.00001 # max file size in MB  (Set this intentionally very small for testing)
-  model_info:
-    mode: audio_transcription
-```
-
-Make a test Request with a valid file
-```shell
-curl --location 'http://localhost:4000/v1/audio/transcriptions' \
---header "Authorization: Bearer $LITELLM_API_KEY" \
---form 'file=@"/Users/ishaanjaffer/Github/litellm/tests/gettysburg.wav"' \
---form 'model="whisper"'
-```
-
-
-Expect to see the follow response 
-
-```shell
-{"error":{"message":"File size is too large. Please check your file size. Passed file size: 0.7392807006835938 MB. Max file size: 0.0001 MB","type":"bad_request","param":"file","code":500}}%  
-```

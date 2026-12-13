@@ -1,4 +1,5 @@
 ---
+keywords: [litellm overview, litellm documentation, getting started with litellm]
 id: index
 title: Getting Started
 sidebar_label: Quickstart
@@ -214,7 +215,7 @@ Streaming responses (`stream=True`) yield `ModelResponseStream` chunks:
 [Full output format reference →](/docs/completion/output)
 
 :::tip[Open in Colab]
-<a target="_blank" href="https://colab.research.google.com/github/BerriAI/litellm/blob/main/cookbook/liteLLM_Getting_Started.ipynb">
+<a target="_blank" href="https://colab.research.google.com/github/BerriAI/litellm/blob/89a6b5fbb26b632ef0faf633b0d3cf317d73deaa/cookbook/liteLLM_Getting_Started.ipynb">
 <img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"/>
 </a>
 :::
@@ -409,7 +410,7 @@ print(response.choices[0].message.content)
 Use **`/utils/transform_request`** to inspect exactly what LiteLLM sends to any provider. It helps when debugging prompt formatting, header issues, and provider-specific parameters.
 :::
 
-[Interactive API explorer (Swagger) →](https://docs.litellm.ai/api-reference/)
+[API reference →](https://docs.litellm.ai/api-reference/)
 
 ---
 
