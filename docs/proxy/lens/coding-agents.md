@@ -11,7 +11,7 @@ Record [Claude Code](#claude-code), [Codex](#codex), or [OpenCode](#opencode) se
 
 You need a running Lens installation. If you are starting from scratch, follow the [Lens deployment guide](./deployment/local.md).
 
-In the **Executive** view, go straight to the instructions for [Claude Code](#claude-code), [Codex](#codex), or [OpenCode](#opencode). Choose the address and key for your setup.
+In the **Internal** view, go straight to the instructions for [Claude Code](#claude-code), [Codex](#codex), or [OpenCode](#opencode). Choose the address and key for your setup.
 
 | How the agent connects | Address the plugin uses | Key the plugin uses |
 | --- | --- | --- |

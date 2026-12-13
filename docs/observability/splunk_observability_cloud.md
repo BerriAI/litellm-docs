@@ -61,7 +61,7 @@ litellm --config /path/to/config.yaml
 
 1. In Splunk Observability Cloud, open **APM** / **Traces** (product names may vary by version).
 2. Filter by service name (`OTEL_SERVICE_NAME`, default `litellm` if unset).
-3. Optionally set `OTEL_DEBUG=True` in LiteLLM’s environment to surface exporter issues in logs (see [OpenTelemetry troubleshooting](/docs/observability/opentelemetry_integration#not-seeing-traces-land-on-integration)).
+3. Optionally set `DEBUG_OTEL=True` in LiteLLM’s environment to surface exporter issues in logs (see [OpenTelemetry troubleshooting](/docs/observability/opentelemetry_integration#not-seeing-traces-land-on-integration)).
 
 ## See also
 

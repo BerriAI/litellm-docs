@@ -39,7 +39,7 @@ ishaan-alt:
   image_url: https://pbs.twimg.com/profile_images/1613813310264340481/lz54oEiB_400x400.jpg
 
 shrey:
-  name: Shrey Kharbanda
+  name: Shreshth Kharbanda
   title: Software Engineer, LiteLLM
   url: https://github.com/shrey-berri
   image_url: https://github.com/shrey-berri.png
@@ -150,3 +150,9 @@ nate:
   title: Lead Rust Engineer, LiteLLM
   url: https://www.linkedin.com/in/naterarmstrong/
   image_url: /img/authors/nate.jpeg
+
+alex:
+  name: Alex Chen
+  title: SWE, LiteLLM
+  url: https://github.com/BerriAI
+  image_url: /img/authors/alex.png
