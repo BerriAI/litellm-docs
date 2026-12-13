@@ -11,7 +11,7 @@ export default function AgentBand({source = 'docs-home'}) {
     <aside className={styles.agentBand}>
       <IconAgent size={18} />
       <p className={styles.agentText}>
-        <strong>Do you use a coding agent?</strong> Copy the agent prompt of a product below. You can also start from{' '}
+        <strong>Using a coding agent?</strong> Copy the agent prompt for any product below, or start from{' '}
         <Link to="/docs/agent_resources" onClick={() => track('docs_agent_band', {target: 'agent_resources', source})}>
           Agent resources
         </Link>{' '}

@@ -130,7 +130,7 @@ export default function UseCases({source = 'docs-home'}) {
   return (
     <section className={styles.wrap} aria-labelledby="use-cases-title">
       <h2 id="use-cases-title" className={styles.title}>
-        Why developers love LiteLLM
+        What you can do with LiteLLM
       </h2>
       <div className={clsx(styles.list, styles.listOpen)}>
         <Row u={sdk} source={source} />
@@ -139,8 +139,8 @@ export default function UseCases({source = 'docs-home'}) {
       <div className={styles.built}>
         <h3 className={styles.moreTitle}>Built on the gateway</h3>
         <p className={styles.moreLead}>
-          When your apps call the gateway, the same deployment can also give MCP tools and agents to your apps. It can select the correct
-          model for each request. You can operate it from your terminal or from your coding agent.
+          The same gateway deployment can serve MCP tools and agents to your apps and route each request to the right model. You can
+          operate it from your terminal or your coding agent.
         </p>
         {CARD_GROUPS.map((g) => (
           <div key={g.title} className={styles.group}>

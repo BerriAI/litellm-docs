@@ -256,7 +256,7 @@ function useCasesMarkdown() {
   ];
   const [sdk, gateway, ...rest] = USE_CASES;
   return [
-    '## Why developers love LiteLLM',
+    '## What you can do with LiteLLM',
     '',
     ...row(sdk),
     ...row(gateway),
@@ -264,7 +264,7 @@ function useCasesMarkdown() {
     '',
     '### Built on the gateway',
     '',
-    'When your apps call the gateway, the same deployment can also give MCP tools and agents to your apps. It can select the correct model for each request. You can operate it from your terminal or from your coding agent.',
+    'The same gateway deployment can serve MCP tools and agents to your apps and route each request to the right model. You can operate it from your terminal or your coding agent.',
     '',
     ...CARD_GROUPS.flatMap((g) => [
       `#### ${g.title}`,
