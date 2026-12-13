@@ -83,9 +83,11 @@ Totals include repeat and anonymous downloads through the gateway. Anonymous dow
 
 ## Sync skills from GitHub or GitLab
 
-Use GitHub Actions or GitLab CI/CD to run your security checks before a skill reaches Skills Hub. Your workflow sends each new or changed skill to LiteLLM as a ZIP file. You can use a private repository without giving LiteLLM access to Git.
+Use GitHub Actions or GitLab CI/CD to check skills in your repository before you publish them to Skills Hub. Your workflow sends LiteLLM a ZIP file for each new or changed skill. The repository can stay private. LiteLLM does not need Git credentials.
 
-The examples check proposed changes and run the checks again after each merge to `main`. The upload job runs only if all checks pass on `main`. You can schedule the same workflow to retry changes after an outage.
+In these examples, the workflow checks proposed changes and repeats the checks on `main` after each merge. Only the upload job on `main` can submit skills. You can also schedule the workflow to retry changes after an outage.
+
+For a one-time copy of a public GitHub skill, use [Import URL](#upload-a-skill).
 
 :::warning Skill visibility
 
@@ -93,36 +95,37 @@ New skills are public in the marketplace by default, even if the repository is p
 
 :::
 
-### Repository and gateway settings
+### Before you begin
 
-Store each skill in `skills/<name>/` with its scripts and reference files. For example, put the [PDF skill](#upload-or-import) in `skills/pdf-summarizer/SKILL.md`. The example script expects a four-line header with the folder name as `name` and a single-line description.
+You need permission to manage branch rules and secrets in the repository. Ask your LiteLLM administrator to confirm that the [Skills Hub database migrations](#portable-agent-skills-api) are complete.
 
-Check skill names before the first sync. If a name already exists, the script can update that skill.
+The runner is the computer that runs a job. The upload runner needs Git, Python {{python_min_version}} or later, and HTTPS access to your gateway. The GitHub upload job also uses the GitHub CLI.
 
-Save the [sync script](pathname:///examples/skills-gateway/sync_skills.py) as `ci/sync_skills.py` in your repository. The script uses Git and Python {{python_min_version}} or later. The computer that runs the upload job must reach your gateway over HTTPS.
+### Configure the repository
+
+Store each skill in its own folder under `skills/`. Include its scripts and reference files. For example, save the [PDF skill](#upload-or-import) as `skills/pdf-summarizer/SKILL.md`.
+
+Save the [sync script](pathname:///examples/skills-gateway/sync_skills.py) as `ci/sync_skills.py`. The script expects the four-line header in the PDF example. The `name` must match the folder name, and the description must fit on one line.
+
+Check existing skill names before the first sync. If `pdf-summarizer` already exists, the script can update it.
+
+Give only the upload job access to these settings.
 
 | Setting | Value |
 | --- | --- |
-| `LITELLM_URL` | Gateway base URL, such as `https://litellm.example.com`. Omit `/v1` and `/skill-hub`. |
+| `LITELLM_URL` | The gateway base URL, such as `https://litellm.example.com`. Omit `/v1` and `/skill-hub`. |
 | `LITELLM_API_KEY` | A dedicated key for a user with write access. The key needs access to each skill it updates. |
 
-Use a **member key** to require [administrator approval](#review-a-submission). A **proxy administrator key** publishes immediately after the checks pass. Give the key only to the upload job.
+Use a **member key** to require [administrator approval](#review-a-submission). A **proxy administrator key** publishes immediately after the checks pass.
 
-### Security checks and uploads
+### Require security checks before upload
 
-The examples use [Gitleaks](https://github.com/gitleaks/gitleaks) to check for secrets. Configure your own security tools to scan all files in `skills/`. Fail the job if a check finds a violation or cannot finish.
+The examples use [Gitleaks](https://github.com/gitleaks/gitleaks) to check for secrets. Configure your security tools to scan every file in `skills/`. Fail the job if a check finds a violation or cannot finish.
 
 <Tabs groupId="skills-ci">
 <TabItem value="github" label="GitHub Actions" default>
 
 Save the workflow as `.github/workflows/skills.yml`. Add your scanner to the `review` job. The `sync` job waits for `review` to pass.
-
-| GitHub setting | Configuration |
-| --- | --- |
-| **Settings > Rules > Rulesets** | Protect `main`. Require a pull request, one approval, and the `skills-review` status check. Dismiss stale approvals when files change. Run the workflow once if the check is missing. |
-| **Settings > Environments** | Create a [deployment environment](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) named `skills`. Allow deployments only from the `main` branch. |
-| **Environment variables and secrets** | Add `LITELLM_URL` as a variable and `LITELLM_API_KEY` as a secret in `skills`. |
-| Optional hourly sync | Uncomment the two `schedule` lines. Set `main` as the default branch for [scheduled workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). |
 
 <details>
 <summary>GitHub Actions workflow</summary>
@@ -183,17 +186,21 @@ jobs:
 
 </details>
 
+Configure these settings in your GitHub repository.
+
+| GitHub setting | Configuration |
+| --- | --- |
+| **Settings > Rules > Rulesets** | Protect `main`. Require a pull request, one approval, and the `skills-review` status check. Dismiss stale approvals when files change. |
+| **Settings > Environments** | Create a [deployment environment](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) named `skills`. Allow deployments only from the `main` branch. |
+| **Environment variables and secrets** | Add `LITELLM_URL` as a variable and `LITELLM_API_KEY` as a secret in `skills`. |
+| Optional hourly sync | Uncomment the two `schedule` lines. GitHub runs [scheduled workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) on the default branch. Use `main`. |
+
+On a pull request, open **Checks**. Expect `skills-review` to run and `sync` to skip the upload. If `skills-review` is missing from the list of checks, run the workflow once. Then add the check to the ruleset.
+
 </TabItem>
 <TabItem value="gitlab" label="GitLab CI/CD">
 
-Add the jobs to `.gitlab-ci.yml`. Place your scanner in the `review` stage with `allow_failure: false`. The `sync` stage runs after all required review jobs pass.
-
-| GitLab setting | Configuration |
-| --- | --- |
-| **Settings > Repository > Branch rules** | [Protect `main`](https://docs.gitlab.com/user/project/repository/branches/protected/). Set **Allowed to push and merge** to **No one**. Allow maintainers to merge through merge requests. |
-| **Settings > Merge requests** | Select **Pipelines must succeed**. Require a reviewer if your plan supports approval rules. |
-| **Settings > CI/CD > Variables** | [Protect both variables](https://docs.gitlab.com/ci/variables/) and set their environment scope to `skills`. Mask the key. Disable pipeline variable overrides. Keep protected variables out of merge request pipelines. |
-| Optional hourly sync | In **Build > Pipeline schedules**, [create a schedule](https://docs.gitlab.com/ci/pipelines/schedules/) for `main` with the interval `17 * * * *`. |
+Add the jobs to `.gitlab-ci.yml`. If you already have a pipeline, keep its existing jobs and stages. Place your scanner in the `review` stage with `allow_failure: false`. The `sync` stage waits for all required review jobs to pass.
 
 <details>
 <summary>GitLab CI/CD pipeline</summary>
@@ -243,25 +250,38 @@ skills-sync:
 
 </details>
 
+Configure these settings in your GitLab project.
+
+| GitLab setting | Configuration |
+| --- | --- |
+| **Settings > Repository > Branch rules** | [Protect `main`](https://docs.gitlab.com/user/project/repository/branches/protected/). Set **Allowed to push and merge** to **No one** and **Allowed to merge** to **Maintainers**. |
+| **Settings > Merge requests** | Select **Pipelines must succeed**. Require an approval if your plan supports approval rules. |
+| **Settings > CI/CD > Variables** | [Protect both variables](https://docs.gitlab.com/ci/variables/) and set their environment scope to `skills`. Mask the key. Disable pipeline variable overrides. Keep protected variables out of merge request pipelines. |
+| Optional hourly sync | In **Build > Pipeline schedules**, [create a schedule](https://docs.gitlab.com/ci/pipelines/schedules/) for `main` with the interval `17 * * * *`. |
+
+Open the merge request pipeline. Expect `skills-check` and `skills-scan` to run. The pipeline omits `skills-sync` until the change reaches protected `main`.
+
 </TabItem>
 </Tabs>
 
 These checks cover uploads from this repository. To require Git review for every skill, restrict direct publication and review changes to the workflow itself. Approve only submissions from the workflow account.
 
-### Sync results
+### Verify the sync
 
-The script compares committed files with the [ZIP in Skills Hub](#browse-and-download). Each comparison counts as a download. To preview changes, run the following command in the upload job instead of `apply`.
+The script compares committed files with the [ZIP in Skills Hub](#browse-and-download). Each comparison counts as a download. To preview changes without an upload, replace the `apply` command in the upload job with this command.
 
 ```bash
 python3 -I ci/sync_skills.py plan
 ```
 
-A preview reports `WOULD CREATE` or `WOULD UPDATE` without an upload. The table describes results from `apply`.
+For a new PDF skill, the log includes `WOULD CREATE pdf-summarizer`. For a changed skill, it includes `WOULD UPDATE pdf-summarizer`. Restore `apply` to submit the changes.
 
-| Job log | Result in Skills Hub |
+After a merge, open the upload job for the latest commit on `main`. Use the log to check the result for each skill.
+
+| Job log | Result and next action |
 | --- | --- |
-| `SUBMITTED` | A member submitted a new skill or update. A proxy administrator can review it under **Skills Hub > Submissions**. The current version stays available until approval. |
-| `PENDING` | The account already has a submission for this name. Review it before the next sync. If it is out of date, reject it. Run the job again. |
+| `SUBMITTED` | A member submitted a new skill or update. Ask a proxy administrator to review it under **Skills Hub > Submissions**. The current version stays available until approval. |
+| `PENDING` | The account already has a submission for this name. If it is out of date, ask a proxy administrator to reject it. Then run the job again. |
 | `PUBLISHED` | An administrator key published the skill. Check the version in Skills Hub. |
 | `UNCHANGED` | The published files match the repository. The script skips the upload. |
 
