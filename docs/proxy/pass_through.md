@@ -182,6 +182,7 @@ general_settings:
       auth: boolean                   # Enable LiteLLM authentication (Enterprise)
       forward_headers: boolean        # Forward all incoming headers
       include_subpath: boolean        # If true, forwards requests to sub-paths (default: false)
+      strip_litellm_params: boolean   # If false, forwards body keys named like LiteLLM params as sent (default: true)
       timeout: float                  # Optional: per-endpoint upstream timeout (seconds). Overrides pass_through_request_timeout
       methods: list[string]           # Optional: HTTP methods (e.g., ["GET", "POST"]). If not specified, all methods are supported.
       default_query_params:           # Optional: Default query parameters sent with every request
@@ -247,6 +248,50 @@ general_settings:
 |---------|----------|
 | `include_subpath: false` (default) | Only `/custom-api` is forwarded |
 | `include_subpath: true` | `/custom-api`, `/custom-api/v1/chat`, `/custom-api/anything` are all forwarded |
+
+### Request body keys LiteLLM reads and removes
+
+On a custom pass-through endpoint, LiteLLM reads these top-level keys of a JSON request body before it forwards the request.
+
+| Body key | What LiteLLM does with it |
+|----------|---------------------------|
+| `metadata`, `litellm_metadata` | Adds the entries to the request's logging metadata, so spend logs and callbacks show them |
+| Any other name in [`all_litellm_params`](https://github.com/BerriAI/litellm/blob/main/litellm/types/utils.py), such as `tags`, `id`, `order`, `client_id` or `fallbacks` | Reads it as a LiteLLM setting for the request |
+| Pricing overrides such as `input_cost_per_token` | Prices the request with them only when the key's or team's metadata sets `allow_client_pricing_override: true` |
+| `pricing_currency` | Rejects the request with a 400, since only `/v1/chat/completions` supports it |
+| `custom_body` | Sends its value upstream as the request body |
+| `query_params` | Sends its entries upstream as query parameters |
+| `stream` | Streams the upstream response back when `true` |
+
+By default, LiteLLM removes every key named in `all_litellm_params` from the body it forwards. That list has over 400 names, so an upstream whose own API uses one of them, such as a JSON-RPC `id` or an `order` object, gets the request without it. Keys outside that list, such as `user`, are forwarded unchanged.
+
+#### Forward the body as sent
+
+<SinceVersion v="1.115.0" />
+
+Set `strip_litellm_params: false` on an endpoint to forward those keys as the client sent them.
+
+```yaml
+general_settings:
+  pass_through_endpoints:
+    - path: "/orders"
+      target: "https://orders.example.com/v1/orders"
+      strip_litellm_params: false
+```
+
+```bash
+curl -X POST http://localhost:4000/orders \
+  -H "Content-Type: application/json" \
+  -d '{"id": 7, "metadata": {"source": "checkout"}, "order": {"sku": "a-1"}, "params": {"q": "hi"}}'
+```
+
+The upstream receives `{"id": 7, "metadata": {"source": "checkout"}, "order": {"sku": "a-1"}, "params": {"q": "hi"}}`. Without the setting, it receives only `{"params": {"q": "hi"}}`. The forwarded keys can come after the other keys in the JSON body, with the same values.
+
+Keep the default on endpoints that point at an LLM provider. Providers such as Anthropic reject unknown body keys like `tags` with a 400.
+
+LiteLLM still reads those keys from its own copy of the body, as the table above describes. [Guardrails on the endpoint](./pass_through_guardrails.md) check the forwarded keys too, `metadata` included.
+
+The setting also works on endpoints created through `POST /config/pass_through_endpoint`. An update that leaves `strip_litellm_params` out keeps the endpoint's current value.
 
 ### Restricting Keys and Teams to Routes
 
