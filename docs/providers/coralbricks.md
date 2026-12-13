@@ -1,7 +1,7 @@
 ---
 title: "CoralBricks API with LiteLLM AI Gateway"
 sidebar_label: "CoralBricks"
-description: "Run DeepSeek V4.1 Flash on CoralBricks in Value, Standard and Fast tiers from the Python SDK or AI Gateway, on chat, Responses and Messages routes with cost tracking."
+description: "Run DeepSeek V4.1 Flash, DeepSeek V4.1 Flash Abliterated and Amazon Ergo 1.0 on CoralBricks in Value, Standard and Fast tiers from the Python SDK or AI Gateway, on chat, Responses and Messages routes with cost tracking."
 ---
 
 import Tabs from '@theme/Tabs';
@@ -13,7 +13,7 @@ import TabItem from '@theme/TabItem';
 
 | Property | Details |
 |-------|-------|
-| Description | CoralBricks serves the open-weight [DeepSeek V4.1 Flash](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017) model in three price and speed tiers over an OpenAI-compatible API |
+| Description | CoralBricks serves the open-weight [DeepSeek V4.1 Flash](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017) model, an abliterated variant of it, and Amazon Ergo 1.0, in price and speed tiers over an OpenAI-compatible API |
 | Provider Route on LiteLLM | `coralbricks/` |
 | Link to Provider Doc | [CoralBricks](https://www.coralbricks.ai) |
 | Default Base URL | `https://inference.coralbricks.ai/v1` |
@@ -37,8 +37,16 @@ os.environ["CORALBRICKS_API_BASE"] = "https://inference.coralbricks.ai/v1"  # op
 | `coralbricks/deepseek-v4.1-flash-value` | Value, the lowest-price tier | $0.005 | $0.003 | $0.57 |
 | `coralbricks/deepseek-v4.1-flash` | Standard, the default tier | $0.19 | $0.008 | $0.60 |
 | `coralbricks/deepseek-v4.1-flash-fast` | Fast, the fastest tier | $0.45 | $0.009 | $1.80 |
+| `coralbricks/deepseek-v4.1-flash-abliterated-value` | Abliterated, Value tier | $0.10 | $0.013 | $0.40 |
+| `coralbricks/deepseek-v4.1-flash-abliterated` | Abliterated, Standard tier | $0.29 | $0.029 | $0.99 |
+| `coralbricks/amazon-ergo-1.0-value` | Amazon Ergo 1.0, Value tier | $0.30 | $0.009 | $0.90 |
+| `coralbricks/amazon-ergo-1.0` | Amazon Ergo 1.0, Standard tier | $0.80 | $0.024 | $2.40 |
 
-All three tiers run DeepSeek V4.1 Flash with a 1,048,576-token context window and up to 393,216 output tokens. They take text and image input, and support streaming, tool calling, structured output, reasoning, and prompt caching. Pricing follows the [CoralBricks pricing page](https://www.coralbricks.ai/pricing). Cache writes carry no surcharge, so written tokens bill at the input rate, and cached reads bill at the cached input rate. If your contract prices differ, set `input_cost_per_token` / `output_cost_per_token` on the deployment and those override the cost map
+Every model has a 1,048,576-token context window and supports streaming, tool calling, reasoning, and prompt caching.
+
+- **DeepSeek V4.1 Flash** (Value, Standard, Fast): up to 393,216 output tokens, text and image input, structured output.
+- **DeepSeek V4.1 Flash Abliterated** (Value, Standard): DeepSeek V4.1 Flash 1017 with refusal behavior removed. Up to 131,072 output tokens, text and image input.
+- **Amazon Ergo 1.0** (Value, Standard): up to 131,072 output tokens, text input only. Pricing follows the [CoralBricks pricing page](https://www.coralbricks.ai/pricing). Cache writes carry no surcharge, so written tokens bill at the input rate, and cached reads bill at the cached input rate. If your contract prices differ, set `input_cost_per_token` / `output_cost_per_token` on the deployment and those override the cost map
 
 CoralBricks still accepts the older `deepseek-v4.1-flash-fast-fp4` name as a deprecated alias of `deepseek-v4.1-flash-fast`, and LiteLLM prices it the same as the Fast tier. Use the names in the table in new deployments
 
@@ -191,7 +199,7 @@ curl http://localhost:4000/v1/messages \
 
 ## Cost Tracking
 
-The `coralbricks/` models are registered in LiteLLM's model cost map, so per-request spend is computed automatically on all three endpoints, returned in the `x-litellm-response-cost` response header, and recorded in spend logs under provider `coralbricks`. Cache writes and cached reads are tracked from the usage CoralBricks returns, so a repeated prompt is billed at the cached input rate for its cached prefix
+The `coralbricks/` models are registered in LiteLLM's model cost map, so per-request spend is computed automatically on all three routes, returned in the `x-litellm-response-cost` response header, and recorded in spend logs under provider `coralbricks`. Cache writes and cached reads are tracked from the usage CoralBricks returns, so a repeated prompt is billed at the cached input rate for its cached prefix
 
 ## Custom Endpoints
 
