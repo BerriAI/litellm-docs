@@ -39,8 +39,10 @@ def check_manifest(name, raw):
 
 def packages():
     """Use only tracked, regular files whose bytes match the commit."""
+    if git("rev-parse", "--show-prefix").rstrip(b"\n"):
+        raise SyncError("Run from the repository root")
     entries = {}
-    for row in git("ls-tree", "-rz", "-l", "HEAD", "--", "skills/").split(b"\0"):
+    for row in git("ls-tree", "-rz", "-l", "HEAD", "--", "skills").split(b"\0"):
         if not row:
             continue
         attrs, path = row.decode("utf-8").split("\t", 1)
@@ -55,8 +57,6 @@ def packages():
                 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name)):
             raise SyncError(f"Invalid skill folder name: {name!r}")
         entries.setdefault(name, []).append((path, oid, int(size), int(mode, 8)))
-    if not entries:
-        raise SyncError("No committed skills found. Run from the repository root after committing.")
     for name, files in sorted(entries.items()):
         if len(files) > 999 or sum(f[2] for f in files) > 50 * MIB - 1024:
             raise SyncError(f"{name}: too many files or too large when unpacked")
@@ -119,7 +119,7 @@ class Hub:
             raise SyncError("Missing LITELLM_API_KEY in the deployment environment")
         self.client = build_opener(NoRedirect())
 
-    def request(self, path, *, method="GET", data=None, mime=None, missing_ok=False):
+    def request(self, path, *, method="GET", data=None, mime=None, missing_ok=False, binary=False):
         headers = {"Authorization": "Bearer " + self.key}
         if mime:
             headers["Content-Type"] = mime
@@ -130,7 +130,7 @@ class Hub:
                     raw = response.read(16 * MIB + 1)
                     if len(raw) > 16 * MIB:
                         raise SyncError("API response exceeds 16 MiB")
-                    if path.endswith("/archive"):
+                    if binary:
                         return raw
                     obj = json.loads(raw)
                     if not isinstance(obj, dict):
@@ -154,7 +154,8 @@ class Hub:
         while True:
             page = self.request(f"submissions?status=pending_review&limit=20&offset={offset}")
             rows = page["submissions"]
-            names.update(row["skill_name"] for row in rows)
+            # Older gateways omit can_edit and return members only their own proposals.
+            names.update(row["skill_name"] for row in rows if row.get("can_edit", True))
             if not page["has_more"]:
                 return names
             if not rows:
@@ -176,13 +177,14 @@ class Hub:
                             data=bytes(body), mime=f"multipart/form-data; boundary={boundary}")
 
 
-def sync(mode):
+def sync(mode, *, admin_publish=False):
     checked = {name: hashlib.sha256(data).digest() for name, data in packages()}
     print(f"CHECKED {len(checked)} skill(s) at {git('rev-parse', '--short', 'HEAD').decode().strip()}")
-    if mode == "check":
+    if mode == "check" or not checked:
         return
     hub = Hub()
-    pending = hub.pending()
+    # Only members submit proposals. Admins can see everyone's queue.
+    pending = set() if admin_publish else hub.pending()
     for name, data in packages():
         if hashlib.sha256(data).digest() != checked[name]:
             raise SyncError(f"{name}: checkout changed during sync")
@@ -196,7 +198,7 @@ def sync(mode):
             if current.get("name") != name or not current.get("content_url") or not current.get("updated_at"):
                 raise SyncError(f"{name}: expected a managed skill with a current timestamp")
             timestamp = current["updated_at"]
-            if contents(data) == contents(hub.request(path + "/archive")):
+            if contents(data) == contents(hub.request(path + "/archive", binary=True)):
                 print("UNCHANGED", name)
                 continue
         verb = "UPDATE" if timestamp else "CREATE"
@@ -215,7 +217,10 @@ def sync(mode):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=["check", "plan", "apply"], nargs="?", default="check")
+    parser.add_argument("--admin-publish", action="store_true",
+                        help="Skip the proposal queue when using a proxy administrator key")
+    args = parser.parse_args()
     try:
-        sync(parser.parse_args().mode)
+        sync(args.mode, admin_publish=args.admin_publish)
     except (SyncError, OSError, ValueError, KeyError, subprocess.CalledProcessError, zipfile.BadZipFile) as exc:
         sys.exit(f"Sync stopped: {exc}")
