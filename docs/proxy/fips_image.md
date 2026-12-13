@@ -47,6 +47,7 @@ Startup doesn't check the master key's length.
 | Stored secrets | Encrypted with AES-256-GCM whatever `encryption_algorithm` says, under keys derived with KBKDF from `LITELLM_SALT_KEY` |
 | MCP sessions | Keys derived with KBKDF from `LITELLM_SALT_KEY`, with the master key as context, so rotating either key ends open MCP sessions |
 | MCP OAuth bridge | Keys derived with KBKDF from `LITELLM_SALT_KEY`. <SinceVersion v="1.113.3" /> Grants with `dcr_bridge: true` are sealed with the FIPS provider's AES-256-GCM, and bridge tokens issued before the upgrade are refused with 401, so clients sign in again |
+| Session and MCP state tokens | <SinceVersion v="1.113.4" /> `litellm_login_` session tokens, Control Plane SSO return-to cookies, and MCP state tokens (`tools/list` pagination cursors and interaction tokens) are sealed with the FIPS provider's AES-256-GCM under keys derived with KBKDF from `LITELLM_SALT_KEY`. Tokens and cursors minted by an earlier image stop opening after the upgrade, so users sign in again and MCP clients restart `tools/list` pagination |
 | HS256 tokens | Signed with the FIPS provider's HMAC |
 | AWS Signature Version 4 | <SinceVersion v="1.113.3" /> Signed inside the FIPS module, by LiteLLM's Rust signer and by botocore. botocore needs an AWS secret access key of at least 10 characters, and fails with an error that says so otherwise |
 | Outbound TLS from Python | TLS 1.2 or newer, without RSA key exchange or ChaCha20. If `SSL_SECURITY_LEVEL` leaves no TLS 1.2 cipher, only TLS 1.3 is offered, and servers that only speak TLS 1.2 fail |
