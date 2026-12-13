@@ -23,7 +23,7 @@ export LITELLM_SALT_KEY="sk-$(openssl rand -hex 32)"
 export LITELLM_MASTER_KEY="sk-$(openssl rand -hex 32)"
 ```
 
-The FIPS image derives its encryption keys from `LITELLM_SALT_KEY`, and never from the master key, so keep the salt key stable and backed up. The master key signs Admin UI login cookies, invite links, and other HS256 tokens. With a shorter one, they fail with an error that asks for an HMAC key of at least 112 bits.
+The FIPS image derives its encryption keys from `LITELLM_SALT_KEY`, and never from the master key, so keep the salt key stable and backed up. The master key signs Admin UI login cookies, invite links, and other HS256 tokens. With a shorter one, they fail, and the proxy logs an error that asks for an HMAC key of at least 112 bits.
 
 ## Startup checks
 
