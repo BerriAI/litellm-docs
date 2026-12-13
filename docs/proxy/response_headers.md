@@ -134,7 +134,7 @@ On a 429, the proxy also sends the error's `retry-after` and `retry-after-ms` un
 
 <SinceVersion v="1.115.0" />
 
-Some load balancers reset a response that carries too many header fields, and the full set of `x-litellm-*` and `llm_provider-*` headers can pass that limit. Two `litellm_settings` options trim them. `include_litellm_headers` covers the proxy's own `x-litellm-*` headers, and `include_llm_provider_headers` covers the forwarded `llm_provider-*` ones. Each takes `true` (the default, send them all), `false` (send none of them), or a list of header names to keep. Headers outside the option's prefix, such as `content-type`, `retry-after`, and the unprefixed `x-ratelimit-*`, are never removed.
+Some load balancers reset a response that carries too many header fields, and the full set of `x-litellm-*` and `llm_provider-*` headers can pass that limit. Two `litellm_settings` options trim them. `include_litellm_headers` covers the proxy's own `x-litellm-*` headers, and `include_llm_provider_headers` covers the forwarded `llm_provider-*` ones. Each takes `true` (the default, send them all), `false` (send none of them), the strings `"true"` and `"false"`, or a list of header names to keep. Headers outside the option's prefix, such as `content-type`, `retry-after`, and the unprefixed `x-ratelimit-*`, are never removed.
 
 ```yaml
 litellm_settings:
@@ -160,8 +160,9 @@ The list follows these rules:
 | Name matching | Case-insensitive |
 | Entry without the option's prefix, such as `retry-after` in `include_llm_provider_headers` | The proxy refuses to start and names the option |
 | Provider retry hints | An `include_llm_provider_headers` list always keeps `llm_provider-retry-after` and `llm_provider-retry-after-ms`. `false` drops them too |
-| A value that is not `true`, `false`, or a list | The proxy logs a warning and keeps every header |
+| A value that is not `true`, `false`, `"true"`, `"false"`, or a list | The proxy logs a warning and keeps every header |
+| The quoted string `"false"` | Sends none of the headers. Before v1.115.0 it counted as true and kept them all, so a config that quotes it loses those headers on upgrade |
 
-Set both options in `config.yaml`. Saving them through `/config/update` stores them in the database, but the proxy does not apply them.
+Set both options in `config.yaml`. `/config/update` answers 400 for either one, since the proxy reads them only from the config file.
 
 A list without `x-litellm-response-cost` hides the call's cost from the dashboard playground and from a LiteLLM SDK or proxy that calls this one, since both read the cost from that header. Pass-through routes such as `/anthropic/v1/messages` forward provider headers under their original names, so `include_llm_provider_headers` does not remove them. With `LITELLM_RUST_FIRST=1`, setting either option sends every request to the Python path.
