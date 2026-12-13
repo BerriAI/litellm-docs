@@ -1,5 +1,5 @@
 ---
-description: Run LiteLLM's FIPS image so its cryptography runs in FIPS 140-3 validated modules, and see what the image changes and what it doesn't cover.
+description: Run LiteLLM's FIPS image, whose cryptography uses FIPS 140-3 validated modules, and see what it changes and what it doesn't cover.
 ---
 
 # FIPS Image
@@ -9,21 +9,21 @@ description: Run LiteLLM's FIPS image so its cryptography runs in FIPS 140-3 val
 LiteLLM's FIPS image runs LiteLLM's cryptography in FIPS 140-3 validated modules: the OpenSSL FIPS provider for Python, and the AWS-LC FIPS module that the image compiles into LiteLLM's Rust layer. LiteLLM itself is not FIPS 140-3 certified. This page shows how to run the FIPS image, what it changes, and which setups and operations it doesn't cover.
 
 :::warning[New deployments only]
-Use the FIPS image for a new deployment. Moving an existing deployment between the FIPS image and a standard image isn't supported: passwords, encrypted secrets, and tokens stored by one can't be read by the other, and nothing migrates them.
+Start the FIPS image with a new database. Moving an existing deployment between the FIPS image and a standard image isn't supported: passwords, encrypted secrets, and tokens stored by one can't be read by the other, and nothing migrates them.
 :::
 
 ## Run the FIPS image
 
-<SinceVersion v="1.113.4" /> Pull `litellm/enterprise/litellm-fips` from the [private container registry](../enterprise/private_registry.md). The image needs no setting, and no setting turns its FIPS modules off. It uses the AWS-LC FIPS module from startup, so it also covers AWS calls made before the config file is read, such as fetching the config from S3, KMS decryption, AWS Secrets Manager reads during config load, and RDS IAM login tokens. Every component that runs the image, in one container or split across Helm or Terraform components, derives the same keys for stored secrets. Standard images and `pip install` don't use the FIPS modules.
+<SinceVersion v="1.113.4" /> Ask [Enterprise support](../enterprise/support.md) for access to the FIPS image, then pull `litellm/enterprise/litellm-fips` from the [private container registry](../enterprise/private_registry.md). No setting turns the image's FIPS modules on or off. AWS requests made before the config file is read, such as fetching the config from S3, KMS decryption, AWS Secrets Manager reads during config load, and RDS IAM login tokens, are also signed inside the FIPS module. When Helm or Terraform runs the components separately, run the FIPS image for each one with the same `LITELLM_SALT_KEY`, because a component on a standard image derives different keys for stored secrets. Standard images and `pip install` don't use the FIPS modules.
 
-The FIPS image also needs a salt key and a master key of at least 14 bytes each:
+The image needs a salt key and a master key of at least 14 bytes each:
 
 ```shell
 export LITELLM_SALT_KEY="sk-$(openssl rand -hex 32)"
 export LITELLM_MASTER_KEY="sk-$(openssl rand -hex 32)"
 ```
 
-The FIPS image derives its encryption keys from `LITELLM_SALT_KEY`, and never from the master key, so keep the salt key stable and backed up. The master key signs Admin UI login cookies, invite links, and other HS256 tokens. With a shorter one, they fail, and the proxy logs an error that asks for an HMAC key of at least 112 bits.
+The FIPS image derives its encryption keys from `LITELLM_SALT_KEY`, and never from the master key, so keep the salt key stable and backed up. The master key signs Admin UI login cookies, the onboarding tokens that invite links hand out, and other HS256 tokens. With a shorter one, they fail, and the proxy logs an error that asks for an HMAC key of at least 112 bits.
 
 ## Startup checks
 
@@ -35,6 +35,8 @@ The FIPS image checks the cryptographic environment at startup. It refuses to st
 | `cryptography` library | It isn't using a working FIPS provider |
 | `LITELLM_SALT_KEY` | It isn't set, or is shorter than 14 bytes |
 
+If OpenSSL can't load its FIPS provider at all, Python fails with `ssl.SSLError` before these checks run.
+
 Startup doesn't check the master key's length.
 
 ## What the FIPS image changes
@@ -43,7 +45,7 @@ Startup doesn't check the master key's length.
 |---|---|
 | Admin UI passwords | Hashed with PBKDF2. Logins are checked one at a time, so a burst of logins queues |
 | Stored secrets | Encrypted with AES-256-GCM whatever `encryption_algorithm` says, under keys derived with KBKDF from `LITELLM_SALT_KEY` |
-| MCP sessions | Keys derived with KBKDF from `LITELLM_SALT_KEY`, so rotating it ends open MCP sessions |
+| MCP sessions | Keys derived with KBKDF from `LITELLM_SALT_KEY`, with the master key as context, so rotating either key ends open MCP sessions |
 | MCP OAuth bridge | Keys derived with KBKDF from `LITELLM_SALT_KEY`. <SinceVersion v="1.113.3" /> Grants with `dcr_bridge: true` are sealed with the FIPS provider's AES-256-GCM, and bridge tokens issued before the upgrade are refused with 401, so clients sign in again |
 | HS256 tokens | Signed with the FIPS provider's HMAC |
 | AWS Signature Version 4 | <SinceVersion v="1.113.3" /> Signed inside the FIPS module, by LiteLLM's Rust signer and by botocore. botocore needs an AWS secret access key of at least 10 characters, and fails with an error that says so otherwise |
@@ -86,7 +88,7 @@ TLS client certificates (`cert` in `pg_hba.conf` with `sslidentity` in `DATABASE
 
 ### Encrypted Redis client keys
 
-When Redis requires a client certificate and `ssl_keyfile` is a PKCS#8 `ENCRYPTED PRIVATE KEY` unlocked by `ssl_password`, the FIPS build of LiteLLM decrypts that key inside the FIPS module. It refuses a key that the module can't decrypt as an approved service. That covers keys encrypted with `des-ede3-cbc` or `scrypt`, keys whose PBKDF2 uses `hmacWithSHA224`, and keys whose PBKDF2 uses a salt under 16 bytes, fewer than 1,000 iterations, or an `ssl_password` under 14 bytes.
+When Redis requires a client certificate and `ssl_keyfile` is a PKCS#8 `ENCRYPTED PRIVATE KEY` unlocked by `ssl_password`, the FIPS image decrypts that key inside the FIPS module. It refuses a key that the module can't decrypt as an approved service. That covers keys encrypted with `des-ede3-cbc` or `scrypt`, keys whose PBKDF2 uses `hmacWithSHA224`, and keys whose PBKDF2 uses a salt under 16 bytes, fewer than 1,000 iterations, or an `ssl_password` under 14 bytes.
 
 OpenSSL 3.0 and 3.1 write an 8-byte salt by default, so re-encrypt their keys with OpenSSL 3.2 or newer and an `ssl_password` of at least 14 characters:
 
@@ -102,7 +104,7 @@ These operations work in the FIPS image, but part of their cryptography runs out
 
 ### AWS signing
 
-From v1.113.3, LiteLLM signs AWS Signature Version 4 requests inside the module, with these exceptions:
+LiteLLM signs AWS Signature Version 4 requests inside the module, with these exceptions:
 
 - **SigV4a.** Requests to S3 Multi-Region Access Points are signed by `awscrt`.
 - **Bedrock knowledge-base ingestion and Bedrock realtime.** They sign with their own code, `requests_aws4auth` for knowledge-base ingestion.
