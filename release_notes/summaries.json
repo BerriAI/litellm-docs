@@ -1,6 +1,19 @@
 [
   {
     "folders": [
+      "v1.113.4",
+      "v1.112.6",
+      "v1.108.31"
+    ],
+    "title": "LiteLLM v1.113.4, v1.112.6 and v1.108.31 fix Bedrock caching and spend delivery",
+    "points": [
+      "In `v1.113.4` and `v1.112.6`, one pod at a time applies spend ledger deliveries, and `LITELLM_ACCOUNTING_DELIVERY_ENABLED=false` keeps a deployment out.",
+      "In `v1.113.4`, the FIPS image always runs `fips_mode`, and `general_settings.fips_mode` and `LITELLM_FIPS_MODE` have no effect.",
+      "In `v1.108.31`, Bedrock-hosted OpenAI chat models keep `prompt_cache_breakpoint` markers when `drop_params` is on."
+    ]
+  },
+  {
+    "folders": [
       "v1.113.3",
       "v1.112.5"
     ],
@@ -209,15 +222,6 @@
       "A new control plane, started with `--control-plane`, manages dataplane fleets with fleet usage and audit log sinks.",
       "Perplexity Orchestrator, Vispark, ResetData, Gradium and Gnani are new providers, and async chat requests can wait in opt-in priority queues after a 429 or 529.",
       "The FOCUS export now uses the FOCUS 1.5 schema, so queries that read `ProviderName` or `PublisherName` must read `ServiceProviderName`."
-    ]
-  },
-  {
-    "folders": [
-      "v1.111.1"
-    ],
-    "title": "LiteLLM v1.111.1 stops recording failed requests as zero-cost spend rows",
-    "points": [
-      "Failed requests stop being recorded as zero-cost rows in spend logs and daily usage."
     ]
   }
 ]
