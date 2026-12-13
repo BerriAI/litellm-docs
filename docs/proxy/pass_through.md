@@ -297,13 +297,13 @@ LiteLLM parses the JSON body and encodes it again before it forwards it, with or
 
 Keep the default on endpoints that point at an LLM provider. Providers such as Anthropic reject unknown body keys like `tags` with a 400.
 
-LiteLLM still reads those keys from its own copy of the body, as the table above describes. [Guardrails on the endpoint](./pass_through_guardrails.md) check the forwarded keys too, `metadata` included. When a guardrail or pre-call hook changes a value the client sent, such as masking an email inside `metadata` or adding a tag to the client's `metadata.tags`, the upstream gets the changed value, and guardrails that run after that hook check the changed value. Keys LiteLLM or a hook adds to `metadata`, and tags LiteLLM merges in from an `x-litellm-tags` header, stay inside LiteLLM and are never forwarded.
+LiteLLM still reads those keys from its own copy of the body, as the table above describes. [Guardrails on the endpoint](./pass_through_guardrails.md) check the forwarded keys too, `metadata` included. When a guardrail or pre-call hook changes a value the client sent, such as masking an email inside `metadata` or adding a tag to the client's `metadata.tags`, the upstream gets the changed value, and guardrails that run after that hook check the changed value. Keys LiteLLM or a hook adds to `metadata`, and tags LiteLLM merges in from an `x-litellm-tags` header, stay inside LiteLLM and are never forwarded. When LiteLLM replaced the client's value before the hook ran, such as a `metadata.tags` string or a `metadata: null` it swaps for header tags, the upstream gets the client's value as sent.
 
 `strip_litellm_params: false` does not lift the 401 on credential, endpoint, pricing and logging integration keys, since that check runs before the request reaches the endpoint.
 
 When client-side credentials are allowed and the key or team has `allow_client_pricing_override: true` in its metadata, an endpoint that keeps the default answers `pricing_currency` with a 400, since LiteLLM only converts that currency on `/v1/chat/completions`. With `strip_litellm_params: false`, the endpoint forwards it like any other key.
 
-The setting also works on endpoints created through `POST /config/pass_through_endpoint`. An update that leaves `strip_litellm_params` out keeps the endpoint's current value.
+The setting also works on endpoints created through `POST /config/pass_through_endpoint`. An update that leaves `strip_litellm_params` out keeps the endpoint's current value. The API answers a value it cannot read as `true` or `false`, such as `flase`, with a 422, while the config file keeps the default for that endpoint and logs an error naming its path, so the proxy's other endpoints still start.
 
 ### Restricting Keys and Teams to Routes
 
