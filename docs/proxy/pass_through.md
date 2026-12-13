@@ -262,7 +262,13 @@ On a custom pass-through endpoint, LiteLLM reads these top-level keys of a JSON 
 | `query_params` | Sends its entries upstream as query parameters and keeps the key in the forwarded body |
 | `stream` | Streams the upstream response back when `true` and keeps the key in the forwarded body |
 
-By default, LiteLLM removes every key named in `all_litellm_params` from the body it forwards. That list has over 400 names, so an upstream whose own API uses one of them, such as a JSON-RPC `id` or an `order` object, gets the request without it. Keys outside that list, such as `user`, are forwarded unchanged.
+By default, LiteLLM removes every key named in `all_litellm_params`, and `pricing_currency`, from the body it forwards. That list has over 400 names, so an upstream whose own API uses one of them, such as a JSON-RPC `id` or an `order` object, gets the request without it. Keys outside that list, such as `user`, are forwarded unchanged.
+
+To check whether a key is on the list, print it with the LiteLLM version your proxy runs.
+
+```bash
+python -c "from litellm.types.utils import all_litellm_params; print('\n'.join(sorted(all_litellm_params)))"
+```
 
 #### Forward the body as sent
 
@@ -287,9 +293,11 @@ curl -X POST http://localhost:4000/orders \
 
 The upstream receives `{"id": 7, "metadata": {"source": "checkout"}, "order": {"sku": "a-1"}, "params": {"q": "hi"}}`. Without the setting, it receives only `{"params": {"q": "hi"}}`.
 
+LiteLLM parses the JSON body and encodes it again before it forwards it, with or without the setting. The upstream gets the same keys and values, but not the client's exact bytes, so a number like `1e2` arrives as `100.0` and a signature over the raw body no longer matches.
+
 Keep the default on endpoints that point at an LLM provider. Providers such as Anthropic reject unknown body keys like `tags` with a 400.
 
-LiteLLM still reads those keys from its own copy of the body, as the table above describes. [Guardrails on the endpoint](./pass_through_guardrails.md) check the forwarded keys too, `metadata` included. When a guardrail or pre-call hook changes a value the client sent, such as masking an email inside `metadata`, the upstream gets the changed value. Entries LiteLLM or a hook adds to `metadata`, such as tags from an `x-litellm-tags` header, stay inside LiteLLM and are never forwarded.
+LiteLLM still reads those keys from its own copy of the body, as the table above describes. [Guardrails on the endpoint](./pass_through_guardrails.md) check the forwarded keys too, `metadata` included. When a guardrail or pre-call hook changes a value the client sent, such as masking an email inside `metadata` or adding a tag to the client's `metadata.tags`, the upstream gets the changed value, and guardrails that run after that hook check the changed value. Keys LiteLLM or a hook adds to `metadata`, and tags LiteLLM merges in from an `x-litellm-tags` header, stay inside LiteLLM and are never forwarded.
 
 `strip_litellm_params: false` does not lift the 401 on credential, endpoint, pricing and logging integration keys, since that check runs before the request reaches the endpoint.
 
