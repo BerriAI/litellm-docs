@@ -14,7 +14,7 @@ Start the FIPS image with a new database. Moving an existing deployment between 
 
 ## Run the FIPS image
 
-Ask [Enterprise support](../enterprise/support.md) for access to the FIPS image. No setting turns the image's FIPS modules on or off. AWS requests made before the config file is read, such as fetching the config from S3, KMS decryption, AWS Secrets Manager reads during config load, and RDS IAM login tokens, are also signed inside the FIPS module. When Helm or Terraform runs the components separately, run the FIPS image for each one with the same `LITELLM_SALT_KEY`, because a component on a standard image derives different keys for stored secrets. Standard images and `pip install` don't use the FIPS modules.
+Ask [Enterprise support](../enterprise/support.md) for access to the FIPS image, then pull `litellm/enterprise/litellm-fips` from the [private container registry](../enterprise/private_registry.md). No setting turns the image's FIPS modules on or off. AWS requests made before the config file is read, such as fetching the config from S3, KMS decryption, AWS Secrets Manager reads during config load, and RDS IAM login tokens, are also signed inside the FIPS module. When Helm or Terraform runs the components separately, run the FIPS image for each one with the same `LITELLM_SALT_KEY`, because a component on a standard image derives different keys for stored secrets. Standard images and `pip install` don't use the FIPS modules.
 
 The image needs a salt key and a master key of at least 14 bytes each:
 
