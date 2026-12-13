@@ -301,6 +301,8 @@ LiteLLM still reads those keys from its own copy of the body, as the table above
 
 `strip_litellm_params: false` does not lift the 401 on credential, endpoint, pricing and logging integration keys, since that check runs before the request reaches the endpoint.
 
+When client-side credentials are allowed and the key or team has `allow_client_pricing_override: true` in its metadata, an endpoint that keeps the default answers `pricing_currency` with a 400, since LiteLLM only converts that currency on `/v1/chat/completions`. With `strip_litellm_params: false`, the endpoint forwards it like any other key.
+
 The setting also works on endpoints created through `POST /config/pass_through_endpoint`. An update that leaves `strip_litellm_params` out keeps the endpoint's current value.
 
 ### Restricting Keys and Teams to Routes
