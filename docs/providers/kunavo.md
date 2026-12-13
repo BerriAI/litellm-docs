@@ -6,7 +6,9 @@ description: "Call Kunavo's Claude and GPT models from the LiteLLM Python SDK or
 
 # Kunavo
 
-<SinceVersion v="1.113.0" />
+<SinceVersion v="1.115.0" />
+
+The badge tracks LiteLLM’s development version while [provider support](https://github.com/BerriAI/litellm/pull/54713) is pending. Use the `kunavo/` prefix only with a build that includes this change.
 
 [Kunavo](https://kunavo.com) is an API gateway that serves Claude and GPT models behind one API key. It speaks OpenAI's chat completions API at `https://api.kunavo.com/v1` and also serves Anthropic's Messages API for its Claude models. Kunavo model ids go after the `kunavo/` prefix, for example `kunavo/claude-sonnet-5-5`.
 
