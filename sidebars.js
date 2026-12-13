@@ -871,7 +871,7 @@ const sidebars = {
             "guides/security_settings",
             "proxy/outbound_requests",
             "proxy/security_owasp_llm_top10",
-            "proxy/fips_mode",
+            "proxy/fips_image",
             {
               type: "category",
               label: "Secret Managers",

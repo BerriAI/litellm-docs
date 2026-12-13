@@ -61,6 +61,7 @@ const config = {
       {
         redirects: [
           {from: '/docs/proxy/users', to: '/docs/proxy/budgets'},
+          {from: '/docs/proxy/fips_mode', to: '/docs/proxy/fips_image'},
           {from: ['/docs/proxy/user_management_heirarchy', '/docs/proxy/access_management/overview', '/docs/proxy/identities_and_budgets'], to: '/docs/proxy/multi_tenant_architecture'},
           {from: '/docs/proxy/ai_tool_budgets', to: '/docs/proxy/budgets'},
           {from: '/docs/liteagents', to: '/docs/harness'},
