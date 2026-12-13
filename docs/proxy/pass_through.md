@@ -257,7 +257,7 @@ On a custom pass-through endpoint, LiteLLM reads these top-level keys of a JSON 
 |----------|---------------------------|
 | `metadata`, `litellm_metadata` | Adds the entries to the metadata LiteLLM passes to logging callbacks. Both must be JSON objects |
 | Any other name in [`all_litellm_params`](https://github.com/BerriAI/litellm/blob/main/litellm/types/utils.py), such as `tags`, `id`, `order` or `fallbacks` | Reads it as a LiteLLM setting for the request |
-| Credential, endpoint, pricing and logging integration keys such as `api_base`, `client_id`, `vertex_project`, `input_cost_per_token`, `pricing_currency` or `langfuse_secret_key`, at the top level or inside `metadata` | Rejects the request with a 401 unless `general_settings.allow_client_side_credentials` is `true` |
+| Credential, endpoint, pricing and logging integration keys such as `api_base`, `client_id`, `vertex_project`, `input_cost_per_token`, `pricing_currency` or `langfuse_secret_key`. Inside `metadata` the same keys are rejected, except the Vertex AI project and location keys and the Azure Entra ID keys such as `client_id`, `client_secret` and `tenant_id` | Rejects the request with a 401 unless `general_settings.allow_client_side_credentials` is `true` |
 | `custom_body` | Sends its value upstream as the request body |
 | `query_params` | Sends its entries upstream as query parameters |
 | `stream` | Streams the upstream response back when `true` |
