@@ -249,7 +249,7 @@ general_settings:
 | `include_subpath: false` (default) | Only `/custom-api` is forwarded |
 | `include_subpath: true` | `/custom-api`, `/custom-api/v1/chat`, `/custom-api/anything` are all forwarded |
 
-### Request body keys LiteLLM reads and removes
+### Request body keys LiteLLM reads
 
 On a custom pass-through endpoint, LiteLLM reads these top-level keys of a JSON request body before it forwards the request.
 
@@ -259,8 +259,8 @@ On a custom pass-through endpoint, LiteLLM reads these top-level keys of a JSON 
 | Any other name in [`all_litellm_params`](https://github.com/BerriAI/litellm/blob/main/litellm/types/utils.py), such as `tags`, `id`, `order` or `fallbacks` | Reads it as a LiteLLM setting for the request |
 | Credential, endpoint, pricing and logging integration keys such as `api_base`, `client_id`, `vertex_project`, `input_cost_per_token`, `pricing_currency` or `langfuse_secret_key`. Inside `metadata` the same keys are rejected, except the Vertex AI project and location keys and the Azure Entra ID keys such as `client_id`, `client_secret` and `tenant_id` | Rejects the request with a 401 unless `general_settings.allow_client_side_credentials` is `true` |
 | `custom_body` | Sends its value upstream as the request body |
-| `query_params` | Sends its entries upstream as query parameters |
-| `stream` | Streams the upstream response back when `true` |
+| `query_params` | Sends its entries upstream as query parameters and keeps the key in the forwarded body |
+| `stream` | Streams the upstream response back when `true` and keeps the key in the forwarded body |
 
 By default, LiteLLM removes every key named in `all_litellm_params` from the body it forwards. That list has over 400 names, so an upstream whose own API uses one of them, such as a JSON-RPC `id` or an `order` object, gets the request without it. Keys outside that list, such as `user`, are forwarded unchanged.
 
