@@ -1,8 +1,10 @@
 ---
-title: Structured output
+title: Structured output from litellm.agent()
+sidebar_label: Structured output
+description: Pass a Pydantic model to litellm.agent() to validate the final answer and read typed data from the result.
 ---
 
-# Structured output
+# Structured output from `litellm.agent()`
 
 Pass a Pydantic model as `output=`. The runtime does its normal work, and its final answer is validated into `result.output`.
 
@@ -31,5 +33,6 @@ r.output.verdict  # "request_changes"
 | `CODEX` | Codex's native `--output-schema` |
 | `OPENCODE` | instruction to answer with one JSON object matching the schema, then validated |
 | `DEEPAGENTS` | `create_deep_agent(response_format=Review)` |
+| `TOOL_LOOP` | `litellm.acompletion(response_format=Review)` |
 
 If validation fails, the call raises `OutputInvalid`. The exception carries `.raw` with the model's text and `.result` with the rest of the turn, so the work isn't lost.

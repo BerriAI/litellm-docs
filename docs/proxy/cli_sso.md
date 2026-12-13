@@ -1,6 +1,6 @@
-# CLI Authentication
+# CLI sign-in
 
-Use the litellm cli to authenticate to the LiteLLM Gateway. This is great if you're trying to give a large number of developers self-serve access to the LiteLLM Gateway.
+Sign in from the `lite` CLI to obtain a credential for the LiteLLM Gateway. The CLI opens a browser and uses the gateway's configured sign-in flow, which can use your identity provider or a username and password.
 
 
 ## Demo
@@ -8,25 +8,6 @@ Use the litellm cli to authenticate to the LiteLLM Gateway. This is great if you
 <iframe width="840" height="500" src="https://www.loom.com/embed/87c5d243cde642ff942783024ff037e3" frameBorder="0" allowFullScreen></iframe>
 
 ## Usage 
-
-### Prerequisites - Start LiteLLM Proxy with Beta Flag
-
-:::warning[Beta Feature - Required]
-
-CLI SSO Authentication is currently in beta. You must set this environment variable **when starting up your LiteLLM Proxy**:
-
-```bash
-export EXPERIMENTAL_UI_LOGIN="True"
-litellm --config config.yaml
-```
-
-Or add it to your proxy startup command:
-
-```bash
-EXPERIMENTAL_UI_LOGIN="True" litellm --config config.yaml
-```
-
-:::
 
 ### Configuration
 
@@ -37,14 +18,13 @@ By default, CLI authentication tokens expire after **24 hours**. You can customi
 ```bash
 # Set CLI JWT tokens to expire after 48 hours
 export LITELLM_CLI_JWT_EXPIRATION_HOURS=48
-export EXPERIMENTAL_UI_LOGIN="True"
 litellm --config config.yaml
 ```
 
 Or in a single command:
 
 ```bash
-LITELLM_CLI_JWT_EXPIRATION_HOURS=48 EXPERIMENTAL_UI_LOGIN="True" litellm --config config.yaml
+LITELLM_CLI_JWT_EXPIRATION_HOURS=48 litellm --config config.yaml
 ```
 
 **Examples:**
@@ -119,7 +99,7 @@ Example poll response (after SSO completes):
    The `lite` client is a thin laptop install: it points at a LiteLLM proxy and runs your coding agents through it, with none of the proxy server runtime pulled in. The one-line installer needs only `curl`; it bootstraps [uv](https://github.com/astral-sh/uv) when it's missing and lets uv provision a compatible Python for you:
 
    ```shell
-   curl -fsSL https://raw.githubusercontent.com/BerriAI/litellm/main/scripts/install-cli.sh | sh
+   curl -fsSL https://raw.githubusercontent.com/BerriAI/litellm/main/litellm/scripts/install-cli.sh | sh
    ```
 
    Already have uv and prefer to drive it yourself? Install the package directly:
@@ -197,16 +177,19 @@ The key expires after `LITELLM_CLI_JWT_EXPIRATION_HOURS` (24 hours by default, s
 
 `lite auth print-token` prints the current key to stdout and nothing else (diagnostics go to stderr). It renews the key first when it is about to expire, so a tool that calls it always gets a key that works
 
-Claude Code can run it as its [`apiKeyHelper`](https://code.claude.com/docs/en/settings). `lite login --pkce --config-claude` sets `env.ANTHROPIC_BASE_URL` to the proxy and `env.ANTHROPIC_AUTH_TOKEN` to this login's key in `~/.claude/settings.json`, leaving your other settings alone. Rerun the command after the key expires. To have Claude Code call `lite auth print-token` on every refresh, set `apiKeyHelper` by hand as shown:
+Claude Code can run it as its [`apiKeyHelper`](https://code.claude.com/docs/en/settings), and `lite login --pkce --config-claude` sets that up <SinceVersion v="1.111.0" /> in `~/.claude/settings.json`, leaving your other settings alone. It points `env.ANTHROPIC_BASE_URL` at the proxy, writes an `apiKeyHelper` that runs `lite auth print-token` by its absolute path, and sets `env.ANTHROPIC_AUTH_TOKEN` to an empty string, which Claude Code reads as unset, so a token exported in your shell cannot take the helper's place:
 
 ```json title="~/.claude/settings.json"
 {
   "env": {
-    "ANTHROPIC_BASE_URL": "https://litellm.example.com"
+    "ANTHROPIC_BASE_URL": "https://litellm.example.com",
+    "ANTHROPIC_AUTH_TOKEN": ""
   },
   "apiKeyHelper": "/absolute/path/to/lite --base-url https://litellm.example.com auth print-token"
 }
 ```
+
+Claude Code runs the helper when it starts and again every five minutes, so its key renews along with the login and you sign in again only after the refresh token goes unused for 14 days. Each run is a full `lite` start, which takes a few seconds, and reads the login from your OS keychain, so while the keychain is locked the helper fails and Claude Code says so until you unlock it. The status line cannot run the helper, so in this mode it shows the model but not the session's cost bars. The token store holds one login at a time, so after a `lite login` to another proxy the helper fails until you run `lite --base-url https://litellm.example.com login --pkce` again. When `lite` cannot be found, or the login could not be saved, the command writes the key itself as `env.ANTHROPIC_AUTH_TOKEN` and says why, and you rerun it after the key expires. Earlier `lite` releases always wrote the key that way.
 
 For OpenCode, or any other OpenAI-compatible client, point the client at `<proxy>/v1` and pass the key through an environment variable:
 
@@ -226,11 +209,11 @@ LITELLM_PROXY_KEY=$(lite auth print-token) opencode
         "apiKey": "{env:LITELLM_PROXY_KEY}"
       },
       "models": {
-        "gpt-5.4-mini": { "name": "gpt-5.4-mini" }
+        "{{openai_small}}": { "name": "{{openai_small}}" }
       }
     }
   },
-  "model": "litellm/gpt-5.4-mini"
+  "model": "litellm/{{openai_small}}"
 }
 ```
 
@@ -357,7 +340,7 @@ The URLs are built from the request's base URL. Behind a load balancer or revers
    curl https://litellm.example.com/v1/chat/completions \
      -H "Authorization: Bearer LneZuxEFqvemEwK6lRzgg6BN..." \
      -H 'content-type: application/json' \
-     -d '{"model": "gpt-5.4-mini", "messages": [{"role": "user", "content": "Say hi in three words."}]}'
+     -d '{"model": "{{openai_small}}", "messages": [{"role": "user", "content": "Say hi in three words."}]}'
    ```
 
 7. Renew the credential before `expires_in` runs out. The response has the same shape as in step 5 and carries a new refresh token. The old refresh token is refused with `400 invalid_grant` if it is used again, so store the new pair before you use the new access token
@@ -377,6 +360,20 @@ The URLs are built from the request's base URL. Behind a load balancer or revers
      -d token=llm_srefresh_eyJhbGciOiJ... \
      -d client_id=llm_dcrc_lq411b6QkPmfxjW...
    ```
+
+### Redeem an identity assertion (RFC 7523)
+
+An agent that already holds an ID-JAG (Identity Assertion Authorization Grant, the cross app access profile) from your identity provider can trade it for the same proxy credential without a browser by posting it to `PROXY_BASE_URL/token` with the `jwt-bearer` grant. Setup at the identity provider, the LiteLLM configuration, the request and response, and troubleshooting are on [LiteLLM as resource app](./id_jag/resource_app.md). The rules below are what the gateway enforces on top of that.
+
+**Metadata.** The gateway's own document at `PROXY_BASE_URL/.well-known/oauth-authorization-server` (issuer the bare origin, token endpoint `PROXY_BASE_URL/token`) lists the grant in `grant_types_supported` only when the prerequisites on that page are met; the aggregate document at `PROXY_BASE_URL/.well-known/oauth-authorization-server/mcp` lists it too. When exactly one OAuth2 MCP server is configured, the root document is that upstream's and does not list the grant, so use `/.well-known/oauth-authorization-server/mcp` then.
+
+**Audience.** The documented `aud` is the bare origin `PROXY_BASE_URL`, such as `https://litellm.example.com`; the gateway never takes it from the request's `Host`. `https://litellm.example.com/mcp`, the MCP resource identifier, is also accepted, and because it names the MCP resource the credential it mints is ceilinged to the MCP routes: no `scope` or `litellm:mcp` mints an MCP-only credential with `scope` `litellm:mcp` in the response, and `litellm:llm` under that audience is refused with `400 invalid_scope`. Use the bare origin as the audience for LLM routes.
+
+**Scope.** The assertion's `scope` claim narrows the credential, and the response's `scope` is exactly what is enforced. `litellm:mcp` opens the MCP gateway routes (`/mcp`, its tools and SSE paths, `/token`, `/introspect`) and nothing else, `litellm:llm` opens the LLM API routes (`/chat/completions`, `/v1/messages`, `/responses`, embeddings, the provider pass-through routes, endpoints added under `pass_through_endpoints` and `GET /auto_router/session`, but not `GET /v1/mcp/server`) and nothing else, and both together open both groups. The restriction is the credential's `allowed_routes`, enforced in the proxy's auth on every route the same way a virtual key's is, so a `litellm:mcp` credential gets `403` on `/chat/completions` and a `litellm:llm` one gets `403` on `/mcp`. An assertion without a `scope` claim mints the full credential exactly as `lite login` does. Any other scope value is refused with `400 invalid_scope` and a description naming the two supported values.
+
+**Client authentication.** HTTP Basic credentials are form-encoded before base64, as RFC 6749 section 2.3.1 requires, so a space in a `client_id` or secret travels as `+` or `%20`.
+
+**Refusals.** Each assertion is redeemed once: presenting the same `jti` again returns `400 invalid_grant` with the description `the assertion has already been redeemed`. A `client_id` that is not allowlisted or a wrong secret returns `401 invalid_client`. Anything wrong with the assertion itself (signature, `typ`, `iss`, `aud`, `exp`, a `client_id` claim that does not match the presenting app, a `cnf` claim since the gateway checks no proof of possession, or a `sub` the gateway does not know) returns `400 invalid_grant` with the generic description `assertion was rejected`; the reason is in the proxy log. There is no refresh token; redeem a fresh ID-JAG when the credential expires. An ID-JAG is never accepted as a bearer token on `/mcp`.
 
 ### Security rules
 

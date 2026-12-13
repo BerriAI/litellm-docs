@@ -73,7 +73,7 @@ Use TLS for client-to-gateway and gateway-to-provider traffic. Keep certificate 
 
 Store provider credentials, the master key, and the salt key in your platform's secret store or a supported [secret manager](../secret_managers/overview). Do not commit secrets to `config.yaml` or source control. Follow the [master key rotation guide](./master_key_rotations), and do not rotate `LITELLM_SALT_KEY` after credentials have been stored.
 
-Enable [audit logs](./multiple_admins) and review administrative changes such as key creation, key deletion, role changes, and team updates.
+Enable [audit logs](./audit_logs) and review administrative changes such as key creation, key deletion, role changes, and team updates.
 
 ## 7. Avoid disclosing internals through error responses and headers
 
@@ -103,15 +103,14 @@ Without one of these configured, a deployment behind TLS termination gets cookie
 
 ## 9. Disable API documentation in production
 
-By default the proxy serves Swagger UI at `/`, ReDoc at `/redoc`, and the raw OpenAPI schema at `/openapi.json` without authentication. Security scanners flag this as a reconnaissance surface because it lists every route and request schema. Disable all three in production:
+By default the proxy serves the Scalar API reference at `/` and the raw OpenAPI schema at `/openapi.json` without authentication. Disable both in production if you do not want to expose the route list and schemas:
 
 ```env
 NO_DOCS="True"
-NO_REDOC="True"
 NO_OPENAPI="True"
 ```
 
-Each variable controls a separate surface, so setting only `NO_DOCS` still leaves `/redoc` and `/openapi.json` readable; set all three and restart the proxy. `/redoc` and `/openapi.json` then return 404 and `/` returns only the plain `"LiteLLM: RUNNING"` status string, while inference and management routes are unaffected. See [Restrict all API documentation](./configs#restrict-all-api-documentation-for-productionair-gapped-deployments) for the per-surface variables and for moving the docs to a different path instead of disabling them.
+Setting only `NO_DOCS` leaves `/openapi.json` readable. Set both variables and restart the proxy. Then `/openapi.json` returns 404 and `/` returns the `"LiteLLM: RUNNING"` status string. Inference and management routes are unaffected. See [Restrict all API documentation](./configs#restrict-all-api-documentation-for-productionair-gapped-deployments).
 
 ## 10. Restrict file uploads
 
@@ -121,7 +120,7 @@ Set `allowed_file_extensions` under `general_settings` to the extensions your wo
 
 ```yaml
 general_settings:
-  master_key: sk-1234
+  master_key: os.environ/LITELLM_MASTER_KEY
   allowed_file_extensions: [".jsonl", ".pdf", ".txt"]
   max_file_size_mb: 50
   max_batch_file_size_mb: 200

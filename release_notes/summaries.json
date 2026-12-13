@@ -1,0 +1,227 @@
+[
+  {
+    "folders": [
+      "v1.113.4",
+      "v1.112.6",
+      "v1.108.31"
+    ],
+    "title": "LiteLLM v1.113.4, v1.112.6 and v1.108.31 fix Bedrock caching and spend delivery",
+    "points": [
+      "In `v1.113.4` and `v1.112.6`, one pod at a time applies spend ledger deliveries, and `LITELLM_ACCOUNTING_DELIVERY_ENABLED=false` keeps a deployment out.",
+      "In `v1.113.4`, the FIPS image always runs `fips_mode`, and `general_settings.fips_mode` and `LITELLM_FIPS_MODE` have no effect.",
+      "In `v1.108.31`, Bedrock-hosted OpenAI chat models keep `prompt_cache_breakpoint` markers when `drop_params` is on."
+    ]
+  },
+  {
+    "folders": [
+      "v1.113.3",
+      "v1.112.5"
+    ],
+    "title": "LiteLLM v1.113.3 and v1.112.5 fix spend delivery retry backlogs",
+    "points": [
+      "Key, team and user spend totals keep up when a large backlog of spend deliveries waits on retry.",
+      "With `use_spend_logs_ledger: false`, queued ledger spend stays out of totals until you set the flag back to `true`.",
+      "In `v1.113.3`, Bedrock Runtime Responses calls for OpenAI GPT models keep `web_search`, so the IAM role needs `bedrock-websearch:InvokeSearch`.",
+      "Before you upgrade with pip, request the `proxy` extra so `meteorjson` installs, or the proxy does not start."
+    ]
+  },
+  {
+    "folders": [
+      "v1.114.0rc3"
+    ],
+    "title": "LiteLLM v1.114.0rc3 fixes /v1/messages stream spend and speeds up tools/list",
+    "points": [
+      "Streamed `/v1/messages` calls bill input and cache tokens when the final usage event sends them as null or 0.",
+      "MCP `tools/list` reads permissions once and skips the guardrail scan when no guardrail applies, so tool lists come back faster.",
+      "Before you upgrade with pip, request the `proxy` extra so `meteorjson` installs, or the proxy does not start."
+    ]
+  },
+  {
+    "folders": [
+      "v1.113.2",
+      "v1.114.0rc2",
+      "v1.108.30"
+    ],
+    "title": "LiteLLM v1.113.2, v1.114.0rc2 and v1.108.30 fix Fireworks router spend logs",
+    "points": [
+      "Fireworks router calls log the model that served them instead of `auto`, and their spend is the cost that Fireworks reports.",
+      "In `v1.114.0rc2`, migrations that drop or swap keys wait one hour after every pod runs the new version, so older pods do not fail.",
+      "In `v1.108.30`, streamed responses count toward a deployment's `tpm` limit, and Vertex AI rank and Lyria pass-through calls record their spend.",
+      "Before you upgrade `v1.108.30` with pip, request the `proxy` extra so `meteorjson` installs, or the proxy does not start."
+    ]
+  },
+  {
+    "folders": [
+      "v1.112.4"
+    ],
+    "title": "LiteLLM v1.112.4 speeds up MCP tools/list",
+    "points": [
+      "MCP `tools/list` reuses permission lookups instead of reading them per server.",
+      "It skips the guardrail scan when no guardrail applies, so tool lists come back faster."
+    ]
+  },
+  {
+    "folders": [
+      "v1.114.0rc1"
+    ],
+    "title": "LiteLLM v1.114.0rc1 adds spend reconciliation against provider bills and a first-token timeout",
+    "points": [
+      "Recorded spend can be reconciled against OpenAI, Bedrock, Azure and Vertex AI bills, and `stream_ttft_timeout` falls back when the first streamed output is slow.",
+      "Okta agent bindings come to the agent API and dashboard, Lyceum is a new provider, and proxy pods stop exhausting Postgres connections.",
+      "Before you upgrade, add `/fal_ai` to `allowed_passthrough_routes` for keys that use it, and set access and budgets on versioned models instead of `latest` aliases."
+    ]
+  },
+  {
+    "folders": [
+      "v1.113.1"
+    ],
+    "title": "LiteLLM v1.113.1 fixes /v1/messages fallback pricing and delegated agent access",
+    "points": [
+      "Retries and fallbacks on `/v1/messages` are billed at the price of the deployment they reached.",
+      "Delegated managed agents stop returning 403 when role-based access control is on, and Bedrock `/v1/messages` stops failing near container credential expiry.",
+      "OTel v2 keeps the server span under `ddtrace-run`, and the Docker image starts faster with precompiled Python bytecode."
+    ]
+  },
+  {
+    "folders": [
+      "v1.108.29"
+    ],
+    "title": "LiteLLM v1.108.29 (LTS) pages the customer lists so the Usage page stops spiking memory",
+    "points": [
+      "`/customer/list` and `/end_user/list` return 50 customers per page, and the Usage page loads customer choices on demand.",
+      "Before you upgrade, page through both routes with `page` and `page_size` (1 to 100) wherever you list every customer."
+    ]
+  },
+  {
+    "folders": [
+      "v1.113.0"
+    ],
+    "title": "LiteLLM v1.113.0 adds input and output token rate limits and LDAP group sync",
+    "points": [
+      "Keys and teams can set model input and output token limits (ITPM/OTPM) in the v3 rate limiter, and LDAP groups sync to team memberships.",
+      "Huawei Cloud MaaS is a new provider, and the semantic cache takes on/off, similarity threshold and TTL overrides per key, user and team.",
+      "Before you upgrade, add `/watsonx` and `/langfuse` to `allowed_passthrough_routes` for non-admin keys that use them, and move `/typesafe/...` callers to `/v1/systemone` or `/v1/decisions`.",
+      "Set `drop_params: true` on OpenAI Responses API deployments so `/v1/messages` drops unsupported fields instead of returning HTTP 400."
+    ]
+  },
+  {
+    "folders": [
+      "v1.108.28"
+    ],
+    "title": "LiteLLM v1.108.28 (LTS) fixes Bedrock streaming, pass-through and tool calls",
+    "points": [
+      "Bedrock Mistral streams on `bedrock/invoke` return text, finish reason and usage, and Bedrock pass-through reaches the right model id.",
+      "Bedrock Mantle multi-turn tool calls stop failing with 400 `Invalid 'input'`, and Gemini thought signatures survive tuned Vertex endpoints.",
+      "Perplexity, Cohere v2 and Infinity calls stop failing or ignoring settings, and blocked `/v1/messages` streams are billed with their tokens."
+    ]
+  },
+  {
+    "folders": [
+      "v1.108.27"
+    ],
+    "title": "LiteLLM v1.108.27 (LTS) adds scheduled pricing and fixes Vertex batch errors",
+    "points": [
+      "Scheduled catalog prices now apply at their effective time without a restart, and invalid scheduled or custom prices fall back to a valid rate.",
+      "Codex can hide MCP tool schemas behind `tool_search` on Claude routes, and on Gemini routes that set `supports_search_tool`.",
+      "Failed Vertex batches report the job's error instead of `errors: null`, and Bedrock Invoke works for Qwen3 and the new Mistral models."
+    ]
+  },
+  {
+    "folders": [
+      "v1.112.3"
+    ],
+    "title": "LiteLLM v1.112.3 fixes verify-ca database connections and spend writes",
+    "points": [
+      "Keyed requests no longer return 503 `no_db_connection` when the database URL uses `sslmode=verify-ca`, broken since v1.112.0.",
+      "`sslmode=verify-ca` keeps checking only the certificate chain after an IAM or Entra token refresh.",
+      "Proxy fleets sharing one Postgres no longer run out of connections while writing spend, broken since v1.111.0."
+    ]
+  },
+  {
+    "folders": [
+      "v1.108.26"
+    ],
+    "title": "LiteLLM v1.108.26 (LTS) fixes Bedrock Invoke service tiers and lowercase bearer auth",
+    "points": [
+      "Bedrock Invoke calls now send the requested service tier and bill at the tier Bedrock served, instead of the default rate.",
+      "Any casing of the `Bearer` scheme now authenticates on realtime and HTTP routes.",
+      "Vertex streams with `streamFunctionCallArguments` on no longer fail with `KeyError: 'args'`."
+    ]
+  },
+  {
+    "folders": [
+      "v1.112.2"
+    ],
+    "title": "LiteLLM v1.112.2 fixes key auth behind PgBouncer and startup on read-only pods",
+    "points": [
+      "Key auth works again behind a self-managed PgBouncer, broken since v1.112.0.",
+      "The proxy starts on pods with a read-only root filesystem and no writable temp directory.",
+      "`/v1beta/agents` now answers 400 when a request sets `api_base`, so set `GEMINI_API_BASE` on the proxy instead."
+    ]
+  },
+  {
+    "folders": [
+      "v1.108.25"
+    ],
+    "title": "LiteLLM v1.108.25 (LTS) fixes streamed SDK cost and GitHub Copilot logins",
+    "points": [
+      "Streamed SDK calls report their `response_cost` again after the stream ends, instead of 0.0.",
+      "GitHub Copilot logins work with a custom GitHub App and on GHE.com tenants.",
+      "`/v1beta/agents` now answers 400 when a request sets `api_base`, so set `GEMINI_API_BASE` on the proxy instead."
+    ]
+  },
+  {
+    "folders": [
+      "v1.112.1"
+    ],
+    "title": "LiteLLM v1.112.1 fixes MCP OAuth users getting stuck after token refresh failures",
+    "points": [
+      "MCP OAuth users no longer get stuck after concurrent token refreshes, provider outages or a dead refresh grant.",
+      "There are no new database migrations and no upgrade action."
+    ]
+  },
+  {
+    "folders": [
+      "v1.108.24"
+    ],
+    "title": "LiteLLM v1.108.24 (LTS) turns thinking off for reasoning_effort none on Claude 5 and adds Zoom Scribe",
+    "points": [
+      "`reasoning_effort: \"none\"` on Claude 5 now turns thinking off, so set `drop_params: true` on Opus 5.5, Fable and Mythos deployments that receive it to avoid a 400.",
+      "Bedrock Converse keeps `null` in tool schemas again, a regression since v1.80.10.",
+      "Zoom Scribe speech to text and ElevenLabs `scribe_v3_live` realtime transcription are added."
+    ]
+  },
+  {
+    "folders": [
+      "v1.108.23"
+    ],
+    "title": "LiteLLM v1.108.23 (LTS) fixes slow first byte on /v1/messages and stuck MCP OAuth tokens",
+    "points": [
+      "Streamed `/v1/messages` with retries on sends `message_start` while the model thinks again, a regression since v1.106.0.",
+      "MCP OAuth users no longer get stuck after concurrent token refreshes, provider outages or a dead refresh grant.",
+      "Adaptive thinking with no effort now runs at `high` on non-Claude models, so set a default `reasoning_effort` to keep `medium`."
+    ]
+  },
+  {
+    "folders": [
+      "v1.108.22"
+    ],
+    "title": "LiteLLM v1.108.22 (LTS) fixes Bedrock Converse extra_body, SDK fallbacks and cancelled request billing",
+    "points": [
+      "Bedrock Converse no longer returns 400 for requests that set `extra_body`.",
+      "SDK calls with `fallbacks=` or `model_list=` work again, a regression since v1.108.6.",
+      "Cancelled and timed-out requests are billed at the deployment's model price instead of $0."
+    ]
+  },
+  {
+    "folders": [
+      "v1.112.0"
+    ],
+    "title": "LiteLLM v1.112.0 adds a control plane and Perplexity Orchestrator",
+    "points": [
+      "A new control plane, started with `--control-plane`, manages dataplane fleets with fleet usage and audit log sinks.",
+      "Perplexity Orchestrator, Vispark, ResetData, Gradium and Gnani are new providers, and async chat requests can wait in opt-in priority queues after a 429 or 529.",
+      "The FOCUS export now uses the FOCUS 1.5 schema, so queries that read `ProviderName` or `PublisherName` must read `ServiceProviderName`."
+    ]
+  }
+]

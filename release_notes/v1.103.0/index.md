@@ -1,5 +1,6 @@
 ---
-title: "v1.103.0 - Config File Ownership, Fuse Routing & Gateway Hardening"
+title: "LiteLLM v1.103.0 adds Fuse V2, TypeSafe Jev and config file ownership"
+description: "Adds Fuse V2 routing, per-model Fast mode and 408 models. The proxy now ignores database values for keys that config.yaml sets."
 slug: "v1-103-0"
 date: 2026-09-27T00:00:00
 authors:
@@ -51,6 +52,8 @@ These callouts cover changes to behavior available in `v1.102.0`, the previous s
 
 **This release adds an index on `LiteLLM_SpendLogs`, which blocks spend log writes while it builds at startup.** On a large table that can take a long time. To avoid this, build the index yourself before upgrading with `CONCURRENTLY`, which does not block writes. The migration then finds it and skips the build. See [PR #37983](https://github.com/BerriAI/litellm/pull/37983)
 
+Upgrading to [`v1.103.11`](/release_notes/v1.103.11/v1-103-11), [`v1.104.9`](/release_notes/v1.104.9/v1-104-9), or [`v1.105.0`](/release_notes/v1.105.0/v1-105-0) and later instead builds the `LiteLLM_SpendLogs` indexes automatically, so you can skip the manual steps below. The [migration job](/docs/proxy/database_migrations#run-the-migration-job) builds them after migrations run, and a proxy that runs its own migrations builds them in the background once it serves. The build does not block spend log writes, works on partitioned and non-partitioned tables, and reuses an index you already built by hand. See [PR #43948](https://github.com/BerriAI/litellm/pull/43948), [PR #50856](https://github.com/BerriAI/litellm/pull/50856) and [PR #50823](https://github.com/BerriAI/litellm/pull/50823). Use the steps below only if you upgrade to an earlier version
+
 ```sql
 SET statement_timeout = 0;
 CREATE INDEX CONCURRENTLY IF NOT EXISTS "LiteLLM_SpendLogs_api_key_startTime_idx" ON "LiteLLM_SpendLogs"("api_key", "startTime");
@@ -72,7 +75,7 @@ If your spend logs table is partitioned, Postgres cannot build its index concurr
 
 **A key's own per-model rpm/tpm override now beats the team's per-model limit.** Documented precedence (key metadata over team metadata) is now what the code does, on chat, batches and `/cost/predict-cache`. A key that overrides only RPM still has the team TPM pool enforced, and vice versa. Review teams that relied on the per-model team cap clamping keys that declare their own. See [PR #41302](https://github.com/BerriAI/litellm/pull/41302)
 
-**Delegated MCP OAuth requires admission.** Legacy delegated MCP integrations that were not admitted to LiteLLM now receive 401 until they admit or migrate to `oauth_delegate`. See [PR #40923](https://github.com/BerriAI/litellm/pull/40923)
+**MCP servers with `delegate_auth_to_upstream: true` now require a LiteLLM credential.** Previously a request carrying only the upstream token in `Authorization` was let through with no LiteLLM identity, so anyone who could reach the gateway could use the server and its tool calls were missing from spend logs. Now a request without a LiteLLM credential has its upstream token validated as a LiteLLM key or JWT, which fails with a 401 such as `No matching public key found` (token signed by another issuer) or `Audience doesn't match` (token issued for the MCP server, not LiteLLM). To fix it, send the LiteLLM key or JWT in `x-litellm-api-key` and keep the upstream token in `Authorization`, which is forwarded to the MCP server, or migrate the server to `oauth_delegate`. A server that should stay reachable without LiteLLM auth can use `true_passthrough`, which deliberately keeps anonymous access. See [PR #40923](https://github.com/BerriAI/litellm/pull/40923)
 
 **A `CustomLogger` moderation callback now rejects the request.** `llm_api_check` moderation is dispatched through `during_call_hook`, so a flagged request returns 400 where it previously returned 200. See [PR #41685](https://github.com/BerriAI/litellm/pull/41685)
 

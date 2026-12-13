@@ -30,7 +30,7 @@ const PROMPTS = {
     title: 'Run the LiteLLM Gateway locally',
     text: `Help me run the LiteLLM Gateway locally. First read ${DOCS}/docs/proxy/docker_quick_start.md. Then:
 1. Check that Docker Compose v2 is installed and running, and that port 4000 is free.
-2. In a new litellm-gateway directory, download https://github.com/BerriAI/litellm/raw/main/docker/docker-compose.quickstart.yml and create .env with LITELLM_MASTER_KEY and LITELLM_SALT_KEY, each "sk-" followed by the output of openssl rand -hex 32, and POSTGRES_PASSWORD set to the output of openssl rand -hex 24. Add .env to .gitignore and never print any of these values.
+2. In a new litellm-gateway directory, download https://github.com/BerriAI/litellm/raw/main/litellm/deploy/docker/docker-compose.quickstart.yml and create .env with LITELLM_MASTER_KEY and LITELLM_SALT_KEY, each "sk-" followed by the output of openssl rand -hex 32, and POSTGRES_PASSWORD set to the output of openssl rand -hex 24. Add .env to .gitignore and never print any of these values.
 3. Run docker compose -f docker-compose.quickstart.yml up -d and poll http://localhost:4000/health/readiness until the database shows as connected.
 4. Ask me which provider and model to add. Add it with POST /model/new using the master key, reading my provider API key from my shell environment without echoing it.
 5. Verify: GET /v1/models lists the model and POST /v1/chat/completions returns a reply.
@@ -44,6 +44,26 @@ const PROMPTS = {
 3. Claude Code: follow claude_code.md to set ANTHROPIC_BASE_URL and ANTHROPIC_AUTH_TOKEN. Show me the change before writing it.
 4. Codex: follow codex_cli.md to add a litellm provider to ~/.codex/config.toml. Show me the change before writing it.
 5. Verify: send one request from each tool and confirm it appears under Logs at <url>/ui.`,
+  },
+  'lens-claude-code': {
+    title: 'Set up Claude Code tracing in Lens',
+    text: `Set up this machine to record my Claude Code sessions in LiteLLM Lens with the LiteLLM Lens plugin for Claude Code. First read ${DOCS}/docs/proxy/lens/coding-agents.md.
+1. Check that python3 is on the PATH and that this machine runs macOS or Linux. If either is missing, stop and tell me instead of configuring something else.
+2. Find out whether my Claude Code model calls go through a LiteLLM gateway: look at ANTHROPIC_BASE_URL and ANTHROPIC_AUTH_TOKEN in the shell and in the env object of ~/.claude/settings.json. If they do, use that gateway address and that same key. Otherwise ask me for my Lens address, such as http://localhost:4318, keep any /lens-ingest prefix, and read my dedicated Lens tracing key from LITELLM_TRACING_KEY. Never ask me to paste a key into chat, print it, or commit it. If I have no tracing key, tell me to open Agents > Connect agent in the Lens Developer view, choose Standalone Lens, and create one.
+3. Explain that the plugin sends my typed prompts, Claude Code's replies, tool arguments, and tool output to my Lens service.
+4. Run claude plugin marketplace add BerriAI/litellm-lens-plugins, then claude plugin install litellm-lens@berriai-lens --config lens_url=<address> --config lens_key="$<variable holding the key>". If litellm-lens@berriai-lens is already installed, run claude plugin uninstall litellm-lens@berriai-lens first, because installing again does not change its saved address and key. Do not change my Claude subscription/API login or model endpoint.
+5. The plugin sends nothing while CLAUDE_CODE_ENABLE_TELEMETRY and CLAUDE_CODE_ENHANCED_TELEMETRY_BETA are both set. If both are set in the shell or in ~/.claude/settings.json, tell me and ask whether to remove them; change nothing there without my answer.
+6. Run claude -p "Reply with exactly: Lens plugin check." Then tell me to restart my open Claude Code sessions and to confirm a trace from the agent claude-code appears under Traces in Lens with the prompt, reply, and model call. If none arrives, read last_error.txt in ~/.claude/plugins/data/litellm-lens-berriai-lens and report it instead of claiming setup succeeded.
+7. Show me what changed with credentials hidden and explain that claude plugin uninstall litellm-lens@berriai-lens stops recording.`,
+  },
+  'lens-codex': {
+    title: 'Set up Codex tracing in Lens',
+    text: `Set up LiteLLM Lens tracing for my local Codex desktop or CLI sessions. First read ${DOCS}/docs/proxy/lens/coding-agents.md and https://github.com/BerriAI/litellm-lens-plugins/blob/main/codex/README.md.
+1. Check this machine's operating system and Python version against the integration's current prerequisites. If automatic setup is unsupported, explain the limitation rather than inventing installation steps.
+2. Ask me for the full Traces endpoint from Agents > Connect agent > Standalone Lens > Set up manually in the Lens Developer view, and an agent name. The installer accepts that endpoint at its Lens ingestion URL prompt and preserves /lens-ingest when present. Use the documented Terminal setup so I can enter my dedicated tracing key at its hidden prompt and confirm recording. Never ask me to paste the key into chat, print it, or commit it.
+3. Install or update the official BerriAI integration using the README's From Terminal instructions. Reuse an existing installation where possible, and preserve my Codex authentication, model configuration, and unrelated hooks. Explain what will be recorded; only newly captured activity should be exported.
+4. Tell me to start a new Codex chat and complete a small prompt that uses a tool. Verify its trace appears under my chosen agent name in Lens > Traces, in the Thread view, with the prompt, tool outcome, and assistant reply. Check the integration's status and pending uploads if it does not appear; installation alone is not proof that capture works.
+5. Show me what changed with credentials hidden, explain how to pause recording with lens-setup, and summarize the integration's capture limits.`,
   },
   enterprise: {
     title: 'Evaluate LiteLLM Enterprise on my gateway',
@@ -91,19 +111,29 @@ If I do not have a license yet, stop and point me to ${SALES_URL}.`,
 2. Add the LiteAdmin MCP server to this client the way the guide shows for it (Claude Code, Claude Desktop, or Codex). Show me the change before writing it.
 3. Verify: list the gateway's models and my teams through the MCP tools, then stop and ask me what to change.`,
   },
-  liteagents: {
-    title: 'Try LiteAgents on one of my agents',
-    text: `Help me try LiteAgents, a preview SDK for switching agent harnesses without rewriting the agent. First read https://github.com/BerriAI/liteagents/blob/main/docs/getting-started.md and the harness-switching recipe at https://github.com/BerriAI/liteagents/blob/main/cookbook/recipes/10_harness_switch.py. Then:
-1. Install the preview release the getting-started guide names, in a separate virtual environment.
-2. Ask me which agent to port and which model to use. If I run a LiteLLM Gateway, point the model at it with a virtual key read from the environment.
-3. Port the agent to a LiteAgents profile, keeping its tools and MCP connections, and run one task.
-4. Change only the harness field to a second harness, run the same task, and show me both results side by side.`,
+  sdk_agents: {
+    title: 'Run an agent with the LiteLLM SDK',
+    text: `Help me run an agent with litellm.agent(), part of the LiteLLM Python SDK. First read ${DOCS}/docs/harness.md, ${DOCS}/docs/harness/quickstart.md and ${DOCS}/docs/harness/supported.md. Then:
+1. Check this project's Python environment and installed harness runtimes. Use the project's package manager to install litellm and the dependencies for the harness I choose.
+2. Ask which task, workspace and model to use. Reuse LITELLM_PROXY_API_BASE and LITELLM_PROXY_API_KEY from the environment when available; never print credentials or save them in code.
+3. Create a small script using litellm.agent(), the Harness enum and an explicit sandbox. Explain the selected sandbox and permissions before running the task. Check agent_capabilities() before adding custom tools or other optional features.
+4. Run the task and show its result, stop reason, usage and cost. Link to agent_session() for follow-up turns and stream=True for live events.`,
   },
 };
 
-const GATEWAY_COMPOSE = `curl -sSLO https://github.com/BerriAI/litellm/raw/main/docker/docker-compose.quickstart.yml
+const GATEWAY_COMPOSE = `curl -sSLO https://github.com/BerriAI/litellm/raw/main/litellm/deploy/docker/docker-compose.quickstart.yml
 printf 'LITELLM_MASTER_KEY=sk-%s\\nLITELLM_SALT_KEY=sk-%s\\nPOSTGRES_PASSWORD=%s\\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" "$(openssl rand -hex 24)" > .env
 docker compose -f docker-compose.quickstart.yml up -d`;
+
+// The one command per system shown in the Quick Start box. The gateway scripts
+// live in the litellm repo: litellm/scripts/quickstart.sh and litellm/scripts/quickstart.ps1.
+const QUICKSTART = {
+  gateway: {
+    mac: 'curl -fsSL https://raw.githubusercontent.com/BerriAI/litellm/main/litellm/scripts/quickstart.sh | sh',
+    windows: 'irm https://raw.githubusercontent.com/BerriAI/litellm/main/litellm/scripts/quickstart.ps1 | iex',
+  },
+  sdk: 'uv add litellm',
+};
 
 const GATEWAY_DOCKER_RUN = `docker run \\
   -e LITELLM_MASTER_KEY=sk-<paste-a-long-random-key> \\
@@ -116,11 +146,14 @@ const GATEWAY_DOCKER_RUN = `docker run \\
 const ONE_CLICK = [
   ['Railway', 'https://railway.com/deploy/RhvhdC?referralCode=7mRv9K&utm_medium=integration&utm_source=template&utm_campaign=generic', 'https://railway.com/button.svg'],
   ['Render', 'https://render.com/deploy?repo=https://github.com/BerriAI/litellm', 'https://render.com/images/deploy-to-render-button.svg'],
+  ['AWS', '/docs/proxy/deploy/terraform#aws', '/img/deploy-on-aws.png'],
+  ['GCP', '/docs/proxy/deploy/terraform#gcp', '/img/deploy-on-gcp.png'],
 ];
 
-const INSTALLER = `curl -fsSL https://raw.githubusercontent.com/BerriAI/litellm/main/scripts/install.sh | sh`;
+const INSTALLER = `curl -fsSL https://raw.githubusercontent.com/BerriAI/litellm/main/litellm/scripts/install.sh | sh`;
 
-const HELM = `helm install litellm oci://ghcr.io/berriai/litellm-helm -f values.yaml`;
+const HELM = `helm upgrade --install litellm oci://ghcr.io/YOUR_ORG/charts/litellm \\
+  --version 1.0.0 --namespace litellm -f values.yaml --wait --timeout 30m`;
 
 // Install options per path. The first entry is the recommended command and is
 // the only one shown up front; the rest sit under "Other ways to install",
@@ -147,16 +180,16 @@ const INSTALLS = {
       {
         id: 'helm',
         label: 'Helm',
-        when: 'You deploy to Kubernetes. Pair it with a values.yaml from the deploy guide.',
+        when: 'You deploy to Kubernetes. Publish the chart to your OCI registry and prepare values.yaml using the Helm guide. Replace YOUR_ORG with your registry namespace.',
         code: HELM,
-        more: '/docs/proxy/deploy#deploy-with-helm',
+        more: '/docs/proxy/deploy/helm',
       },
       {
         id: 'installer',
         label: 'One-line installer',
         when: 'You want the gateway as a local CLI without Docker (macOS and Linux). It runs from a config file with no database, so there are no virtual keys or admin UI.',
         code: INSTALLER,
-        more: 'https://github.com/BerriAI/litellm/blob/main/scripts/install.sh',
+        more: 'https://github.com/BerriAI/litellm/blob/main/litellm/scripts/install.sh',
         moreLabel: 'Read the script',
       },
     ],
@@ -185,7 +218,7 @@ const TIERS = [
     plus: 'Everything in AI Gateway, plus',
     items: [
       ['SSO and SCIM', '/docs/proxy/admin_ui_sso'],
-      ['Audit logs', '/docs/proxy/multiple_admins'],
+      ['Audit logs', '/docs/proxy/audit_logs'],
       ['Org and team admins', '/docs/proxy/access_control'],
       ['Secret managers', '/docs/secret_managers/overview'],
       ['IP allowlists', '/docs/proxy/ip_address'],
@@ -201,7 +234,7 @@ const TIERS = [
     plus: 'Everything in the SDK, plus',
     items: [
       ['Virtual keys', '/docs/proxy/virtual_keys'],
-      ['Budgets and rate limits', '/docs/proxy/users'],
+      ['Budgets and rate limits', '/docs/proxy/budgets'],
       ['Spend tracking', '/docs/proxy/cost_tracking'],
       ['Admin UI', '/docs/proxy/ui'],
       ['Load balancing', '/docs/proxy/load_balancing'],
@@ -234,9 +267,9 @@ const USE_CASES = [
   {
     id: 'sdk',
     product: 'Python SDK',
-    problem: 'Call 100+ LLM providers from Python with one function.',
+    problem: 'Use one Python function for 100+ LLM providers.',
     solution:
-      'completion() takes the same arguments for OpenAI, Anthropic, Bedrock, and 100+ others, and always answers in the OpenAI format, so switching models is a string change. Streaming, retries, fallbacks, and cost per call come with it.',
+      'The completion() function uses the same arguments for OpenAI, Anthropic, Bedrock, and 100+ other providers. It always gives the result in the OpenAI format. To use a different model, you replace one string. The SDK also gives streaming, retries, fallbacks, and the cost of each call.',
     to: '/docs/',
     cta: 'Install the SDK',
     prompt: 'sdk',
@@ -260,9 +293,9 @@ completion(model="anthropic/${M.anthropic}", messages=messages)`,
   {
     id: 'gateway',
     product: 'AI Gateway',
-    problem: 'One endpoint for every model, with keys, budgets, and spend tracking for each team.',
+    problem: 'One endpoint for all models, with keys, budgets, and costs for each team.',
     solution:
-      'Every app calls the gateway in the OpenAI format, in any language. Each app or teammate gets a virtual key with its own budget and rate limit, every request is logged with its cost, and your real provider keys never leave the gateway.',
+      'Apps in all programming languages send requests to the gateway in the OpenAI format. Each app or person gets a virtual key with a budget and a rate limit. The gateway records each request and its cost. Your provider keys stay in the gateway.',
     to: '/docs/proxy/docker_quick_start',
     cta: 'Start the Gateway',
     prompt: 'gateway',
@@ -283,9 +316,9 @@ completion(model="anthropic/${M.anthropic}", messages=messages)`,
   {
     id: 'enterprise',
     product: 'Enterprise',
-    problem: 'Single sign-on, audit logs, and admin roles for a company-wide rollout.',
+    problem: 'Single sign-on, audit logs, and admin roles for all the teams in your company.',
     solution:
-      'Enterprise adds them to the same gateway with a license key: SSO and SCIM, audit logs of every admin action, delegated admins per team, multi-region deployment, and support from the engineers who build LiteLLM.',
+      'A license key adds Enterprise features to the same gateway. These features are SSO, SCIM, audit logs of all admin changes, and admins for each team. Enterprise also gives deployment in more than one region, and the LiteLLM engineers help your team.',
     to: '/docs/enterprise',
     cta: 'Talk to sales',
     sales: true,
@@ -304,16 +337,16 @@ completion(model="anthropic/${M.anthropic}", messages=messages)`,
 // it with one small text visual.
 const CARD_GROUPS = [
   {title: 'Tools and agents', ids: ['mcp', 'agents']},
-  {title: 'Choose models and harnesses', ids: ['autorouter', 'liteagents']},
-  {title: 'Run it from your terminal or your agent', ids: ['tools', 'liteadmin']},
+  {title: 'Models and agents', ids: ['autorouter', 'sdk_agents']},
+  {title: 'Your terminal and your agent', ids: ['tools', 'liteadmin']},
 ];
 
 const PRODUCT_CARDS = [
   {
     id: 'mcp',
     product: 'MCP Gateway',
-    problem: 'Serve every MCP tool from one endpoint.',
-    text: 'Add MCP servers to the gateway once instead of wiring them into every app, and choose which keys and teams can use each server.',
+    problem: 'Make all MCP tools available from one endpoint.',
+    text: 'Add MCP servers to the gateway one time. You do not connect them to each app. Select which keys and teams can use each server.',
     visual: {
       type: 'table',
       head: ['MCP server', 'Search team', 'Support team'],
@@ -328,8 +361,8 @@ const PRODUCT_CARDS = [
   {
     id: 'agents',
     product: 'Agent Gateway',
-    problem: 'Route agent-to-agent calls through the gateway.',
-    text: 'Register your A2A agents on the gateway, so every call to them uses a virtual key, shows up in your logs with its cost, and is limited to the teams you allow.',
+    problem: 'Send agent-to-agent calls through the gateway.',
+    text: 'Register your A2A agents on the gateway. Each call to these agents then uses a virtual key and shows in your logs with its cost. Only the teams that you select can call these agents.',
     visual: {
       type: 'lines',
       lines: [
@@ -343,8 +376,8 @@ const PRODUCT_CARDS = [
   {
     id: 'autorouter',
     product: 'Auto Router (add-on)',
-    problem: 'Send each request to the cheapest model that can answer it.',
-    text: 'Easy prompts stop going to your most expensive model, with no change to your app.',
+    problem: 'Send each request to the model with the lowest cost that can do the task.',
+    text: 'Easy prompts go to a model with a lower cost. Your app stays the same.',
     visual: {
       type: 'table',
       head: ['Request', 'Routed to'],
@@ -357,26 +390,30 @@ const PRODUCT_CARDS = [
     prompt: 'autorouter',
   },
   {
-    id: 'liteagents',
-    product: 'LiteAgents (preview)',
-    problem: 'Switch agent harnesses without rewriting your agent.',
-    text: 'Move between Deep Agents, Pydantic AI, the Claude Agent SDK, Codex, and OpenCode by changing one field. Your tools and MCP connections stay.',
+    id: 'sdk_agents',
+    product: 'Agents in the LiteLLM SDK',
+    problem: 'Run agents from Python with one API.',
+    text: 'Use litellm.agent() with Claude Code, Codex, OpenCode, Pi, Deep Agents or Tool Loop. Choose a harness and model, stream output, and track cost. Included in the litellm package.',
     visual: {
       type: 'code',
       lang: 'python',
-      code: `ProfileOptions(
-    harness="deepagents",  # or "claude-sdk", "codex", "pydantic-ai"
-    model="my-model",
+      code: `from litellm import agent, Harness, sandbox
+
+result = agent(
+    Harness.CODEX, "Explain this repository.",
+    sandbox=sandbox.local("."),
+    model="litellm_proxy/coder",
+    permissions="read-only",
 )`,
     },
-    to: '/blog/liteagents-sdk',
-    prompt: 'liteagents',
+    to: '/docs/harness',
+    prompt: 'sdk_agents',
   },
   {
     id: 'tools',
     product: 'lite CLI',
     problem: 'Run Claude Code and Codex through your gateway.',
-    text: 'Instead of personal API keys, the lite CLI signs in to your gateway and launches the tool through it, so budgets, logs, and guardrails apply per person.',
+    text: 'The lite CLI signs in to your gateway and starts the tool through it. No person uses a provider API key. Budgets, logs, and guardrails apply to each person.',
     visual: {
       type: 'code',
       lang: 'bash',
@@ -389,8 +426,8 @@ lite claude   # Claude Code, through the gateway`,
   {
     id: 'liteadmin',
     product: 'LiteAdmin MCP',
-    problem: 'Manage the gateway by asking your agent.',
-    text: 'Connect Claude or Codex to your gateway and ask it to create keys, add models, manage teams and budgets, or look up a failing request.',
+    problem: 'Control the gateway with instructions to your agent.',
+    text: 'Connect Claude or Codex to your gateway. Then tell the agent to create keys, add models, control teams and budgets, or find a request with an error.',
     visual: {
       type: 'chat',
       lines: [
@@ -430,5 +467,6 @@ module.exports = {
   INSTALLS,
   ONE_CLICK,
   GATEWAY_COMPOSE,
+  QUICKSTART,
   INSTALLER,
 };

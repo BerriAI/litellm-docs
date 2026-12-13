@@ -1,3 +1,8 @@
+---
+title: "Prompt Security Guardrails on LiteLLM AI Gateway"
+sidebar_label: "Prompt Security"
+description: "Block prompt injection, jailbreaks, PII leaks and malicious files with Prompt Security on the LiteLLM AI Gateway, with file sanitization and streaming."
+---
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -334,7 +339,7 @@ The request proceeds with sensitive information masked.
 
 **Original LLM Response:**
 ```
-"Here's a sample API key: sk-1234567890abcdef. You can use this for testing."
+"Here's a sample API key: sk-9876543210abcdef. You can use this for testing."
 ```
 
 **Modified Response (returned to user):**

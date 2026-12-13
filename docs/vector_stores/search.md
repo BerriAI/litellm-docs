@@ -12,7 +12,7 @@ Search a vector store for relevant chunks based on a query and file attributes f
 | Cost Tracking | ✅ | Tracked per search operation |
 | Logging | ✅ | Works across all integrations |
 | End-user Tracking | ✅ | |
-| Support LLM Providers | **OpenAI, Azure OpenAI, Bedrock, Vertex RAG Engine, Azure AI, Milvus, Valkey, Gemini** | Full vector stores API support across providers |
+| Support LLM Providers | **OpenAI, Azure OpenAI, Bedrock, Vertex RAG Engine, Azure AI, Milvus, Valkey, Amazon OpenSearch, Gemini** | Full vector stores API support across providers |
 
 For **retrieve, list, update, and delete** over HTTP (including `custom_llm_provider` / `model` routing), see [Create vector store](./create.md#vector-store-management-and-routing-on-the-proxy).
 
@@ -222,6 +222,29 @@ print(response)
 
 </TabItem>
 
+<TabItem value="opensearch-provider" label="Amazon OpenSearch Provider">
+
+#### Using Amazon OpenSearch
+```python showLineNumbers title="Search Vector Store - Amazon OpenSearch Provider"
+import litellm
+
+response = await litellm.vector_stores.asearch(
+    vector_store_id="support-docs",  # name of the k-NN index in OpenSearch
+    query="What is the capital of France?",
+    custom_llm_provider="opensearch",
+    api_base="https://abc123.us-east-1.aoss.amazonaws.com",
+    litellm_embedding_model="openai/text-embedding-3-small",
+    max_num_results=3,
+)
+print(response)
+```
+
+LiteLLM signs the request with AWS SigV4, using `aws_*` params or the default AWS credential chain.
+
+[See full Amazon OpenSearch vector store documentation](../providers/opensearch_vector_stores.md)
+
+</TabItem>
+
 <TabItem value="gemini-provider" label="Gemini Provider">
 
 #### Using Gemini File Search
@@ -328,6 +351,8 @@ curl -L -X POST 'http://0.0.0.0:4000/v1/vector_stores/vs_abc123/search' \
 
 Register the data store or search app as a [managed vector store](./managed_vector_stores.md) with provider `vertex_ai/search_api`. Native Discovery Engine search fields go in `extra_body`.
 
+Searches to Google use HTTP/2 by default <SinceVersion v="1.109.0" />. To keep them on HTTP/1.1, set `http2: false` under `litellm_settings`. See [Vertex AI Search vector stores](../proxy/server_tuning.md#vertex-ai-search-vector-stores).
+
 A data store that uses layout-based chunking returns whole-document snippets by default. Ask for chunk results so each hit carries the matching passage:
 
 ```bash showLineNumbers title="Search a chunked data store"
@@ -365,6 +390,10 @@ A structured data store returns each record under `attributes.structData`.
 
 </TabItem>
 </Tabs>
+
+## Fallbacks
+
+The proxy supports [YAML-configured vector store fallbacks](../completion/knowledgebase.md#define-vector-store-fallbacks) for `POST /v1/vector_stores/{id}/search`, with cooldown and serving-store response headers. The primary and backups must all be registered in config; API/UI-created database stores do not support fallback routing yet.
 
 ## Setting Up Vector Stores
 
