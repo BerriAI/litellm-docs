@@ -24,6 +24,7 @@ Every check here is deterministic and fails the build:
   card-missing        a blog post tagged `day 0 support` without card_title or card_summary frontmatter (the Admin UI Home cards read them from the RSS feed)
   card-too-long       card_title over 40 characters or card_summary over 120, which the Home card cannot show in full
   author-person       a blog post or release note with no authors, an author key missing from its authors.yml, or an authors.yml entry named for a team or for LiteLLM instead of a person
+  example-pii         with --base, a line added since that ref with a real-looking email address, phone number or `sk-` key instead of an example.com address, a 555 number or `sk-your-key`
 
 Usage:
   python3 scripts/check-docs.py [paths...]      defaults to docs/
@@ -84,6 +85,17 @@ no row of the same name, so an edited or moved row needs no badge. A page that
 documents no single feature (a tutorial, an overview) and a row that renames a
 documented setting take `{/* keep-version-note */}` instead. CI passes the pull
 request's base.
+
+With `--base=<git ref>`, the example-pii rule also fails a line added since that
+ref under the paths checked when it carries a real-looking email address, phone
+number or LiteLLM key. Examples use addresses at example.com, example.org,
+example.net or a .example, .test or .invalid domain, phone numbers whose middle
+group is 555 (+1 202-555-0123) and keys like `sk-your-key`. The public
+support@, security@, sales@, product@ and recruiting@berri.ai inboxes are allowed.
+A key counts as real when the text after `sk-` runs 16 or more characters and mixes
+upper case, lower case and digits. Add `{/* keep-example-pii */}` to the line when a
+real address or number is the point, such as a vendor's support contact. Only added
+lines are checked, so existing pages do not fail until someone edits those lines.
 
 Requires PyYAML (pip install pyyaml).
 """
@@ -895,6 +907,90 @@ def new_page_errors(base_ref, repo_root):
     ]
 
 
+EXAMPLE_EMAIL_RE = re.compile(r"(?<![\w.%+-])([A-Za-z0-9._%+-]+)@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})(?![\w-])")
+EXAMPLE_EMAIL_DOMAIN_RE = re.compile(r"(?:^|\.)(?:example\.(?:com|org|net)|[a-z0-9-]+\.(?:example|test|invalid|localhost))$", re.I)
+PUBLIC_CONTACT_EMAILS = frozenset(f"{inbox}@berri.ai" for inbox in ("support", "security", "sales", "product", "recruiting"))
+EXAMPLE_PHONE_RE = re.compile(r"(?<![\w.+-])(?:\+\d{1,3}[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-](\d{3})[\s.-]\d{4}(?![\w-])")
+EXAMPLE_KEY_RE = re.compile(r"(?<![\w-])sk-([A-Za-z0-9_-]{16,})")
+DIFF_FILE_RE = re.compile(r"^\+\+\+ b/(.+)$")
+DIFF_HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
+
+
+def is_real_email(match, line):
+    local, domain = match.group(1), match.group(2).lower()
+    if EXAMPLE_EMAIL_DOMAIN_RE.search(domain) or f"{local.lower()}@{domain}" in PUBLIC_CONTACT_EMAILS:
+        return False
+    if local == "git" or domain.endswith("noreply.github.com"):
+        return False
+    token_start = max(line.rfind(c, 0, match.start()) for c in " \t\"'`(<[") + 1
+    return "://" not in line[token_start:match.start()]
+
+
+def is_real_key(suffix):
+    return any(c.isupper() for c in suffix) and any(c.islower() for c in suffix) and any(c.isdigit() for c in suffix)
+
+
+def example_pii_literals(line):
+    if "keep-example-pii" in line:
+        return []
+    emails = [("email address", m.group(0)) for m in EXAMPLE_EMAIL_RE.finditer(line) if is_real_email(m, line)]
+    phones = [("phone number", m.group(0)) for m in EXAMPLE_PHONE_RE.finditer(line) if m.group(1) != "555"]
+    keys = [("key", m.group(0)) for m in EXAMPLE_KEY_RE.finditer(line) if is_real_key(m.group(1))]
+    return emails + phones + keys
+
+
+def example_pii_message(kind, literal):
+    replacement = {
+        "email address": "an address at example.com",
+        "phone number": "a 555 number such as +1 202-555-0123",
+        "key": "`sk-your-key` or an environment variable",
+    }[kind]
+    return f"`{literal}` looks like a real {kind}; use {replacement} instead, or add {{/* keep-example-pii */}} when the real one is the point"
+
+
+def added_lines(base_ref, roots, repo_root):
+    diff = subprocess.run(
+        ["git", "diff", "--unified=0", "--no-color", "--no-ext-diff", base_ref, "--", *roots],
+        cwd=repo_root, capture_output=True, text=True,
+    )
+    if diff.returncode != 0:
+        raise RuntimeError(diff.stderr.strip())
+    path, line_no = None, 0
+    for raw in diff.stdout.splitlines():
+        file_match = DIFF_FILE_RE.match(raw)
+        hunk_match = DIFF_HUNK_RE.match(raw)
+        if file_match:
+            path = file_match.group(1)
+        elif raw.startswith("+++ "):
+            path = None
+        elif hunk_match:
+            line_no = int(hunk_match.group(1))
+        elif raw.startswith("+") and path:
+            yield path, line_no, raw[1:]
+            line_no += 1
+    untracked = subprocess.run(
+        ["git", "ls-files", "--others", "--exclude-standard", "--", *roots], cwd=repo_root, capture_output=True, text=True
+    )
+    for path in untracked.stdout.splitlines():
+        with open(os.path.join(repo_root, path), encoding="utf-8", errors="replace") as f:
+            for line_no, raw in enumerate(f, 1):
+                yield path, line_no, raw.rstrip("\n")
+
+
+def example_pii_errors(base_ref, roots, repo_root=REPO_ROOT):
+    rel_roots = [os.path.relpath(os.path.join(repo_root, root), repo_root) for root in roots]
+    try:
+        lines = list(added_lines(base_ref, rel_roots, repo_root))
+    except RuntimeError as exc:
+        return [("example-pii", ", ".join(rel_roots), 0, f"cannot diff against `{base_ref}`: {exc}")]
+    return [
+        ("example-pii", path, line_no, example_pii_message(kind, literal))
+        for path, line_no, text in lines
+        if path.endswith(MD_EXTS)
+        for kind, literal in example_pii_literals(text)
+    ]
+
+
 def is_new_page_candidate(path):
     return path.endswith((".md", ".mdx")) and not os.path.basename(path).startswith("_")
 
@@ -1044,6 +1140,8 @@ def main(argv):
         all_errors.extend(author_person_errors(files))
     if base_ref:
         all_errors.extend(e for e in version_missing_errors(base_ref) if not only or e[0] in only)
+        if not only or "example-pii" in only:
+            all_errors.extend(example_pii_errors(base_ref, roots))
 
     by_rule = {}
     for rule, rel, line_no, message in all_errors:

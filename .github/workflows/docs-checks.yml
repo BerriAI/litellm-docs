@@ -140,6 +140,7 @@ jobs:
       - run: python3 scripts/test_docs_models.py
       - run: python3 scripts/test_check_docs_version_note.py
       - run: python3 scripts/test_check_docs_author_person.py
+      - run: python3 scripts/test_check_docs_example_pii.py
       - run: python3 scripts/test_lens_cli_dataset.py
       - run: python3 scripts/check-docs.py docs
       - name: Require a version badge on new pages and config settings
@@ -149,4 +150,11 @@ jobs:
         run: |
           git fetch --no-tags --depth=1 origin "$BASE_SHA"
           python3 scripts/check-docs.py docs --base="$BASE_SHA" --only=version-missing
+      - name: Reject real email addresses, phone numbers and keys added to examples
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          python3 scripts/check-docs.py docs blog release_notes --base="$BASE_SHA" --only=example-pii
       - run: python3 scripts/check-docs.py blog release_notes --only=card-missing,card-too-long,author-person
