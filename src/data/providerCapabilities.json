@@ -561,6 +561,12 @@
       "chat"
     ]
   },
+  "providers/hopscotch": {
+    "prefix": "hopscotch",
+    "capabilities": [
+      "chat"
+    ]
+  },
   "providers/huggingface": {
     "prefix": "huggingface",
     "capabilities": [

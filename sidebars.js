@@ -2158,6 +2158,7 @@ const providersSidebar = {
     "providers/gradient_ai",
     "providers/gradium",
     "providers/heroku",
+    "providers/hopscotch",
     "providers/hostinger_router",
     { type: "category", label: "HuggingFace", className: "sidebar-provider", link: { type: "doc", id: "providers/huggingface" }, items: [
       "providers/huggingface_rerank",
