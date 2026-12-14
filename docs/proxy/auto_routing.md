@@ -1,14 +1,14 @@
 ---
 keywords: [proxy model routing strategies, gateway auto routing]
-title: "[Beta] Auto Routing"
-sidebar_label: "Auto Routing (Beta)"
+title: "Auto Routing"
+sidebar_label: "Auto Routing"
 ---
 
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# [Beta] Auto Routing
+# Auto Routing
 
 One router for complexity, semantic, and adaptive routing. Classify each request with heuristics, an LLM classifier, JEV through TypeSafe System One Choice, lexical/semantic keyword rules, or your own classifier plugin, then route to a pinned model, a random pool, or a Thompson-sampled pool per tier
 
@@ -16,7 +16,7 @@ One router for complexity, semantic, and adaptive routing. Classify each request
 
 <SinceVersion v="1.94.0" />
 
-Auto routing is in **beta**, so config keys and defaults can still change between releases. Suggestions and feedback: [discussion #32168](https://github.com/BerriAI/litellm/discussions/32168).
+Suggestions and feedback: [discussion #32168](https://github.com/BerriAI/litellm/discussions/32168).
 
 :::
 
