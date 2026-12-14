@@ -300,7 +300,7 @@ On Python 3.13 and above the resampler requires the `audioop-lts` package, which
 
 ## Text to Speech WebSocket
 
-<SinceVersion v="1.115.0" />
+<SinceVersion v="1.116.0" />
 
 The proxy serves Gnani's Timbre streaming text-to-speech at `/gnani/api/v1/tts`. Clients use [Gnani's own WebSocket protocol](https://docs.gnani.ai/api/TTS/tts-websocket). LiteLLM picks a Gnani deployment for the model named in the `?model=` query string, connects to Gnani with that deployment's key, and relays the frames in both directions.
 
