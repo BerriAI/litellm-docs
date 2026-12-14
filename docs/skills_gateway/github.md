@@ -20,7 +20,7 @@ New skills are public in the marketplace by default, even if the repository is p
 
 ## Before you begin
 
-Use a repository with `main` as its default branch. You need access to GitHub Actions, rulesets, and deployment environments. The example uses GitHub-hosted Ubuntu runners with Git, Python {{python_min_version}} or later, Docker, and the GitHub CLI. The upload runner must reach your gateway over HTTPS.
+Use a repository with `main` as its default branch. You need access to GitHub Actions, rulesets, and deployment environments. Rulesets on a private repository need a paid plan, such as GitHub Pro or GitHub Team. The example uses GitHub-hosted Ubuntu runners with Git, Python {{python_min_version}} or later, Docker, and the GitHub CLI. The upload runner must reach your gateway over HTTPS.
 
 Ask your LiteLLM administrator to confirm that the Skills Hub database migrations are complete. Get a dedicated member key with write access to the skills you want to update. A member key sends changes for [administrator approval](./dashboard.md#review-a-submission).
 
@@ -121,7 +121,7 @@ The repository checks cover this workflow. To require Git review for every skill
 
 Open **Actions > LiteLLM skills**. Select the run for the latest commit on `main`, then open **sync > Sync reviewed skills**. For the first upload with a member key, look for `SUBMITTED pdf-summarizer for LiteLLM approval` followed by the submission ID.
 
-Ask a proxy administrator to [approve the submission](./dashboard.md#review-a-submission). Open **Skills Hub** and check that `pdf-summarizer` shows `1.0.0` under **Version**. Run the job again on the same commit. Expect `UNCHANGED pdf-summarizer`.
+Ask a proxy administrator to [approve the submission](./dashboard.md#review-a-submission). In **Skills Hub**, open `pdf-summarizer` and check that **Version** shows `1.0.0`. Run the job again on the same commit. Expect `UNCHANGED pdf-summarizer`.
 
 Use the job log to check subsequent runs.
 
