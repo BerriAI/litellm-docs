@@ -912,7 +912,6 @@ EXAMPLE_EMAIL_DOMAIN_RE = re.compile(r"(?:^|\.)(?:example\.(?:com|org|net)|[a-z0
 PUBLIC_CONTACT_EMAILS = frozenset(f"{inbox}@berri.ai" for inbox in ("support", "security", "sales", "product", "recruiting"))
 EXAMPLE_PHONE_RE = re.compile(r"(?<![\w.+-])(?:\+\d{1,3}[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-](\d{3})[\s.-]\d{4}(?![\w-])")
 EXAMPLE_KEY_RE = re.compile(r"(?<![\w-])sk-([A-Za-z0-9_-]{16,})")
-DIFF_FILE_RE = re.compile(r"^\+\+\+ b/(.+)$")
 DIFF_HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 
 
@@ -939,13 +938,31 @@ def example_pii_literals(line):
     return emails + phones + keys
 
 
-def example_pii_message(kind, literal):
+def example_pii_message(kind):
     replacement = {
         "email address": "an address at example.com",
         "phone number": "a 555 number such as +1 202-555-0123",
         "key": "`sk-your-key` or an environment variable",
     }[kind]
-    return f"`{literal}` looks like a real {kind}; use {replacement} instead, or add {{/* keep-example-pii */}} when the real one is the point"
+    return f"real-looking {kind}; use {replacement} instead, or add {{/* keep-example-pii */}} when the real one is the point"
+
+
+def unquote_git_path(path):
+    if not path.startswith('"'):
+        return path.rstrip("\t")
+    escapes = {"a": 7, "b": 8, "t": 9, "n": 10, "v": 11, "f": 12, "r": 13, '"': 34, "\\": 92}
+    out, i, body = bytearray(), 0, path[1:path.rindex('"')]
+    while i < len(body):
+        if body[i] == "\\" and body[i + 1:i + 4].isdigit():
+            out.append(int(body[i + 1:i + 4], 8))
+            i += 4
+        elif body[i] == "\\":
+            out.append(escapes[body[i + 1]])
+            i += 2
+        else:
+            out.extend(body[i].encode())
+            i += 1
+    return out.decode("utf-8", errors="replace")
 
 
 def added_lines(base_ref, roots, repo_root):
@@ -957,21 +974,19 @@ def added_lines(base_ref, roots, repo_root):
         raise RuntimeError(diff.stderr.strip())
     path, line_no = None, 0
     for raw in diff.stdout.splitlines():
-        file_match = DIFF_FILE_RE.match(raw)
         hunk_match = DIFF_HUNK_RE.match(raw)
-        if file_match:
-            path = file_match.group(1)
-        elif raw.startswith("+++ "):
-            path = None
+        if raw.startswith("+++ "):
+            new_path = unquote_git_path(raw[4:])
+            path = new_path[2:] if new_path.startswith("b/") else None
         elif hunk_match:
             line_no = int(hunk_match.group(1))
         elif raw.startswith("+") and path:
             yield path, line_no, raw[1:]
             line_no += 1
     untracked = subprocess.run(
-        ["git", "ls-files", "--others", "--exclude-standard", "--", *roots], cwd=repo_root, capture_output=True, text=True
+        ["git", "ls-files", "-z", "--others", "--exclude-standard", "--", *roots], cwd=repo_root, capture_output=True, text=True
     )
-    for path in untracked.stdout.splitlines():
+    for path in filter(None, untracked.stdout.split("\0")):
         with open(os.path.join(repo_root, path), encoding="utf-8", errors="replace") as f:
             for line_no, raw in enumerate(f, 1):
                 yield path, line_no, raw.rstrip("\n")
@@ -984,10 +999,10 @@ def example_pii_errors(base_ref, roots, repo_root=REPO_ROOT):
     except RuntimeError as exc:
         return [("example-pii", ", ".join(rel_roots), 0, f"cannot diff against `{base_ref}`: {exc}")]
     return [
-        ("example-pii", path, line_no, example_pii_message(kind, literal))
+        ("example-pii", path, line_no, example_pii_message(kind))
         for path, line_no, text in lines
         if path.endswith(MD_EXTS)
-        for kind, literal in example_pii_literals(text)
+        for kind, _ in example_pii_literals(text)
     ]
 
 

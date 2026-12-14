@@ -69,6 +69,36 @@ class ExamplePiiDiffTests(unittest.TestCase):
             errors = checks.example_pii_errors("HEAD", ["docs"], repo_root=str(root))
         self.assertEqual(sorted((e[1], e[2]) for e in errors), [("docs/new.mdx", 1), ("docs/page.md", 4)])
 
+    def test_filenames_with_spaces_accents_and_tabs_are_checked(self):
+        names = ["with space.md", "caf\u00e9.md", "tab\there.md", 'quote"name.md']
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            docs = root / "docs"
+            docs.mkdir()
+            for name in names:
+                (docs / name).write_text("# Page\n")
+            self.git(root, "init", "-q")
+            self.git(root, "add", ".")
+            self.git(root, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "base")
+            for name in names:
+                (docs / name).write_text(f"# Page\nNew {GMAIL}\n")
+                (docs / f"new {name}").write_text(f"New {GMAIL}\n")
+            errors = checks.example_pii_errors("HEAD", ["docs"], repo_root=str(root))
+        expected = sorted([(f"docs/{n}", 2) for n in names] + [(f"docs/new {n}", 1) for n in names])
+        self.assertEqual(sorted((e[1], e[2]) for e in errors), expected)
+
+    def test_messages_do_not_repeat_the_flagged_value(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "docs").mkdir()
+            self.git(root, "init", "-q")
+            self.git(root, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "base", "--allow-empty")
+            (root / "docs" / "page.md").write_text(f"{TEAM_EMAIL} {REAL_PHONE} {REAL_KEY}\n")
+            errors = checks.example_pii_errors("HEAD", ["docs"], repo_root=str(root))
+        self.assertEqual(len(errors), 3)
+        for value in (TEAM_EMAIL, REAL_PHONE, REAL_KEY, REAL_KEY[3:]):
+            self.assertFalse(any(value in e[3] for e in errors), value)
+
 
 if __name__ == "__main__":
     unittest.main()
