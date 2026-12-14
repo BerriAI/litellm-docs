@@ -21,6 +21,8 @@ next to latency, cost, and token counts.
 
 ```shell
 pip install "litellm[ecologits]"
+# or with uv
+uv add "litellm[ecologits]"
 ```
 
 The impacts are computed from the JSON repositories shipped inside the
