@@ -90,12 +90,15 @@ With `--base=<git ref>`, the example-pii rule also fails a line added since that
 ref under the paths checked when it carries a real-looking email address, phone
 number or LiteLLM key. Examples use addresses at example.com, example.org,
 example.net or a .example, .test or .invalid domain, phone numbers whose middle
-group is 555 (+1 202-555-0123) and keys like `sk-your-key`. The public
-support@, security@, sales@, product@ and recruiting@berri.ai inboxes are allowed.
-A key counts as real when the text after `sk-` runs 16 or more characters and mixes
-upper case, lower case and digits. Add `{/* keep-example-pii */}` to the line when a
-real address or number is the point, such as a vendor's support contact. Only added
-lines are checked, so existing pages do not fail until someone edits those lines.
+group or area code is 555 (+1 202-555-0123) and keys like `sk-your-key`. The public
+support@, security@, sales@, product@ and recruiting@berri.ai inboxes are allowed, as
+is the user part of a connection string (`postgresql://user:pass@host`). A key counts
+as real when the text after `sk-` runs 16 or more characters, mixes upper case, lower
+case and digits, and has no "your" and no character repeated four times in a row.
+Add `{/* keep-example-pii */}` to the line when a real address or number is the
+point, such as a vendor's support contact, or a `# keep-example-pii` comment inside
+a code block. Only added lines are checked, so existing pages do not fail until
+someone edits those lines.
 
 Requires PyYAML (pip install pyyaml).
 """
@@ -910,9 +913,11 @@ def new_page_errors(base_ref, repo_root):
 EXAMPLE_EMAIL_RE = re.compile(r"(?<![\w.%+-])([A-Za-z0-9._%+-]+)@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})(?![\w-])")
 EXAMPLE_EMAIL_DOMAIN_RE = re.compile(r"(?:^|\.)(?:example\.(?:com|org|net)|[a-z0-9-]+\.(?:example|test|invalid|localhost))$", re.I)
 PUBLIC_CONTACT_EMAILS = frozenset(f"{inbox}@berri.ai" for inbox in ("support", "security", "sales", "product", "recruiting"))
-EXAMPLE_PHONE_RE = re.compile(r"(?<![\w.+-])(?:\+\d{1,3}[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-](\d{3})[\s.-]\d{4}(?![\w-])")
+EXAMPLE_PHONE_RE = re.compile(r"(?<![\w.+-])(?:\+\d{1,3}[\s.-]?)?(?:\((\d{3})\)|(\d{3}))[\s.-](\d{3})[\s.-]\d{4}(?![\w-])")
 EXAMPLE_KEY_RE = re.compile(r"(?<![\w-])sk-([A-Za-z0-9_-]{16,})")
-DIFF_HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
+URL_USERINFO_RE = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://[^/?#]*")
+PLACEHOLDER_KEY_RE = re.compile(r"your|(.)\1{3}", re.I)
+DIFF_HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
 
 
 def is_real_email(match, line):
@@ -922,18 +927,23 @@ def is_real_email(match, line):
     if local == "git" or domain in ("noreply.github.com", "users.noreply.github.com"):
         return False
     token_start = max(line.rfind(c, 0, match.start()) for c in " \t\"'`(<[") + 1
-    return "://" not in line[token_start:match.start()]
+    return not URL_USERINFO_RE.fullmatch(line[token_start:match.start()])
+
+
+def is_real_phone(match):
+    return "555" not in (match.group(1) or match.group(2), match.group(3))
 
 
 def is_real_key(suffix):
-    return any(c.isupper() for c in suffix) and any(c.islower() for c in suffix) and any(c.isdigit() for c in suffix)
+    mixed = any(c.isupper() for c in suffix) and any(c.islower() for c in suffix) and any(c.isdigit() for c in suffix)
+    return mixed and not PLACEHOLDER_KEY_RE.search(suffix)
 
 
 def example_pii_literals(line):
     if "keep-example-pii" in line:
         return []
     emails = [("email address", m.group(0)) for m in EXAMPLE_EMAIL_RE.finditer(line) if is_real_email(m, line)]
-    phones = [("phone number", m.group(0)) for m in EXAMPLE_PHONE_RE.finditer(line) if m.group(1) != "555"]
+    phones = [("phone number", m.group(0)) for m in EXAMPLE_PHONE_RE.finditer(line) if is_real_phone(m)]
     keys = [("key", m.group(0)) for m in EXAMPLE_KEY_RE.finditer(line) if is_real_key(m.group(1))]
     return emails + phones + keys
 
@@ -944,7 +954,10 @@ def example_pii_message(kind):
         "phone number": "a 555 number such as +1 202-555-0123",
         "key": "`sk-your-key` or an environment variable",
     }[kind]
-    return f"real-looking {kind}; use {replacement} instead, or add {{/* keep-example-pii */}} when the real one is the point"
+    return (
+        f"real-looking {kind}; use {replacement} instead, or add {{/* keep-example-pii */}} "
+        "(a `# keep-example-pii` comment inside a code block) when the real one is the point"
+    )
 
 
 def unquote_git_path(path):
@@ -967,22 +980,22 @@ def unquote_git_path(path):
 
 def added_lines(base_ref, roots, repo_root):
     diff = subprocess.run(
-        ["git", "diff", "--unified=0", "--no-color", "--no-ext-diff", base_ref, "--", *roots],
+        ["git", "diff", "--unified=0", "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/", base_ref, "--", *roots],
         cwd=repo_root, capture_output=True, text=True,
     )
     if diff.returncode != 0:
         raise RuntimeError(diff.stderr.strip())
-    path, line_no = None, 0
+    path, line_no, remaining = None, 0, 0
     for raw in diff.stdout.splitlines():
         hunk_match = DIFF_HUNK_RE.match(raw)
-        if raw.startswith("+++ "):
+        if remaining and raw.startswith("+"):
+            yield path, line_no, raw[1:]
+            line_no, remaining = line_no + 1, remaining - 1
+        elif raw.startswith("+++ "):
             new_path = unquote_git_path(raw[4:])
             path = new_path[2:] if new_path.startswith("b/") else None
         elif hunk_match:
-            line_no = int(hunk_match.group(1))
-        elif raw.startswith("+") and path:
-            yield path, line_no, raw[1:]
-            line_no += 1
+            line_no, remaining = int(hunk_match.group(1)), int(hunk_match.group(2) or 1)
     untracked = subprocess.run(
         ["git", "ls-files", "-z", "--others", "--exclude-standard", "--", *roots], cwd=repo_root, capture_output=True, text=True
     )

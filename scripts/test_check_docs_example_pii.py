@@ -34,16 +34,28 @@ class ExamplePiiLineTests(unittest.TestCase):
             "git clone git@github.com:BerriAI/litellm.git",
             "1+someone@users.noreply.github.com",
             "postgresql://<user>:<password>@db.internal.svc:5432/litellm",
+            "redis://default:s3cret@cache.internal.net:6379",
         ):
             self.assertEqual(kinds(line), [], line)
+
+    def test_addresses_in_a_url_path_or_query_are_flagged(self):
+        self.assertEqual(kinds(f"https://dashboard.example.com/users/{TEAM_EMAIL}"), ["email address"])
+        self.assertEqual(kinds(f"https://app.example.com/invite?email={GMAIL}"), ["email address"])
 
     def test_real_phone_numbers_are_flagged_and_555_numbers_pass(self):
         self.assertEqual(kinds(f"call {REAL_PHONE}"), ["phone number"])
         self.assertEqual(kinds("call +1 202-555-0123 or (202) 555-0199"), [])
+        self.assertEqual(kinds("call 555-123-4567 or (555) 987-6543"), [])
 
     def test_random_looking_keys_are_flagged_and_placeholders_pass(self):
         self.assertEqual(kinds(f'"key": "{REAL_KEY}"'), ["key"])
-        for line in ("sk-your-key", "sk-your-virtual-key-here", "sk-test-example-key-123"):
+        for line in (
+            "sk-your-key",
+            "sk-your-virtual-key-here",
+            "sk-test-example-key-123",
+            "sk-ant-api03-YOUR-KEY-HERE",
+            "sk-proj-XXXXXXXXXXXXXXXX1a",
+        ):
             self.assertEqual(kinds(line), [], line)
 
     def test_the_marker_skips_the_line(self):
@@ -68,6 +80,36 @@ class ExamplePiiDiffTests(unittest.TestCase):
             (docs / "new.mdx").write_text(f"Key {REAL_KEY}\n")
             errors = checks.example_pii_errors("HEAD", ["docs"], repo_root=str(root))
         self.assertEqual(sorted((e[1], e[2]) for e in errors), [("docs/new.mdx", 1), ("docs/page.md", 4)])
+
+    def test_added_lines_starting_with_plus_signs_are_checked(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            docs = root / "docs"
+            docs.mkdir()
+            page = docs / "page.md"
+            page.write_text("# Page\n")
+            self.git(root, "init", "-q")
+            self.git(root, "add", ".")
+            self.git(root, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "base")
+            page.write_text(f"# Page\n++ {GMAIL}\nNew {TEAM_EMAIL}\n")
+            errors = checks.example_pii_errors("HEAD", ["docs"], repo_root=str(root))
+        self.assertEqual(sorted((e[1], e[2]) for e in errors), [("docs/page.md", 2), ("docs/page.md", 3)])
+
+    def test_diff_prefix_settings_do_not_hide_added_lines(self):
+        for setting in ("diff.noprefix", "diff.mnemonicPrefix"):
+            with self.subTest(setting), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                docs = root / "docs"
+                docs.mkdir()
+                page = docs / "page.md"
+                page.write_text("# Page\n")
+                self.git(root, "init", "-q")
+                self.git(root, "config", setting, "true")
+                self.git(root, "add", ".")
+                self.git(root, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "base")
+                page.write_text(f"# Page\nNew {GMAIL}\n")
+                errors = checks.example_pii_errors("HEAD", ["docs"], repo_root=str(root))
+            self.assertEqual([(e[1], e[2]) for e in errors], [("docs/page.md", 2)])
 
     def test_filenames_with_spaces_accents_and_tabs_are_checked(self):
         names = ["with space.md", "caf\u00e9.md", "tab\there.md", 'quote"name.md']

@@ -8,7 +8,7 @@ When making public-facing docs, PR descriptions, comments, issues, commit messag
 
 ## Example values
 
-Never put a real email address, phone number or key in an example. Use addresses at `example.com`, such as `alice@example.com` and `bob@example.com`, phone numbers in the fictional 555 range such as `+1 202-555-0123`, and `sk-your-key` or an environment variable for keys. The public support@, security@, sales@, product@ and recruiting@berri.ai inboxes are fine where the page tells readers how to reach us. `example-pii` in `scripts/check-docs.py` fails a PR that adds one; add `{/* keep-example-pii */}` to the line only when the real value is the point, such as a vendor's support contact.
+Never put a real email address, phone number or key in an example. Use addresses at `example.com`, such as `alice@example.com` and `bob@example.com`, phone numbers in the fictional 555 range such as `+1 202-555-0123`, and `sk-your-key` or an environment variable for keys. The public support@, security@, sales@, product@ and recruiting@berri.ai inboxes are fine where the page tells readers how to reach us. `example-pii` in `scripts/check-docs.py` fails a PR that adds one. Add `{/* keep-example-pii */}` to the line only when the real value is the point, such as a vendor's support contact, and inside a code block use a comment in that language instead, such as `# keep-example-pii`.
 
 ## Release notes: breaking changes
 

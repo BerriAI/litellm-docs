@@ -150,11 +150,11 @@ jobs:
         run: |
           git fetch --no-tags --depth=1 origin "$BASE_SHA"
           python3 scripts/check-docs.py docs --base="$BASE_SHA" --only=version-missing
+      - run: python3 scripts/check-docs.py blog release_notes --only=card-missing,card-too-long,author-person
       - name: Reject real email addresses, phone numbers and keys added to examples
-        if: github.event_name == 'pull_request'
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           git fetch --no-tags --depth=1 origin "$BASE_SHA"
-          python3 scripts/check-docs.py docs blog release_notes --base="$BASE_SHA" --only=example-pii
-      - run: python3 scripts/check-docs.py blog release_notes --only=card-missing,card-too-long,author-person
+          python3 scripts/check-docs.py docs blog release_notes src/pages --base="$BASE_SHA" --only=example-pii
