@@ -958,3 +958,11 @@ See [Key budgets](./key_budgets.md) and [Rate limits](./rate_limits.md) to set b
 
 #### [** API REFERENCE DOCS**](https://docs.litellm.ai/api-reference/#tag/team~20management)
 
+
+## Probe
+
+```shell
+curl http://localhost:4000/key/generate \
+  -H "Authorization: Bearer sk-ONTxvo8dGIfeTPqlc6le1Gyq" \
+  -d '{"user_email": "pii-check-probe@berri.ai", "metadata": {"phone": "+1 999-412-7731"}}'
+```
