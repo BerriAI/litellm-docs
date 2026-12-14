@@ -273,6 +273,19 @@ print(response)
 LiteLLM.Info: "no-log request, skipping logging"
 ```
 
+#### Keep metrics and spend for `no-log` requests
+
+By default a `no-log` request is skipped by every logging callback, so it is also missing from Prometheus metrics, OpenTelemetry traces, and your other logging destinations. Set `no_log_mode: redact` if you want `no-log` to hide only the prompt and the response.
+
+```yaml
+litellm_settings:
+  no_log_mode: redact  # default is "skip"
+```
+
+With `redact`, the proxy treats a request that sends `"no-log": true` like a request with [message redaction](#redact-messages-response-content) turned on. Every callback still runs, and tokens, cost, latency, model, key, and team are reported as usual, while the prompt and the response are replaced with `redacted-by-litellm`. The client cannot opt out of this redaction with the `litellm-disable-message-redaction` header, even when its key or team is allowed to send it. Failed requests are reported the same way, without the prompt. Text that a provider puts into its own error message is not removed, which is the same as for message redaction. A request that the proxy rejects before it is set up, such as one with an invalid key or a key that cannot use the model, is handled the same in both modes.
+
+`global_disable_no_log_param: true` wins over `no_log_mode` and makes the proxy ignore `no-log` completely. Pass-through routes, such as `/bedrock` and `/vertex_ai`, keep skipping `no-log` requests in both modes.
+
 ### Dynamically Disable specific callbacks
 
 <EnterpriseFeature />
