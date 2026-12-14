@@ -111,7 +111,7 @@ The repository checks cover this workflow. To require Git review for every skill
 
 Open **Build > Pipelines**. Select the pipeline for the latest commit on `main` and open `skills-sync`. If the job is missing, check that `main` is protected. For the first upload with a member key, look for `SUBMITTED pdf-summarizer for LiteLLM approval` followed by the submission ID.
 
-Ask a proxy administrator to [approve the submission](./dashboard.md#review-a-submission). Open **Skills Hub** and check that `pdf-summarizer` shows `1.0.0` under **Version**. Run the job again on the same commit. Expect `UNCHANGED pdf-summarizer`.
+Ask a proxy administrator to [approve the submission](./dashboard.md#review-a-submission). In **Skills Hub**, open `pdf-summarizer` and check that **Version** shows `1.0.0`. Run the job again on the same commit. Expect `UNCHANGED pdf-summarizer`.
 
 Use the job log to check subsequent runs.
 
