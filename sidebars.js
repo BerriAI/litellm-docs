@@ -2215,6 +2215,7 @@ const providersSidebar = {
     "providers/stability",
     "providers/streamlake",
     "providers/strands_decider",
+    "providers/synap",
     "providers/synthetic",
     "providers/tencent",
     "providers/tensormesh",

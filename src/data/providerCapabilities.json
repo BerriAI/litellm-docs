@@ -878,6 +878,13 @@
     "prefix": "strands_decider",
     "capabilities": []
   },
+  "providers/synap": {
+    "prefix": "synap",
+    "capabilities": [
+      "chat",
+      "embeddings"
+    ]
+  },
   "providers/synthetic": {
     "prefix": "synthetic",
     "capabilities": [
