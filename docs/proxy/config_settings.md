@@ -864,6 +864,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | DYNAMOAI_MODEL_ID | Model ID for DynamoAI tracking/logging purposes
 | DYNAMOAI_POLICY_IDS | Comma-separated list of DynamoAI policy IDs to apply
 | DD_BASE_URL | Base URL for Datadog integration
+| ECOLOGITS_ELECTRICITY_MIX_ZONE | Default electricity-mix zone for the EcoLogits observability callback, used for models that do not set `model_info.ecologits_electricity_mix_zone`. Uses an EcoLogits zone code such as `FRA`, `USA`, or `WOR`. See [EcoLogits](/docs/observability/ecologits_integration)
 | EDENAI_API_BASE | Base URL for Eden AI. Default is https://api.edenai.run/v3; set https://api.eu.edenai.run/v3 for the EU endpoint
 | EDENAI_API_KEY | API key for Eden AI
 | ELEVENLABS_API_BASE | Base URL for ElevenLabs. Default is https://api.elevenlabs.io
