@@ -4,6 +4,10 @@ LiteLLM prices every request from its model cost map, [`model_prices_and_context
 
 The map also contains [fallback generalizations](../fallback_generalizations.md) for new IDs. These rules infer providers and capability defaults when exact entries are missing. The shipped rules contain no prices, so add verified rates before relying on cost tracking for an unmapped model.
 
+## Marketplace pricing
+
+MartLLM sellers set their own rates, and offers can change throughout the day. Check the [MartLLM live model feed](https://api.martllm.com/v1/models) for per-model pricing. For chat models, `pricing.price_basis` tells you whether the feed shows the cheapest current offer (`offers_now`) or the average price buyers paid over the last seven days (`paid_7d`).
+
 ## Every price is USD per billable unit
 
 Every price in the map is in US dollars for one unit of what the provider bills. For token-priced models that unit is a single token, so `"input_cost_per_token": 1e-05` means $0.00001 per input token, which is $10 per 1M input tokens. `1e-05` is just how Python prints `0.00001`.
