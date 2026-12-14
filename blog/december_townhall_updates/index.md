@@ -50,13 +50,9 @@ You can now set one team budget with a separate cap for each AI tool. A limit on
 
 Model deprecation management closes the loop between the catalog and the gateway. When a provider retires a model, you get an alert that names the date, the replacement, and the keys that still call it. Daily requests break down by key, so you can watch traffic fall and resolve the alert at zero. It does not reroute anything for you, and a deprecation date is a field you set. See the [model deprecation post](https://docs.litellm.ai/blog/model-deprecation-alerts).
 
-#### Skills Gateway v2
-
 ![A skill submission pending review in the LiteLLM UI, comparing the currently published skill with the proposed version field by field, with Reject and Approve and publish buttons](./skills-review.jpg)
 
 Skills Gateway v2 lets you upload a skill as a ZIP and review a submission against the published version before it goes out. Version history and download counts are new too. Anyone can propose a skill and an admin approves it, which keeps the gateway your source of truth. Private skills can go to specific keys or teams. It shipped in the [1.110.x release](/release_notes/v1.110.0/v1-110-0). See the [Skills Gateway post](https://docs.litellm.ai/blog/skills-gateway).
-
-#### Other internal AI updates
 
 Bill reconciliation compares LiteLLM spend with your OpenAI, Bedrock, Azure, and Vertex AI bill (on main). LDAP team sync creates teams from LDAP groups, and one request can create and email a key to every team member. Budget rollover is in, along with Cursor CLI, Claude, and ChatGPT subscriptions through the gateway, and [FIPS mode](https://docs.litellm.ai/docs/proxy/fips_mode). Every model also has a `-latest` alias now, and OpenCode Go, Morph, Abliteration, and Refuseless are new providers.
 
