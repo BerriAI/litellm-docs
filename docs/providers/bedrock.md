@@ -1235,7 +1235,9 @@ LiteLLM also supports the OpenAI-style `service_tier` parameter, which it transl
 
 Before v1.111.0, LiteLLM sent `"auto"` as `{"type": "default"}` and dropped every value other than `priority`, `default`, and `flex` without an error, `"reserved"` included.
 
-The table also applies to `bedrock/invoke/` Nova models, where LiteLLM sends the tier as the `X-Amzn-Bedrock-Service-Tier` header. Rows of a batch file uploaded through `/v1/files` are checked at upload: a Nova or Claude row takes no tier, and a row for an OpenAI-format model such as gpt-oss takes `default`, `flex`, or `priority`. `"auto"` passes on every row with no tier sent, and any other tier answers 400 unless `drop_params` is on.
+The table also applies to `bedrock/invoke/` Nova models, where LiteLLM sends the tier as the `X-Amzn-Bedrock-Service-Tier` header. Other `bedrock/invoke/` models, Claude included, take no `service_tier` on `/v1/chat/completions`, so it answers the usual unsupported-param 400, or is dropped when `drop_params` is on. On `/v1/messages` to Claude through `bedrock/invoke/`, LiteLLM always drops `service_tier`.
+
+Rows of a batch file uploaded through `/v1/files` are checked at upload: a Nova or Claude row takes no tier, and a row for an OpenAI-format model such as gpt-oss takes `default`, `flex`, or `priority`. `"auto"` passes on every row with no tier sent, and any other tier fails the upload with a 400 naming the file line, unless `drop_params` is on.
 
 ```python
 from litellm import completion
@@ -1287,9 +1289,9 @@ curl http://0.0.0.0:4000/v1/chat/completions \
 
 The request returns 200 on the default tier, and the proxy logs `Dropping service_tier='ultrafast' for converse/us.amazon.nova-2-lite-v1:0, since this Bedrock route does not serve it.`
 
-A tier Bedrock lists but the model does not sell, such as `priority` on a Claude model, reaches Bedrock, which answers 400 `The provided service tier is not supported for this model.` With `drop_params` on, LiteLLM retries that request once without the tier, so it runs on the default tier. Without `drop_params`, the caller gets Bedrock's 400. <SinceVersion v="1.114.0" />
+A tier Bedrock lists but the model does not sell, such as `priority` on a Claude model, reaches Bedrock, which answers 400 `The provided service tier is not supported for this model.` on Converse and Invoke, or `'priority' is not supported for 'service_tier' on this model` on the native Chat Completions route. With `drop_params` on, LiteLLM retries a request that got either message once without the tier, so it runs on the default tier. Without `drop_params`, the caller gets Bedrock's 400, and any other tier error from Bedrock reaches the caller either way. <SinceVersion v="1.114.0" />
 
-`"reserved"` always reaches Bedrock, so an account with no reservation for the model gets Bedrock's own 400.
+`"reserved"` always reaches Bedrock, so an account with no reservation for the model gets Bedrock's own 400, such as `The provided model identifier is invalid.`, which LiteLLM does not retry even with `drop_params` on.
 
 ### Native Bedrock `serviceTier` parameter
 
