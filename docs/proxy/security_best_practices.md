@@ -4,7 +4,7 @@ Security is a top priority at LiteLLM. Use the following practices for productio
 
 ## 1. Monitor security emails and upgrade promptly
 
-Monitor the email address associated with your LiteLLM Enterprise account for CVE alerts and security updates. For large or major security updates, LiteLLM notifies Enterprise customers by email 7 days before public disclosure. Use this window to test and deploy the updated version, and reply with any upgrade issues.
+Monitor the email address associated with your LiteLLM Enterprise account for CVE alerts and security updates. For the most severe vulnerabilities, LiteLLM sometimes releases embargoed fixes in its [private container registry](../enterprise/private_registry.md) before public disclosure. If you have access, use that time to test and deploy the updated version, and reply with any upgrade issues.
 
 Make sure these emails reach both your security and platform teams.
 
