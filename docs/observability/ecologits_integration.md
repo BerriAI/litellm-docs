@@ -86,6 +86,17 @@ one applied.
 
 ## How it works
 
+:::warning
+The current EcoLogits methodology scales estimates with output tokens only.
+The SDK accepts `input_tokens`, `cache_read_tokens`, and
+`cache_write_tokens`, and the callback collects and records them in the
+`ecologits_payload`, but they do not affect the estimated impacts yet. Prompt
+caching therefore shows no energy or emissions savings in the numbers, even
+when your traffic is heavily cached. The EcoLogits team is working on the
+methodology integration, and the same inputs will drive the estimates once it
+lands.
+:::
+
 After each successful LLM call, the callback reads the model, provider, input
 and output token counts, cache read and write tokens, and the measured request
 latency from the call, and passes them to the SDK's `text_impacts` function,
