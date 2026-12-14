@@ -273,7 +273,7 @@ python -c "from litellm.types.utils import all_litellm_params; print('\n'.join(s
 
 #### Forward the body as sent
 
-<SinceVersion v="1.115.0" />
+<SinceVersion v="1.116.0" />
 
 Set `strip_litellm_params: false` on an endpoint to forward those keys as the client sent them.
 
