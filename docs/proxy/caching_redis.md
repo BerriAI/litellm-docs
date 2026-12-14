@@ -374,9 +374,10 @@ A few cases are not refreshed:
 
 - A Redis `url` written in the config with its password in it. It stays fixed and the proxy logs a
   warning.
-- A Redis Cluster (`startup_nodes`) password held in the `url`. Only one of the proxy's cluster
-  clients reads the url, so that password stays fixed and the proxy logs a warning. Give the cluster
-  password with the `password` setting, as an `os.environ/` reference, to have it re-read.
+- A Redis Cluster (`startup_nodes`) with a password in its `url`. Only one of the proxy's cluster
+  clients reads the url, so no password of that cluster is re-read and the proxy logs a warning.
+  Take the password out of the url and give it in the `password` setting, as an `os.environ/`
+  reference, to have it re-read.
 - The `redis-semantic` cache. The proxy logs a warning when `password_refresh` is set on it.
 - A client that already uses IAM authentication, which signs a new token for every connection.
 - The Sentinel monitors' own password, `sentinel_password`. It is read once, and the proxy logs a
