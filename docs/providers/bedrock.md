@@ -1235,6 +1235,8 @@ LiteLLM also supports the OpenAI-style `service_tier` parameter, which it transl
 
 Before v1.111.0, LiteLLM sent `"auto"` as `{"type": "default"}` and dropped every value other than `priority`, `default`, and `flex` without an error, `"reserved"` included.
 
+The table also applies to `bedrock/invoke/` Nova models, where LiteLLM sends the tier as the `X-Amzn-Bedrock-Service-Tier` header. Rows of a batch file uploaded through `/v1/files` are checked at upload: a Nova or Claude row takes no tier, and a row for an OpenAI-format model such as gpt-oss takes `default`, `flex`, or `priority`. `"auto"` passes on every row with no tier sent, and any other tier answers 400 unless `drop_params` is on.
+
 ```python
 from litellm import completion
 
