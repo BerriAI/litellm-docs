@@ -4,6 +4,8 @@ sidebar_label: Sync from GitLab
 description: Use GitLab CI/CD to check skill files before each merge and automatically send new and changed skills to LiteLLM Skills Hub.
 ---
 
+import SyncScript from './_sync_script.mdx';
+
 # Sync skills from GitLab
 
 <SinceVersion v="1.110.0" />
@@ -26,7 +28,18 @@ Ask your LiteLLM administrator to confirm that the Skills Hub database migration
 
 ## Prepare the repository
 
-Save the [sync script](pathname:///examples/skills-gateway/sync_skills.py) as `ci/sync_skills.py`. Put each skill in a separate directory under `skills/`. Include its scripts and reference files.
+Save the Python code below as `ci/sync_skills.py`.
+
+<details>
+<summary>Copy the Python sync script</summary>
+
+<SyncScript />
+
+[View the source on GitHub](https://github.com/BerriAI/litellm-docs/blob/main/static/examples/skills-gateway/sync_skills.py)
+
+</details>
+
+Put each skill in a separate directory under `skills/`. Include its scripts and reference files.
 
 For example, save this file as `skills/pdf-summarizer/SKILL.md`. Keep the four-line header, match `name` to the directory name, and use a one-line description.
 

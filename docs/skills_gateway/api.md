@@ -8,6 +8,8 @@ description: Use the portable Agent Skills API to upload, download, update, and 
 
 <SinceVersion v="1.110.0" />
 
+Use the Skills Hub API to [import from GitHub](#import-from-github), [upload a ZIP](#upload-or-import), or [review a submission](#submissions-and-approval).
+
 :::note Legacy management API
 
 Use `/skill-hub` for new portable skill integrations. The deprecated `/claude-code/plugins` management endpoints remain available for compatibility. Claude Code marketplace discovery and installation remain supported.
@@ -16,9 +18,33 @@ Use `/skill-hub` for new portable skill integrations. The deprecated `/claude-co
 
 ## Before you begin
 
-Apply the Skills Hub database migrations. Run the examples in a shell with `curl`, `zip`, and `jq`. Replace `https://your-proxy` with the gateway base URL, such as `https://litellm.example.com`.
+In Bash, set your gateway URL and enter a [virtual key](../proxy/virtual_keys.md) with write access. Use curl 7.76 or later.
 
-Set `LITELLM_API_KEY` to a key for a user with write access. Members submit changes for [administrator review](#submissions-and-approval). Proxy administrators publish directly. For administrator operations, set `LITELLM_MASTER_KEY` to a proxy administrator key.
+```bash
+LITELLM_URL="https://litellm.example.com"
+read -rsp "LiteLLM key: " LITELLM_API_KEY
+echo
+```
+
+Replace `https://litellm.example.com` with your gateway URL, without `/v1` or `/skill-hub`. Ask your admin to confirm the [database migrations](../proxy/upgrade_guide.md#database-migrations) are complete.
+
+## Import from GitHub
+
+Import [view-usage](https://github.com/BerriAI/litellm-skills/tree/main/view-usage) from LiteLLM's public skills repository.
+
+```bash
+curl --fail-with-body "$LITELLM_URL/skill-hub/skills/import" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://github.com/BerriAI/litellm-skills",
+    "skill": "view-usage"
+  }'
+```
+
+Members get `pending_review`. Send the `submission_id` to an [admin for approval](#submissions-and-approval). Admin keys publish immediately.
+
+Use `skill` for the name in `SKILL.md` or `path` for the folder. Set `ref` to a branch, tag or commit. The default is `HEAD`. A GitHub folder URL supplies both the ref and the path. For a skills.sh link, pass just `url`.
 
 ## Prepare a package
 
@@ -51,22 +77,15 @@ From the directory that contains `pdf-summarizer/`, create and upload the ZIP.
 
 ```bash
 zip -r pdf-summarizer.zip pdf-summarizer
-curl --fail-with-body https://your-proxy/skill-hub/skills/upload \
+curl --fail-with-body "$LITELLM_URL/skill-hub/skills/upload" \
   -H "Authorization: Bearer $LITELLM_API_KEY" \
   -F "file=@pdf-summarizer.zip" \
   -F "version=1.0.0"
 ```
 
-To import a public skill from skills.sh, specify its URL.
+For a private repository, include a read-only `access_token` in the import request. LiteLLM uses it for that download only. LiteLLM rejects symlinks in the selected folder.
 
-```bash
-curl --fail-with-body https://your-proxy/skill-hub/skills/import \
-  -H "Authorization: Bearer $LITELLM_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"url":"https://skills.sh/vercel-labs/agent-skills/vercel-react-best-practices"}'
-```
-
-Import from public HTTPS `skills.sh/<owner>/<repository>/<skill>` or `github.com/<owner>/<repository>` URLs. For a repository with multiple skills, select one with `skill` or the repository-relative `path`. Use `ref` for a commit, tag, or branch. The ref defaults to `HEAD`. A GitHub tree URL can supply the ref and directory. LiteLLM snapshots the selected directory and rejects symlinks within it. This endpoint rejects private repositories, SSH URLs, other hosts, and arbitrary archive URLs.
+[github-api]: /docs/skills_gateway/github_import?method=api#import-a-skill
 
 Keep upload and repository ZIPs within 10 MiB, 1,000 entries, and 50 MiB of unpacked data, including files outside the selected skill. Each selected file can use 10 MiB. `SKILL.md` can use 1 MiB. Leave room for generated compatibility metadata. The selected skill can contain at most 999 files, and the stored package must fit the unpacked-size limit. Oversized stored packages return `422`. Upload and import return `409` for an existing name. Use an update route to replace it.
 
@@ -81,13 +100,13 @@ Member requests return `status: "pending_review"`, `action: "submitted"`, `submi
 Use a LiteLLM key to list public skills and private skills granted to that key or its team.
 
 ```bash
-curl --fail-with-body 'https://your-proxy/skill-hub/skills?query=pdf&offset=0&limit=20' \
+curl --fail-with-body "$LITELLM_URL/skill-hub/skills?query=pdf&offset=0&limit=20" \
   -H "Authorization: Bearer $LITELLM_API_KEY"
 
-curl --fail-with-body https://your-proxy/skill-hub/skills/pdf-summarizer/content \
+curl --fail-with-body "$LITELLM_URL/skill-hub/skills/pdf-summarizer/content" \
   -H "Authorization: Bearer $LITELLM_API_KEY"
 
-curl --fail-with-body https://your-proxy/skill-hub/skills/pdf-summarizer/archive \
+curl --fail-with-body "$LITELLM_URL/skill-hub/skills/pdf-summarizer/archive" \
   -H "Authorization: Bearer $LITELLM_API_KEY" \
   -o pdf-summarizer.zip
 ```
@@ -100,6 +119,7 @@ Use these endpoints to manage skills. Replace `{name}` with the skill name, such
 |----------|------|---------|
 | `POST /skill-hub/skills/upload` | Writable user | Submit a portable ZIP. Admins publish without review |
 | `POST /skill-hub/skills/import` | Writable user | Submit a public GitHub or skills.sh snapshot. Admins publish directly |
+| `POST /skill-hub/skills/{name}/refresh` | Writable user with access | [Refresh a GitHub skill][github-api] from the saved Git source |
 | `GET /skill-hub/skills` | LiteLLM key | Search visible skills with `query`, `offset`, and `limit` (1–100) |
 | `GET /skill-hub/skills/{name}` | LiteLLM key | Read visible skill metadata and download URLs |
 | `GET /skill-hub/skills/{name}/content` | LiteLLM key, or eligible public access | Read the original `SKILL.md` |
@@ -110,7 +130,7 @@ Use these endpoints to manage skills. Replace `{name}` with the skill name, such
 | `POST /skill-hub/skills/{name}/unpublish` | Proxy admin | Hide it from public discovery while retaining grants |
 | `DELETE /skill-hub/skills/{name}` | Proxy admin | Delete the skill and managed archive |
 
-Metadata `PUT` accepts `description`, `version`, `domain`, `namespace`, `keywords`, and `expected_updated_at`. Omitted descriptive fields clear. An omitted or null `version` requests a patch bump. The archive, source, and Claude adapter settings stay unchanged.
+Metadata `PUT` accepts `description`, `version`, `domain`, `namespace`, `keywords`, and `expected_updated_at`. Include the descriptive fields you want to keep for compatibility with older gateways. An omitted or null `version` requests a patch bump.
 
 Anonymous content and archive requests require a public skill, `litellm_settings.public_skills_index: true`, and marketplace authentication disabled. Authenticated downloads remain available when the public index is off. Private skills use the existing [key and team grants](./access.md).
 
@@ -121,16 +141,16 @@ New skills default to `1.0.0`. Publishing an update records history and incremen
 To replace files, keep the same name in `SKILL.md`. Read the current timestamp with `jq` and pass it as `expected_updated_at` to protect against stale edits.
 
 ```bash
-UPDATED_AT=$(curl --fail-with-body https://your-proxy/skill-hub/skills/pdf-summarizer \
+UPDATED_AT=$(curl --fail-with-body "$LITELLM_URL/skill-hub/skills/pdf-summarizer" \
   -H "Authorization: Bearer $LITELLM_API_KEY" | jq -r '.updated_at')
 
-curl --fail-with-body -X PUT https://your-proxy/skill-hub/skills/pdf-summarizer/upload \
+curl --fail-with-body -X PUT "$LITELLM_URL/skill-hub/skills/pdf-summarizer/upload" \
   -H "Authorization: Bearer $LITELLM_API_KEY" \
   -F "file=@pdf-summarizer.zip" \
   -F "version=1.1.0" \
   -F "expected_updated_at=$UPDATED_AT"
 
-curl --fail-with-body 'https://your-proxy/skill-hub/skills/pdf-summarizer/versions?limit=20&offset=0' \
+curl --fail-with-body "$LITELLM_URL/skill-hub/skills/pdf-summarizer/versions?limit=20&offset=0" \
   -H "Authorization: Bearer $LITELLM_API_KEY"
 ```
 
@@ -138,24 +158,58 @@ History returns `versions` and `next_offset`. Each entry contains `id`, `version
 
 ## Submissions and approval
 
-Open **Skills Hub > Submissions** to see your proposals. Proxy admins and admin viewers can inspect proposals from all users. Approval and rejection require a proxy admin. To revise an immutable proposal, submit a new one. The published skill stays unchanged until approval.
+Members can track their proposals under **Skills Hub > My submissions**. Proxy administrators and admin viewers can inspect all proposals under **Submissions**. Only proxy administrators can approve or reject them.
 
-Set `SUBMISSION_ID` to the `submission_id` returned by a member upload, import, or update. With a proxy admin key in `LITELLM_MASTER_KEY`, inspect and approve the submission.
+### Inspect the proposed files
+
+[Set the gateway URL](#before-you-begin). Enter your admin key and the submission ID from the API response or GitHub Actions log.
 
 ```bash
-curl --fail-with-body 'https://your-proxy/skill-hub/submissions?status=pending_review&limit=20&offset=0' \
-  -H "Authorization: Bearer $LITELLM_MASTER_KEY"
+read -rsp "LiteLLM administrator key: " LITELLM_MASTER_KEY
+echo
+read -rp "Submission ID: " SUBMISSION_ID
 
-curl --fail-with-body "https://your-proxy/skill-hub/submissions/$SUBMISSION_ID" \
-  -H "Authorization: Bearer $LITELLM_MASTER_KEY"
-
-curl --fail-with-body -X PUT "https://your-proxy/skill-hub/submissions/$SUBMISSION_ID/approve" \
+curl --fail-with-body "$LITELLM_URL/skill-hub/submissions/$SUBMISSION_ID" \
   -H "Authorization: Bearer $LITELLM_MASTER_KEY"
 ```
 
-The list returns `submissions`, the page's `count`, and `has_more`. Use `offset` for pagination. Compare `submission` and `current_skill` in the detail response. Submitters and admins can download proposals with `has_archive: true` at `GET /skill-hub/submissions/{submission_id}/archive`. To reject, send `PUT /skill-hub/submissions/{submission_id}/reject` with an optional JSON body such as `{"reason":"Remove the embedded credentials"}`. Review responses contain `action`, `submission`, and `skill` (`null` on rejection).
+Check that `submission.status` is `pending_review`. Confirm `submission.submitted_by` and compare `submission.proposal` with `current_skill`. For a new skill, `current_skill` is `null`.
 
-A stale update or conflicting approval returns `409`. Reload the published skill and submit a revised proposal. Each member can have at most 20 pending proposals and 50 MiB of pending metadata and archives. Exceeding either cap returns `429`. Existing `/claude-code/plugins` write routes remain admin-only.
+If `submission.has_archive` is `true`, download the ZIP and inspect its contents. You can also [scan the submission](#optional-security-scans) before approval.
+
+```bash
+curl --fail-with-body "$LITELLM_URL/skill-hub/submissions/$SUBMISSION_ID/archive" \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -o submitted-skill.zip
+```
+
+### Approve the reviewed version
+
+Replace `0` with the `submission.revision` you reviewed. For older gateways that omit `revision`, send the request without a body.
+
+```bash
+curl --fail-with-body -X PUT "$LITELLM_URL/skill-hub/submissions/$SUBMISSION_ID/approve" \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"expected_revision":0}'
+```
+
+Expect `"action": "approved"` and the published `skill`. If you get `409`, reload the submission and compare it with the latest published skill before you retry.
+
+To reject a proposal, change `/approve` to `/reject`. You can include a `reason` in the JSON body. Expect `"action": "rejected"` and `"skill": null`.
+
+### Find a missing submission ID
+
+List pending proposals and match the skill name and submitter.
+
+```bash
+curl --fail-with-body "$LITELLM_URL/skill-hub/submissions?status=pending_review&limit=20&offset=0" \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY"
+```
+
+Use the matching entry's `id` as `SUBMISSION_ID`. When `has_more` is true, increase `offset` by the page's `count` and repeat the request.
+
+Each member can have at most 20 pending proposals and 50 MiB of pending metadata and archives. If you receive `429` at either limit, ask an administrator to review pending proposals. Existing `/claude-code/plugins` write routes remain admin-only.
 
 ## Optional security scans
 
@@ -175,10 +229,10 @@ Use an HTTPS endpoint reachable from the gateway, or HTTP loopback for local dev
 Before reviewing a pending proposal, a proxy admin can select **Scan for threats** in the review dialog or use the API.
 
 ```bash
-curl --fail-with-body -X POST "https://your-proxy/skill-hub/submissions/$SUBMISSION_ID/scan" \
+curl --fail-with-body -X POST "$LITELLM_URL/skill-hub/submissions/$SUBMISSION_ID/scan" \
   -H "Authorization: Bearer $LITELLM_MASTER_KEY"
 
-curl --fail-with-body "https://your-proxy/skill-hub/submissions/$SUBMISSION_ID/scan" \
+curl --fail-with-body "$LITELLM_URL/skill-hub/submissions/$SUBMISSION_ID/scan" \
   -H "Authorization: Bearer $LITELLM_MASTER_KEY"
 ```
 
@@ -191,10 +245,15 @@ Admins decide whether to approve or reject, with or without a scan. The scanner 
 Catalog readers can see download totals. `GET /skill-hub/skills` includes `download_count` for the skills visible to the caller. To fetch totals and authenticated history, use a proxy admin key.
 
 ```bash
-curl --fail-with-body 'https://your-proxy/skill-hub/skills/pdf-summarizer/downloads?limit=25' \
+curl --fail-with-body "$LITELLM_URL/skill-hub/skills/pdf-summarizer/downloads?limit=25" \
   -H "Authorization: Bearer $LITELLM_MASTER_KEY"
 ```
 
 The response contains `total_downloads`, `anonymous_downloads`, `downloads`, and `next_cursor`. Pass a non-null `next_cursor` as `cursor` to fetch the next page. Events include `downloaded_at`, `version`, `digest`, and available user, key-alias, and team identifiers. This endpoint is admin-only.
 
 Counts start when you deploy tracking and include repeat portable, Claude-compatible, and retained-version ZIP requests through the gateway. Anonymous requests add to totals without individual events. With a shared key, you can identify the key's owner but cannot distinguish its users. LiteLLM does not track external downloads, completed installations, or execution.
+
+## What's next?
+
+- [Sync GitHub skills after each merge](./github.md).
+- [Manage access to published skills](./access.md).

@@ -1,55 +1,189 @@
 ---
 title: Sync skills from GitHub
-sidebar_label: Sync from GitHub
-description: Use GitHub Actions to check skill files before each merge and automatically send new and changed skills to LiteLLM Skills Hub.
+sidebar_label: Sync from GitHub on merge
+description: Use GitHub Actions to check skills in pull requests and submit new or changed skills to LiteLLM Skills Hub each time you merge to main.
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import SyncScript from './_sync_script.mdx';
 
 # Sync skills from GitHub
 
 <SinceVersion v="1.110.0" />
 
-Use GitHub Actions to sync skills to [LiteLLM Skills Hub](../skills_gateway.md) automatically after each merge to `main`. The workflow checks each pull request. After a merge, it repeats the checks and uploads a ZIP for each new or changed skill.
+Use GitHub Actions to sync a repository with [Skills Hub](../skills_gateway.md). Each merge to `main` submits new or changed skills for review.
 
-Your repository can stay private. The runner sends the files to LiteLLM over HTTPS. LiteLLM does not poll your repository or need Git credentials. For a one-time import from a public GitHub repository, use [Import URL](./dashboard.md#upload-a-skill).
+For one [imported skill](./github_import.md), open **Skills Hub** > **Published skills**, select the skill and choose **Refresh from source**. The dashboard refreshes it on demand. Automatic updates require a CI job or scheduler.
 
-:::warning Skill visibility
+<details>
+<summary>Automate updates for one imported skill with the API</summary>
 
-New skills are public in the marketplace by default, even if the repository is private. [Check who can access your skills](./access.md) before the first sync.
+After you [import view-usage](./github_import.md) and publish it, run this command on a schedule or after each merge. Set `LITELLM_URL` to your gateway URL and store a member key with write access in `LITELLM_API_KEY`.
 
-:::
+```bash
+curl --fail-with-body -X POST \
+  "$LITELLM_URL/skill-hub/skills/view-usage/refresh" \
+  -H "Authorization: Bearer $LITELLM_API_KEY"
+```
+
+LiteLLM checks the saved Git ref. If the files match, you get the current version. If they change, send the `submission_id` to a proxy admin for [approval](./dashboard.md#review-a-submission).
+
+</details>
+
+{/* TODO: Add a Loom walkthrough of the GitHub environment and the first sync. */}
 
 ## Before you begin
 
-Use a repository with `main` as its default branch. You need access to GitHub Actions, rulesets, and deployment environments. Rulesets on a private repository need a paid plan, such as GitHub Pro or GitHub Team. The example uses GitHub-hosted Ubuntu runners with Git, Python {{python_min_version}} or later, Docker, and the GitHub CLI. The upload runner must reach your gateway over HTTPS.
+Use a repository with `main` as the default branch. You need permission to manage GitHub Actions, environments and rulesets. Your runner must reach LiteLLM over HTTPS.
 
-Ask your LiteLLM administrator to confirm that the Skills Hub database migrations are complete. Get a dedicated member key with write access to the skills you want to update. A member key sends changes for [administrator approval](./dashboard.md#review-a-submission).
-
-## Prepare the repository
-
-Save the [sync script](pathname:///examples/skills-gateway/sync_skills.py) as `ci/sync_skills.py`. Put each skill in a separate directory under `skills/`. Include its scripts and reference files.
-
-For example, save this file as `skills/pdf-summarizer/SKILL.md`. Keep the four-line header, match `name` to the directory name, and use a one-line description.
-
-```markdown
----
-name: pdf-summarizer
-description: Summarize PDFs with page citations.
----
-Read the PDF and cite page numbers in the summary.
-```
-
-Check Skills Hub for an existing skill with the same name. The workflow updates that skill if the files differ. Choose a different name to create a separate skill.
+Get a dedicated [member key](../proxy/virtual_keys.md) with write access to Skills Hub. New skills are [public by default](./access.md), even if your repository is private.
 
 ## Configure the upload job
 
-1. Open **Settings > Environments** and create a [deployment environment](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) named `skills`.
-2. Under **Deployment branches and tags**, select **Selected branches and tags**. Add a branch rule for `main`.
-3. Under **Environment variables**, add `LITELLM_URL`. Use the gateway base URL, such as `https://litellm.example.com`. Omit `/v1` and `/skill-hub`.
-4. Under **Environment secrets**, add the member key as `LITELLM_API_KEY`. Only the `sync` job uses this environment.
+Choose how to create the `skills` environment in GitHub. If it already exists, check that only `main` can deploy to it and update the variable and secret. Use your gateway URL without `/v1` or `/skill-hub`.
+
+<Tabs queryString="setup">
+<TabItem value="ui" label="GitHub UI" default>
+
+1. Open **Settings** > **Environments** > **New environment**. Name it `skills`.
+2. Under **Deployment branches and tags**, choose **Selected branches and tags**. Add a branch rule for `main`.
+3. Add `LITELLM_URL` under **Environment variables** and set it to your gateway URL.
+4. Add `LITELLM_API_KEY` under **Environment secrets** and paste the member key.
+
+![The skills environment restricts deployments to main and stores the URL and key separately.](../../img/skills_gateway/github-environment.svg)
+
+</TabItem>
+<TabItem value="cli" label="GitHub CLI">
+
+Sign in with [GitHub CLI](https://cli.github.com/) using `gh auth login`. Run these commands in Bash from your skills repository. GitHub CLI fills in `{owner}` and `{repo}`.
+
+```bash
+environment='repos/{owner}/{repo}/environments/skills'
+gh api --method PUT "$environment" --silent \
+  -F 'deployment_branch_policy[protected_branches]=false' \
+  -F 'deployment_branch_policy[custom_branch_policies]=true' &&
+gh api --method POST "$environment/deployment-branch-policies" \
+  -f name=main -f type=branch --jq .name
+```
+
+Expect `main`. Replace `https://litellm.example.com` with your gateway URL. Enter the member key when prompted.
+
+```bash
+gh variable set LITELLM_URL --env skills --body https://litellm.example.com
+gh secret set LITELLM_API_KEY --env skills
+```
+
+For unattended setup, authenticate GitHub CLI with `GH_TOKEN`. Pipe the member key from your secret manager into `gh secret set LITELLM_API_KEY --env skills`.
+
+</TabItem>
+<TabItem value="terraform" label="Terraform">
+
+Use [Terraform](https://developer.hashicorp.com/terraform/install) and sign in with [GitHub CLI](https://cli.github.com/) using `gh auth login`. Start in an empty directory.
+
+<details>
+<summary>Copy the Terraform configuration</summary>
+
+Save this as `main.tf`. Replace `https://litellm.example.com` with your gateway URL.
+
+```hcl title="main.tf"
+terraform {
+  required_providers {
+    github = {
+      source  = "integrations/github"
+      version = "~> 6.13.0"
+    }
+  }
+}
+
+variable "repository" {
+  type = string
+}
+
+resource "github_repository_environment" "skills" {
+  repository  = var.repository
+  environment = "skills"
+
+  deployment_branch_policy {
+    protected_branches     = false
+    custom_branch_policies = true
+  }
+}
+
+resource "github_repository_environment_deployment_policy" "main" {
+  repository     = var.repository
+  environment    = github_repository_environment.skills.environment
+  branch_pattern = "main"
+}
+
+resource "github_actions_environment_variable" "url" {
+  repository    = var.repository
+  environment   = github_repository_environment.skills.environment
+  variable_name = "LITELLM_URL"
+  value         = "https://litellm.example.com"
+}
+```
+
+</details>
+
+Replace `your-org` and `your-repo` with the GitHub owner and repository name. Review the plan for three new resources before you confirm.
+
+```bash
+export GITHUB_OWNER=your-org
+export TF_VAR_repository=your-repo
+terraform init
+terraform apply
+```
+
+After Terraform reports `3 added`, enter the member key at the GitHub CLI prompt. This keeps the key out of Terraform state.
+
+```bash
+gh secret set LITELLM_API_KEY --env skills \
+  --repo "$GITHUB_OWNER/$TF_VAR_repository"
+```
+
+To manage the secret in Terraform too, use [github_actions_environment_secret](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/actions_environment_secret) with `value_encrypted` and `key_id`.
+
+</TabItem>
+</Tabs>
+
+## Prepare the repository
+
+Save the Python code below as `ci/sync_skills.py`.
+
+<details>
+<summary>Copy the Python sync script</summary>
+
+<SyncScript />
+
+[View the source on GitHub](https://github.com/BerriAI/litellm-docs/blob/main/static/examples/skills-gateway/sync_skills.py)
+
+</details>
+
+Put each skill in its own folder under `skills/`. Save this example as `skills/weekly-usage/SKILL.md`. Match the name to the folder and keep the four-line header.
+
+```markdown
+---
+name: weekly-usage
+description: Summarize a weekly usage report by team.
+---
+Rank teams by spend and highlight the largest change from last week.
+```
+
+Commit the folder with any scripts and references. From the repository root, run the check with Python {{python_min_version}} or later.
+
+```bash
+python3 -I ci/sync_skills.py check
+```
+
+Expect `CHECKED 1 skill(s)` for one committed skill. A matching name updates an existing skill.
 
 ## Add the workflow
 
-Save the workflow as `.github/workflows/skills.yml`. The `review` job checks the packages and runs [Gitleaks](https://github.com/gitleaks/gitleaks) to detect secrets. Add your own security checks to the same job. Scan every file under `skills/` and fail the job if any check fails or cannot finish.
+Save the following YAML as `.github/workflows/skills.yml`. GitHub checks pull requests and uploads changes after each merge.
+
+<details>
+<summary>Copy the GitHub Actions workflow</summary>
 
 ```yaml title=".github/workflows/skills.yml"
 name: LiteLLM skills
@@ -106,42 +240,50 @@ jobs:
         run: python3 -I ci/sync_skills.py apply
 ```
 
-To publish immediately after the checks pass, use a proxy administrator key and change the upload command to `python3 -I ci/sync_skills.py apply --admin-publish`. The flag skips the shared submission queue. Only a proxy administrator key can publish directly.
-
-The repository checks cover this workflow. To require Git review for every skill, restrict direct publication, review changes to the workflow itself, and approve only submissions from the workflow account.
+</details>
 
 ## Require review before each merge
 
-1. Open a pull request with the workflow, sync script, and skill files. Under **Checks**, confirm that `skills-review` passes and GitHub skips `sync`.
-2. Open **Settings > Rules > Rulesets**. Create an active branch ruleset for `main`. Require a pull request and one approval. Dismiss stale approvals when files change.
-3. Require the `skills-review` status check. If the check is missing from the list, wait for the first run to finish and refresh the list.
-4. Review the workflow and the skill files. Merge the pull request after the checks pass.
+Open a pull request with the workflow, script and skill folder. Under **Checks**, confirm that `skills-review` passes and GitHub skips `sync`.
+
+In **Settings** > **Rules** > **Rulesets**, require pull requests, one approval and `skills-review` on `main`. Dismiss stale approvals when files change. Review the workflow and skill files before merging.
 
 ## Verify the sync
 
-Open **Actions > LiteLLM skills**. Select the run for the latest commit on `main`, then open **sync > Sync reviewed skills**. For the first upload with a member key, look for `SUBMITTED pdf-summarizer for LiteLLM approval` followed by the submission ID.
+Open **Actions** > **LiteLLM skills**. Select the latest run on `main` and open **sync** > **Sync reviewed skills**.
 
-Ask a proxy administrator to [approve the submission](./dashboard.md#review-a-submission). In **Skills Hub**, open `pdf-summarizer` and check that **Version** shows `1.0.0`. Run the job again on the same commit. Expect `UNCHANGED pdf-summarizer`.
+Look for `SUBMITTED weekly-usage`. Send the submission ID to a proxy admin for approval in the [UI](./dashboard.md#review-a-submission) or [API](./api.md#submissions-and-approval). After approval, rerun the job on the same commit. Expect `UNCHANGED weekly-usage`.
 
-Use the job log to check subsequent runs.
+<details>
+<summary>Read the sync log</summary>
 
-| Log entry | What to do |
+| Log entry | Next step |
 | --- | --- |
-| `PENDING` | Review the existing proposal first. If the proposal is out of date, ask an administrator to reject it and run the job again. |
-| `PUBLISHED` | The administrator key published the skill. Check the reported version in Skills Hub. |
-| `UNCHANGED` | The published files match the commit. No upload is necessary. |
-| `CHECKED 0 skill(s)` | The commit contains no skills. The script exits without contacting LiteLLM. |
-| `HTTP 409` | Compare the current version in Skills Hub with the Git change before you retry. |
+| `SUBMITTED` | Send the submission ID to a proxy admin for review. |
+| `PENDING` | Review the open submission. If it's outdated, reject it and rerun the job. |
+| `UNCHANGED` | The published files match the commit. |
+| `PUBLISHED` | Check the new version in Skills Hub. |
+| `CHECKED 0 skill(s)` | Commit the skill folder under `skills/`. |
+| `HTTP 409` | Compare the published version with the commit before retrying. |
 
-The script compares committed files with the [published ZIP](./api.md#browse-and-download). Each comparison counts as a download. Deleting a folder leaves the published skill in place. Renaming a folder and its skill creates a separate entry. To remove the original from public discovery, [unpublish it](./access.md#make-a-skill-private).
+Renaming a skill creates a new entry. Deleting a folder keeps the published skill available until an admin [unpublishes it](./access.md#make-a-skill-private).
 
-## Preview changes or retry on a schedule
+Each comparison downloads the published ZIP and counts toward [download totals](./api.md#download-counts-and-history).
 
-To preview changes, replace `apply` with `plan` in the upload command. Keep `--admin-publish` if you use a proxy administrator key. Look for `WOULD CREATE pdf-summarizer` or `WOULD UPDATE pdf-summarizer`. Restore `apply` to resume uploads after each merge.
+</details>
 
-A scheduled run can retry a sync after an outage. Uncomment both `schedule` lines to [run an hourly check](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) on the default branch. Keep `main` as the default branch.
+<details id="preview-changes-or-retry-on-a-schedule">
+<summary>Preview changes, schedule retries or publish directly</summary>
+
+To preview changes, replace `apply` with `plan` in the workflow. Look for `WOULD CREATE` or `WOULD UPDATE`. Restore `apply` to resume uploads.
+
+To retry hourly, uncomment both `schedule` lines. Set `main` as the default branch.
+
+To publish directly, use a proxy admin key and run `python3 -I ci/sync_skills.py apply --admin-publish`. The flag skips the pending submission check. The admin key lets the workflow publish without review.
+
+</details>
 
 ## What's next?
 
-- [Review a submission in Skills Hub](./dashboard.md#review-a-submission).
-- [Check version history and downloads](./dashboard.md#publish-a-new-version).
+- [Choose who can install a skill](./access.md).
+- [Check version history](./api.md#versions-and-updates).

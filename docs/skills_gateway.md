@@ -22,16 +22,21 @@ Choose how to send a skill to Skills Hub.
 
 | If you want to | Start here |
 | --- | --- |
-| Upload a ZIP or import a public repository once | [Use the dashboard](./skills_gateway/dashboard.md#upload-a-skill) |
-| Run your security checks and sync changes automatically after each merge | [Set up GitHub Actions](./skills_gateway/github.md) or [set up GitLab CI/CD](./skills_gateway/gitlab.md) |
+| Import a GitHub skill once | [UI][github-ui] or [API][github-api] |
+| Sync GitHub skills after every merge | [Configure GitHub Actions](./skills_gateway/github.md) |
+| Upload a ZIP | [Use the dashboard](./skills_gateway/dashboard.md#upload-a-skill) or [call the API](./skills_gateway/api.md#upload-or-import) |
+| Sync GitLab skills after every merge | [Configure GitLab CI/CD](./skills_gateway/gitlab.md) |
 | Publish from a script or an internal service | [Use the Skills Hub API](./skills_gateway/api.md) |
+
+[github-ui]: /docs/skills_gateway/github_import?method=dashboard
+[github-api]: /docs/skills_gateway/github_import?method=api
 
 <span id="review-a-submission" />
 <span id="optional-security-scans" />
 <span id="publish-a-new-version" />
 <span id="see-who-downloads-a-skill" />
 
-When a member submits a change, a proxy administrator [reviews the submission](./skills_gateway/dashboard.md#review-a-submission) and can [scan the files](./skills_gateway/api.md#optional-security-scans) before approval. Administrators can publish directly. The dashboard shows [previous versions](./skills_gateway/dashboard.md#publish-a-new-version) and [download history](./skills_gateway/dashboard.md#see-who-downloads-a-skill).
+Proxy admins review member submissions in the [dashboard](./skills_gateway/dashboard.md#review-a-submission) or [through the API](./skills_gateway/api.md#submissions-and-approval). They can [scan the files](./skills_gateway/api.md#optional-security-scans) before approval or publish their own changes directly. The dashboard shows [previous versions](./skills_gateway/dashboard.md#publish-a-new-version) and [download history](./skills_gateway/dashboard.md#see-who-downloads-a-skill).
 
 ## Install a skill
 
