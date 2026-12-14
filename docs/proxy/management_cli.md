@@ -333,11 +333,13 @@ lite logout             # clear the keychain entry and the token file, and revok
 
   `--check` reports how many of the old values are still there; a residual of `0` means everything's on the new format.
 
-## Updating the CLI <SinceVersion v="1.115.0" />
+## Updating the CLI <SinceVersion v="1.116.0" />
 
-`lite update` upgrades the CLI to the latest stable release available on PyPI. A `lite` installed via the install script will keep itself up to date as well. On an interactive launch it will check PyPI at most once a day in a background detached process, upgrade via `uv tool upgrade litellm` and the new version will take effect on the next launch. The command you ran is not delayed at all and a failed upgrade will simply leave the installed version in place.
+`lite update` upgrades the CLI to the latest stable release available on PyPI. A `lite` installed via the install script will keep itself up to date as well. Once a day, the first interactive launch or the first `lite auth print-token` call (which Claude Code makes as its key helper, and which a script can make too) checks PyPI in a background detached process and upgrades via `uv tool upgrade litellm`. The new version takes effect on the next launch. The command you ran is not delayed at all and a failed upgrade will simply leave the installed version in place.
 
-Automatic updates only apply to an unpinned uv tool install. A version pinned with `litellm[cli]==X.Y.Z`, a `LITELLM_CLI_REF` git install and pip/pipx/editable installs are all left alone. They will simply print a notice if a newer version is available and that's it. Nothing is checked in scripts, pipes or CI (when stdin or stderr isn't a terminal, or `CI` is set). Run `lite config set auto_update false` to keep the notice and turn the automatic upgrade off.
+Automatic updates only apply to an unpinned uv tool install. A uv install pinned with `litellm[cli]==X.Y.Z` or a `LITELLM_CLI_REF` git install is left alone and never checks or prints a notice. Homebrew, pip, pipx, editable and `litellm[proxy]` installs still check once a day and print a notice when a newer version is available, with the command that upgrades them. A uv tool with other extras is told to run `uv tool upgrade litellm`, which keeps them. Launches from scripts and pipes (when stdin or stderr isn't a terminal) don't check, except `lite auth print-token`. Nothing is checked when `CI` or `LITELLM_OFFLINE_MODE=true` is set, so `LITELLM_OFFLINE_MODE=true` is how you stop the daily PyPI request. Run `lite config set auto_update false` to keep the notice and turn the automatic upgrade off.
+
+Automatic updates start with the release that adds `lite update`. A `lite` from an older release can't update itself, so upgrade it by hand once, for example by running the install script again.
 
 ## Environment Variables
 
