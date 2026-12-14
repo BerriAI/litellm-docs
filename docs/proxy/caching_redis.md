@@ -324,8 +324,9 @@ re-read its own environment.
 
 When a Redis `url` holds a password, the proxy logs in with the user and password inside the url,
 with or without the refresh, and a `password` or `username` setting does not change that. With the
-refresh on, it re-reads the url and takes the password from it, for a cluster client too. Give the
-url as an `os.environ/` reference, or leave it out so that `REDIS_URL` is used.
+refresh on, it re-reads the url and takes the password from it. Give the url as an `os.environ/`
+reference, or leave it out so that `REDIS_URL` is used. A Redis Cluster is the exception, listed
+below.
 
 A password that was read is reused for 30 seconds, so a burst of new connections makes one secret
 manager call. The proxy also runs a native Redis client beside redis-py, and
@@ -373,6 +374,9 @@ A few cases are not refreshed:
 
 - A Redis `url` written in the config with its password in it. It stays fixed and the proxy logs a
   warning.
+- A Redis Cluster (`startup_nodes`) password held in the `url`. Only one of the proxy's cluster
+  clients reads the url, so that password stays fixed and the proxy logs a warning. Give the cluster
+  password with the `password` setting, as an `os.environ/` reference, to have it re-read.
 - The `redis-semantic` cache. The proxy logs a warning when `password_refresh` is set on it.
 - A client that already uses IAM authentication, which signs a new token for every connection.
 - The Sentinel monitors' own password, `sentinel_password`. It is read once, and the proxy logs a
