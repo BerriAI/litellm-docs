@@ -87,26 +87,32 @@ documented setting take `{/* keep-version-note */}` instead. CI passes the pull
 request's base.
 
 With `--base=<git ref>`, the example-pii rule also fails a line added since that
-ref under the paths checked when it carries a real-looking email address, phone
-number or LiteLLM key. Examples use addresses at example.com, example.org,
-example.net or a .example, .test or .invalid domain, phone numbers whose middle
-group or area code is 555 (+1 202-555-0123) and keys like `sk-your-key`. The public
-support@, security@, sales@, product@ and recruiting@berri.ai inboxes are allowed, as
-is the user part of a connection string (`postgresql://user:pass@host`). A key counts
-as real when the text after `sk-` runs 16 or more characters, mixes upper case, lower
-case and digits, and has no "your" and no character repeated four times in a row.
-Add `{/* keep-example-pii */}` to the line when a real address or number is the
-point, such as a vendor's support contact, or a `# keep-example-pii` comment inside
-a code block. Only added lines are checked, so existing pages do not fail until
-someone edits those lines.
+ref to a Markdown, MDX or JavaScript file under the paths checked when it carries a
+real-looking email address, North American phone number or `sk-` key. Examples use
+addresses at example.com, example.org, example.net or a .example, .test or .invalid
+domain, phone numbers whose middle group or area code is 555 (+1 202-555-0123) and
+keys like `sk-your-key`. The public support@, security@, sales@, product@ and
+recruiting@berri.ai inboxes are allowed, as is the user part of a connection string
+(`postgresql://user:pass@host`, also after `DATABASE_URL=`). A key counts as real when
+the text after `sk-` runs 16 or more characters, mixes letters with digits or with
+both cases, averages at least 3.5 bits of entropy per character, and has no "your",
+"example" or "test", no character repeated four times in a row and no run like 1234
+or abcd. Provider keys without an `sk-` prefix are left to check-writing-style.js,
+since a bare hex key reads the same as the hashes and IDs in example output. Add
+`{/* keep-example-pii */}` to the line when a real address or number is the point,
+such as a vendor's support contact, or a comment such as `# keep-example-pii` inside
+code. Only added lines are checked, so existing pages do not fail until someone edits
+those lines.
 
 Requires PyYAML (pip install pyyaml).
 """
 
 import ast
+import collections
 import difflib
 import itertools
 import json
+import math
 import os
 import re
 import subprocess
@@ -913,10 +919,14 @@ def new_page_errors(base_ref, repo_root):
 EXAMPLE_EMAIL_RE = re.compile(r"(?<![\w.%+-])([A-Za-z0-9._%+-]+)@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})(?![\w-])")
 EXAMPLE_EMAIL_DOMAIN_RE = re.compile(r"(?:^|\.)(?:example\.(?:com|org|net)|[a-z0-9-]+\.(?:example|test|invalid|localhost))$", re.I)
 PUBLIC_CONTACT_EMAILS = frozenset(f"{inbox}@berri.ai" for inbox in ("support", "security", "sales", "product", "recruiting"))
-EXAMPLE_PHONE_RE = re.compile(r"(?<![\w.+-])(?:\+\d{1,3}[\s.-]?)?(?:\((\d{3})\)|(\d{3}))[\s.-](\d{3})[\s.-]\d{4}(?![\w-])")
+EXAMPLE_PHONE_RE = re.compile(
+    r"(?<![\w.+-])(?:\+1(\d{3})(\d{3})\d{4}"
+    r"|(?:(?:\+\d{1,3}|1)[\s.-]?)?(?:\((\d{3})\)[\s.-]?|(\d{3})[\s.-])(\d{3})[\s.-]\d{4})(?![\w-])"
+)
 EXAMPLE_KEY_RE = re.compile(r"(?<![\w-])sk-([A-Za-z0-9_-]{16,})")
-URL_USERINFO_RE = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://[^/?#]*")
-PLACEHOLDER_KEY_RE = re.compile(r"your|(.)\1{3}", re.I)
+URL_USERINFO_RE = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://[^/?#]*\Z")
+PLACEHOLDER_KEY_RE = re.compile(r"your|example|test|(.)\1{3}", re.I)
+EXAMPLE_PII_EXTS = (*MD_EXTS, ".js", ".jsx", ".ts", ".tsx")
 DIFF_HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
 
 
@@ -927,16 +937,27 @@ def is_real_email(match, line):
     if local == "git" or domain in ("noreply.github.com", "users.noreply.github.com"):
         return False
     token_start = max(line.rfind(c, 0, match.start()) for c in " \t\"'`(<[") + 1
-    return not URL_USERINFO_RE.fullmatch(line[token_start:match.start()])
+    return not URL_USERINFO_RE.search(line[token_start:match.start()])
 
 
 def is_real_phone(match):
-    return "555" not in (match.group(1) or match.group(2), match.group(3))
+    area, exchange = match.group(1) or match.group(3) or match.group(4), match.group(2) or match.group(5)
+    return "555" not in (area, exchange)
+
+
+def bits_per_char(text):
+    return -sum(n / len(text) * math.log2(n / len(text)) for n in collections.Counter(text).values())
+
+
+def has_run(text):
+    return any(ord(b) - ord(a) == ord(c) - ord(b) == ord(d) - ord(c) in (1, -1) for a, b, c, d in zip(text, text[1:], text[2:], text[3:]))
 
 
 def is_real_key(suffix):
-    mixed = any(c.isupper() for c in suffix) and any(c.islower() for c in suffix) and any(c.isdigit() for c in suffix)
-    return mixed and not PLACEHOLDER_KEY_RE.search(suffix)
+    if PLACEHOLDER_KEY_RE.search(suffix) or has_run(suffix) or not any(c.isalpha() for c in suffix):
+        return False
+    mixed_case = any(c.isupper() for c in suffix) and any(c.islower() for c in suffix)
+    return (mixed_case or any(c.isdigit() for c in suffix)) and bits_per_char(suffix) >= 3.5
 
 
 def example_pii_literals(line):
@@ -956,7 +977,7 @@ def example_pii_message(kind):
     }[kind]
     return (
         f"real-looking {kind}; use {replacement} instead, or add {{/* keep-example-pii */}} "
-        "(a `# keep-example-pii` comment inside a code block) when the real one is the point"
+        "(a comment such as `# keep-example-pii` inside code) when the real one is the point"
     )
 
 
@@ -981,12 +1002,12 @@ def unquote_git_path(path):
 def added_lines(base_ref, roots, repo_root):
     diff = subprocess.run(
         ["git", "diff", "--unified=0", "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/", base_ref, "--", *roots],
-        cwd=repo_root, capture_output=True, text=True,
+        cwd=repo_root, capture_output=True,
     )
     if diff.returncode != 0:
-        raise RuntimeError(diff.stderr.strip())
+        raise RuntimeError(diff.stderr.decode("utf-8", errors="replace").strip())
     path, line_no, remaining = None, 0, 0
-    for raw in diff.stdout.splitlines():
+    for raw in diff.stdout.decode("utf-8", errors="replace").split("\n"):
         hunk_match = DIFF_HUNK_RE.match(raw)
         if remaining and raw.startswith("+"):
             yield path, line_no, raw[1:]
@@ -1000,9 +1021,9 @@ def added_lines(base_ref, roots, repo_root):
         ["git", "ls-files", "-z", "--others", "--exclude-standard", "--", *roots], cwd=repo_root, capture_output=True, text=True
     )
     for path in filter(None, untracked.stdout.split("\0")):
-        with open(os.path.join(repo_root, path), encoding="utf-8", errors="replace") as f:
-            for line_no, raw in enumerate(f, 1):
-                yield path, line_no, raw.rstrip("\n")
+        with open(os.path.join(repo_root, path), encoding="utf-8", errors="replace", newline="") as f:
+            for line_no, raw in enumerate(f.read().split("\n"), 1):
+                yield path, line_no, raw
 
 
 def example_pii_errors(base_ref, roots, repo_root=REPO_ROOT):
@@ -1014,7 +1035,7 @@ def example_pii_errors(base_ref, roots, repo_root=REPO_ROOT):
     return [
         ("example-pii", path, line_no, example_pii_message(kind))
         for path, line_no, text in lines
-        if path.endswith(MD_EXTS)
+        if path.endswith(EXAMPLE_PII_EXTS)
         for kind, _ in example_pii_literals(text)
     ]
 

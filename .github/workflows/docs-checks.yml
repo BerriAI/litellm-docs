@@ -157,4 +157,4 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           git fetch --no-tags --depth=1 origin "$BASE_SHA"
-          python3 scripts/check-docs.py docs blog release_notes src/pages --base="$BASE_SHA" --only=example-pii
+          python3 scripts/check-docs.py docs blog release_notes src --base="$BASE_SHA" --only=example-pii
