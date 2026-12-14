@@ -920,7 +920,7 @@ def is_real_email(match, line):
     local, domain = match.group(1), match.group(2).lower()
     if EXAMPLE_EMAIL_DOMAIN_RE.search(domain) or f"{local.lower()}@{domain}" in PUBLIC_CONTACT_EMAILS:
         return False
-    if local == "git" or domain.endswith("noreply.github.com"):
+    if local == "git" or domain in ("noreply.github.com", "users.noreply.github.com"):
         return False
     token_start = max(line.rfind(c, 0, match.start()) for c in " \t\"'`(<[") + 1
     return "://" not in line[token_start:match.start()]
