@@ -6,6 +6,10 @@ slug: /proxy/lens/profiles/token-flow
 
 # Token flow
 
+:::warning Removed in Lens 0.13.0
+[Lens 0.13.0](https://github.com/BerriAI/lens/releases/tag/v0.13.0) removed **Profiles**, which holds Token flow, from the Developer view, and links to it open **Traces**. This page applies to Lens 0.12.0 and earlier.
+:::
+
 {/* keep-version-note: This walkthrough covers the Lens UI preview, which ships independently of LiteLLM releases. */}
 
 Token flow answers one question for an agent: where did the tokens go. It draws usage left to right, from the total, through the work type each request belongs to and the model deployment that served it, to whether the request completed or errored. This page walks through turning it on, reading the diagram, and drilling into the runs behind it

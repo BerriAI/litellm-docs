@@ -236,6 +236,30 @@ Two things follow from opening the response that early, and both are why this st
 - LiteLLM's `x-litellm-*` response headers are not known yet, so they are absent on a stream that pinged
 
 
+### Upstream Connection Keep-Alive Timeout
+
+`AIOHTTP_KEEPALIVE_TIMEOUT` (default `15` seconds) sets how long LiteLLM keeps idle pooled TCP connections open to upstream LLM providers across the entire proxy. When one provider or self-hosted gateway closes idle connections more aggressively than others, lowering the global variable penalizes every other provider with extra TCP and TLS handshakes, while raising it can trigger stale-connection errors against the stricter upstream.
+
+Set `keepalive_timeout` under a deployment's `litellm_params` to override the upstream idle keep-alive timeout for that deployment alone. Deployments that omit `keepalive_timeout` continue using `AIOHTTP_KEEPALIVE_TIMEOUT`. This setting controls outbound connection pooling to the upstream provider and is separate from `keepalive_seconds`, which sends downstream SSE `: ping` comments to clients during silent streaming gaps.
+
+```yaml
+model_list:
+  - model_name: self-hosted-vllm
+    litellm_params:
+      model: hosted_vllm/meta-llama/Llama-3.3-70B-Instruct
+      api_base: http://vllm-gateway.internal:8000/v1
+      api_key: os.environ/VLLM_API_KEY
+      keepalive_timeout: 5
+  - model_name: openai-default
+    litellm_params:
+      model: openai/{{openai_large}}
+      api_key: os.environ/OPENAI_API_KEY
+```
+
+`keepalive_timeout` accepts any non-negative number of seconds (for example `5` or `0` to disable idle connection reuse for that deployment). It is operator-only; request-level `keepalive_timeout` values sent by API callers are stripped and ignored. On the proxy, LiteLLM maintains separate shared `aiohttp` connection pools per effective timeout and also propagates `keepalive_expiry` to native `httpx` clients (including OpenAI and Azure async clients) when `DISABLE_AIOHTTP_TRANSPORT=True` or `http2` is enabled.
+
+You can also set or clear `keepalive_timeout` in the Admin UI under **Models + Endpoints**, select the model, click **Edit Settings**, and update **Keep-Alive Timeout (seconds)**. Clearing the field removes the override so the deployment falls back to `AIOHTTP_KEEPALIVE_TIMEOUT`.
+
 ### Setting Dynamic Timeouts - Per Request
 
 LiteLLM supports setting a `timeout` per request 

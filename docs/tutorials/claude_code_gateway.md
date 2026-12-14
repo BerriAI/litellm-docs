@@ -12,7 +12,7 @@ Choose [Claude apps gateway setup](#gateway-setup), [Lite CLI SSO](#lite-cli-sso
 
 Use the [Claude apps gateway](https://code.claude.com/docs/en/claude-apps-gateway) sign-in flow with LiteLLM implementing its gateway protocol. Requests go directly from Claude Code to LiteLLM, which handles provider credentials and usage tracking by user and team.
 
-See [Identities and budgets](../proxy/identity_provisioning.md#tiered-sso-budgets) to choose personal or team-member budgets for these sessions without issuing virtual keys or setting up SCIM.
+See [Set monthly allowances for SSO users without SCIM](../proxy/identity_provisioning.md#set-monthly-allowances-for-sso-users-without-scim) to choose personal or team-member budgets for these sessions without issuing virtual keys or setting up SCIM.
 
 <span id="1-turn-the-gateway-on" />
 
@@ -43,6 +43,8 @@ These settings must be in the managed file. Claude Code ignores them in `~/.clau
 
 Run `claude`, or enter `/login` in an existing session. Trust your gateway, complete SSO in the browser, and confirm the code shown in the terminal. Claude Code then shows **Cloud gateway**. Send a prompt and check LiteLLM **Logs**.
 
+To skip team selection and attribute spend to one team, have your administrator [set a default team for gateway sign-in](./claude_code_gateway_reference.md#set-a-default-team-for-gateway-sign-in).
+
 <span id="how-it-works" />
 <span id="2-verify-from-the-command-line" />
 <span id="session-lifetime-and-sign-out" />
@@ -58,14 +60,14 @@ For network requirements and deployment options, see [Claude's official gateway 
 
 Sign in to LiteLLM with your organization's SSO. Inference uses the gateway's provider credentials and is billed to your organization. A Claude subscription is not required.
 
-**Prerequisites:** A [Lite CLI build with saved sign-in settings](https://github.com/BerriAI/litellm/pull/47385) and a gateway with [CLI SSO enabled](../proxy/cli_sso.md#prerequisites---start-litellm-proxy-with-beta-flag).
+**Prerequisites:** The [`lite` CLI](../proxy/management_cli.md) and a gateway with [CLI SSO configured](../proxy/cli_sso.md#configuration).
 
 ### Configure once
 
 Replace the base URL with your gateway's URL. Set `claude_subscription` to `false` to select gateway-funded inference, including if you previously used subscription mode.
 
 ```bash
-lite config set base_url https://dev.gateway.litellm-sandbox.ai
+lite config set base_url https://litellm.example.com
 lite config set pkce true
 lite config set claude_subscription false
 ```
@@ -83,14 +85,14 @@ Complete your organization's SSO in the browser. `lite claude` launches Claude C
 
 Use your own Claude subscription for inference while routing requests through LiteLLM. Your claude.ai login stays active.
 
-**Prerequisites:** A [Lite CLI build with saved sign-in settings](https://github.com/BerriAI/litellm/pull/47385) and a gateway configured for [CLI sign-in](../proxy/cli_sso.md#prerequisites---start-litellm-proxy-with-beta-flag) and [Claude subscription routing](./claude_code_max_subscription.md#step-1-configure-litellm-proxy).
+**Prerequisites:** The [`lite` CLI](../proxy/management_cli.md) and a gateway configured for [CLI sign-in](../proxy/cli_sso.md#configuration) and [Claude subscription routing](./claude_code_max_subscription.md#step-1-configure-litellm-proxy).
 
 ### Configure once
 
 Replace the base URL with your gateway's URL.
 
 ```bash
-lite config set base_url https://dev.gateway.litellm-sandbox.ai
+lite config set base_url https://litellm.example.com
 lite config set pkce true
 lite config set claude_subscription true
 ```
