@@ -691,7 +691,11 @@ Status and errors:
 
 **MCP tool-call span**: `gen_ai.operation.name=execute_tool`, `mcp.method.name`, `mcp.session.id`, `gen_ai.tool.name`, `litellm.mcp.server.name`, `litellm.call_id`, `litellm.cost.total`. `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result` are gated by the same content-capture setting as prompt content.
 
-**Root HTTP server span**: the HTTP semconv keys `http.request.method`, `http.route`, `http.response.status_code`, `url.path`, stamped by the FastAPI instrumentation (not by any of LiteLLM's mappers).
+**Root HTTP server span**: the HTTP semconv keys `http.request.method`, `http.route`, `http.response.status_code`, `url.path`, stamped by the FastAPI instrumentation (not by any of LiteLLM's mappers). It also carries the [request identity](#request-identity-on-every-span) attributes and any `spend_logs_metadata` keys you list in [`server_span_metadata_keys`](#spend-logs-metadata-on-the-server-span).
+
+#### Which guardrails ran {#which-guardrails-ran}
+
+v2 has no `metadata.applied_guardrails` attribute, on the server span or on any other span. To see which guardrails ran on a request, read its guardrail spans. Each guardrail run that LiteLLM records is one `execute_guardrail <name>` span under the server span, with the guardrail's name in `litellm.guardrail.name`, when it ran in `litellm.guardrail.mode`, and its outcome in `litellm.guardrail.status`. The response also names them in the `x-litellm-applied-guardrails` header.
 
 Each vendor preset also composes one vendor-specific mapper on top of these canonical keys, so the destination reads the trace in its native schema. Those per-vendor tables live under the matching [Seeing your traces](#seeing-your-traces) tab.
 
@@ -872,6 +876,54 @@ setting `LITELLM_OTEL_BAGGAGE_TEAM_METADATA_KEYS=cost_center,region` puts `litel
 Identity is attached right after the key is authenticated, and the root HTTP server span, which started earlier, is stamped directly at that point. The proxy's pre-call hook then adds the request's `litellm.metadata.*` keys and stamps the server span again. Every span that starts afterwards in the same request inherits the attributes, including the router span, the LLM-call span, guardrail spans, datastore (Redis and Postgres) spans, and internal service spans. The `auth` span and the datastore lookups made while authenticating start before the key is known, so they carry none of these attributes, and neither do background database writes, such as spend log flushes, that run outside any request. When a request is rejected after its key was looked up, for example for an exceeded budget, the server span still carries the team and key attributes.
 
 Datastore spans also set `litellm.metadata.table_name` and `litellm.metadata.db_operation` themselves. Those two come from the span mapper, not from `baggage_metadata_keys`, so they appear whatever the allowlist holds.
+
+## Spend logs metadata on the server span {#spend-logs-metadata-on-the-server-span}
+
+<SinceVersion v="1.115.0" /> To put a `spend_logs_metadata` value on the request's root HTTP server span, list its key in `server_span_metadata_keys`. Nothing is added by default.
+
+```yaml title="config.yaml"
+litellm_settings:
+  callbacks: ["otel"]
+
+callback_settings:
+  otel:
+    server_span_metadata_keys:
+      - spend_logs_metadata.cost_center
+      - spend_logs_metadata.guardrail_decision
+```
+
+Each listed key goes on the server span as `litellm.metadata.spend_logs_metadata.<key>`. No other span carries it. The value is read from the request's `spend_logs_metadata` wherever it came from: the request body, the `x-litellm-spend-logs-metadata` header, the key or team's stored metadata, or a guardrail that writes it while the request runs.
+
+[`baggage_metadata_keys`](#request-metadata) reads the request once, when the key is authenticated, so it can't see a value a guardrail writes later. This setting reads the value after the guardrails have run:
+
+| Request | The span has the values as of |
+|---|---|
+| Non-streaming | The end of the post-call guardrails, before the response is sent |
+| Streaming | The moment the model call returns and the stream starts, after the pre-call and during-call guardrails |
+| Blocked by a guardrail, or failed | The moment it failed, so the decision that blocked it is included |
+
+With the config above, a pre-call guardrail that sets `spend_logs_metadata.guardrail_decision` to `allow` on this request:
+
+```bash
+curl http://localhost:4000/v1/chat/completions \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gpt-4o",
+    "messages": [{"role": "user", "content": "hi"}],
+    "metadata": {"spend_logs_metadata": {"cost_center": "cc-42", "note": "not listed"}}
+  }'
+```
+
+gives a server span with `litellm.metadata.spend_logs_metadata.cost_center = "cc-42"` and `litellm.metadata.spend_logs_metadata.guardrail_decision = "allow"`. `note` is not listed, so it is not sent.
+
+A guardrail must write to the metadata field the route logs from: `litellm_metadata` when the request data has one, for example on `/v1/messages`, and `metadata` otherwise.
+
+Use a dotted path for a nested value: `spend_logs_metadata.guardrail.rule` reads `{"guardrail": {"rule": "..."}}`. Numbers and booleans are sent as text, and lists, objects and empty strings are skipped. A value over 128 characters is dropped. An entry that isn't `spend_logs_metadata.<key>` matches nothing. You can also set the list with `LITELLM_OTEL_SERVER_SPAN_METADATA_KEYS`, comma-separated. The YAML wins if both are set, and preset destinations such as `arize` and `langfuse_otel` read only the env var.
+
+A value written while a stream is being sent, for example by a post-call guardrail on a streaming request, is not on the span. Once stamped, a value stays even if a later guardrail removes it. A key or team's own OTel destination receives the server span with these attributes too, unless it exports only the model-call spans.
+
+To see which guardrails ran, read the guardrail spans. See [Which guardrails ran](#which-guardrails-ran).
 
 ## Metrics
 
@@ -1259,6 +1311,7 @@ All values are environment variables. Boolean flags accept `true`/`false`.
 | `LITELLM_OTEL_BAGGAGE_PROMOTED_KEYS` | see [Settings](#settings) | Identity attributes stamped on every span, comma-separated. Also `callback_settings.otel.baggage_promoted_keys`. |
 | `LITELLM_OTEL_BAGGAGE_METADATA_KEYS` | see [Settings](#settings) | Request-metadata keys stamped as `litellm.metadata.<key>`, comma-separated. Also `callback_settings.otel.baggage_metadata_keys`. |
 | `LITELLM_OTEL_BAGGAGE_TEAM_METADATA_KEYS` | none | Team-metadata sub-keys stamped in `litellm.team.metadata`, comma-separated. Also `callback_settings.otel.baggage_team_metadata_keys`. |
+| `LITELLM_OTEL_SERVER_SPAN_METADATA_KEYS` | none | `spend_logs_metadata.<key>` entries stamped on the server span as `litellm.metadata.spend_logs_metadata.<key>`, comma-separated. Also `callback_settings.otel.server_span_metadata_keys`. See [Spend logs metadata on the server span](#spend-logs-metadata-on-the-server-span). |
 | `MAPPER_NAMES` | `genai` | Attribute vocabularies written on each span, comma-separated, for example `genai,openinference`. Also `callback_settings.otel.mapper_names` in config.yaml. See [Attribute conventions](#attribute-conventions) and [OpenInference tool calls and metadata](#openinference-tool-calls-and-metadata). |
 
 The full set of keys on each span kind is in [Span attributes](#span-attributes).
