@@ -1207,20 +1207,20 @@ curl http://0.0.0.0:4000/v1/chat/completions \
 
 ## Usage - Service Tier
 
-Control the processing tier for your Bedrock requests using `serviceTier`. Bedrock takes `priority`, `default`, `flex`, or `reserved`.
+Control the processing tier for your Bedrock requests via `serviceTier`. Bedrock will take `priority`, `default`, `flex` or `reserved`.
 
 - `priority`: Higher priority processing at a premium price
 - `default`: Standard processing tier, which Bedrock also uses when the request names no tier
 - `flex`: Cost-optimized processing for workloads that tolerate longer latency
 - `reserved`: Capacity your AWS account bought ahead of time. Your AWS account team enables it, and traffic over the reservation runs on the standard tier
 
-Bedrock sells each tier per model, so check the model's page in the [Bedrock service tiers guide](https://docs.aws.amazon.com/bedrock/latest/userguide/service-tiers-inference.html) before you pin one.
+Bedrock sells each tier per model so you'll need to check the model page in the [Bedrock service tiers guide](https://docs.aws.amazon.com/bedrock/latest/userguide/service-tiers-inference.html) prior to pinning one.
 
 [Bedrock ServiceTier API Reference](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_ServiceTier.html)
 
 ### OpenAI-compatible `service_tier` parameter
 
-LiteLLM also supports the OpenAI-style `service_tier` parameter, which it translates to Bedrock's native `serviceTier` format as the table below shows <SinceVersion v="1.111.0" />, and in `v1.108.26` on the 1.108.x LTS line. Tier names match in any letter case.
+LiteLLM also supports the OpenAI-style `service_tier` parameter which it maps to Bedrock's native `serviceTier` format as the table below shows <SinceVersion v="1.111.0" /> and `v1.108.26` on the 1.108.x LTS line. Tier names are case insensitive.
 
 | OpenAI `service_tier` | Bedrock `serviceTier` |
 |-----------------------|----------------------|
@@ -1233,7 +1233,7 @@ LiteLLM also supports the OpenAI-style `service_tier` parameter, which it transl
 | `"auto"` or `null` | Not sent, so Bedrock picks its default tier |
 | Any other value | 400 error, or dropped when `drop_params` is on |
 
-Before v1.111.0 (v1.108.2 on the 1.108.x LTS line), LiteLLM sent `"auto"` as `{"type": "default"}`, sent `priority`, `default`, and `flex` through, and dropped every other value without an error, `"reserved"` included. On v1.108.2 through v1.108.25, `"standard"` and names in another letter case, such as `"Priority"`, answer 400, or are dropped when `drop_params` is on. Before v1.111.0 (v1.108.26 on the LTS line), `bedrock/invoke/` Nova models got no tier at all, so they ran on the default tier.
+Prior to v1.111.0 (v1.108.2 on the 1.108.x LTS line) LiteLLM would pass `"auto"` through as `{"type": "default"}`, pass `priority`, `default` and `flex` through and drop all others without error (`"reserved"` included). From v1.108.2 through to v1.108.25 `"standard"` and any other name in a different case (e.g. `"Priority"`) would return a 400 or be dropped when `drop_params` is on. Prior to v1.111.0 (v1.108.26 on the LTS line) the `bedrock/invoke/` Nova models had no tier at all and so would run on the default tier.
 
 The table also applies to `bedrock/invoke/` Nova models, where LiteLLM sends the tier as the `X-Amzn-Bedrock-Service-Tier` header. It applies to `bedrock/invoke/` Qwen models and to Ministral 3, Magistral, Devstral 2, Voxtral, and Mistral Large 3 too, where the tier goes in the request body as a string, first in `v1.114.0-rc.1`. <SinceVersion v="1.114.0" /> `bedrock/invoke/` Kimi models send `service_tier` to Bedrock as written, with no table and no 400, and `drop_params` does not drop it up front, though the retry below still applies to them. Other `bedrock/invoke/` models, Claude and older Mistral models such as `mistral.mistral-large-2407-v1:0` included, and `bedrock/mantle/` and `bedrock/claude_platform/` models take no `service_tier` on `/v1/chat/completions`, so it answers the usual unsupported-param 400, or is dropped when `drop_params` is on. On `/v1/messages`, LiteLLM always drops `service_tier` for Claude models on Bedrock Invoke, which is also the route a `bedrock/` Claude model with no route prefix takes there, while `bedrock/mantle/` Claude models pass it to Bedrock as written.
 
@@ -1267,7 +1267,7 @@ A `service_tier` value outside the table above, such as `"ultrafast"`, answers 4
 }
 ```
 
-To drop the value and run the request on the default tier instead, set `drop_params: true` on the deployment, or `litellm_settings.drop_params: true` for every model.
+To drop the value and run the request on the default tier instead, set `drop_params: true` on the deployment or `litellm_settings.drop_params: true` for each model.
 
 ```yaml
 model_list:
@@ -1291,11 +1291,11 @@ curl http://0.0.0.0:4000/v1/chat/completions \
 
 The request returns 200 on the default tier, and the proxy logs `Dropping service_tier='ultrafast' for converse/us.amazon.nova-2-lite-v1:0, since this Bedrock route does not serve it.`
 
-A tier Bedrock lists but the model does not sell, such as `priority` on a Claude model, reaches Bedrock, which answers 400. On Converse the message is `The provided service tier is not supported for this model.`, and on the native Chat Completions route it is `'priority' is not supported for 'service_tier' on this model`. With `drop_params` on, LiteLLM retries a request that got either message once without the tier, so it runs on the default tier. Without `drop_params`, the caller gets Bedrock's 400. A rejection with any other wording, which a `bedrock/invoke/` model may send, reaches the caller even with `drop_params` on. The retry is first in `v1.114.0-rc.1`. <SinceVersion v="1.114.0" />
+A tier Bedrock lists but the model doesn't sell (e.g. `priority` on a Claude model) gets to Bedrock which returns 400. On Converse the message is `The provided service tier is not supported for this model.` and on the native Chat Completions path it's `'priority' is not supported for 'service_tier' on this model`. With `drop_params` on LiteLLM will reattempt a request that got either of those messages once without the tier so it will run on the default tier. Without `drop_params` the caller gets Bedrock's 400. A rejection with any other message (which a `bedrock/invoke/` model might send) will get to the caller even with `drop_params` on. The retry is first in `v1.114.0-rc.1`. <SinceVersion v="1.114.0" />
 
-On the routes the table covers, `"reserved"` always reaches Bedrock. On Converse, an account with no reservation for the model can get a 400 such as `The provided model identifier is invalid.`, which Bedrock sent for Nova 2 Lite. That message is not one of the two above, so LiteLLM does not retry it, even with `drop_params` on. A `"reserved"` rejection worded like one of those two messages is retried like any other tier.
+On the routes that the table covers `"reserved"` always makes it to Bedrock. On Converse an account with no reservation for the model can receive a 400 of the form `The provided model identifier is invalid.` which is one that Bedrock will send out for Nova 2 Lite. That message is not one of the two above so LiteLLM will not retry it even if `drop_params` is on. A `"reserved"` rejection that is worded like one of those two messages will be retried in the same way as any other tier.
 
-No Bedrock model in LiteLLM's cost map has a reserved price, so spend tracking prices `reserved` calls at the model's `default` tier rates. To track what a reservation really costs, set `input_cost_per_token` and `output_cost_per_token` on that deployment, as [Custom pricing](../proxy/custom_pricing.md) shows.
+No Bedrock model in the LiteLLM cost map has a reserved price so spend is tracked against the model's `default` tier rates for `reserved` calls. To track what a reservation actually costs you need to set `input_cost_per_token` and `output_cost_per_token` on that deployment as [Custom pricing](../proxy/custom_pricing.md) will show you.
 
 ### Native Bedrock `serviceTier` parameter
 
@@ -1830,7 +1830,7 @@ The trade-off is that the OpenAI-compatible endpoint has no equivalent for a few
 | A `thinking` block on `/chat/completions` | Converse | The OpenAI-compatible endpoint has no `thinking` field; on `/v1/messages` LiteLLM maps `thinking` to `reasoning_effort` and the request stays native |
 | `bedrock/converse/<model>` | Converse | You asked for it explicitly |
 
-What you will notice on the native route: the response carries AWS's own `id` and `service_tier` fields, tool call ids are AWS's own (`call_0` for the GPT-5.6 and newer families and Grok, `chatcmpl-tool-...` for GPT-OSS) instead of `tooluse_...`, `max_tokens` is sent as `max_completion_tokens`, a JSON schema `response_format` is sent through as you wrote it, `service_tier` follows the [Service Tier](#usage---service-tier) table with the tier sent as a string, first in `v1.114.0-rc.1` <SinceVersion v="1.114.0" /> (earlier releases send it as you wrote it), `n` greater than 1 is unsupported (as on Converse), GPT-OSS reasoning comes back in `reasoning_content` (LiteLLM splits it out of the inline `<reasoning>...</reasoning>` prefix AWS returns) without the Converse-only `thinking_blocks` field, an `http(s)://` image URL in a message is downloaded by LiteLLM and sent inline as a `data:` URL because the endpoint does not fetch remote images itself, and Grok drops `reasoning_effort: "none"` (it always reasons) while `low`, `medium`, `high`, and `xhigh` are sent through.
+What you'll see on the native route is that the response contains AWS's own `id` and `service_tier` fields, the tool call ids are AWS's own (`call_0` for the GPT-5.6 and newer families and Grok, `chatcmpl-tool-...` for GPT-OSS) rather than `tooluse_...`, `max_tokens` is sent as `max_completion_tokens`, the JSON schema `response_format` is sent through as you wrote it, `service_tier` follows the [Service Tier](#usage---service-tier) table with the tier sent as a string, first in `v1.114.0-rc.1` <SinceVersion v="1.114.0" /> (earlier releases send it as you wrote it), `n` greater than 1 is not supported (as on Converse), GPT-OSS reasoning comes back in `reasoning_content` (LiteLLM splits it out of the inline `<reasoning>...</reasoning>` prefix that AWS returns) without the Converse only `thinking_blocks` field, an `http(s)://` image URL in a message is downloaded by LiteLLM and sent inline as a `data:` URL as the endpoint doesn't itself fetch remote images, and Grok drops `reasoning_effort: "none"` (it always reasons) whilst `low`, `medium`, `high` and `xhigh` are all sent through.
 
 On the GPT-5.6 and newer families, AWS ties `temperature`, `top_p`, `frequency_penalty`, `presence_penalty`, `logprobs`, and `top_logprobs` to reasoning being off: with `reasoning_effort: "none"` LiteLLM sends them through as you wrote them, and with any other effort, or none set, AWS would answer 400, so LiteLLM answers 400 up front naming the parameters, or drops them when `drop_params` is on. GPT-6.1 does not take `"none"` at all, so it never samples on Bedrock. Converse rejects `temperature` and `top_p` for these models at every effort, so `reasoning_effort: "none"` on the native route is the one way to sample them. GPT-OSS always refuses `logit_bias` and Grok always refuses the penalties, at any effort, with the same 400-or-drop handling.
 
