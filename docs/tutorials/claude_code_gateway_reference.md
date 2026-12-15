@@ -278,6 +278,31 @@ curl --fail-with-body -X POST "$PROXY_BASE_URL/config/field/update" \
 
 Read `GET /claude_code_gateway/managed/settings` with a gateway session token to verify that `settings.permissions.defaultMode` is `plan`. All teams receive this document. Other workers and pods load it on their next config reload, which runs every 30 seconds by default (`general_settings.proxy_config_reload_interval_seconds`).
 
+### Preview of per-team settings
+
+:::note Pending implementation
+The [draft implementation](https://github.com/BerriAI/litellm/pull/58650) is available for testing. The examples below require a build that includes it. The [proposed first release](https://github.com/BerriAI/litellm/discussions/58337#discussioncomment-20416235) covers global and team policies for Claude Code.
+:::
+
+On that build, a proxy admin can set a policy for the team selected at gateway sign-in. Use the LiteLLM team ID for `scope_id` and put the Claude Code document under `config.claude_code`. A `PUT` replaces the policy and its locks for that scope. For example, replace `YOUR_TEAM_ID` with the ID of the team that should require approval for `git push`.
+
+```bash
+curl --fail-with-body -X PUT "$PROXY_BASE_URL/agent_policies" \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "scope_type": "team",
+    "scope_id": "YOUR_TEAM_ID",
+    "config": {"claude_code": {"permissions": {"ask": ["Bash(git push *)"]}}}
+  }'
+```
+
+The gateway starts with the organization-wide managed settings, applies the `global` agent policy if present, then applies the team policy. Objects merge by key. Lists retain the inherited entries and append distinct team entries. A team scalar replaces an inherited scalar unless a parent policy locks the path through `locked_keys`. For example, a global policy can lock `claude_code.permissions.defaultMode` and still let teams add approval rules under `claude_code.permissions.ask`.
+
+To preview the result as a proxy admin, call `GET /agent_policies/effective?team_id=YOUR_TEAM_ID&harness=claude_code`. The `harness_output` field shows what Claude Code receives. Verify it with a session signed in to that team using `GET /claude_code_gateway/managed/settings`. The ETag changes when the effective document changes. A matching `If-None-Match` still returns `304`.
+
+To remove the team override, call `DELETE /agent_policies?scope_type=team&scope_id=YOUR_TEAM_ID` as a proxy admin. That team then receives the global settings, as does a session without a team. If no Claude Code document applies, the gateway returns `404`.
+
 ### Set the default model
 
 On gateway sessions Claude Code chooses the model behind **Default** and the `opus` alias by itself, and it can be an older Opus than the one Claude Code uses with the Anthropic API. Claude Code 2.1.341, for example, sends `claude-opus-4-7` on gateway sessions. To choose the model yourself, set `ANTHROPIC_DEFAULT_OPUS_MODEL` in the managed `env` block to a model name the proxy resolves
