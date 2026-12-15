@@ -231,14 +231,22 @@ What it covers:
 
 - Chat Completions parts (`image_url`, `file`, `input_audio`, `video_url`), Responses API parts (`input_image`, `input_file`), and Anthropic `/v1/messages` blocks (`image`, `document`, `container_upload`), including those inside a `tool_result` block, a replayed web fetch result, or a Responses API `function_call_output`
 - Responses API computer use screenshots and replayed `image_generation_call` items
+- Images replayed in an assistant message's `images` field
 - Parts that point at a URL or a file id, as well as inline base64
 - Success and failure logs
 - Tool calls, tool results, and thinking blocks are kept
 - A message that holds only attachments is logged with an empty `content` list
 
-It applies to the `messages` field of the [StandardLoggingPayload](./logging_spec), which is what most logging callbacks send, for example S3, SQS, Datadog, GCS, Azure Blob Storage, LangSmith, ClickHouse, the generic API callback, and custom callbacks that read `standard_logging_object`.
+It applies to the `messages` field of the [StandardLoggingPayload](./logging_spec), which is what most logging callbacks send, for example S3, SQS, Datadog, GCS, Azure Blob Storage, LangSmith, ClickHouse, the generic API callback, and custom callbacks that read `standard_logging_object`. It also applies to the callbacks that build their input from the request messages: Langfuse, Langfuse OTel, OpenTelemetry (`callbacks: ["otel"]`), Arize, Weave, Logfire, Langtrace, MLflow, DeepEval, Braintrust, DynamoDB, PromptLayer, New Relic, Rubrik's record of a blocked request, Athina's `prompt` field, and the `datadog_use_v1` and `generic_api_use_v1` paths.
 
-It does not apply to callbacks that build their input from the request itself: Langfuse, OpenTelemetry (`callbacks: ["otel"]`), Arize, MLflow, DeepEval, and Braintrust's `input` field. It also does not apply to pass-through endpoints, or to the request stored for the Admin UI Logs page when `store_prompts_in_spend_logs` is on.
+It does not apply to:
+
+- the OpenTelemetry raw request span, which exports the provider request body as `llm.<provider>.*` attributes
+- Athina's `request` field, which sends the whole call details
+- model responses, such as audio a model returns
+- realtime audio events sent to Langfuse
+- pass-through endpoints
+- the request stored for the Admin UI Logs page when `store_prompts_in_spend_logs` is on
 
 Without this setting, `MAX_BASE64_LENGTH_FOR_LOGGING` (default `64`) already shortens base64 data in these parts to a size placeholder and keeps the part. `sqs_strip_base64_files` and `s3_strip_base64_files` remain available to strip for those callbacks.
 
@@ -1301,7 +1309,7 @@ litellm_settings:
     s3_path: my-test-path # [OPTIONAL] set path in bucket you want to write logs to
     s3_endpoint_url: https://s3.amazonaws.com  # [OPTIONAL] S3 endpoint URL, if you want to use Backblaze/cloudflare s3 buckets
     s3_use_virtual_hosted_style: false # [OPTIONAL] use virtual-hosted-style URLs (bucket.endpoint/key) instead of path-style (endpoint/bucket/key). Useful for S3-compatible services like MinIO
-    s3_strip_base64_files: false # [OPTIONAL] remove base64 files before storing in s3
+    s3_strip_base64_files: false # [OPTIONAL] remove base64 files before storing in s3. To drop them from every logging callback, use litellm_settings.strip_base64_files_from_logs
     s3_server_side_encryption: aws:kms # [OPTIONAL] server-side encryption algorithm for log objects: AES256 or aws:kms
     s3_sse_kms_key_id: arn:aws:kms:us-west-2:111122223333:key/my-key-id # [OPTIONAL] KMS key id or ARN to encrypt log objects with; requires s3_server_side_encryption: aws:kms (inferred automatically if only the key id is set)
     s3_max_concurrent_uploads: 16 # [OPTIONAL] cap on simultaneous PUTs per flush; values below 1 or non integers fall back to 16 with a warning
@@ -1463,6 +1471,7 @@ litellm_settings:
     sqs_strip_base64_files: false
     # If true, LiteLLM will remove or redact base64-encoded binary data (e.g., PDFs, images, audio)
     # from logged messages to avoid large payloads. SQS has a 1 MB payload size limit.
+    # To drop attachments from every logging callback, set litellm_settings.strip_base64_files_from_logs instead.
 
 ```
 
