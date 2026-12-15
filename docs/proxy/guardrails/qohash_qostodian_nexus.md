@@ -18,5 +18,3 @@ Qostodian Nexus operates on a **zero-copy, data-sovereign processing model**: co
 
 - **Use a secure connection** between LiteLLM and Qostodian Nexus in production environments
 - **Deploy Qostodian Nexus in customer-controlled infrastructure** (on-premises or cloud tenant) to ensure data stays within your security boundary
-
-For everything on the Qostodian Nexus side, including deployment, policies, recommended LiteLLM settings and supported versions, refer to the documentation Qohash provides to customers, or contact [Qohash support](https://support.qohash.com).
