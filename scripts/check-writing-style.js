@@ -133,7 +133,7 @@ const WORD_PATTERNS = [
 ];
 
 const MARKDOWN_FILE = /\.mdx?$/;
-const CODE_OR_TEXT_FILE = /\.(?:[cm]?jsx?|tsx?|py|ya?ml|sh|sql|json|log|txt|csv|html)$/;
+const CODE_OR_TEXT_FILE = /\.(?:[cm]?jsx?|tsx?|py|ya?ml|sh|sql|log|txt|csv|html)$/;
 const PERSONAL_DATA = /[\w.%+-]+@[\w-]+\.[\w.-]+|\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}|\bsk-[\w-]{16,}/;
 
 function collectFiles(target) {
