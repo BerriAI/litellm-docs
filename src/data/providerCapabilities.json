@@ -793,6 +793,12 @@
       "chat"
     ]
   },
+  "providers/relace": {
+    "prefix": "relace",
+    "capabilities": [
+      "chat"
+    ]
+  },
   "providers/replicate": {
     "prefix": "replicate",
     "capabilities": [
