@@ -1582,7 +1582,6 @@ const sidebars = {
       label: "Supported Endpoints",
       link: {type: "doc", id: "supported_endpoints"},
       items: [
-        "assistants",
         { type: "ref", id: "audio_transcription" },
         { type: "ref", id: "text_to_speech" },
         {
