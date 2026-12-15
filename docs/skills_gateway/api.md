@@ -83,9 +83,9 @@ curl --fail-with-body "$LITELLM_URL/skill-hub/skills/upload" \
   -F "version=1.0.0"
 ```
 
-For a private repository, include a read-only `access_token` in the import request. LiteLLM uses it for that download only. LiteLLM rejects symlinks in the selected folder.
+Starting in v1.115.0-dev.2, you can import from a private GitHub or GitLab repository. Include a read-only `access_token` in the import request. LiteLLM uses it for that download only. LiteLLM rejects symlinks in the selected folder.
 
-[github-api]: /docs/skills_gateway/github_import?method=api#import-a-skill
+[github-api]: /docs/skills_gateway/github_import?refresh=api#refresh-from-source
 
 Keep upload and repository ZIPs within 10 MiB, 1,000 entries, and 50 MiB of unpacked data, including files outside the selected skill. Each selected file can use 10 MiB. `SKILL.md` can use 1 MiB. Leave room for generated compatibility metadata. The selected skill can contain at most 999 files, and the stored package must fit the unpacked-size limit. Oversized stored packages return `422`. Upload and import return `409` for an existing name. Use an update route to replace it.
 
@@ -118,8 +118,8 @@ Use these endpoints to manage skills. Replace `{name}` with the skill name, such
 | Endpoint | Auth | Purpose |
 |----------|------|---------|
 | `POST /skill-hub/skills/upload` | Writable user | Submit a portable ZIP. Admins publish without review |
-| `POST /skill-hub/skills/import` | Writable user | Submit a public GitHub or skills.sh snapshot. Admins publish directly |
-| `POST /skill-hub/skills/{name}/refresh` | Writable user with access | [Refresh a GitHub skill][github-api] from the saved Git source |
+| `POST /skill-hub/skills/import` | Writable user | Submit a GitHub or skills.sh snapshot. Starting in v1.115.0-dev.2, you can also import from GitLab and private repositories. Admins publish directly |
+| `POST /skill-hub/skills/{name}/refresh` | Writable user with access | [Refresh a GitHub skill][github-api] from the saved Git source. LiteLLM added this endpoint in v1.115.0-dev.2 |
 | `GET /skill-hub/skills` | LiteLLM key | Search visible skills with `query`, `offset`, and `limit` (1–100) |
 | `GET /skill-hub/skills/{name}` | LiteLLM key | Read visible skill metadata and download URLs |
 | `GET /skill-hub/skills/{name}/content` | LiteLLM key, or eligible public access | Read the original `SKILL.md` |

@@ -26,7 +26,7 @@ You need write access to Skills Hub. A proxy admin reviews member submissions. A
 <Tabs queryString="method">
 <TabItem value="dashboard" label="UI" default>
 
-1. Open **Skills Hub** > **+ Register your skill** > **Add from URL**.
+1. Open **Skills Hub** > **+ Register your skill** > **Add from URL**. On v1.110.x and v1.111.x, select **Import URL** instead.
 2. Paste `https://github.com/BerriAI/litellm-skills` into **Source URL**.
 3. Select **Store a copy in LiteLLM** and enter `view-usage` in **Skill selector**.
 4. Select **Submit for approval**. If you're a proxy admin, select **Register skill**.
@@ -43,13 +43,6 @@ Open **Skills Hub** > **Submissions**. Select **Review** beside `view-usage`.
 ![The pending view-usage submission and its Review button.](../../img/skills_gateway/github-submissions.png)
 
 Select **Download submitted ZIP** and inspect the files. Choose **Approve and publish** or **Reject**.
-
-</details>
-
-<details>
-<summary>Refresh this copy manually</summary>
-
-Open **Published skills** > **view-usage** > **Refresh from source**. Leave **Git ref** blank to reuse the saved ref and select **Refresh**. If the files match, LiteLLM tells you the skill is up to date.
 
 </details>
 
@@ -94,7 +87,7 @@ curl --fail-with-body "$SUBMISSION/archive" \
   -o submitted-skill.zip
 ```
 
-Check that `submission.status` is `pending_review` and inspect the ZIP. Replace `0` with the `submission.revision` you reviewed. To reject the submission, change `/approve` to `/reject`.
+Check that `submission.status` is `pending_review` and inspect the ZIP. On v1.111.0 or later, replace `0` with the `submission.revision` you reviewed. On v1.110.x, omit `-d` and its value to send the request without a body. To reject the submission, change `/approve` to `/reject`.
 
 ```bash
 curl --fail-with-body -X PUT "$SUBMISSION/approve" \
@@ -119,21 +112,55 @@ For a new skill, expect `"name": "view-usage"` and `"version": "1.0.0"`. To inst
 
 </details>
 
-<details>
-<summary>Refresh this copy manually</summary>
+</TabItem>
+</Tabs>
+
+<details open id="refresh-from-source">
+<summary>Refresh a published skill from GitHub</summary>
+
+<SinceVersion v="1.115.0-dev.2" />
+
+Refresh `view-usage` to check for changes without importing it again.
+
+<Tabs queryString="refresh">
+<TabItem value="dashboard" label="UI" default>
+
+Open **Skills Hub** > **Published skills** > **view-usage**. Select **Refresh from source**.
+
+![Refresh from source next to Install / Share on the view-usage page.](../../img/skills_gateway/github-refresh-button.png)
+
+Check **Stored source**. Leave **Git ref** blank to reuse the saved branch, tag, or commit. For this public repository, leave **Access token** blank. Select **Refresh**.
+
+![Refresh skill from source dialog with the LiteLLM skills repository and optional Git ref and access token fields.](../../img/skills_gateway/github-refresh-dialog.png)
+
+</TabItem>
+<TabItem value="api" label="API">
+
+Send `POST /skill-hub/skills/view-usage/refresh` without a request body to reuse the saved Git ref. In Bash, replace `https://litellm.example.com` with your gateway URL. Enter a [virtual key](../proxy/virtual_keys.md) with write access to Skills Hub at the prompt.
 
 ```bash
+LITELLM_URL="https://litellm.example.com"
+read -rsp "LiteLLM key: " LITELLM_API_KEY
+echo
+
 curl --fail-with-body -X POST \
   "$LITELLM_URL/skill-hub/skills/view-usage/refresh" \
   -H "Authorization: Bearer $LITELLM_API_KEY"
 ```
 
-If the files match, LiteLLM returns the current version. Changes follow the same approval process as the first import.
+</TabItem>
+</Tabs>
+
+If the files match, LiteLLM keeps the current version. If the files differ, proxy admins publish a new version directly. Members submit changes for [admin approval](./dashboard.md#review-a-submission).
 
 </details>
 
-</TabItem>
-</Tabs>
+<details>
+<summary>Refresh from a private repository</summary>
+
+Enter a read-only GitHub token in **Access token**. For the API, send the token in the `access_token` field of the JSON request body. LiteLLM uses the token for this refresh only. Provide it again each time you refresh.
+
+</details>
 
 ## What's next?
 

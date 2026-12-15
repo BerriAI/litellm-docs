@@ -14,28 +14,15 @@ import SyncScript from './_sync_script.mdx';
 
 Use GitHub Actions to sync a repository with [Skills Hub](../skills_gateway.md). Each merge to `main` submits new or changed skills for review.
 
-For one [imported skill](./github_import.md), open **Skills Hub** > **Published skills**, select the skill and choose **Refresh from source**. The dashboard refreshes it on demand. Automatic updates require a CI job or scheduler.
+Starting in v1.115.0-dev.2, use [Refresh from source in the dashboard](./github_import.md#refresh-from-source) or [schedule the refresh API call][refresh-api] to update a single imported skill.
 
-<details>
-<summary>Automate updates for one imported skill with the API</summary>
-
-After you [import view-usage](./github_import.md) and publish it, run this command on a schedule or after each merge. Set `LITELLM_URL` to your gateway URL and store a member key with write access in `LITELLM_API_KEY`.
-
-```bash
-curl --fail-with-body -X POST \
-  "$LITELLM_URL/skill-hub/skills/view-usage/refresh" \
-  -H "Authorization: Bearer $LITELLM_API_KEY"
-```
-
-LiteLLM checks the saved Git ref. If the files match, you get the current version. If they change, send the `submission_id` to a proxy admin for [approval](./dashboard.md#review-a-submission).
-
-</details>
+[refresh-api]: /docs/skills_gateway/github_import?refresh=api#refresh-from-source
 
 {/* TODO: Add a Loom walkthrough of the GitHub environment and the first sync. */}
 
 ## Before you begin
 
-Use a repository with `main` as the default branch. You need permission to manage GitHub Actions, environments and rulesets. Your runner must reach LiteLLM over HTTPS.
+Use a repository with `main` as the default branch. You need permission to manage GitHub Actions, environments, and rulesets. For private repositories, rulesets require a paid plan such as GitHub Pro or GitHub Team. Your runner must reach LiteLLM over HTTPS.
 
 Get a dedicated [member key](../proxy/virtual_keys.md) with write access to Skills Hub. New skills are [public by default](./access.md), even if your repository is private.
 
@@ -149,7 +136,7 @@ To manage the secret in Terraform too, use [github_actions_environment_secret](h
 
 ## Prepare the repository
 
-Save the Python code below as `ci/sync_skills.py`.
+Save the Python sync script as `ci/sync_skills.py`.
 
 <details>
 <summary>Copy the Python sync script</summary>
