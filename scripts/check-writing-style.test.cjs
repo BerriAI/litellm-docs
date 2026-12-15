@@ -136,6 +136,11 @@ test("code and text files get only the credential check", () => {
   assert.deepEqual(warnings, []);
 });
 
+test("content checked without a filename gets the prose checks", () => {
+  const { errors } = checkContent("Of course this card — a demo");
+  assert.match(errors.map((e) => e.message).join("\n"), /em dash/);
+});
+
 test("the CLI reads code files, honors --credentials-only, and never prints a line holding personal data", () => {
   const fs = require("node:fs");
   const os = require("node:os");
@@ -146,7 +151,9 @@ test("the CLI reads code files, honors --credentials-only, and never prints a li
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "writing-style-"));
   fs.writeFileSync(path.join(root, "page.md"), `Reach jane — ${address}\nCall (147) 263-9084 — any time\n`);
   fs.writeFileSync(path.join(root, "example.py"), `TOKEN = "${githubPat}"\n`);
-  fs.writeFileSync(path.join(root, "openapi.json"), `{"token": "${githubPat}"}\n`);
+  fs.mkdirSync(path.join(root, "static"));
+  fs.writeFileSync(path.join(root, "static", "openapi.json"), `{"token": "${githubPat}"}\n`);
+  fs.writeFileSync(path.join(root, "static", "fixture.json"), `{"token": "${githubPat}"}\n`);
   const run = (...args) => spawnSync(process.execPath, [path.join(__dirname, "check-writing-style.js"), ...args, root], { encoding: "utf8" });
 
   const full = run();
@@ -161,6 +168,7 @@ test("the CLI reads code files, honors --credentials-only, and never prints a li
   assert.equal(credentialsOnly.status, 1);
   assert.doesNotMatch(credentialsOnly.stdout, /em dash/);
   assert.match(credentialsOnly.stdout, /example\.py:1  credential-shaped literal/);
+  assert.match(credentialsOnly.stdout, /fixture\.json:1  credential-shaped literal/);
   assert.doesNotMatch(full.stdout + credentialsOnly.stdout, /openapi\.json/);
   fs.rmSync(root, { recursive: true });
 });

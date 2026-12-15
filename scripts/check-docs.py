@@ -919,27 +919,38 @@ def new_page_errors(base_ref, repo_root):
 
 EXAMPLE_EMAIL_RE = re.compile(r"(?<![\w.%+-])([A-Za-z0-9._%+-]+)@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})(?![\w-])")
 EXAMPLE_EMAIL_DOMAIN_RE = re.compile(
-    r"(?:^|\.)(?:example\.(?:com|org|net)|(?:your-?|my-?)?company\.com|acme\.com|[a-z0-9-]+\.(?:example|test|invalid|localhost))$",
+    r"(?:^|\.)(?:example\.(?:com|org|net)|[a-z0-9-]+\.(?:example|test|invalid|localhost))$",
     re.I,
 )
-PUBLIC_CONTACT_EMAILS = frozenset(
-    f"{inbox}@berri.ai" for inbox in ("support", "security", "sales", "product", "recruiting", "krrish", "ishaan")
-)
+PUBLIC_CONTACT_EMAILS = frozenset(f"{inbox}@berri.ai" for inbox in ("support", "security", "sales", "product", "recruiting"))
+FOUNDER_EMAILS = frozenset(f"{founder}@berri.ai" for founder in ("krrish", "ishaan"))
+OUR_EMAILS_FOOTER_RE = re.compile(r"^\s*(?:[-*]\s+)?Our emails\b")
 EXAMPLE_PHONE_RE = re.compile(
     r"(?<![\w.+-])(?<!\d[ \t])(?:\+1(\d{3})(\d{3})\d{4}"
-    r"|(?:(?:\+\d{1,3}|1)[\s.-]?)?(?:\((\d{3})\)[\s.-]?|(\d{3})[\s.-])(\d{3})[\s.-]\d{4})(?![\w-]|[ \t]+\d)"
+    r"|(?:(?:\+\d{1,3}|1)[\s.-]?)?(?:\((\d{3})\)[\s.-]?|(\d{3})[\s.-])(\d{3})[\s.-]\d{4})(?![\w-]|[ \t]+\d[\d.]*(?![\w/:]))"
 )
 EXAMPLE_KEY_RE = re.compile(r"(?<![\w-])sk-([A-Za-z0-9_-]{16,})")
 URL_USERINFO_RE = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://[^/?#]*\Z")
 PLACEHOLDER_KEY_RE = re.compile(r"your|example|test|(.)\1{3}", re.I)
-JS_EXTS = (".js", ".jsx", ".ts", ".tsx")
-EXAMPLE_PII_EXTS = (*MD_EXTS, *JS_EXTS, ".py", ".yaml", ".yml", ".sh")
+JS_EXTS = (".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs")
+EXAMPLE_PII_EXTS = (*MD_EXTS, *JS_EXTS, ".py", ".yaml", ".yml", ".sh", ".html", ".json", ".csv", ".txt", ".log")
+EXAMPLE_PII_SKIPPED_PATHS = frozenset({"blog/authors.yml"})
+KEEP_EXAMPLE_PII_HINTS = (
+    (MD_EXTS, "{/* keep-example-pii */} (a comment such as `# keep-example-pii` inside code)"),
+    ((".jsx", ".tsx"), "a `// keep-example-pii` comment, or {/* keep-example-pii */} inside JSX markup"),
+    (JS_EXTS, "a `// keep-example-pii` comment"),
+    ((".py", ".yaml", ".yml", ".sh"), "a `# keep-example-pii` comment"),
+    ((".html",), "a `<!-- keep-example-pii -->` comment"),
+)
 DIFF_HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
 
 
 def is_real_email(match, line):
     local, domain = match.group(1), match.group(2).lower()
-    if EXAMPLE_EMAIL_DOMAIN_RE.search(domain) or f"{local.lower()}@{domain}" in PUBLIC_CONTACT_EMAILS:
+    address = f"{local.lower()}@{domain}"
+    if EXAMPLE_EMAIL_DOMAIN_RE.search(domain) or address in PUBLIC_CONTACT_EMAILS:
+        return False
+    if address in FOUNDER_EMAILS and OUR_EMAILS_FOOTER_RE.match(line):
         return False
     if local == "git" or domain in ("noreply.github.com", "users.noreply.github.com"):
         return False
@@ -981,9 +992,7 @@ def redact_example_pii(text):
 
 
 def keep_example_pii_hint(path):
-    if path.endswith(MD_EXTS):
-        return "{/* keep-example-pii */} (a comment such as `# keep-example-pii` inside code)"
-    return "a `// keep-example-pii` comment" if path.endswith(JS_EXTS) else "a `# keep-example-pii` comment"
+    return next((hint for exts, hint in KEEP_EXAMPLE_PII_HINTS if path.endswith(exts)), "the text `keep-example-pii` on the line")
 
 
 def example_pii_message(kind, path):
@@ -1053,7 +1062,7 @@ def example_pii_errors(base_ref, roots, repo_root=REPO_ROOT):
     return [
         ("example-pii", path, line_no, example_pii_message(kind, path))
         for path, line_no, text in lines
-        if path.endswith(EXAMPLE_PII_EXTS) and not path.endswith(".min.js")
+        if path.endswith(EXAMPLE_PII_EXTS) and not path.endswith(".min.js") and path not in EXAMPLE_PII_SKIPPED_PATHS
         for kind, _ in example_pii_literals(text)
     ]
 

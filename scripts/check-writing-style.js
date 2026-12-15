@@ -133,12 +133,16 @@ const WORD_PATTERNS = [
 ];
 
 const MARKDOWN_FILE = /\.mdx?$/;
-const CODE_OR_TEXT_FILE = /\.(?:[cm]?jsx?|tsx?|py|ya?ml|sh|sql|log|txt|csv|html)$/;
+const CODE_OR_TEXT_FILE = /\.(?:[cm]?jsx?|tsx?|py|ya?ml|sh|sql|log|txt|csv|html|json)$/;
+const SYNCED_API_REFERENCE = /(?:^|[\\/])static[\\/]openapi\.json$/;
 const PERSONAL_DATA = /[\w.%+-]+@[\w-]+\.[\w.-]+|\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}|\bsk-[\w-]{16,}/;
 
 function collectFiles(target) {
   const stat = fs.statSync(target);
-  if (!stat.isDirectory()) return MARKDOWN_FILE.test(target) || CODE_OR_TEXT_FILE.test(target) ? [target] : [];
+  if (!stat.isDirectory()) {
+    if (SYNCED_API_REFERENCE.test(target)) return [];
+    return MARKDOWN_FILE.test(target) || CODE_OR_TEXT_FILE.test(target) ? [target] : [];
+  }
   const out = [];
   for (const entry of fs.readdirSync(target, { withFileTypes: true })) {
     if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
@@ -251,7 +255,7 @@ function credentialErrors(content, lines, file) {
   return [...pemErrors(content, lines, file), ...lineErrors];
 }
 
-function checkContent(content, file = "<input>", { credentialsOnly = !MARKDOWN_FILE.test(file) } = {}) {
+function checkContent(content, file = "<input>", { credentialsOnly = CODE_OR_TEXT_FILE.test(file) } = {}) {
   const lines = content.split("\n");
   if (credentialsOnly) return { errors: credentialErrors(content, lines, file), warnings: [] };
   const errors = pemErrors(content, lines, file);

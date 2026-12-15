@@ -31,15 +31,16 @@ class ExamplePiiLineTests(unittest.TestCase):
         for line in ("alice@example.com", "bob@sub.example.org", "a@team.test", "x@host.invalid", "support@berri.ai"):
             self.assertEqual(kinds(line), [], line)
 
-    def test_our_emails_footer_and_placeholder_company_domains_pass(self):
-        for line in (
-            "- Our emails ishaan" + "@berri.ai / krrish" + "@berri.ai",
-            "user@company.com",
-            "admin@your-company.com",
-            "ops@mycompany.com",
-            "alice@acme.com",
-        ):
+    def test_founder_addresses_pass_only_in_the_our_emails_footer(self):
+        founders = "ishaan" + "@berri.ai / krrish" + "@berri.ai"
+        for line in (f"- Our emails {founders}", f"Our emails {founders}"):
             self.assertEqual(kinds(line), [], line)
+        self.assertEqual(kinds(f'-d \'{{"user_email": "{founders.split(" / ")[1]}"}}\''), ["email address"])
+        self.assertEqual(kinds(f"Signer Email: {founders}"), ["email address", "email address"])
+
+    def test_registered_placeholder_domains_are_flagged(self):
+        for line in ("user@company.com", "admin@your-company.com", "ops@mycompany.com", "alice@acme.com", "bob@mail.acme.com"):
+            self.assertEqual(kinds(line), ["email address"], line)
 
     def test_git_remotes_noreply_and_connection_strings_pass(self):
         for line in (
@@ -72,7 +73,14 @@ class ExamplePiiLineTests(unittest.TestCase):
             '<path d="M500 570 820 380 1110 550 1430 360" />',
         ):
             self.assertEqual(kinds(line), [], line)
-        for line in ("call 147 263 9084 today", f"call {REAL_PHONE}.", f"call {REAL_PHONE} or email"):
+        for line in (
+            "call 147 263 9084 today",
+            f"call {REAL_PHONE}.",
+            f"call {REAL_PHONE} or email",
+            f"call {REAL_PHONE} 24/7",
+            f"call {REAL_PHONE} 9am to 5pm",
+            f"call {REAL_PHONE} 9:00 to 17:00",
+        ):
             self.assertEqual(kinds(line), ["phone number"], line)
 
     def test_random_looking_keys_are_flagged_and_placeholders_pass(self):
@@ -188,12 +196,35 @@ class ExamplePiiDiffTests(unittest.TestCase):
             errors = checks.example_pii_errors("HEAD", ["static"], repo_root=str(root))
         self.assertEqual(sorted((e[1], e[2]) for e in errors), [("static/examples/project.yaml", 1), ("static/examples/run.py", 1)])
 
+    def test_data_and_text_files_are_checked(self):
+        names = ("fixture.json", "rows.csv", "page.html", "notes.txt", "run.log", "widget.mjs", "config.cjs")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.git(root, "init", "-q")
+            self.git(root, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "base", "--allow-empty")
+            (root / "static").mkdir()
+            for name in names:
+                (root / "static" / name).write_text(f"key {REAL_KEY}\n")
+            errors = checks.example_pii_errors("HEAD", ["static"], repo_root=str(root))
+        self.assertEqual(sorted(e[1] for e in errors), sorted(f"static/{n}" for n in names))
+
+    def test_blog_authors_file_is_skipped(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.git(root, "init", "-q")
+            self.git(root, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "base", "--allow-empty")
+            (root / "blog" / "post").mkdir(parents=True)
+            (root / "blog" / "authors.yml").write_text(f"jane:\n  email: {TEAM_EMAIL}\n")
+            (root / "blog" / "post" / "authors.yml").write_text(f"jane:\n  email: {TEAM_EMAIL}\n")
+            errors = checks.example_pii_errors("HEAD", ["blog"], repo_root=str(root))
+        self.assertEqual([(e[1], e[2]) for e in errors], [("blog/post/authors.yml", 2)])
+
     def test_messages_name_the_marker_for_the_file_type(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             self.git(root, "init", "-q")
             self.git(root, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "base", "--allow-empty")
-            for name in ("docs/page.md", "src/card.js", "static/run.py"):
+            for name in ("docs/page.md", "src/card.js", "src/Card.jsx", "static/run.py", "static/page.html", "static/data.json"):
                 (root / name).parent.mkdir(parents=True, exist_ok=True)
                 (root / name).write_text(f"{GMAIL}\n")
             errors = checks.example_pii_errors("HEAD", ["docs", "src", "static"], repo_root=str(root))
@@ -202,6 +233,10 @@ class ExamplePiiDiffTests(unittest.TestCase):
         self.assertIn("`// keep-example-pii`", markers["src/card.js"])
         self.assertNotIn("#", markers["src/card.js"])
         self.assertIn("`# keep-example-pii`", markers["static/run.py"])
+        self.assertIn("{/* keep-example-pii */} inside JSX markup", markers["src/Card.jsx"])
+        self.assertIn("`<!-- keep-example-pii -->`", markers["static/page.html"])
+        self.assertNotIn("#", markers["static/data.json"])
+        self.assertNotIn("//", markers["static/data.json"])
 
     def test_diff_context_settings_do_not_shift_line_numbers(self):
         with tempfile.TemporaryDirectory() as directory:
