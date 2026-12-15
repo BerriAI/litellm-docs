@@ -28,7 +28,7 @@ Ask your LiteLLM administrator to confirm that the Skills Hub database migration
 
 ## Prepare the repository
 
-Save the Python code below as `ci/sync_skills.py`.
+Save the Python sync script as `ci/sync_skills.py`.
 
 <details>
 <summary>Copy the Python sync script</summary>
