@@ -1220,7 +1220,7 @@ Bedrock sells each tier per model, so check the model's page in the [Bedrock ser
 
 ### OpenAI-compatible `service_tier` parameter
 
-LiteLLM also supports the OpenAI-style `service_tier` parameter, which it translates to Bedrock's native `serviceTier` format. Tier names match in any letter case. <SinceVersion v="1.111.0" />
+LiteLLM also supports the OpenAI-style `service_tier` parameter, which it translates to Bedrock's native `serviceTier` format. Tier names match in any letter case. <SinceVersion v="1.111.0" />, and in `v1.108.26` on the 1.108.x LTS line
 
 | OpenAI `service_tier` | Bedrock `serviceTier` |
 |-----------------------|----------------------|
@@ -1233,9 +1233,11 @@ LiteLLM also supports the OpenAI-style `service_tier` parameter, which it transl
 | `"auto"` or `null` | Not sent, so Bedrock picks its default tier |
 | Any other value | 400 error, or dropped when `drop_params` is on |
 
-Before v1.111.0, LiteLLM sent `"auto"` as `{"type": "default"}` and dropped every value other than `priority`, `default`, and `flex` without an error, `"reserved"` included.
+Before v1.111.0 (v1.108.2 on the 1.108.x LTS line), LiteLLM sent `"auto"` as `{"type": "default"}` and dropped every value other than `priority`, `default`, and `flex` without an error, `"reserved"` included. Before v1.111.0 (v1.108.26 on the LTS line), `bedrock/invoke/` Nova models got no tier at all, so they ran on the default tier.
 
-The table also applies to `bedrock/invoke/` Nova models, where LiteLLM sends the tier as the `X-Amzn-Bedrock-Service-Tier` header. Other `bedrock/invoke/` models, Claude included, take no `service_tier` on `/v1/chat/completions`, so it answers the usual unsupported-param 400, or is dropped when `drop_params` is on. On `/v1/messages` to Claude through `bedrock/invoke/`, LiteLLM always drops `service_tier`.
+The table also applies to `bedrock/invoke/` Nova models, where LiteLLM sends the tier as the `X-Amzn-Bedrock-Service-Tier` header. It applies to `bedrock/invoke/` Qwen models and newer Mistral models such as `mistral.ministral-3-8b-instruct` too, where the tier goes in the request body as a string. <SinceVersion v="1.114.0" /> Other `bedrock/invoke/` models, Claude included, take no `service_tier` on `/v1/chat/completions`, so it answers the usual unsupported-param 400, or is dropped when `drop_params` is on. On `/v1/messages`, LiteLLM always drops `service_tier` for Claude models on Bedrock Invoke, which is also the route a `bedrock/` Claude model with no route prefix takes there.
+
+`/v1/responses` calls to GPT models on Bedrock's native Responses route, and calls to models on the `bedrock/openai/` imported-model route, send `service_tier` to Bedrock exactly as written. The table, the 400, and the retry below do not apply there.
 
 Rows of a batch file uploaded through `/v1/files` are checked at upload: a Nova or Claude row takes no tier, and a row for an OpenAI-format model such as gpt-oss takes `default`, `flex`, or `priority`. `"auto"` passes on every row with no tier sent, and any other tier fails the upload with a 400 naming the file line, unless `drop_params` is on.
 
@@ -1291,7 +1293,7 @@ The request returns 200 on the default tier, and the proxy logs `Dropping servic
 
 A tier Bedrock lists but the model does not sell, such as `priority` on a Claude model, reaches Bedrock, which answers 400 `The provided service tier is not supported for this model.` on Converse and Invoke, or `'priority' is not supported for 'service_tier' on this model` on the native Chat Completions route. With `drop_params` on, LiteLLM retries a request that got either message once without the tier, so it runs on the default tier. Without `drop_params`, the caller gets Bedrock's 400, and any other tier error from Bedrock reaches the caller either way. <SinceVersion v="1.114.0" />
 
-`"reserved"` always reaches Bedrock, so an account with no reservation for the model gets Bedrock's own 400, such as `The provided model identifier is invalid.`, which LiteLLM does not retry even with `drop_params` on.
+`"reserved"` always reaches Bedrock, so an account with no reservation for the model gets Bedrock's own 400, such as `The provided model identifier is invalid.` That message is not one of the two above, so LiteLLM does not retry it, even with `drop_params` on.
 
 ### Native Bedrock `serviceTier` parameter
 
