@@ -2,7 +2,7 @@
 title: "LiteLLM v1.113.5 and v1.112.7 restore spend queues and fix PgBouncer auth"
 description: "Ordinary requests go back to the spend queues by default, and new virtual keys work again behind PgBouncer and other transaction poolers."
 slug: "v1-112-7"
-date: 2026-12-15T02:32:05
+date: 2026-12-15T03:31:17
 authors:
   - name: Krrish Dholakia
     title: CEO, LiteLLM

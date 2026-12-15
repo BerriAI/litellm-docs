@@ -2,7 +2,7 @@
 title: "LiteLLM v1.113.5 and v1.112.7 restore spend queues and fix PgBouncer auth"
 description: "Ordinary requests go back to the spend queues by default, and `silent_model` also mirrors `/v1/messages` and `/v1/responses` traffic."
 slug: "v1-113-5"
-date: 2026-12-15T02:32:05
+date: 2026-12-15T04:04:10
 authors:
   - name: Krrish Dholakia
     title: CEO, LiteLLM
