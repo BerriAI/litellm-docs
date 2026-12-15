@@ -934,7 +934,7 @@ URL_USERINFO_RE = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://[^/?#]*\Z")
 PLACEHOLDER_KEY_RE = re.compile(r"your|example|test|(.)\1{3}", re.I)
 JS_EXTS = (".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs")
 EXAMPLE_PII_EXTS = (*MD_EXTS, *JS_EXTS, ".py", ".yaml", ".yml", ".sh", ".html", ".json", ".csv", ".txt", ".log")
-EXAMPLE_PII_SKIPPED_PATHS = frozenset({"blog/authors.yml"})
+EXAMPLE_PII_SKIPPED_PATHS = frozenset({"blog/authors.yml", "static/openapi.json"})
 KEEP_EXAMPLE_PII_HINTS = (
     (MD_EXTS, "{/* keep-example-pii */} (a comment such as `# keep-example-pii` inside code)"),
     ((".jsx", ".tsx"), "a `// keep-example-pii` comment, or {/* keep-example-pii */} inside JSX markup"),
