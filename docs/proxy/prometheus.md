@@ -320,12 +320,12 @@ Monitor failures while shipping logs to downstream callbacks like S3 cold storag
 
 ### SpendLogs accounting delivery metrics
 
-<SinceVersion v="1.110.0" /> Emitted by the background SpendLogs accounting delivery worker when `general_settings.use_spend_logs_ledger` is `true` (the default) and `prometheus-client` is installed. <SinceVersion v="1.112.5" /> When `use_spend_logs_ledger` is `false`, the delivery worker no longer runs, so these metrics stop updating.
+<SinceVersion v="1.110.0" /> Emitted by the background SpendLogs accounting delivery worker when `prometheus-client` is installed, `LITELLM_ACCOUNTING_DELIVERY_ENABLED` is not `false`, and the process drains `LiteLLM_SpendLogDelivery` (`general_settings.use_spend_logs_ledger: true`, running behind the Rust gateway, or after storing a customer usage delivery). A proxy with `use_spend_logs_ledger` unset or `false` that serves no customer usage requests never runs the worker and does not update these metrics.
 
 | Metric Name | Type | Description |
 |---|---|---|
 | `litellm_accounting_pending` | Gauge | Pending SpendLogs deliveries waiting to be applied to key, team, user, and daily spend totals. With multiple workers, reports the maximum across live workers (`livemax`). |
-| `litellm_accounting_parked` | Gauge | SpendLogs deliveries parked after exhausting retries on permanent failures (`livemax`). |
+| `litellm_accounting_parked` | Gauge | SpendLogs deliveries parked after repeated failures (with <SinceVersion v="1.112.6" />, failed batches retry as a whole at 4s then 8s and park all rows after 3 failures of any recordable error; undecodable payloads park immediately) (`livemax`). |
 | `litellm_accounting_oldest_pending_seconds` | Gauge | Age in seconds of the oldest pending SpendLogs delivery (`livemax`). |
 | `litellm_accounting_batch_seconds` | Histogram | Duration in seconds of each SpendLogs delivery worker flush. |
 | `litellm_accounting_batch_deliveries` | Gauge | Retained batch deliveries in `LiteLLM_SpendLogDelivery`, updated on the storage check cadence (`livemax`). |

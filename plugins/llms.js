@@ -179,7 +179,7 @@ const TASKS = [
   ['Coding agents and clients', [
     ['proxy/client_setup/overview', 'Point Claude Code, Codex, Cursor, OpenCode, or any SDK at the gateway', 'Connect clients to the gateway'],
     ['proxy/client_setup/claude_code', 'Claude Code through the gateway'],
-    ['tutorials/claude_code_max_subscription', 'Claude Code with a Claude Pro, Max, Team, or Enterprise subscription through the gateway', 'Claude Code with a Claude subscription'],
+    ['tutorials/claude_code_max_subscription', 'Claude Code with Claude Ultra or another Claude subscription through the gateway', 'Claude Code with a Claude subscription'],
     ['tutorials/claude_non_anthropic_models', 'Claude Code with models from other providers'],
     ['proxy/client_setup/codex_cli', 'Codex CLI through the gateway'],
   ]],

@@ -1541,6 +1541,30 @@ curl --location 'http://0.0.0.0:4000/chat/completions' \
 
 [**The standard logging object is logged on Azure Data Lake Storage**](../proxy/logging_spec)
 
+### View request and response content on the Logs page
+
+<SinceVersion v="1.115.0" />
+
+The proxy can load the request and response content of a Logs page row from Azure Data Lake Storage, so the content does not have to be stored in the database. Add `cold_storage_custom_logger: azure_storage` next to the callback
+
+```yaml
+litellm_settings:
+  callbacks: ["azure_storage"]
+  cold_storage_custom_logger: azure_storage
+```
+
+With the setting on, each request is written to its own file at `<date>/time-<HH-MM-SS-ffffff>_<request id>.json` in the file system, for example `2026-12-13/time-14-05-09-123456_chatcmpl-abc.json`, and the path is saved on the spend log row as `metadata.cold_storage_object_key`. When you open the row on the [Logs page](./ui_logs), the proxy reads that file and shows its request and response. The same file answers `previous_response_id` follow-ups for [Responses API session management](../response_api#session-management)
+
+<Image img={require('../../img/azure_storage_logs_page.png')} />
+
+Things to know
+
+- The identity or key from step 2 also needs to read the files. Storage Blob Data Contributor and the account key both cover it
+- Only rows written while the setting is on carry a path. Older rows stay empty on the Logs page, and so do rows written while `metadata` is listed under `standard_logging_payload_excluded_fields`
+- Opening a row waits up to 5 seconds for Azure. If the file cannot be read in that time the row opens without content and the proxy logs one warning that names the file
+- When `store_prompts_in_spend_logs: true` is also set, the Logs page shows the content from the database and does not read the file
+- Without the setting the callback keeps its previous file names and the Logs page reads nothing from Azure
+
 
 ## [Datadog](../observability/datadog)
 

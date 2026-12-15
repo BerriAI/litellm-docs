@@ -43,6 +43,8 @@ These settings must be in the managed file. Claude Code ignores them in `~/.clau
 
 Run `claude`, or enter `/login` in an existing session. Trust your gateway, complete SSO in the browser, and confirm the code shown in the terminal. Claude Code then shows **Cloud gateway**. Send a prompt and check LiteLLM **Logs**.
 
+To skip team selection and attribute spend to one team, have your administrator [set a default team for gateway sign-in](./claude_code_gateway_reference.md#set-a-default-team-for-gateway-sign-in).
+
 <span id="how-it-works" />
 <span id="2-verify-from-the-command-line" />
 <span id="session-lifetime-and-sign-out" />

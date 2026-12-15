@@ -85,6 +85,16 @@
       "permanent": true
     },
     {
+      "source": "/docs/proxy/fips_mode",
+      "destination": "/docs/proxy/fips_image",
+      "permanent": true
+    },
+    {
+      "source": "/docs/proxy/fips_mode.md",
+      "destination": "/docs/proxy/fips_image.md",
+      "permanent": true
+    },
+    {
       "source": "/docs/proxy/lens/coding_agents",
       "destination": "/docs/proxy/lens/coding-agents",
       "permanent": true
