@@ -263,7 +263,7 @@ Some settings need the developer's approval the first time they apply. A telemet
 
 ### Store the organization-wide document in PostgreSQL
 
-On a proxy connected to PostgreSQL, enable `general_settings.store_model_in_db` and leave `claude_code_gateway_managed_settings` out of YAML so the database owns that field. A proxy admin can then replace the whole document through the config API. The write endpoint is hidden from Swagger. This example uses `$PROXY_BASE_URL` for the origin of the proxy and `$LITELLM_MASTER_KEY` for the admin credential. See [file and database ownership](../proxy/configs.md#configyaml-vs-database-settings).
+On a proxy connected to PostgreSQL, enable `general_settings.store_model_in_db` and leave `claude_code_gateway_managed_settings` out of YAML so the database owns that field. Without `store_model_in_db`, the proxy ignores the stored document at startup and only the worker that served the write sees it. A proxy admin can then replace the whole document through the config API. Swagger does not list this endpoint in v1.113.5 and earlier. This example uses `$PROXY_BASE_URL` for the origin of the proxy and `$LITELLM_MASTER_KEY` for the admin credential. See [file and database ownership](../proxy/configs.md#configyaml-vs-database-settings).
 
 ```bash
 curl --fail-with-body -X POST "$PROXY_BASE_URL/config/field/update" \
@@ -276,32 +276,7 @@ curl --fail-with-body -X POST "$PROXY_BASE_URL/config/field/update" \
   }'
 ```
 
-Read `GET /claude_code_gateway/managed/settings` with a gateway session token to verify that `settings.permissions.defaultMode` is `plan`. All teams receive this document.
-
-### Preview of per-team settings
-
-:::note Pending implementation
-The [draft implementation](https://github.com/BerriAI/litellm/pull/58650) is available for testing. The examples below require a build that includes it. The [proposed first release](https://github.com/BerriAI/litellm/discussions/58337#discussioncomment-20416235) covers global and team policies for Claude Code.
-:::
-
-On that build, a proxy admin can set a policy for the team selected at gateway sign-in. Use the LiteLLM team ID for `scope_id` and put the Claude Code document under `config.claude_code`. A `PUT` replaces the policy and its locks for that scope. For example, replace `YOUR_TEAM_ID` with the ID of the team that should require approval for `git push`.
-
-```bash
-curl --fail-with-body -X PUT "$PROXY_BASE_URL/agent_policies" \
-  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "scope_type": "team",
-    "scope_id": "YOUR_TEAM_ID",
-    "config": {"claude_code": {"permissions": {"ask": ["Bash(git push *)"]}}}
-  }'
-```
-
-The gateway starts with the organization-wide managed settings, applies the `global` agent policy if present, then applies the team policy. Objects merge by key. Lists retain the inherited entries and append distinct team entries. A team scalar replaces an inherited scalar unless a parent policy locks the path through `locked_keys`. For example, a global policy can lock `claude_code.permissions.defaultMode` and still let teams add approval rules under `claude_code.permissions.ask`.
-
-To preview the result as a proxy admin, call `GET /agent_policies/effective?team_id=YOUR_TEAM_ID&harness=claude_code`. The `harness_output` field shows what Claude Code receives. Verify it with a session signed in to that team using `GET /claude_code_gateway/managed/settings`. The ETag changes when the effective document changes. A matching `If-None-Match` still returns `304`.
-
-To remove the team override, call `DELETE /agent_policies?scope_type=team&scope_id=YOUR_TEAM_ID` as a proxy admin. That team then receives the global settings, as does a session without a team. If no Claude Code document applies, the gateway returns `404`.
+Read `GET /claude_code_gateway/managed/settings` with a gateway session token to verify that `settings.permissions.defaultMode` is `plan`. All teams receive this document. Other workers and pods load it on their next config reload, which runs every 30 seconds by default (`general_settings.proxy_config_reload_interval_seconds`).
 
 ### Set the default model
 
