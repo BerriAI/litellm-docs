@@ -48,10 +48,16 @@ This needs a maintenance window. A proxy instance reads stored values with one k
 
 If the log says some values "are still encrypted with the previous key because they changed during the migration", keep both variables set and restart once more. If the migration fails with a database error, the boot stops with "Could not migrate stored values from the LITELLM_MIGRATE_FROM_SALT_KEY key". Fix the database problem and start again with the same two variables; the next boot continues where the failed one stopped. The migration is idempotent and safe when several workers or replicas boot at once, and it covers the same stored values as the [master key boot-time migration](#boot-time-migration).
 
-The boot stops without migrating anything if `LITELLM_SALT_KEY` is itself saved in the database's stored environment variables, because the proxy applies stored environment variables after it boots and the stored value would replace the new salt key. The error names the fix: delete that entry, then start again with the same two variables.
+The boot stops without migrating anything if `LITELLM_SALT_KEY` is itself saved in the database's stored environment variables, because the proxy applies stored environment variables after it boots and the stored value would replace the new salt key. The error names the fix: delete that entry in any letter case, then start again with the same two variables.
 
 ```sql
-UPDATE "LiteLLM_Config" SET param_value = param_value - 'LITELLM_SALT_KEY' WHERE param_name = 'environment_variables';
+UPDATE "LiteLLM_Config"
+SET param_value = (
+  SELECT COALESCE(jsonb_object_agg(key, value), '{}'::jsonb)
+  FROM jsonb_each(param_value)
+  WHERE upper(key) <> 'LITELLM_SALT_KEY'
+)
+WHERE param_name = 'environment_variables';
 ```
 
 The same variable handles the two neighbouring cases. If stored values are encrypted with the master key because no salt key was ever set, and you want to move to a dedicated salt key with a different value, set `LITELLM_MIGRATE_FROM_SALT_KEY` to the master key and `LITELLM_SALT_KEY` to the new salt key. If you remove `LITELLM_SALT_KEY` and keep `LITELLM_MIGRATE_FROM_SALT_KEY` set to its last value, the values move to the master key.
