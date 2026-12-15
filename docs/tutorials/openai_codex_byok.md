@@ -1,4 +1,5 @@
 ---
+keywords: [codex subscription, codex subscription through litellm]
 title: Use your ChatGPT subscription with Codex
 sidebar_label: ChatGPT subscription
 description: Connect Codex to LiteLLM with your ChatGPT subscription. Configure a model, create a virtual key, and start using the CLI or desktop app.

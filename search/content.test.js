@@ -95,6 +95,19 @@ test('blog extraction preserves article headings and code without author or navi
   assert.deepEqual(extractSections('<meta http-equiv="refresh" content="0;url=/elsewhere">' + html, '/blog/redirect'), []);
 });
 
+test('generated docs indexes are searchable by their own titles and descriptions', () => {
+  const url = '/docs/guardrail_providers';
+  const pages = collectPages({'docusaurus-plugin-content-docs': {default: {loadedVersions: [{
+    sidebars: {tutorialSidebar: [{type: 'category', label: 'Safety', items: [
+      {type: 'category', label: 'Guardrail Providers', link: {type: 'generated-index', permalink: url}, items: []},
+    ]}]},
+  }]}}});
+  const html = '<div class="generatedIndexPage_hash"><header><h1>Guardrail Providers</h1></header><article><p>Card noise.</p></article></div>';
+  const sections = extractSections(html, url, pages.get(url));
+  assert.equal(sections[0].text, 'Guardrail Providers');
+  assert.equal(search(createIndex(sections), 'guardrail providers')[0].url, url);
+});
+
 test('SDK scope follows the Python SDK subtree, including agents', () => {
   const docs = [
     ['python_sdk', '/docs/python_sdk'],

@@ -12,28 +12,28 @@ Start Docker, then run this in an empty folder:
 curl -fsSLO https://raw.githubusercontent.com/BerriAI/lens/main/deploy/lens/compose.yaml && docker compose up --wait && docker compose logs -n1 credentials
 ```
 
-It finishes in under a minute and prints the address to open and your setup token:
+When the services are ready, the command prints the address to open and your setup token:
 
 ```
 credentials-1  | Open http://localhost:4318/ui/ and paste this setup token: <your token>
 ```
 
-Open [http://localhost:4318/ui/](http://localhost:4318/ui/), paste the token into the **Setup token** field, and select **Sign in**. To look around without a token, select **Explore demo data** on the same page.
+Open [http://localhost:4318/ui/](http://localhost:4318/ui/), open **Admin token**, paste the token into the field, and select **Sign in**. To look around without a token, select **Explore demo data** on the same page.
 
-![Lens sign-in page with a field for the setup token.](/img/lens/quickstart-signin.webp)
+![Lens sign-in page with the Admin token section open.](/img/lens/quickstart-signin.webp)
 
 You need Docker with Docker Compose 2.24 or newer, and Docker must be running. You do not need Git, LiteLLM, Kubernetes, PostgreSQL, or a model key. The command downloads one [Compose file](https://github.com/BerriAI/lens/blob/main/deploy/lens/compose.yaml) and starts Lens and ClickHouse from published images. Lens generates its credentials on the first start and saves them in `.env` beside that file, where the token is `LENS_ADMIN_TOKEN`.
 
 ## See traces
 
-Turn on **Demo data** in the top right. Lens opens **Traces** with sample runs to look around. To record your own agent, follow [Send your first trace](../first-trace.md).
+Turn on **Demo data** in the top right, then select **Developer** in the view switch beside it. Lens opens **Traces** with sample runs to look around. A new installation starts in the **Internal** view, which shows sample company usage with **Demo data** on. To record your own agent, follow [Send your first trace](../first-trace.md).
 
-![Lens Traces page with Demo data turned on, listing sample support agent runs.](/img/lens/quickstart-demo-traces.webp)
+![The Lens Traces page in the Developer view with Demo data turned on, listing sample agent runs.](/img/lens/traces-list-demo.png)
 
-Select a run to see its steps, input, and output.
+Select a run to see its conversation. **Steps** shows each model and tool call with its input and output.
 
-![A sample run open in Lens, showing its steps, the user input, and the assistant output.](/img/lens/quickstart-demo-trace.webp)
+![A sample run open beside the Traces list, showing the user's question and the agent's answer in Thread view.](/img/lens/quickstart-demo-trace.png)
 
 Stop Lens with `docker compose down`. Your data is kept; adding `--volumes` deletes it.
 
-Next: [Claude Code and Codex setup](../coding-agents.md), [run Lens on a server](./server.md), or [add Lens to LiteLLM](./litellm.md). If the start fails, see [Troubleshooting](./configuration.md#troubleshooting).
+Next: [Coding agent sessions](../coding-agents.md), [run Lens on a server](./server.md), or [add Lens to LiteLLM](./litellm.md). If the start fails, see [Troubleshooting](./configuration.md#troubleshooting).

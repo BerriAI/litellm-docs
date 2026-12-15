@@ -1,3 +1,7 @@
+---
+keywords: [responses api, openai responses api]
+---
+
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
@@ -1863,6 +1867,8 @@ litellm_settings:
 general_settings:
   store_prompts_in_spend_logs: true
 ```
+
+`cold_storage_custom_logger: azure_storage` works the same way with the [Azure Blob Storage](./proxy/logging#view-request-and-response-content-on-the-logs-page) callback <SinceVersion v="1.115.0" />
 
 2. Make request 1 with no `previous_response_id` (new session)
 

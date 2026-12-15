@@ -4,7 +4,7 @@ const http = require('node:http');
 const {createModelCaller} = require('./gateway');
 const {createAskHandler} = require('./api');
 const {createIndex} = require('./engine');
-const {getTracing} = require('./tracing');
+const {getTracing, gatewayTracing} = require('./tracing');
 const {OTLPTraceExporter} = require('@opentelemetry/exporter-trace-otlp-proto');
 
 const config = {apiKey: 'stream-test-secret', baseUrl: 'https://gateway.example.com', publicAIEnabled: true, origin: 'https://docs.example.com'};
@@ -133,7 +133,7 @@ test('malformed browser events produce a retryable error', async () => {
 test('an interrupted upstream stream retains safe partial text in its trace', async t => {
   const spans = [];
   t.mock.method(OTLPTraceExporter.prototype, 'export', (batch, callback) => {spans.push(...batch); callback({code: 0});});
-  const traced = {...config, tracing: {key: 'stream-tracing-test-secret', endpoint: 'https://tracing.example.com/v1/traces'}};
+  const traced = {...config, tracing: gatewayTracing(config)};
   const tracing = getTracing(traced);
   try {
     const call = createModelCaller({config: traced, fetchImpl: async () => streamResponse(frame(chunk({content: 'Partial answer'})))});

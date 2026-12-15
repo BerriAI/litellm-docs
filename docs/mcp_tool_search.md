@@ -36,6 +36,7 @@ $ curl -s http://localhost:4000/mcp-rest/tools/list \
 ```console title="3. Search discovers the real tools" showLineNumbers
 $ curl -s -X POST http://localhost:4000/mcp-rest/tools/call \
     -H "Authorization: Bearer $KEY" \
+    -H "Content-Type: application/json" \
     -d '{"name":"mcp_tool_search","arguments":{"query":"add numbers"}}' \
   | jq -r '.content[0].text | fromjson | [.[].name]'
 ["math-add", "math-multiply"]
@@ -44,6 +45,7 @@ $ curl -s -X POST http://localhost:4000/mcp-rest/tools/call \
 ```console title="4. Call a discovered tool" showLineNumbers
 $ curl -s -X POST http://localhost:4000/mcp-rest/tools/call \
     -H "Authorization: Bearer $KEY" \
+    -H "Content-Type: application/json" \
     -d '{"name":"mcp_tool_call","arguments":{"tool_name":"math-add","arguments":{"a":3,"b":4}}}' \
   | jq '{result: .content[0].text, isError}'
 {
@@ -202,8 +204,9 @@ Tool search does not widen the access surface. `mcp_tool_search` walks the same 
 ```console
 $ curl -s -X POST http://localhost:4000/mcp-rest/tools/call \
     -H "Authorization: Bearer $KEY" \
+    -H "Content-Type: application/json" \
     -d '{"name":"mcp_tool_call","arguments":{"tool_name":"secret-server-delete_all","arguments":{}}}'
-{"detail":"User not allowed to call this tool. Allowed MCP servers: [math]"}
+{"detail":"User not allowed to call this tool."}
 ```
 
 Inspect the flag on any key with `/key/info`:

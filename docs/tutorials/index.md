@@ -1,4 +1,5 @@
 ---
+keywords: [litellm learning paths, litellm tutorials, litellm cookbook]
 title: Cookbook
 sidebar_label: All Recipes
 ---

@@ -6,6 +6,8 @@ import TabItem from '@theme/TabItem';
 
 Sign in to the Admin UI with OpenID Connect (OIDC), the identity layer built on OAuth 2.0. For SAML providers, use [SAML SSO](./saml_sso.md).
 
+For the **LiteLLM Gateway integration in the Okta Integration Network (OIN)**, follow the [Okta OIN setup guide](./okta_oin.md). It covers the catalog app, deployment configuration, IdP- and SP-initiated sign-in, Just-In-Time provisioning, and XAA resource access.
+
 <EnterpriseFeature feature="SSO">From v1.76.0, SSO is free for up to 5 users. Beyond that, an enterprise license is required.</EnterpriseFeature>
 
 ## How it works
@@ -34,6 +36,8 @@ Choose your provider and register `<PROXY_BASE_URL>/sso/callback` as its sign-in
 
 <Tabs>
 <TabItem value="okta" label="Okta SSO">
+
+Use the [Okta OIN setup guide](./okta_oin.md) for the LiteLLM Gateway catalog integration. The steps below configure a custom Okta OIDC application.
 
 #### Video Walkthrough
 
@@ -136,6 +140,17 @@ GOOGLE_CLIENT_SECRET="<client-secret>"
 MICROSOFT_CLIENT_ID="<client-id>"
 MICROSOFT_CLIENT_SECRET="<client-secret>"
 MICROSOFT_TENANT="<tenant-id>"
+```
+
+<SinceVersion v="1.112.7" />
+
+`MICROSOFT_CLIENT_SECRET` can also live in your [secret manager](../secret_managers/overview.md) instead of the environment. With a readable `key_management_system` configured, LiteLLM reads the secret from the manager first, for sign-in, the callback, setup checks, and MCP token refresh, and falls back to the environment variable when the manager does not return it. If you set `hosted_keys`, include `MICROSOFT_CLIENT_SECRET` in it. Google and generic OIDC client secrets are still read from the environment only.
+
+```yaml
+general_settings:
+  key_management_system: aws_secret_manager
+  key_management_settings:
+    hosted_keys: ["MICROSOFT_CLIENT_SECRET"]
 ```
 
 For custom endpoints, see [Microsoft endpoint overrides](#microsoft-endpoint-overrides).
