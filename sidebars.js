@@ -1179,6 +1179,7 @@ const sidebars = {
           link: { type: "doc", id: "skills_gateway" },
           items: [
             "skills_gateway/dashboard",
+            "skills_gateway/github_import",
             "skills_gateway/github",
             "skills_gateway/gitlab",
             "skills_gateway/access",
