@@ -1210,7 +1210,7 @@ If the incoming request has a W3C `traceparent` header, LiteLLM continues that t
 
 ### Start a new trace for every request
 
-Set `OTEL_IGNORE_CONTEXT_PROPAGATION=true` in the proxy environment when the proxy's own span has to be the root of every trace, for example when callers you do not control send a `traceparent`. A request that sends `traceparent` then gets a server span with no parent and a new trace ID, and every span of that request is in the new trace. The caller's sampling decision is ignored too, so the proxy's own sampler decides whether the request is recorded. This is the same variable OpenTelemetry v1 reads, and it accepts `true` or `false`.
+Set `OTEL_IGNORE_CONTEXT_PROPAGATION=true` in the proxy environment when the proxy's own span has to be the root of every trace, for example when callers you do not control send a `traceparent`. A request that sends `traceparent` then gets a server span with no parent and a new trace ID, and every span of that request is in the new trace. The caller's sampling decision is ignored too, so the proxy's own sampler decides whether the request is recorded. Headers the proxy forwards are not changed, so a pass-through route with `forward_headers: true` still sends the caller's `traceparent` upstream. This is the same variable OpenTelemetry v1 reads, and only `true` turns it on.
 
 <span id="keep-redis-and-postgres-spans-out-of-tenant-traces"></span>
 <span id="override-exclusions-for-one-team-or-key"></span>
