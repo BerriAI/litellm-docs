@@ -229,7 +229,7 @@ becomes
 
 What it covers:
 
-- Chat Completions parts (`image_url`, `file`, `input_audio`, `video_url`), Responses API parts (`input_image`, `input_file`), and Anthropic `/v1/messages` blocks (`image`, `document`), including those inside a `tool_result` block or a Responses API `function_call_output`
+- Chat Completions parts (`image_url`, `file`, `input_audio`, `video_url`), Responses API parts (`input_image`, `input_file`), and Anthropic `/v1/messages` blocks (`image`, `document`, `container_upload`), including those inside a `tool_result` block, a replayed web fetch result, or a Responses API `function_call_output`
 - Responses API computer use screenshots and replayed `image_generation_call` items
 - Parts that point at a URL or a file id, as well as inline base64
 - Success and failure logs
