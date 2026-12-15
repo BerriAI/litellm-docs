@@ -65,6 +65,7 @@ const config = {
           {from: ['/docs/proxy/user_management_heirarchy', '/docs/proxy/access_management/overview', '/docs/proxy/identities_and_budgets'], to: '/docs/proxy/multi_tenant_architecture'},
           {from: '/docs/proxy/ai_tool_budgets', to: '/docs/proxy/budgets'},
           {from: '/docs/liteagents', to: '/docs/harness'},
+          {from: '/docs/assistants', to: '/docs/response_api'},
           {from: '/docs/proxy/customer_portal/api_reference_guide', to: '/docs/proxy/customer_management/track-customer-spend'},
           {from: '/docs/proxy/customer_portal/track-customer-spend', to: '/docs/proxy/customer_management/track-customer-spend'},
           {from: '/docs/proxy/customer_portal/api_reference', to: '/docs/proxy/customer_management/api_reference'},

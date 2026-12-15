@@ -592,7 +592,7 @@ router_settings:
 | default_fallbacks | Optional[List[str]] | `null` | Fallbacks to try if no model group-specific fallbacks are defined. |
 | caching_groups | Optional[List[tuple]] | `null` | List of model groups for caching across model groups. - e.g. `caching_groups=[("openai-{{openai_small}}", "azure-{{openai_small}}")]`|
 | alerting_config | AlertingConfig | `null` | [SDK-only arg] Slack alerting configuration. [Further Docs](../routing.md#alerting-) |
-| assistants_config | AssistantsConfig | `null` | Set on proxy via `assistant_settings`. [Further docs](../assistants.md) |
+| assistants_config | AssistantsConfig | `null` | **DEPRECATED** - Accepted and ignored. LiteLLM removed the Assistants API after OpenAI and Azure OpenAI retired it. The proxy logs a startup warning when `assistant_settings` is set. Use the [Responses API](../response_api.md) instead. |
 | set_verbose | boolean | `false` | [DEPRECATED PARAM - see debug docs](./debugging) If true, sets the logging level to verbose. |
 | retry_after | int | `0` (seconds) | Time to wait before retrying a request in seconds. If `x-retry-after` is received from LLM API, this value is overridden. |
 | provider_budget_config | ProviderBudgetConfig | `null` | Provider budget configuration. Use this to set llm_provider budget limits. example $100/day to OpenAI, $100/day to Azure, etc. [Further Docs](./provider_budget_routing.md) |
