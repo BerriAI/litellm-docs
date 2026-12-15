@@ -52,6 +52,45 @@ response = completion(
 
 This approach provides better flexibility for managing configurations across different environments (dev, staging, production) and makes it easier to switch between self-hosted and cloud endpoints.
 
+## Workload identity for chat completions
+
+The Python SDK can exchange an OIDC ID token for a short-lived OpenRouter access token when you call `completion` or `acompletion`, including streaming calls.
+LiteLLM caches the access token in memory and refreshes it before it expires.
+
+On an OpenRouter Business or Enterprise plan, [configure an issuer and a policy](https://openrouter.ai/docs/guides/overview/auth/workload-identity-federation) for a workspace API key with the `inference` scope.
+Match the issuer, audience, and subject of your workload's ID token.
+Keep the backing key enabled in OpenRouter.
+
+Set these variables in the SDK process, replacing the policy ID and audience with your own values.
+On Google Compute Engine or Cloud Run, this example uses the attached service account.
+
+```bash
+export OPENROUTER_FEDERATION_POLICY_ID="<policy-id>"
+export OPENROUTER_IDENTITY_TOKEN_REF="oidc/google/https://openrouter.ai"
+```
+
+For local development with Google Application Default Credentials, also install `google-auth[requests]` and set `OPENROUTER_GOOGLE_SERVICE_ACCOUNT` to the target service account email.
+Enable the IAM Service Account Credentials API and grant the caller [Service Account OpenID Connect Identity Token Creator](https://docs.cloud.google.com/iam/docs/service-account-permissions) on that account.
+Use the service account's numeric ID as the policy subject.
+
+For a projected token file, set `OPENROUTER_IDENTITY_TOKEN_REF` to `oidc/file//var/run/secrets/identity` with the absolute path under an allowed credential directory.
+For an ID token supplied by CI in `WORKLOAD_ID`, use `oidc/env/WORKLOAD_ID`.
+Leave `OPENROUTER_GOOGLE_SERVICE_ACCOUNT` unset for both sources.
+
+Use the default `https://openrouter.ai/api/v1` endpoint. Unset `OPENROUTER_API_KEY` and `OR_API_KEY`, and omit `api_key` and custom authorization headers.
+Incomplete settings or conflicting credentials cause an error.
+To return to API key authentication, unset all three workload identity variables and restore your API key.
+
+```python
+from litellm import completion
+
+response = completion(
+    model="openrouter/auto",
+    messages=[{"role": "user", "content": "Say hello."}],
+)
+print(response.choices[0].message.content)
+```
+
 ## OpenRouter Completion Models
 LiteLLM supports ALL OpenRouter models, send `model=openrouter/<your-openrouter-model>` to send it to open router. See all openrouter models [here](https://openrouter.ai/models)
 
