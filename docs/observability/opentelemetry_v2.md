@@ -1210,7 +1210,11 @@ If the incoming request has a W3C `traceparent` header, LiteLLM continues that t
 
 ### Start a new trace for every request
 
-Set `OTEL_IGNORE_CONTEXT_PROPAGATION=true` in the proxy environment when the proxy's own span has to be the root of every trace, for example when callers you do not control send a `traceparent`. A request that sends `traceparent` then gets a server span with no parent and a new trace ID, and every span of that request is in the new trace. The caller's sampling decision is ignored too, so the proxy's own sampler decides whether the request is recorded. Headers the proxy forwards are not changed, so a pass-through route with `forward_headers: true` still sends the caller's `traceparent` upstream. This is the same variable OpenTelemetry v1 reads, and only `true` turns it on.
+Set `OTEL_IGNORE_CONTEXT_PROPAGATION=true` in the proxy environment when the proxy's own span has to be the root of every trace, for example when callers you do not control send a `traceparent`. A request that sends `traceparent` then gets a server span with no parent and a new trace ID, and none of the request's spans join the caller's trace. That includes the spans the MCP SDK starts for a tool call whose `_meta` carries trace context, which sit under the proxy's server span instead. The caller's sampling decision is ignored too, so the proxy's own sampler decides whether the request is recorded. A `trace_id` in the request metadata still names the Langfuse trace. The spend log's `session_id` still takes the trace ID of the caller's `traceparent`, as it does without the flag.
+
+With the flag on, upstream calls from pass-through routes, MCP servers and A2A agents carry the proxy's new trace and no `tracestate`. The caller's `traceparent` goes upstream unchanged only through `preserve_trace_context: true`, `x-pass-traceparent`, `forward_traceparent_to_llm_provider: true`, an MCP server or A2A agent `extra_headers` entry that names `traceparent`, or an `x-a2a-<agent>-traceparent` header.
+
+This is the same variable OpenTelemetry v1 reads. Only `true`, in any letter case, turns it on, so `1` or `yes` leave it off.
 
 <span id="keep-redis-and-postgres-spans-out-of-tenant-traces"></span>
 <span id="override-exclusions-for-one-team-or-key"></span>
@@ -1256,7 +1260,7 @@ All values are environment variables. Boolean flags accept `true`/`false`.
 | `OTEL_SERVICE_NAME` | `litellm` | `service.name` resource attribute shown in your backend. |
 | `OTEL_ENVIRONMENT_NAME` | none | `deployment.environment` resource attribute (e.g. `production`). |
 | `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` | `no_content` | Prompt/response capture: `no_content`, `span_only`, `event_only`, `span_and_event`. |
-| `OTEL_IGNORE_CONTEXT_PROPAGATION` | `false` | `true` starts a new trace for every request and ignores an inbound `traceparent`. See [Start a new trace for every request](#start-a-new-trace-for-every-request). |
+| `OTEL_IGNORE_CONTEXT_PROPAGATION` | `false` | `true`, in any letter case, starts a new trace for every request and ignores an inbound `traceparent`. See [Start a new trace for every request](#start-a-new-trace-for-every-request). |
 | `OTEL_PYTHON_FASTAPI_EXCLUDED_URLS` | health/metrics/UI routes | Comma-separated paths to exclude from tracing (substring match). Set to `""` to trace everything. |
 | `LITELLM_OTEL_INTEGRATION_ENABLE_METRICS` | `false` | Also emit the GenAI client metrics (duration, token usage, cost, streaming timings). See [Metrics](#metrics). |
 | `OTEL_METRIC_EXPORT_INTERVAL` | `5000` | How often metrics are exported, in milliseconds. See [How often metrics are exported](#how-often-metrics-are-exported). |
