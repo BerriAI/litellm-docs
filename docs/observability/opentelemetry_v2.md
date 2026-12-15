@@ -695,7 +695,7 @@ Status and errors:
 
 #### Which guardrails ran {#which-guardrails-ran}
 
-v2 has no `metadata.applied_guardrails` attribute, on the server span or on any other span. To see which guardrails ran on a request, read its guardrail spans. Each guardrail run that LiteLLM records is one `execute_guardrail <name>` span under the server span, with the guardrail's name in `litellm.guardrail.name`, when it ran in `litellm.guardrail.mode`, and its outcome in `litellm.guardrail.status`. The response also names them in the `x-litellm-applied-guardrails` header.
+v2 has no `metadata.applied_guardrails` attribute, on the server span or on any other span. To see which guardrails ran on a request, read its guardrail spans. Each guardrail run that LiteLLM records is one `execute_guardrail <name>` span under the server span, with the guardrail's name in `litellm.guardrail.name`, when it ran in `litellm.guardrail.mode`, and its outcome in `litellm.guardrail.status`. Many built-in guardrails also name themselves in the response's `x-litellm-applied-guardrails` header. A custom guardrail that records neither, for example one whose hook passes without logging its result, leaves no sign that it ran.
 
 Each vendor preset also composes one vendor-specific mapper on top of these canonical keys, so the destination reads the trace in its native schema. Those per-vendor tables live under the matching [Seeing your traces](#seeing-your-traces) tab.
 
@@ -879,7 +879,7 @@ Datastore spans also set `litellm.metadata.table_name` and `litellm.metadata.db_
 
 ## Spend logs metadata on the server span {#spend-logs-metadata-on-the-server-span}
 
-<SinceVersion v="1.115.0" /> To put a `spend_logs_metadata` value on the request's root HTTP server span, list its key in `server_span_metadata_keys`. Nothing is added by default.
+<SinceVersion v="1.116.0" /> To put a `spend_logs_metadata` value on the request's root HTTP server span, list its key in `server_span_metadata_keys`. Nothing is added by default.
 
 ```yaml title="config.yaml"
 litellm_settings:
@@ -919,7 +919,7 @@ gives a server span with `litellm.metadata.spend_logs_metadata.cost_center = "cc
 
 A guardrail must write to the metadata field the route logs from: `litellm_metadata` when the request data has one, for example on `/v1/messages`, and `metadata` otherwise.
 
-Use a dotted path for a nested value: `spend_logs_metadata.guardrail.rule` reads `{"guardrail": {"rule": "..."}}`. It never reads a key that itself contains a dot, so a request that sends `{"guardrail.rule": "..."}` can't stand in for the nested value a guardrail writes. Numbers and booleans are sent as text, and lists, objects and empty strings are skipped. A value over 128 characters is dropped. An entry that isn't `spend_logs_metadata.<key>` matches nothing. You can also set the list with `LITELLM_OTEL_SERVER_SPAN_METADATA_KEYS`, comma-separated. The YAML wins if both are set, and preset destinations such as `arize` and `langfuse_otel` read only the env var.
+Use a dotted path for a nested value: `spend_logs_metadata.guardrail.rule` reads `{"guardrail": {"rule": "..."}}`. A request that sends the literal key `{"guardrail.rule": "..."}` can't stand in for the nested value a guardrail writes. Numbers and booleans are sent as text, and lists, objects and empty strings are skipped. A value over 128 characters is dropped. Write each entry as `spend_logs_metadata.<key>`. Other forms are not supported. You can also set the list with `LITELLM_OTEL_SERVER_SPAN_METADATA_KEYS`, comma-separated. The YAML wins if both are set, and preset destinations such as `arize` and `langfuse_otel` read only the env var.
 
 A value written while a stream is being sent, for example by a post-call guardrail on a streaming request, is not on the span. Once stamped, a value stays even if a later guardrail removes it. Chat completions, `/v1/messages` and `/v1/responses` are stamped on success and on failure. A route with its own handler, such as image generation, is stamped only when the request fails. A request refused at auth, for example for an invalid key, gets none of these values, even when its body or header carries them. A key or team's own OTel destination receives the server span with these attributes too, unless it exports only the model-call spans.
 
