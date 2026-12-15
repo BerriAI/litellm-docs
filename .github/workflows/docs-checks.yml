@@ -118,7 +118,9 @@ jobs:
           node-version: 24
       - run: npm run test:writing
       - run: node scripts/check-writing-style.js docs blog release_notes
-      - run: node scripts/check-writing-style.js --credentials-only src static
+      - name: Reject credentials in src and static
+        if: ${{ !cancelled() }}
+        run: node scripts/check-writing-style.js --credentials-only src static
   structure:
     runs-on: ubuntu-latest
     steps:
