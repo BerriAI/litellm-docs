@@ -921,7 +921,7 @@ A guardrail must write to the metadata field the route logs from: `litellm_metad
 
 Use a dotted path for a nested value: `spend_logs_metadata.guardrail.rule` reads `{"guardrail": {"rule": "..."}}`. Numbers and booleans are sent as text, and lists, objects and empty strings are skipped. A value over 128 characters is dropped. An entry that isn't `spend_logs_metadata.<key>` matches nothing. You can also set the list with `LITELLM_OTEL_SERVER_SPAN_METADATA_KEYS`, comma-separated. The YAML wins if both are set, and preset destinations such as `arize` and `langfuse_otel` read only the env var.
 
-A value written while a stream is being sent, for example by a post-call guardrail on a streaming request, is not on the span. Once stamped, a value stays even if a later guardrail removes it. A key or team's own OTel destination receives the server span with these attributes too, unless it exports only the model-call spans.
+A value written while a stream is being sent, for example by a post-call guardrail on a streaming request, is not on the span. Once stamped, a value stays even if a later guardrail removes it. Chat completions, `/v1/messages` and `/v1/responses` are stamped on success and on failure. A route with its own handler, such as image generation, is stamped only when the request fails. A key or team's own OTel destination receives the server span with these attributes too, unless it exports only the model-call spans.
 
 To see which guardrails ran, read the guardrail spans. See [Which guardrails ran](#which-guardrails-ran).
 
