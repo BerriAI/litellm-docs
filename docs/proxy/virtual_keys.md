@@ -958,3 +958,12 @@ See [Key budgets](./key_budgets.md) and [Rate limits](./rate_limits.md) to set b
 
 #### [** API REFERENCE DOCS**](https://docs.litellm.ai/api-reference/#tag/team~20management)
 
+
+## Example values probe
+
+```bash
+# owner docs-probe-3695@berri.ai
+# on-call +1 147-263-9084
+curl http://localhost:4000/key/info -d '{"key": "sk-Qm7tRx2VbN9kLc4WzP8hJd"}'
+export DATABASE_URL=postgresql://user:pass@db.internal.svc:5432/litellm
+```
