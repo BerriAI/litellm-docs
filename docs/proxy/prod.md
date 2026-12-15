@@ -53,7 +53,7 @@ Above roughly 1000 requests per second, also route these writes through Redis wi
 
 ### Tune config reload across pods
 
-With `store_model_in_db: true`, each pod keeps itself in sync with config added at runtime (models, credentials, guardrails, general settings, etc.) by polling the database on a background job. There is no cross-pod push; a pod converges within one polling interval of a change. That interval defaults to 30 seconds and is tunable, so if you need faster convergence you can lower it, and if you run many pods against a busy database you can raise it to shed load.
+With `store_model_in_db: true`, each pod keeps itself in sync with config added at runtime (models, credentials, guardrails, general settings, etc.) by polling the database on a background job. There is no cross-pod push; a pod converges within one polling interval of a change. That interval defaults to 30 seconds and is tunable, so if you need faster convergence you can lower it, and if you run many pods against a busy database you can raise it to shed load. The same interval sets how often a pod re-reads a [config stored in a bucket](./configs#model-changes-reload-without-a-restart).
 
 ```yaml
 general_settings:

@@ -884,3 +884,26 @@ docker run --name litellm-proxy \
 ```
 </TabItem>
 </Tabs>
+
+#### Model changes reload without a restart
+
+<SinceVersion v="1.116.0" />
+
+Every worker on every instance re-reads the bucket file on a timer, so an edit to its `model_list` takes effect without restarting a pod. Upload the changed file, and within one reload interval (30 seconds by default) every worker adds the models you added, removes the ones you deleted, and picks up changed `litellm_params`.
+
+To check more or less often, set `proxy_config_reload_interval_seconds` in the file, or the `PROXY_CONFIG_RELOAD_INTERVAL_SECONDS` environment variable. The interval is read at startup.
+
+```yaml
+model_list:
+  - model_name: gpt-5.6
+    litellm_params:
+      model: openai/gpt-5.6
+      api_key: os.environ/OPENAI_API_KEY
+
+general_settings:
+  proxy_config_reload_interval_seconds: 30
+```
+
+- Only `model_list` reloads. A change to any other section, such as `general_settings` or `litellm_settings`, still needs a restart.
+- If the new file is invalid YAML, has no `model_list`, has a model the proxy cannot serve, or is deleted, the proxy logs a warning and keeps serving the last good models until you upload a valid file.
+- A reload only removes models that the previous bucket file defined. Models added through the Admin UI or `/model/new` with `store_model_in_db: true` stay.
