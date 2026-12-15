@@ -1,3 +1,9 @@
+---
+title: "TrustedRouter API with LiteLLM: Python SDK and Gateway"
+sidebar_label: "TrustedRouter"
+description: Call TrustedRouter's OpenAI-compatible API through LiteLLM with the openai/ route. Set your API key and api_base in the Python SDK or Gateway.
+---
+
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
