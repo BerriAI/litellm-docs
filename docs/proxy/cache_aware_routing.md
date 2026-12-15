@@ -25,9 +25,11 @@ Pod selection happens after LiteLLM selects a deployment. Enable it with `kubern
 
 LiteLLM uses rendezvous hashing to break ties and pins the session to the selected pod. The pin expires after one hour without a request for that session. Configure the same [router Redis](./config_settings.md#router_settings---reference) on each worker or replica to share pins and in-flight counts. Without Redis configured, each proxy process keeps its own pins and counts.
 
-If a DNS refresh no longer lists the pinned pod, LiteLLM assigns the session to an available pod. Adding a pod does not move existing pins. When another eligible pod is available, a retry can use it without moving the pin. Configure retries through the existing [retry settings](./reliability.md#fallbacks--retries--timeouts--cooldowns).
+If a DNS refresh no longer lists the pinned pod, LiteLLM assigns the session to an available pod. Adding a pod does not move existing pins. When a request fails on the pinned pod and another eligible pod is available, a retry can use it without moving the pin. If that failure cools the pinned pod down, the retry and the session's later requests go to the same new pod, and the session stays there after the cooldown ends. Configure retries through the existing [retry settings](./reliability.md#fallbacks--retries--timeouts--cooldowns).
 
-Affinity applies within the selected deployment. If a model group contains multiple deployments, the routing strategy still chooses between those deployments first. Cooldowns and rate limits remain associated with the configured deployment, rather than individual discovered pods.
+Affinity applies within the selected deployment. If a model group contains multiple deployments, the routing strategy still chooses between those deployments first. Rate limits remain associated with the configured deployment, rather than individual discovered pods.
+
+Cooldowns apply to the discovered pod that failed. When a pod answers 429 or crosses the deployment's failure threshold, judged by that pod's own failures, only that pod leaves rotation for the cooldown time while the deployment's other pods keep serving. Workers and replicas that share the router Redis all skip the cooling pod. A pod cooldown applies only to the deployment whose request failed, even when other deployments use the same service. The deployment cools down as a whole only when none of its other pods is available. <SinceVersion v="1.116.0" />
 
 ### Discovery settings
 
