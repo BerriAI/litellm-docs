@@ -892,7 +892,7 @@ callback_settings:
       - spend_logs_metadata.guardrail_decision
 ```
 
-Each listed key goes on the server span as `litellm.metadata.spend_logs_metadata.<key>`. No other span carries it. The value is read from the request's `spend_logs_metadata` wherever it came from: the request body, the `x-litellm-spend-logs-metadata` header, the key or team's stored metadata, or a guardrail that writes it while the request runs.
+Each listed key goes on the server span as `litellm.metadata.spend_logs_metadata.<key>`. No other span carries it. The value is read from the request's `spend_logs_metadata` wherever it came from: the request body, the `x-litellm-spend-logs-metadata` header, the key or team's stored metadata, or a guardrail that writes it while the request runs. A caller can send any listed key too, so list a guardrail's decision key only if that guardrail writes it on every request.
 
 [`baggage_metadata_keys`](#request-metadata) reads the request once, when the key is authenticated, so it can't see a value a guardrail writes later. This setting reads the value after the guardrails have run:
 
