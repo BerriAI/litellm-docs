@@ -304,7 +304,7 @@ LiteLLM still reads those keys from its own copy of the body, as the table above
 
 When client-side credentials are allowed and the key or team has `allow_client_pricing_override: true` in its metadata, an endpoint that keeps the default answers `pricing_currency` with a 400, since LiteLLM only converts that currency on `/v1/chat/completions`. With `strip_litellm_params: false`, the endpoint forwards it like any other key.
 
-The setting also works on endpoints created through `POST /config/pass_through_endpoint`. An update that leaves `strip_litellm_params` out keeps the endpoint's current value. The API answers a value it cannot read as `true` or `false`, such as `flase`, with a 422, while the config file keeps the default for that endpoint and logs an error naming its path, so the proxy's other endpoints still start. Until the value is fixed, that endpoint still serves requests but drops out of `GET /config/pass_through_endpoint` and the endpoint list in the Admin UI.
+The setting also works on endpoints created through `POST /config/pass_through_endpoint`. An update that leaves `strip_litellm_params` out keeps the endpoint's current value. The API answers a value it cannot read as `true` or `false`, such as `flase`, with a 422, while the config file keeps the default for that endpoint and logs one error per worker naming its path, so the proxy's other endpoints still start. Until the value is fixed, that endpoint still serves requests but drops out of `GET /config/pass_through_endpoint`, the endpoint list in the Admin UI, and the public Model Hub, even with `show_in_model_hub: true`.
 
 ### Restricting Keys and Teams to Routes
 
