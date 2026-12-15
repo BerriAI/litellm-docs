@@ -118,6 +118,7 @@ jobs:
           node-version: 24
       - run: npm run test:writing
       - run: node scripts/check-writing-style.js docs blog release_notes
+      - run: node scripts/check-writing-style.js --credentials-only src static
   structure:
     runs-on: ubuntu-latest
     steps:
@@ -157,4 +158,4 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           git fetch --no-tags --depth=1 origin "$BASE_SHA"
-          python3 scripts/check-docs.py docs blog release_notes src --base="$BASE_SHA" --only=example-pii
+          python3 scripts/check-docs.py docs blog release_notes src static --base="$BASE_SHA" --only=example-pii

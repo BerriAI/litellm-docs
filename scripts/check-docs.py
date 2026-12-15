@@ -110,6 +110,7 @@ Requires PyYAML (pip install pyyaml).
 import ast
 import collections
 import difflib
+import functools
 import itertools
 import json
 import math
@@ -917,16 +918,22 @@ def new_page_errors(base_ref, repo_root):
 
 
 EXAMPLE_EMAIL_RE = re.compile(r"(?<![\w.%+-])([A-Za-z0-9._%+-]+)@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})(?![\w-])")
-EXAMPLE_EMAIL_DOMAIN_RE = re.compile(r"(?:^|\.)(?:example\.(?:com|org|net)|[a-z0-9-]+\.(?:example|test|invalid|localhost))$", re.I)
-PUBLIC_CONTACT_EMAILS = frozenset(f"{inbox}@berri.ai" for inbox in ("support", "security", "sales", "product", "recruiting"))
+EXAMPLE_EMAIL_DOMAIN_RE = re.compile(
+    r"(?:^|\.)(?:example\.(?:com|org|net)|(?:your-?|my-?)?company\.com|acme\.com|[a-z0-9-]+\.(?:example|test|invalid|localhost))$",
+    re.I,
+)
+PUBLIC_CONTACT_EMAILS = frozenset(
+    f"{inbox}@berri.ai" for inbox in ("support", "security", "sales", "product", "recruiting", "krrish", "ishaan")
+)
 EXAMPLE_PHONE_RE = re.compile(
-    r"(?<![\w.+-])(?:\+1(\d{3})(\d{3})\d{4}"
-    r"|(?:(?:\+\d{1,3}|1)[\s.-]?)?(?:\((\d{3})\)[\s.-]?|(\d{3})[\s.-])(\d{3})[\s.-]\d{4})(?![\w-])"
+    r"(?<![\w.+-])(?<!\d[ \t])(?:\+1(\d{3})(\d{3})\d{4}"
+    r"|(?:(?:\+\d{1,3}|1)[\s.-]?)?(?:\((\d{3})\)[\s.-]?|(\d{3})[\s.-])(\d{3})[\s.-]\d{4})(?![\w-]|[ \t]+\d)"
 )
 EXAMPLE_KEY_RE = re.compile(r"(?<![\w-])sk-([A-Za-z0-9_-]{16,})")
 URL_USERINFO_RE = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://[^/?#]*\Z")
 PLACEHOLDER_KEY_RE = re.compile(r"your|example|test|(.)\1{3}", re.I)
-EXAMPLE_PII_EXTS = (*MD_EXTS, ".js", ".jsx", ".ts", ".tsx")
+JS_EXTS = (".js", ".jsx", ".ts", ".tsx")
+EXAMPLE_PII_EXTS = (*MD_EXTS, *JS_EXTS, ".py", ".yaml", ".yml", ".sh")
 DIFF_HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
 
 
@@ -969,16 +976,23 @@ def example_pii_literals(line):
     return emails + phones + keys
 
 
-def example_pii_message(kind):
+def redact_example_pii(text):
+    return functools.reduce(lambda redacted, found: redacted.replace(found[1], f"<{found[0]}>"), example_pii_literals(text), text)
+
+
+def keep_example_pii_hint(path):
+    if path.endswith(MD_EXTS):
+        return "{/* keep-example-pii */} (a comment such as `# keep-example-pii` inside code)"
+    return "a `// keep-example-pii` comment" if path.endswith(JS_EXTS) else "a `# keep-example-pii` comment"
+
+
+def example_pii_message(kind, path):
     replacement = {
         "email address": "an address at example.com",
         "phone number": "a 555 number such as +1 202-555-0123",
         "key": "`sk-your-key` or an environment variable",
     }[kind]
-    return (
-        f"real-looking {kind}; use {replacement} instead, or add {{/* keep-example-pii */}} "
-        "(a comment such as `# keep-example-pii` inside code) when the real one is the point"
-    )
+    return f"real-looking {kind}; use {replacement} instead, or add {keep_example_pii_hint(path)} when the real one is the point"
 
 
 def unquote_git_path(path):
@@ -1012,6 +1026,8 @@ def added_lines(base_ref, roots, repo_root):
         if remaining and raw.startswith("+"):
             yield path, line_no, raw[1:]
             line_no, remaining = line_no + 1, remaining - 1
+        elif remaining and raw.startswith(" "):
+            line_no, remaining = line_no + 1, remaining - 1
         elif raw.startswith("+++ "):
             new_path = unquote_git_path(raw[4:])
             path = new_path[2:] if new_path.startswith("b/") else None
@@ -1021,6 +1037,8 @@ def added_lines(base_ref, roots, repo_root):
         ["git", "ls-files", "-z", "--others", "--exclude-standard", "--", *roots], cwd=repo_root, capture_output=True, text=True
     )
     for path in filter(None, untracked.stdout.split("\0")):
+        if not os.path.isfile(os.path.join(repo_root, path)):
+            continue
         with open(os.path.join(repo_root, path), encoding="utf-8", errors="replace", newline="") as f:
             for line_no, raw in enumerate(f.read().split("\n"), 1):
                 yield path, line_no, raw
@@ -1033,9 +1051,9 @@ def example_pii_errors(base_ref, roots, repo_root=REPO_ROOT):
     except RuntimeError as exc:
         return [("example-pii", ", ".join(rel_roots), 0, f"cannot diff against `{base_ref}`: {exc}")]
     return [
-        ("example-pii", path, line_no, example_pii_message(kind))
+        ("example-pii", path, line_no, example_pii_message(kind, path))
         for path, line_no, text in lines
-        if path.endswith(EXAMPLE_PII_EXTS)
+        if path.endswith(EXAMPLE_PII_EXTS) and not path.endswith(".min.js")
         for kind, _ in example_pii_literals(text)
     ]
 
@@ -1199,7 +1217,7 @@ def main(argv):
         items = by_rule[rule]
         print(f"\n{rule} ({len(items)}):")
         for rel, line_no, message in sorted(items):
-            print(f"  {rel}:{line_no}  {message}")
+            print(f"  {rel}:{line_no}  {redact_example_pii(message)}")
     print(f"\nChecked {len(files)} markdown files in: {', '.join(roots)}")
     if all_errors:
         print(f"{len(all_errors)} error(s) across {len(by_rule)} rule(s). See scripts/check-docs.py for what each rule means.")

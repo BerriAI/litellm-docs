@@ -1,9 +1,11 @@
 """Regression tests for the example-pii rule in check-docs.py."""
 import importlib.util
+import os
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("check_docs", ROOT / "scripts/check-docs.py")
@@ -29,6 +31,16 @@ class ExamplePiiLineTests(unittest.TestCase):
         for line in ("alice@example.com", "bob@sub.example.org", "a@team.test", "x@host.invalid", "support@berri.ai"):
             self.assertEqual(kinds(line), [], line)
 
+    def test_our_emails_footer_and_placeholder_company_domains_pass(self):
+        for line in (
+            "- Our emails ishaan" + "@berri.ai / krrish" + "@berri.ai",
+            "user@company.com",
+            "admin@your-company.com",
+            "ops@mycompany.com",
+            "alice@acme.com",
+        ):
+            self.assertEqual(kinds(line), [], line)
+
     def test_git_remotes_noreply_and_connection_strings_pass(self):
         for line in (
             "git clone git@github.com:BerriAI/litellm.git",
@@ -52,6 +64,16 @@ class ExamplePiiLineTests(unittest.TestCase):
         self.assertEqual(kinds("call +1 202-555-0123 or (202) 555-0199"), [])
         self.assertEqual(kinds("call 555-123-4567 or (555) 987-6543"), [])
         self.assertEqual(kinds("call 1-800-555-0199 or +12025550123"), [])
+
+    def test_number_lists_such_as_svg_coordinates_pass(self):
+        for line in (
+            '<svg viewBox="512 140 2880 1450" role="img">',
+            '<svg viewBox="0 0 512 140 2880">',
+            '<path d="M500 570 820 380 1110 550 1430 360" />',
+        ):
+            self.assertEqual(kinds(line), [], line)
+        for line in ("call 147 263 9084 today", f"call {REAL_PHONE}.", f"call {REAL_PHONE} or email"):
+            self.assertEqual(kinds(line), ["phone number"], line)
 
     def test_random_looking_keys_are_flagged_and_placeholders_pass(self):
         for line in (
@@ -153,6 +175,78 @@ class ExamplePiiDiffTests(unittest.TestCase):
             (components / "Card.tsx").write_text(f"<a>{TEAM_EMAIL}</a>\n")
             errors = checks.example_pii_errors("HEAD", ["src"], repo_root=str(root))
         self.assertEqual(sorted((e[1], e[2]) for e in errors), [("src/components/Card.tsx", 1), ("src/components/content.js", 1)])
+
+    def test_static_examples_are_checked_and_minified_bundles_are_skipped(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.git(root, "init", "-q")
+            self.git(root, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "base", "--allow-empty")
+            (root / "static" / "examples").mkdir(parents=True)
+            (root / "static" / "examples" / "run.py").write_text(f'OWNER = "{GMAIL}"\n')
+            (root / "static" / "examples" / "project.yaml").write_text(f"owner: {TEAM_EMAIL}\n")
+            (root / "static" / "examples" / "vendor.min.js").write_text(f"/* {GMAIL} */\n")
+            errors = checks.example_pii_errors("HEAD", ["static"], repo_root=str(root))
+        self.assertEqual(sorted((e[1], e[2]) for e in errors), [("static/examples/project.yaml", 1), ("static/examples/run.py", 1)])
+
+    def test_messages_name_the_marker_for_the_file_type(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.git(root, "init", "-q")
+            self.git(root, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "base", "--allow-empty")
+            for name in ("docs/page.md", "src/card.js", "static/run.py"):
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(f"{GMAIL}\n")
+            errors = checks.example_pii_errors("HEAD", ["docs", "src", "static"], repo_root=str(root))
+        markers = {e[1]: e[3] for e in errors}
+        self.assertIn("{/* keep-example-pii */}", markers["docs/page.md"])
+        self.assertIn("`// keep-example-pii`", markers["src/card.js"])
+        self.assertNotIn("#", markers["src/card.js"])
+        self.assertIn("`# keep-example-pii`", markers["static/run.py"])
+
+    def test_diff_context_settings_do_not_shift_line_numbers(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            docs = root / "docs"
+            docs.mkdir()
+            page = docs / "page.md"
+            page.write_text("".join(f"line {n}\n" for n in range(1, 11)))
+            self.git(root, "init", "-q")
+            self.git(root, "config", "diff.interHunkContext", "10")
+            self.git(root, "add", ".")
+            self.git(root, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "base")
+            lines = page.read_text().splitlines()
+            lines[1], lines[8] = f"line 2 {GMAIL}", f"line 9 {TEAM_EMAIL}"
+            page.write_text("\n".join(lines) + "\n")
+            for diff_opts in (None, "-u3"):
+                with self.subTest(diff_opts=diff_opts), mock.patch.dict(os.environ, {"GIT_DIFF_OPTS": diff_opts} if diff_opts else {}):
+                    errors = checks.example_pii_errors("HEAD", ["docs"], repo_root=str(root))
+                    self.assertEqual(sorted(e[2] for e in errors), [2, 9])
+
+    def test_untracked_directories_and_broken_symlinks_are_skipped(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            docs = root / "docs"
+            docs.mkdir()
+            self.git(root, "init", "-q")
+            self.git(root, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "base", "--allow-empty")
+            nested = docs / "nested.md"
+            nested.mkdir()
+            self.git(nested, "init", "-q")
+            self.git(nested, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "base", "--allow-empty")
+            (docs / "gone.md").symlink_to(root / "missing.md")
+            (docs / "page.md").write_text(f"{GMAIL}\n")
+            errors = checks.example_pii_errors("HEAD", ["docs"], repo_root=str(root))
+        self.assertEqual([(e[1], e[2]) for e in errors], [("docs/page.md", 1)])
+
+    def test_other_rules_do_not_print_a_flagged_value(self):
+        with tempfile.TemporaryDirectory() as directory:
+            page = Path(directory) / "page.md"
+            page.write_text(f"# Page\n\n[mail]({GMAIL})\n")
+            result = subprocess.run(
+                ["python3", str(ROOT / "scripts/check-docs.py"), directory], capture_output=True, text=True, cwd=ROOT
+            )
+        self.assertIn("link-missing", result.stdout)
+        self.assertNotIn(GMAIL, result.stdout)
 
     def test_unusual_line_breaks_do_not_hide_added_lines(self):
         content = f"Lone\r{GMAIL}\nSeparator\u2028{TEAM_EMAIL}\nPlus\u2028+ fragment\nNext {GMAIL}\n"
