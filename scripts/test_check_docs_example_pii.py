@@ -196,14 +196,14 @@ class ExamplePiiDiffTests(unittest.TestCase):
             errors = checks.example_pii_errors("HEAD", ["static"], repo_root=str(root))
         self.assertEqual(sorted((e[1], e[2]) for e in errors), [("static/examples/project.yaml", 1), ("static/examples/run.py", 1)])
 
-    def test_data_and_text_files_are_checked(self):
+    def test_data_and_text_files_are_checked_except_the_synced_api_reference(self):
         names = ("fixture.json", "rows.csv", "page.html", "notes.txt", "run.log", "widget.mjs", "config.cjs")
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             self.git(root, "init", "-q")
             self.git(root, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "base", "--allow-empty")
             (root / "static").mkdir()
-            for name in names:
+            for name in (*names, "openapi.json"):
                 (root / "static" / name).write_text(f"key {REAL_KEY}\n")
             errors = checks.example_pii_errors("HEAD", ["static"], repo_root=str(root))
         self.assertEqual(sorted(e[1] for e in errors), sorted(f"static/{n}" for n in names))
