@@ -237,12 +237,11 @@ What it covers:
 - Tool calls, tool results, and thinking blocks are kept
 - A message that holds only attachments is logged with an empty `content` list
 
-It applies to the `messages` field of the [StandardLoggingPayload](./logging_spec), which is what most logging callbacks send, for example S3, SQS, Datadog, GCS, Azure Blob Storage, LangSmith, ClickHouse, the generic API callback, and custom callbacks that read `standard_logging_object`. It also applies to the callbacks that build their input from the request messages: Langfuse, Langfuse OTel, OpenTelemetry (`callbacks: ["otel"]`), Arize, Weave, Logfire, Langtrace, MLflow, DeepEval, Braintrust, DynamoDB, PromptLayer, New Relic, Rubrik's record of a blocked request, Athina's `prompt` field, and the `datadog_use_v1` and `generic_api_use_v1` paths.
+It applies to the `messages` field of the [StandardLoggingPayload](./logging_spec), which is what most logging callbacks send, for example S3, SQS, Datadog, GCS, Azure Blob Storage, LangSmith, ClickHouse, the generic API callback, and custom callbacks that read `standard_logging_object`. It also applies to the callbacks that build their input from the request messages: Langfuse, Langfuse OTel, OpenTelemetry (`callbacks: ["otel"]`), Arize, Weave, Logfire, Langtrace, MLflow, DeepEval, Braintrust, DynamoDB, PromptLayer, New Relic, Rubrik's record of a blocked request, Athina's `prompt` and `request.messages` fields, and the `datadog_use_v1` and `generic_api_use_v1` paths.
 
 It does not apply to:
 
-- the OpenTelemetry raw request span, which exports the provider request body as `llm.<provider>.*` attributes
-- Athina's `request` field, which sends the whole call details
+- the provider request body, which the OpenTelemetry raw request span exports as `llm.<provider>.*` attributes and Athina's `request` field carries under `additional_args`
 - model responses, such as audio a model returns
 - realtime audio events sent to Langfuse
 - pass-through endpoints
