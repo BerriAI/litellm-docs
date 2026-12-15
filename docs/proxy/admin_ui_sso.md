@@ -142,6 +142,17 @@ MICROSOFT_CLIENT_SECRET="<client-secret>"
 MICROSOFT_TENANT="<tenant-id>"
 ```
 
+<SinceVersion v="1.112.7" />
+
+`MICROSOFT_CLIENT_SECRET` can also live in your [secret manager](../secret_managers/overview.md) instead of the environment. With a readable `key_management_system` configured, LiteLLM reads the secret from the manager first, for sign-in, the callback, setup checks, and MCP token refresh, and falls back to the environment variable when the manager does not return it. If you set `hosted_keys`, include `MICROSOFT_CLIENT_SECRET` in it. Google and generic OIDC client secrets are still read from the environment only.
+
+```yaml
+general_settings:
+  key_management_system: aws_secret_manager
+  key_management_settings:
+    hosted_keys: ["MICROSOFT_CLIENT_SECRET"]
+```
+
 For custom endpoints, see [Microsoft endpoint overrides](#microsoft-endpoint-overrides).
 
 - Set Redirect URI on your App Registration on [Azure portal](https://portal.azure.com/)
