@@ -308,7 +308,7 @@ The setting also applies to endpoints created via `POST /config/pass_through_end
 
 ### Restricting Keys and Teams to Routes
 
-An endpoint with `auth: true` rejects non-admin keys with a 403 unless the key or its team lists the route in `allowed_passthrough_routes`. The key's list is used when it has one; otherwise the team's list applies. To carve a route back out of a broader grant, add it to `denied_passthrough_routes`. A deny on the key or on its team always wins over an allow, so a team can grant `/custom-api` while one key, or the whole team, is blocked from `/custom-api/admin`
+An endpoint with `auth: true` rejects non-admin keys with a 403 unless the key or its team lists the route in `allowed_passthrough_routes`. The `/fal_ai` pass-through route enforces the same `allowed_passthrough_routes` check for non-admin keys <SinceVersion v="1.114.0" />. The key's list is used when it has one; otherwise the team's list applies. To carve a route back out of a broader grant, add it to `denied_passthrough_routes`. A deny on the key or on its team always wins over an allow, so a team can grant `/custom-api` while one key, or the whole team, is blocked from `/custom-api/admin`
 
 ```bash
 curl -X POST http://localhost:4000/key/generate \

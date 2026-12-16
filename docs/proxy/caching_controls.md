@@ -573,3 +573,19 @@ litellm_settings:
     type: "redis"
   enable_caching_on_provider_specific_optional_params: True  # Include provider-specific params in cache keys
 ```
+
+## Exact Response Cache Partitioning
+
+<SinceVersion v="1.114.0" />
+
+Exact response cache entries are partitioned by caller identity so one virtual key cannot read another caller's cached responses. By default, entries are scoped per virtual key (`exact_cache_scope: "key"`). Set `exact_cache_scope: "team"` under `cache_params` (or via the cache settings API) to share cached responses across keys in the same team:
+
+```yaml
+litellm_settings:
+  cache: true
+  cache_params:
+    type: "redis"
+    exact_cache_scope: "team"  # "key" (default) or "team"
+```
+
+When a request has no team under `exact_cache_scope: "team"`, it falls back to per-key partitioning. Unauthenticated callers or callers without a key or user identity do not share a global cache partition.

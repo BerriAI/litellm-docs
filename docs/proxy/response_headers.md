@@ -85,6 +85,8 @@ model_list:
 | `x-litellm-model-id` | `7c9f2a1b3d8e4f0a2c6b5d9e1f3a7b8c` | Which deployment row; use with `/v1/model/info?litellm_model_id=...`. |
 | Response body `model` | often `my-chat-model` | Often restamped to match the client; upstream id stays in config. |
 
+To return the upstream model name instead of the requested alias across all deployments, set `general_settings.return_raw_model_name: true` <SinceVersion v="1.114.0" />. LiteLLM strips only the provider prefix it added itself, so an upstream model name that already contains a slash stays unchanged.
+
 ### Auto-routed requests
 
 For a request to an [auto router](./auto_routing.md), the body `model` is the router alias the client called and the headers above still name the deployment that answered. Clients that cannot read response headers, including streaming consumers, can set `return_raw_model_name` on the router to get the picked tier in the body `model` field instead; see [reading the picked model from the response](./auto_routing.md#reading-the-picked-model-from-the-response).
