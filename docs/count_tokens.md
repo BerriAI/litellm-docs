@@ -245,7 +245,7 @@ model_list:
     model_info:
       token_count_model:
         model: us.anthropic.claude-opus-5-5
-        region: us-west-2  # replaces the built-in us-east-1 value
+        region: us-east-1  # a region where Mantle serves the counting model
         litellm_provider: bedrock_mantle
 ```
 
