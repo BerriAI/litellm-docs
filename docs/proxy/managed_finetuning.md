@@ -37,7 +37,7 @@ model_list:
       supported_endpoints: ["/chat/completions", "/fine_tuning"]
 ```
 
-This guide fine-tunes on Azure OpenAI. OpenAI only lets organizations that recently used a fine-tuned model create new fine-tuning jobs, and it stops new jobs for every organization on January 6, 2027 ([OpenAI deprecations](https://developers.openai.com/api/docs/deprecations)).
+This guide fine-tunes on Azure OpenAI because OpenAI stopped accepting new self-serve fine-tuning jobs on December 15, 2026 ([OpenAI deprecations](https://developers.openai.com/api/docs/deprecations)).
 
 LiteLLM sends the name after `azure/` to Azure as the base model to fine-tune, so use a model name such as `gpt-4.1` there. Set `api_version` to `2025-04-01-preview` or later. Older versions ignore the `trainingType` that step 3 sends, so Azure falls back to Standard training, which it offers for each model only in some regions.
 
