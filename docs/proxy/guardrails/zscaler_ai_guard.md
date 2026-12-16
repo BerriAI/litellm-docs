@@ -203,4 +203,8 @@ guardrails:
       streaming_buffer_until_moderated: true   # hold the stream until AI Guard allows it
 ```
 
+On `/v1/messages`, LiteLLM sends a `ping` event after 15 seconds without output, and that fixes the HTTP status at 200. A buffered response that is blocked after the first ping still sends no text, but it ends the stream instead of returning HTTP 400.
+
+Zscaler AI Guard can allow partial text and then block the same text once more of the response has arrived. If flagged text must never reach the client, use `streaming_buffer_until_moderated: true` without `streaming_buffer_release_on_scan`.
+
 Each scan is one Zscaler AI Guard call over all the text so far, so a lower `streaming_sampling_rate` means more calls for each streamed response. A value that isn't valid for its setting, such as `streaming_sampling_rate: 0`, is ignored with a warning in the proxy log, and the default applies.
