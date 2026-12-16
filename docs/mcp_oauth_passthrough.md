@@ -9,11 +9,11 @@ Two `auth_type` values cover this. They differ in one thing: whether LiteLLM sti
 | `true_passthrough` | None; anonymous at the LiteLLM layer | The client's `Authorization`, verbatim | Not recorded | LiteLLM should add zero auth and the upstream is the sole gate |
 | `oauth_delegate` | Required (LiteLLM key / SSO / JWT) | A distinct upstream bearer the caller sends alongside admission | Recorded, keyed on the admission identity | You want LiteLLM to keep gating and observing the route while the upstream owns tool authorization |
 
-Both modes return the upstream's protected-resource metadata verbatim during discovery, so the client always authorizes against the real upstream issuer.
+By default, both modes return the upstream's protected resource metadata unchanged. With `oauth_delegate`, you can [serve client-specific metadata](#client-specific-metadata) and use the public LiteLLM URL as the resource.
 
 By default, both modes forward the token as the caller sent it without decoding or exchanging it, leaving validation to the upstream MCP server. To enforce JWT signature, issuer, expiry, audience, and scope checks at the gateway before forwarding, configure optional [per-server token claim checks](#validating-forwarded-token-audiences-and-scopes). If the caller's token was minted for a different resource, neither mode can make it work, and you want [`oauth2_token_exchange`](#audience-locked-tokens-passthrough-or-token-exchange) instead.
 
-Both also take an orthogonal `dcr_bridge` flag that changes where an OAuth-only client discovers its authorization server. Turn it on for clients that cannot register with the upstream IdP themselves or cannot send two separate credentials, such as OpenCode, Claude Code, Cursor, and Claude Desktop. See [Gateway-hosted sign-in (DCR bridge)](#gateway-hosted-sign-in-dcr-bridge).
+If the client cannot register with the upstream identity provider or send two separate credentials, use [Gateway-hosted sign-in (DCR bridge)](#gateway-hosted-sign-in-dcr-bridge).
 
 ## Audience-locked tokens: passthrough or token exchange {#audience-locked-tokens-passthrough-or-token-exchange}
 
@@ -118,14 +118,14 @@ mcp_servers:
     auth_type: oauth_delegate
 ```
 
-No client credentials, for the same reason as `true_passthrough`. What changes is the request: the caller sends two credentials.
+For this setup, the caller sends two credentials. You can leave the upstream OAuth client credentials out of the LiteLLM configuration.
 
 ### How It Works
 
 - The caller admits with a LiteLLM credential in `x-litellm-api-key`.
 - The upstream token rides in `Authorization` (or `x-mcp-<alias>-authorization` for aggregate requests).
 - LiteLLM validates admission, then forwards only the upstream bearer, never the admission credential.
-- With no upstream token yet, LiteLLM returns a `401` pointing at the gateway's `oauth-protected-resource` well-known, which proxies the upstream metadata verbatim.
+- If the caller has no upstream token yet, LiteLLM returns a `401`. The `WWW-Authenticate` header tells the client where to fetch the protected resource metadata.
 
 ```mermaid
 sequenceDiagram
@@ -155,6 +155,53 @@ If a caller sends a single credential in `Authorization` with no `x-litellm-api-
 
 :::
 
+### Serve client-specific metadata {#client-specific-metadata}
+
+<SinceVersion v="1.116.0" />
+
+Some upstream MCP servers serve a different protected resource metadata (PRM) document for each client ID. If a client connects to `/mcp/docs` but receives the server's default resource URL, it can reject the document before sign-in.
+
+Use one `oauth_delegate` entry per client ID and leave `dcr_bridge` off. Set `upstream_resource_metadata_url` to the public JSON document for that client. The URL must use the same scheme, host, and port as the upstream MCP server. Omit credentials and URL fragments. Serve the document directly, without redirects or compression, and keep it within 1 MiB.
+
+If the client expects the public LiteLLM URL, register that URL with your identity provider and verify that the upstream MCP server accepts tokens issued for it. Then enable `use_litellm_resource_url`. Leave it off if the provider requires the upstream resource URL.
+
+```yaml title="config.yaml" showLineNumbers
+mcp_servers:
+  docs:
+    transport: http
+    auth_type: oauth_delegate
+    url: https://tools.example.com/mcp?client_id=docs
+    upstream_resource_metadata_url: https://tools.example.com/.well-known/oauth-protected-resource/tools?client_id=docs
+    use_litellm_resource_url: true
+    resource_metadata_cache_ttl_seconds: 300
+```
+
+Replace `tools.example.com` with your upstream host and `docs` in both query strings with your upstream client ID. Keep the public MCP route free of query parameters.
+
+#### Verify the public document
+
+Replace `gateway.example.com` with your LiteLLM host. Fetch the URL from the `401` response for `/mcp/docs`.
+
+```bash
+curl -fsS https://gateway.example.com/.well-known/oauth-protected-resource/mcp/docs
+```
+
+Expect HTTP `200` and a JSON document with `"resource": "https://gateway.example.com/mcp/docs"`. For `/docs/mcp`, fetch `/.well-known/oauth-protected-resource/docs/mcp` instead. LiteLLM changes only `resource` to match the requested route. The upstream `authorization_servers`, scopes, and extension fields remain public.
+
+If the document is invalid or unavailable, LiteLLM returns `502`. Check the configured URL and the upstream response. Each worker caches failures for up to 30 seconds and fetches a fresh document on the first request after expiry.
+
+#### Choose the dashboard issuer
+
+The MCP client follows the document's `authorization_servers` list. For dashboard sign-in, LiteLLM tries each issuer's discovery URLs in order until it finds usable authorization and token endpoints. With multiple issuers, LiteLLM divides the remaining time among issuers and their URLs, so a slow request can time out before the overall deadline.
+
+On a shared host, a response that omits `issuer` can point to the default tenant. Set `issuer` to the intended tenant's URL to require a match across workers. If your provider omits `issuer`, leave it unset and configure `authorization_url` and `token_url` directly. A configured issuer takes precedence over manual endpoints.
+
+If that issuer lacks a registration endpoint, set `client_id` to an existing client registered with it. For dynamic registration, select an issuer that supports it or configure `registration_url` alongside the manual endpoints.
+
+Use HTTPS for endpoints on another origin. LiteLLM checks these URLs against its outbound URL policy and requires validation to return each URL unchanged.
+
+Reload the server configuration to refresh resolved dashboard endpoints. The metadata cache TTL applies to the public document. After a failed discovery, the dashboard retries after 30 seconds and increases the delay up to 15 minutes after repeated failures.
+
 ### Security Trade-offs
 
 - Admission always runs, so there is no anonymous ingress.
@@ -167,6 +214,9 @@ If a caller sends a single credential in `Authorization` with no `x-litellm-api-
 |-------|----------|-------------|
 | `auth_type` | Yes | Must be `oauth_delegate`. |
 | `url` | Yes | The upstream MCP server URL. |
+| `upstream_resource_metadata_url` | No | <SinceVersion v="1.116.0" /> Fetch the client-specific public JSON document from this URL. |
+| `use_litellm_resource_url` | No | <SinceVersion v="1.116.0" /> Set to `true` to return the public LiteLLM route as `resource`. Defaults to `false`. |
+| `resource_metadata_cache_ttl_seconds` | No | <SinceVersion v="1.116.0" /> Cache the document per worker for 1 to 86,400 seconds. Defaults to 300 seconds. |
 
 At request time: admission in `x-litellm-api-key`, upstream token in `Authorization: Bearer <upstream-token>` (or `x-mcp-<alias>-authorization` for a specific server in an aggregate request).
 
@@ -254,7 +304,7 @@ Revoked tokens are not detected at connect time. LiteLLM keeps no state about a 
 
 ## Gateway-hosted sign-in (DCR bridge) {#gateway-hosted-sign-in-dcr-bridge}
 
-OAuth-only MCP clients (OpenCode, Claude Code, Cursor, Claude Desktop) connect by running a single Dynamic Client Registration (RFC 7591) plus PKCE flow against whatever authorization server the discovery metadata advertises. They:
+Some MCP clients support only a single Dynamic Client Registration (RFC 7591) plus PKCE flow against the authorization server in the discovery metadata. These clients:
 
 - Hold no client credential pre-provisioned with the upstream IdP.
 - Cannot send a separate LiteLLM credential alongside an upstream token.
@@ -262,7 +312,7 @@ OAuth-only MCP clients (OpenCode, Claude Code, Cursor, Claude Desktop) connect b
 So neither the plain `true_passthrough` request nor the two-header `oauth_delegate` request fits them. The `dcr_bridge` flag closes that gap:
 
 - **On:** LiteLLM advertises itself as the authorization server during discovery and hosts `/{server_name}/register`, `/{server_name}/authorize`, and `/{server_name}/token`. The client registers and signs in through the gateway while LiteLLM runs the upstream OAuth behind those endpoints.
-- **Off:** LiteLLM relays the upstream server's own OAuth metadata verbatim. Suits clients already registered with the upstream IdP, or able to run DCR directly against it.
+- **Off:** Clients authorize with the upstream provider. They can use an existing registration or register directly with that provider. For `oauth_delegate`, you can [configure client-specific metadata](#client-specific-metadata).
 
 Where to set it:
 
