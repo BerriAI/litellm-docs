@@ -167,7 +167,9 @@ curl -X POST 'http://localhost:4000/key/generate' \
 
 Existing keys take the same field on `/key/update`, and a team sets it on `/team/<team-id>/callback`. The proxy sends the project the same way it sends `ARIZE_PROJECT_NAME`, as the `model_id` resource attribute on that tenant's export. It reads the project only from the key or team the proxy resolved at auth, so a caller cannot move its traces by putting `arize_project_name` in the request body or metadata.
 
-The setting needs `LITELLM_OTEL_V2=true` and applies only together with the tenant's own Arize credentials. A key that relies on the proxy's Arize space keeps exporting to the `ARIZE_PROJECT_NAME` project. Saving it through `/key/generate`, `/key/update` or `/team/<team-id>/callback` on a callback other than `arize`, on a `failure`-only callback, or on a proxy without OpenTelemetry v2 returns an error.
+When the entry takes its Arize credentials from a stored credential through `litellm_credential_name`, that credential can hold `arize_project_name` too. A project set directly in the entry's `callback_vars` takes precedence over the credential's.
+
+The setting needs `LITELLM_OTEL_V2=true` and applies only together with the tenant's own Arize credentials. A key that relies on the proxy's Arize space keeps exporting to the `ARIZE_PROJECT_NAME` project. Saving it through `/key/generate`, `/key/update` or `/team/<team-id>/callback` on a callback other than `arize`, on a `failure`-only callback, on a proxy without OpenTelemetry v2, or with a value that is not a string returns an error.
 
 ### Sample a team's or key's traces {#sample-a-teams-or-keys-traces}
 
