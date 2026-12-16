@@ -744,6 +744,7 @@ const sidebars = {
           items: [
             "proxy/cost_tracking",
             "proxy/model_cost_map",
+            "proxy/model_cost_map_fields",
             "proxy/model_updates_feed",
             { type: "doc", id: "fallback_generalizations", label: "Fallback generalizations" },
             "proxy/request_tags",
@@ -967,6 +968,7 @@ const sidebars = {
             "proxy/virtual_keys",
             { type: "doc", id: "proxy/identity_provisioning", label: "Provision users, teams, and keys" },
             { type: "doc", id: "tutorials/scim_litellm", label: "Provision with SCIM", className: "sidebar-enterprise" },
+            { type: "doc", id: "proxy/ldap_sync", label: "LDAP Team Sync" },
             "proxy/service_accounts",
             "proxy/master_key_rotations",
           ],
@@ -2231,6 +2233,7 @@ const providersSidebar = {
     "providers/xiaomi_mimo",
     "providers/zai",
     "providers/zerogpu",
+    "providers/zoom_ai",
     { type: "html", value: "Guides", className: "sidebar-group-label", defaultStyle: true },
     "guides/finetuned_models",
     { type: "doc", id: "provider_registration/index", label: "Integrate as a Model Provider" },
