@@ -117,6 +117,8 @@ model_list:
 
 ### Eevo
 
+<SinceVersion v="1.116.0" />
+
 Eevo's global API base is `https://eevo.io/api`. To keep requests in the EU region, set `EEVO_API_BASE=https://eu.eevo.io/api` on the proxy, or set `api_base` on the deployment. In the Admin UI's **Add Model** form, leave **API Base** empty to use the proxy's `EEVO_API_BASE`.
 
 ```yaml showLineNumbers
