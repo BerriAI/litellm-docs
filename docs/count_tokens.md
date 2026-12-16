@@ -5,13 +5,13 @@ import TabItem from '@theme/TabItem';
 
 ## Overview
 
-LiteLLM provides exact token counting by calling provider-specific token counting APIs. This gives you accurate token counts before sending requests, helping with cost estimation and context window management.
+LiteLLM provides exact token counting by calling the provider specific token counting APIs. This gives you an accurate token count prior to sending the request which is useful for cost estimation and context window management.
 
 | Feature | Details |
 |---------|---------|
 | SDK Method | `litellm.acount_tokens()` |
 | Proxy Endpoints | `/v1/messages/count_tokens` (Anthropic format), `/v1/responses/input_tokens` (OpenAI format) |
-| Local count | The SDK and the providers that have no count API use a local count. On the proxy, a failed provider count returns an error. Refer to [Proxy errors](#proxy-errors-instead-of-local-estimates) |
+| Local count: | The SDK and the providers that have no count API use a local count. On the proxy a failed provider count returns an error. See [Proxy errors](#proxy-errors-instead-of-local-estimates) |
 
 ## Supported Providers
 
@@ -25,7 +25,7 @@ LiteLLM provides exact token counting by calling provider-specific token countin
 | Gemini | Google AI Studio countTokens API | Anthropic Messages |
 | Vertex AI (Gemini) | Vertex AI countTokens API | Anthropic Messages |
 | Azure AI (Claude) | Azure AI Anthropic Messages `/count_tokens` | Anthropic Messages |
-| Providers with no count API (Groq, Together AI, Fireworks AI, OpenRouter, self-hosted vLLM, and other providers) | Local tiktoken count, or the Hugging Face tokenizer of the model if you set one | N/A |
+| Providers with no count API (Groq, Together AI, Fireworks AI, OpenRouter, self-hosted vLLM and other providers) | Local tiktoken count, or the Hugging Face tokenizer of the model if you set one | N/A |
 
 ## SDK Usage
 
@@ -109,7 +109,7 @@ TokenCountResponse(
 
 ### SDK Fallback Behavior
 
-In the SDK, `acount_tokens()` uses a local tiktoken count if the provider has no count API or if the API key is missing. The proxy count routes do not do this. They return an error. Refer to [Proxy errors instead of local estimates](#proxy-errors-instead-of-local-estimates).
+In the SDK `acount_tokens()` will use a local tiktoken count if the provider has no count API or if the API key is missing. The proxy count routes don't do this. They simply return an error. See [Proxy errors instead of local estimates](#proxy-errors-instead-of-local-estimates).
 
 ```python
 # Unsupported provider → automatic fallback
@@ -120,15 +120,15 @@ result = await litellm.acount_tokens(
 print(result.tokenizer_type)  # "local_tokenizer"
 ```
 
-On the proxy, local counting runs in a worker thread, so a large payload does not hold up other requests. Each worker process counts at most `TOKEN_COUNTER_MAX_CONCURRENT_COUNTS` payloads at a time (default 4) and queues the rest, which bounds the memory a burst of large counts can take. Strings longer than `TOKEN_COUNTER_MAX_EXACT_CHARS` characters (default 4,000,000, roughly a million tokens) are estimated by tokenizing 16 evenly spaced samples that together total that many characters and scaling the result by the string's length, which keeps the cost of the largest payloads bounded.
+On the proxy the local counting happens in a worker thread so a large payload doesn't block other requests. Each worker process will count at most `TOKEN_COUNTER_MAX_CONCURRENT_COUNTS` payloads (default 4) at a time and queue the remainder which caps the amount of memory a burst of large counts can take. Strings longer than `TOKEN_COUNTER_MAX_EXACT_CHARS` characters (default 4,000,000, so roughly a million tokens) are estimated by tokenizing 16 evenly spaced samples which together total that many characters and then scaling the result by the length of the string. This keeps the cost of the largest payloads bounded.
 
 ### Bedrock Claude models
 
-The bedrock-runtime CountTokens API rejects some Claude models with a 400 (Claude Opus 4.8, 5 and 5.5 when this was written). For a Claude model it rejects, LiteLLM sends the same body to bedrock-mantle (`https://bedrock-mantle.<region>.api.aws/anthropic/v1/messages/count_tokens`), signed with the deployment's AWS credentials, and reports `tokenizer_type: "bedrock_mantle_api"`. A model bedrock-runtime counts never reaches Mantle and keeps `tokenizer_type: "bedrock_api"`
+The bedrock-runtime CountTokens API will reject some Claude models with a 400 (Claude Opus 4.8, 5 and 5.5 at the time of writing). For a Claude model that it rejects, LiteLLM will send the same body to bedrock-mantle (`https://bedrock-mantle.<region>.api.aws/anthropic/v1/messages/count_tokens`) signed with the deployment's AWS credentials and report `tokenizer_type: "bedrock_mantle_api"`. A model that the bedrock-runtime CountTokens API counts never gets to Mantle and is simply going to stay at `tokenizer_type: "bedrock_api"`.
 
-The credentials need the IAM action `bedrock-mantle:CountTokens` next to `bedrock:CountTokens`. Without it, Mantle returns a 403. The SDK then uses the local tokenizer. The proxy count routes return the 403. A Bedrock API key (`AWS_BEARER_TOKEN_BEDROCK`) is sent to Mantle as the bearer token, so the same policy applies to it
+The credentials require the IAM action `bedrock-mantle:CountTokens` next to `bedrock:CountTokens`. Without that you get a 403 from Mantle. The SDK then falls back to the local tokenizer. The proxy count routes return the 403. A Bedrock API key (`AWS_BEARER_TOKEN_BEDROCK`) is sent to Mantle as the bearer token so the same policy applies to it.
 
-Set `BEDROCK_MANTLE_API_BASE` to send the Mantle call to another host, for example a VPC endpoint. The deployment's `api_base` and `aws_bedrock_runtime_endpoint` apply to bedrock-runtime only. For a non-Claude model such as Amazon Nova, or a Claude model that Mantle does not serve in the region, the SDK uses a local count. The proxy returns the 400 or 404 from AWS. If the deployment sets [`token_count_framing` or another framing key](#local-estimates-for-models-without-a-count-api), the proxy returns a local estimate. If the region has no Mantle host, the proxy returns a 500
+Set `BEDROCK_MANTLE_API_BASE` to send the Mantle call to another host (e.g. a VPC endpoint). `api_base` and `aws_bedrock_runtime_endpoint` are only relevant for bedrock-runtime. For a non-Claude model such as Amazon Nova or a Claude model that Mantle doesn't serve in the region the SDK will use a local count. The proxy will return the 400 or 404 from AWS. If the deployment has [`token_count_framing` or another framing key](#local-estimates-for-models-without-a-count-api) set the proxy will return a local estimate. If the region has no Mantle host the proxy will return a 500.
 
 ## Proxy Usage
 
@@ -195,36 +195,36 @@ curl -X POST "http://localhost:4000/v1/messages/count_tokens" \
 
 ### Proxy errors instead of local estimates
 
-From v1.108.0, the proxy count routes do not return a local tiktoken estimate when they cannot use the count from the provider. Before v1.108.0, the routes returned a 200 with this estimate. For some models, the estimate was very different from the correct count. The proxy count routes are:
+From v1.108.0 the proxy count routes don't return a local tiktoken estimate when they can't get the count from the provider. Prior to v1.108.0 they would return a 200 with that local tiktoken estimate. For some models that estimate was quite different to the actual count. The proxy count routes are:
 
 - `/v1/messages/count_tokens`
 - `/v1/responses/input_tokens`
 - Google `:countTokens`
 - `/utils/token_counter?call_endpoint=true`
 
-Each error uses the error format of the API that you used: Anthropic, OpenAI, or Google.
+Each error will be in the error format of the API that you're using: Anthropic, OpenAI or Google.
 
 | Condition | Response |
 |-----------|----------|
-| The count API of the provider fails, for example because of a bad key, an outage, or a 429 | The status and the message from the provider |
-| An OpenAI, Anthropic, or Azure AI deployment has no API key | A 401 that names the missing key |
+| The provider's count API fails (for example due to a bad key, an outage or a 429). | The status and the message from the provider. |
+| An OpenAI, Anthropic or Azure AI deployment has no API key | A 401 that names the missing key |
 | A Bedrock deployment has no AWS credentials | A 500 with the credential error |
 | A Gemini deployment has no API key | The error that Google returns |
-| A Vertex AI partner model, such as GLM, has no count API | A 400 that names the model |
-| A non-Claude Bedrock model, such as Amazon Nova, has no count API | The 400 or 404 from AWS |
+| A Vertex AI partner model (e.g. GLM) has no count API | A 400 that names the model |
+| A non-Claude Bedrock model (e.g. Amazon Nova) has no count API | The 400 or 404 from AWS |
 | `litellm.disable_token_counter` is set, and the provider has no count API | A 503 |
 
-If the deployment sets `token_count_framing` or another framing key, the proxy returns a local estimate in place of a 400 or a 404 from the provider. Refer to [Local estimates for models without a count API](#local-estimates-for-models-without-a-count-api). A Vertex AI partner model with `custom_tokenizer` in `model_info` continues to use a local count and does not return the 400.
+If the deployment has `token_count_framing` or some other framing key then the proxy returns a local estimate rather than a 400 or 404 from the provider. See [Local estimates for models without a count API](#local-estimates-for-models-without-a-count-api). A Vertex AI partner model with `custom_tokenizer` in `model_info` will still use a local count and will not return the 400.
 
-This change does not apply to providers with no count API, such as Groq. They continue to use a local count. The SDK function `litellm.acount_tokens()` also continues to use a local count.
+This change doesn't apply to providers that have no count API (e.g. Groq) who will continue to use a local count. The SDK function `litellm.acount_tokens()` also continues to use a local count.
 
 ### Local estimates for models without a count API
 
-To get a local estimate for a model that the provider cannot count, set `token_count_framing` in the `model_info` of the deployment. The value is a number of tokens. The proxy adds this number to the local estimate for the chat template tokens that the local tokenizer does not see. The proxy also adds it to each local estimate for providers that have no count API. For a request that a narrower framing key covers, the proxy adds the value of that key in its place.
+To get a local estimate for a model that the provider can't count, set `token_count_framing` in the `model_info` of the deployment. That's a number of tokens. The proxy then adds that number to the local estimate for the chat template tokens that the local tokenizer doesn't see. It also adds that number to the local estimate for any provider that has no count API. If the request is covered by a narrower framing key then the proxy uses the value of that key instead.
 
-A framing key changes only a 400 or a 404 from the provider into a local estimate. The framing keys are `token_count_framing` and the three keys in [Framing for tool requests and the Responses API](#framing-for-tool-requests-and-the-responses-api). The [thinking keys](#framing-for-thinking) are not framing keys for this purpose. Any one of the framing keys turns on the local estimate for every request to the deployment, also for a request that the key does not apply to. On v1.107.0 to v1.109.x, only `token_count_framing` turns it on. For example, from v1.110.0, with only `token_count_tool_framing` set, a chat request with no function tool gets a local estimate with the `token_count_framing` value of the cost map entry, or with no framing when the entry has none. So set `token_count_framing` too. For a 401, 403, 429, or 5xx error, the proxy returns the error. Set the framing keys on each deployment of the model group. A deployment without them continues to return the 400.
+A framing key will only change a 400 or a 404 from the provider into a local estimate. The framing keys are `token_count_framing` and the three keys in [Framing for tool requests and the Responses API](#framing-for-tool-requests-and-the-responses-api). The [thinking keys](#framing-for-thinking) are not framing keys in this context. Any one of the framing keys will turn on the local estimate for every request to the deployment (including a request that the key doesn't apply to). On v1.107.0 to v1.109.x only `token_count_framing` would do this. From v1.110.0 onwards, with only `token_count_tool_framing` set, a chat request with no function tool would get a local estimate with the `token_count_framing` value of the cost map entry (or no framing if the entry has none). So set `token_count_framing` as well. For a 401, 403, 429 or 5xx error the proxy will return the error. You need to set the framing keys on each deployment of the model group. A deployment without them will continue to return the 400.
 
-As an alternative, set `token_count_model` to count with a different model that the provider can count. Use the keys `model` and `region`. The key `region` is optional. If you set `token_count_model`, a 400 or a 404 from the provider gets a count with that model in place of a local estimate. If the count with `token_count_model` fails, the proxy returns the error. Each local estimate still adds the framing keys, for example for a provider with no count API, or a `/utils/token_counter` request without `call_endpoint=true`.
+Alternative: set `token_count_model` to count with a different model that the provider can count. Use `model` and `region`. `region` is optional. If you set `token_count_model` then a 400 or 404 from the provider will get a count with that model rather than a local estimate. If the count with `token_count_model` fails the proxy will return the error. Each local estimate still adds the framing keys (e.g. for a provider with no count API or a `/utils/token_counter` request without `call_endpoint=true`).
 
 ```yaml
 model_list:
@@ -243,17 +243,17 @@ model_list:
         region: us-west-2  # replaces the built-in us-east-1 value
 ```
 
-The built-in cost map sets these values for some models. Examples are Kimi K3 on Bedrock and Databricks, and Claude Sonnet 5.5 and Haiku 5.5 on Bedrock. These models can give a count without `model_info`. A value in `model_info` replaces the built-in value.
+The built-in cost map will set these values for some of the models. Examples would be Kimi K3 on Bedrock and Databricks and Claude Sonnet 5.5 and Haiku 5.5 on Bedrock. Those models can provide a count without `model_info`. A value in `model_info` will take the place of the built-in value.
 
-The `/v1/messages/count_tokens`, `/v1/responses/input_tokens`, and `:countTokens` responses show the source of the count in `litellm_count_source`. On `/utils/token_counter`, the field is `count_source`. The values are:
+The `/v1/messages/count_tokens`, `/v1/responses/input_tokens` and `:countTokens` responses give the source of the count in `litellm_count_source`. On `/utils/token_counter` the field is `count_source`. The values are:
 
 - `provider`: the count API of the provider for the deployment
-- `token_count_model`: the count API for the model in `token_count_model`. The field `litellm_count_model` gives the name of this model.
+- `token_count_model`: the count API for the model in `token_count_model`. The field `litellm_count_model` contains the name of this model.
 - `local_estimate`: a local count
 
 ### Framing for tool requests and the Responses API
 
-Some hosts add a different hidden prompt when a request has tools, or when it goes to their own Responses API. `token_count_tool_framing`, `token_count_responses_framing`, and `token_count_responses_tool_framing` in `model_info` set the framing for these requests. <SinceVersion v="1.110.0" />
+Some hosts will add a different hidden prompt when a request has tools or when it's going to their own Responses API. `token_count_tool_framing`, `token_count_responses_framing` and `token_count_responses_tool_framing` in `model_info` set the framing for those requests. <SinceVersion v="1.110.0" />
 
 | Key | Applies to |
 |-----|------------|
@@ -269,13 +269,13 @@ Some hosts add a different hidden prompt when a request has tools, or when it go
 
 The last five keys are the thinking keys. Refer to [Framing for thinking](#framing-for-thinking). <SinceVersion v="1.116.0" />
 
-The proxy adds one framing value from these keys to each local estimate, and the thinking keys can add more when the model thinks. A count from the count API of the provider gets no framing, and neither does a `/utils/token_counter` request with only a `prompt`. A narrower key replaces `token_count_framing` and is not added to it. For example, with `token_count_framing: 149` and `token_count_tool_framing: 302`, a request with one function tool adds 302 tokens, not 451.
+The proxy adds one framing value from these keys to each local estimate and the thinking keys can add more when the model thinks. A count from the count API of the provider gets no framing and neither does a `/utils/token_counter` request with just a `prompt`. A narrower key replaces `token_count_framing` and is not added to it. For instance, with `token_count_framing: 149` and `token_count_tool_framing: 302`, a request with one function tool adds 302 tokens rather than 451.
 
-A function tool is a tool with a name, other than the Anthropic `web_search` tool. This includes OpenAI function tools, Anthropic custom tools, and Anthropic built-in tools such as `web_fetch` and `code_execution`. A request whose only tools are the Anthropic `web_search` tool or tools with no name, such as the Responses `web_search` and `file_search` tools, uses the keys for a request with no function tool.
+A function tool is one which has a name, other than the Anthropic `web_search` tool. That would include OpenAI function tools, Anthropic custom tools and the Anthropic built-in tools such as `web_fetch` and `code_execution`. A request whose only tools are the Anthropic `web_search` tool or tools with no name at all (e.g. the Responses `web_search` and `file_search` tools) uses the keys for a request with no function tool.
 
-A native Responses request is a `/v1/responses/input_tokens` request to a deployment for which the proxy calls the provider's own Responses API. When the proxy bridges the deployment to chat completions, the host adds its chat prompt, so the count uses the chat keys. For example, an Azure AI deployment uses the bridge when its `api_base` is not on `.services.ai.azure.com` or `.openai.azure.com`, or when the deployment or the request sets `use_chat_completions_api: true`. If `default_litellm_params` in `router_settings` sets `api_base` or `use_chat_completions_api`, the proxy uses that value in place of the value of the deployment. `/v1/messages/count_tokens` and `/utils/token_counter` always use the chat keys.
+A native Responses request is a `/v1/responses/input_tokens` request to a deployment for which the proxy will call the provider's own Responses API. When the proxy is bridging the deployment to chat completions the host will add its chat prompt so the count will be using the chat keys. For instance an Azure AI deployment will use the bridge if its `api_base` is not on `.services.ai.azure.com` or `.openai.azure.com` or if the deployment or the request has `use_chat_completions_api: true`. If `default_litellm_params` in `router_settings` has `api_base` or `use_chat_completions_api` then the proxy will use that value in lieu of the value of the deployment. `/v1/messages/count_tokens` and `/utils/token_counter` will always use the chat keys.
 
-When a key is not set, the proxy uses the next key in the list for the request. A chat request is every count request that is not a native Responses request:
+When a key isn't set the proxy will use the next key in the list for the request. A chat request is every count request that is not a native Responses request:
 
 | Request | Keys, in order |
 |---------|----------------|
@@ -284,9 +284,9 @@ When a key is not set, the proxy uses the next key in the list for the request. 
 | Native Responses, no function tool | `token_count_responses_framing`, `token_count_framing` |
 | Native Responses, function tool | `token_count_responses_tool_framing`, `token_count_responses_framing`, `token_count_tool_framing`, `token_count_framing` |
 
-If `model_info` sets one or more keys from the list for a request, the proxy uses only the `model_info` keys for that request. If not, it uses the built-in values from the cost map. So `token_count_framing` alone in `model_info` applies to every request and replaces all the built-in values. `token_count_tool_framing` alone applies to tool requests on both APIs, and requests with no function tool keep the built-in values, except on a cost map entry with thinking keys, where they get no framing, as [Framing for thinking](#framing-for-thinking) explains. Each value is a whole number of tokens, zero or more. The proxy ignores any other value.
+If `model_info` sets one or more of the keys from the list for a request then the proxy will use only the `model_info` keys for that request. If it doesn't then it will use the built in values from the cost map. So `token_count_framing` alone in `model_info` applies to every request and replaces all the built in values. `token_count_tool_framing` alone applies to tool requests on both APIs and requests with no function tool will have the built in values (apart from on a cost map entry with thinking keys where they will have no framing as [Framing for thinking](#framing-for-thinking) explains). Each value is a whole number of tokens (zero or more). The proxy will ignore any other value.
 
-The local estimate renders tools the way the chat template of the model does, for example for Grok 4.1, Grok 4.3, and DeepSeek V4.1. The proxy finds the model from `base_model` when the deployment sets it in `model_info` or `litellm_params`, and from `litellm_params.model` if not. The built-in framing values come from the cost map entry with the same name, so write `base_model` with its provider prefix, such as `azure_ai/grok-4-1-fast-reasoning`. With `base_model: grok-4-1-fast-reasoning`, the proxy still renders the tools the way Grok 4.1 does, but it finds no cost map entry and adds no framing. So a deployment with a custom name needs `base_model` with the prefix to get the built-in framing values:
+Local estimate has tools rendered the way the chat template of the model does (e.g. Grok 4.1, Grok 4.3, DeepSeek V4.1). The proxy will find the model from `base_model` if the deployment sets it in `model_info` or `litellm_params`, and from `litellm_params.model` if not. The built-in framing values come from the cost map entry of the same name so you'd write `base_model` with its provider prefix (e.g. `azure_ai/grok-4-1-fast-reasoning`). With `base_model: grok-4-1-fast-reasoning` the proxy still renders the tools the way Grok 4.1 does but finds no cost map entry and therefore adds no framing. A deployment with a custom name therefore requires `base_model` with the prefix to get the built-in framing values:
 
 ```yaml
 model_list:
@@ -315,7 +315,7 @@ curl -X POST "http://localhost:4000/v1/messages/count_tokens" \
 # {"input_tokens": 352, "litellm_count_source": "local_estimate"}
 ```
 
-Without `base_model`, the same request counts 54 tokens, because the proxy uses the generic tool rendering and no framing. An xAI deployment that still uses a deprecated `grok-4-1` name has no cost map entry, because xAI serves Grok 4.3 for these names. To count it like Grok 4.3, set `base_model: xai/grok-4.3`. `base_model` also changes the other values that the proxy reads from the cost map for the deployment, such as the prices that spend tracking uses. Refer to [Custom pricing](./proxy/custom_pricing.md).
+No `base_model` and the same request comes in at 54 tokens as the proxy is using the generic tool render and no framing. An xAI deployment that is still using the old `grok-4-1` name has no cost map entry as xAI serves Grok 4.3 for those names. To count it as Grok 4.3 you'd need to set `base_model: xai/grok-4.3`. `base_model` also changes the other values that the proxy reads from the cost map for the deployment (the prices that spend tracking uses etc). See [Custom pricing](./proxy/custom_pricing.md).
 
 The cost map has measured framing values for these entries and for others:
 
@@ -328,33 +328,33 @@ The cost map has measured framing values for these entries and for others:
 | `fireworks_ai/deepseek-v4p1-flash` | `token_count_framing` |
 | `fireworks_ai/accounts/fireworks/models/deepseek-v4p1-flash` | `token_count_framing` |
 
-The proxy loads the cost map from GitHub when it starts and on `/reload/model_cost_map`, so these values also reach older proxies. v1.107.0 to v1.109.x and the patch releases from v1.104.4, v1.105.2, and v1.106.1 add the `token_count_framing` value of the entry to every local estimate, tool requests included, and do not read the three newer keys. To use a different value there, set `token_count_framing` in `model_info`, which replaces the built-in value. Older releases do not read any framing key. [`LITELLM_LOCAL_MODEL_COST_MAP=True`](./proxy/config_settings.md) keeps the cost map of the installed version, but it also keeps the model prices of that version.
+The proxy loads the cost map from GitHub at startup and on `/reload/model_cost_map` so those values make it to the older proxies too. The v1.107.0 to v1.109.x and the patch releases from v1.104.4, v1.105.2 and v1.106.1 all add the `token_count_framing` value of the entry to every local estimate (including tool requests) and don't read the three new keys. To use a different value in that case you'd set `token_count_framing` in `model_info` which would then replace the in-built value. Older releases don't read any of the framing keys. [`LITELLM_LOCAL_MODEL_COST_MAP=True`](./proxy/config_settings.md) holds the cost map of the installed version but also holds the model prices of that version.
 
 #### Framing for thinking
 
-Some hosts add a different hidden prompt when the model thinks. Five more `model_info` keys set the framing for these hosts. <SinceVersion v="1.116.0" />
+Some hosts will add in a different hidden prompt when the model thinks. Five more `model_info` keys set the framing for these hosts. <SinceVersion v="1.116.0" />
 
 | Key | Meaning | Default |
 |-----|---------|---------|
 | `token_count_non_thinking_framing` | Tokens added with thinking off | 0 |
 | `token_count_thinking_framing` | Tokens added with thinking on | The non-thinking value |
 | `token_count_thinking_on_by_default` | The model thinks when the request does not say | `false` |
-| `token_count_thinking_switches` | The fields that the host reads to turn thinking on or off, as LiteLLM sends them | All six fields |
-| `token_count_responses_thinking_switches` | The fields that the host reads to turn thinking on or off in a native Responses request | `reasoning.effort` |
+| `token_count_thinking_switches` | The fields that the host reads to turn thinking on and off as LiteLLM sends them | All six fields |
+| `token_count_responses_thinking_switches` | The fields that the host reads to turn thinking on and off in a native Responses request | `reasoning.effort` |
 
-The proxy decides from the request whether the model thinks. A request turns thinking on or off with the reasoning keys that it sends, such as `reasoning_effort`, `thinking`, `reasoning`, `chat_template_kwargs`, and the same keys in `extra_body`. On `/v1/messages/count_tokens`, `output_config` counts too. A native Responses request uses only the fields in `token_count_responses_thinking_switches`. When the request does not set a key, the proxy uses the value in `litellm_params` of the deployment. The proxy maps these values the same way as LiteLLM does before it calls the provider with `drop_params` on, so a value that LiteLLM drops does not count. This holds even when the deployment does not set `drop_params`, where the call itself fails with a 400 for that value. A value that the `allowed_openai_params` of the deployment lets through counts. When the deployment lists [`reasoning_effort_levels`](./reasoning_content.md#reasoning-effort-levels) in its `model_info`, the proxy counts the level that LiteLLM sends in place of the requested one. A value that LiteLLM keeps but leaves out of the provider's request format still counts, for example a top-level `reasoning` sent to Gemini. When the request sets the same key at the top level and in `extra_body`, the proxy counts the value that LiteLLM sends to the provider.
+The proxy decides from the request whether the model is thinking. A request turns thinking on or off via the reasoning keys it sends (e.g. `reasoning_effort`, `thinking`, `reasoning`, `chat_template_kwargs` and the same keys in `extra_body`). On `/v1/messages/count_tokens`, `output_config` counts too. A native Responses request will only use the fields in `token_count_responses_thinking_switches`. If the request doesn't set a key the proxy will use the value in `litellm_params` of the deployment. The proxy maps these values in the same way as LiteLLM does prior to making the call to the provider with `drop_params` on so a value that LiteLLM drops does not count. This is true even if the deployment doesn't have `drop_params` set (in which case the call itself fails with a 400 for that value). A value that the `allowed_openai_params` of the deployment allows through will count. If the deployment has [`reasoning_effort_levels`](./reasoning_content.md#reasoning-effort-levels) listed in its `model_info` the proxy will count the level that LiteLLM sends in lieu of the one requested. A value that LiteLLM keeps but omits from the provider's request format still counts (e.g. a top level `reasoning` sent to Gemini). If the request sets the same key at the top level and in `extra_body` the proxy will count the value that LiteLLM sends to the provider.
 
-A `/v1/messages/count_tokens` request to a host that takes the Anthropic format as is, such as Sail and aiand, counts the `thinking` that LiteLLM sends to the host. So on these hosts `thinking: {"type": "disabled"}` turns thinking off, and `reasoning_effort: "none"` or `chat_template_kwargs` do not, since LiteLLM does not send either of them there.
+A `/v1/messages/count_tokens` request to a host that accepts the Anthropic format literally (e.g. Sail and aiand) will count the `thinking` that LiteLLM sends to the host. On those hosts therefore `thinking: {"type": "disabled"}` turns thinking off, but `reasoning_effort: "none"` and `chat_template_kwargs` do not, since LiteLLM doesn't send either of them there.
 
-A Mistral entry with thinking keys gets its count from Mistral's count API, and the proxy sends that API the reasoning effort that LiteLLM sends with the request to the model. So the count includes the hidden prompt that Mistral bills while the model thinks.
+A Mistral entry with thinking keys gets its count from Mistral's count API and the proxy passes that API the reasoning effort that LiteLLM is sending with the request to the model. So the count does include the hidden prompt that Mistral bills while the model is thinking.
 
-Some hosts ignore some of these fields. `token_count_thinking_switches` lists the fields that the host reads, named as LiteLLM sends them after it maps the request for the provider, from `reasoning_effort`, `thinking`, `reasoning.effort`, `reasoning.enabled`, `chat_template_kwargs.thinking`, and `chat_template_kwargs.enable_thinking`. The proxy ignores a field that is not in the list. So `reasoning_effort` in the list of an Anthropic deployment has no effect, since LiteLLM sends Anthropic `thinking` in its place. For example, Fireworks AI ignores the `reasoning` object, so its entries leave out `reasoning.effort` and `reasoning.enabled`, and a request with `reasoning: {"enabled": false}` counts with thinking on, the way Fireworks AI bills it. Two Fireworks AI entries, `fireworks_ai/deepseek-v4p1-flash` and `fireworks_ai/accounts/fireworks/models/deepseek-v4p1-flash`, have no thinking keys and keep their `token_count_framing`. So they count the hidden prompt even for a request that turns thinking off, which Fireworks AI does not bill. When neither `model_info` nor the cost map entry sets the key, the proxy reads all six fields. A `model_info` value replaces the value from the cost map. The proxy ignores a list with a field name that it does not know, as if the list was not set, so check the spelling of each field.
+Some hosts will simply ignore some of the fields. `token_count_thinking_switches` lists the fields that the host reads, as LiteLLM sends them after it has mapped the request to the provider (from `reasoning_effort`, `thinking`, `reasoning.effort`, `reasoning.enabled`, `chat_template_kwargs.thinking` and `chat_template_kwargs.enable_thinking`). The proxy will simply ignore any field that isn't in that list. So `reasoning_effort` in the list of an Anthropic deployment has no effect as LiteLLM will send `thinking` in its place. For instance, Fireworks AI will ignore the `reasoning` object so its entries will have no `reasoning.effort` and no `reasoning.enabled` and a request with `reasoning: {"enabled": false}` will be counted as having thinking on (the way Fireworks AI bills it). Two of the Fireworks AI entries (`fireworks_ai/deepseek-v4p1-flash` and `fireworks_ai/accounts/fireworks/models/deepseek-v4p1-flash`) have no thinking keys and so they retain their `token_count_framing`. They therefore count the hidden prompt even for a request which turns thinking off (Fireworks AI doesn't bill this). When neither `model_info` nor the cost map entry sets the key the proxy will read all six fields. A `model_info` value will be used in place of the value from the cost map. The proxy will simply ignore a list which contains a field name that it doesn't know, as if the list wasn't set at all. So check the spelling of each field.
 
-A host can read other fields in its own Responses API than in chat. `token_count_responses_thinking_switches` lists the fields for a native Responses request in the same way, and the proxy reads only `reasoning.effort` when neither `model_info` nor the cost map entry sets it. For example, ZeroGPU leaves its hidden prompt out for `reasoning: {"enabled": false}` in its Responses API, so its entry lists `reasoning.effort` and `reasoning.enabled`.
+A host can read other fields in its own Responses API than it can in chat. `token_count_responses_thinking_switches` lists the fields for a native Responses request in the same way and the proxy will only read `reasoning.effort` if neither `model_info` nor the cost map entry has set it. For instance ZeroGPU will leave its hidden prompt out for `reasoning: {"enabled": false}` in its Responses API so its entry will just list `reasoning.effort` and `reasoning.enabled`.
 
-Thinking is off when a value turns it off, such as `reasoning_effort: "none"`, `thinking: {"type": "disabled"}`, or `chat_template_kwargs: {"thinking": false}`. Thinking is on when a value sets an effort level or turns it on, such as `reasoning_effort: "high"`, `thinking: {"type": "enabled"}`, or `chat_template_kwargs: {"enable_thinking": true}`. A value that turns thinking off wins over one in another field that turns it on. Inside one `reasoning` object, `enabled` decides before `effort`. When no value decides, the proxy uses `token_count_thinking_on_by_default`. The proxy ignores a value with a shape that it cannot map, for example an `extra_body` that is not an object, as if the request did not send it.
+Thinking is off when a value turns it off (e.g. `reasoning_effort: "none"`, `thinking: {"type": "disabled"}`, `chat_template_kwargs: {"thinking": false}`). Thinking is on when a value sets an effort level or turns it on (e.g. `reasoning_effort: "high"`, `thinking: {"type": "enabled"}`, `chat_template_kwargs: {"enable_thinking": true}`). A value which turns thinking off will beat a value in a different field which turns it on. Within one `reasoning` the `enabled` decides prior to the `effort`. If no value decides then the proxy uses the `token_count_thinking_on_by_default`. The proxy will simply ignore a value of a shape it can't map (e.g. an `extra_body` which is not an object) as if the request had not sent it.
 
-The thinking keys work with the tool and Responses keys. `token_count_non_thinking_framing` takes the place of `token_count_framing` in the key lists above. When thinking is on, the proxy adds the difference between `token_count_thinking_framing` and `token_count_non_thinking_framing` to the framing for the request. The total is never less than 0. For example, with these keys in `model_info`:
+The Thinking Keys work in conjunction with the Tool and Responses Keys. `token_count_non_thinking_framing` replaces `token_count_framing` in the key list above. When thinking is on, the proxy adds the difference between `token_count_thinking_framing` and `token_count_non_thinking_framing` to the framing of the request. The total is never less than zero. For example, in `model_info` with these keys:
 
 ```yaml
 model_info:
@@ -370,11 +370,11 @@ model_info:
 | Chat, function tool | Off | 300 |
 | Chat, function tool | On | 320 |
 
-If `model_info` sets one or more thinking keys, the proxy takes each thinking key from `model_info`, and from the cost map when `model_info` does not set it. The defaults in the table apply when neither sets the key. For the non-thinking value, the proxy uses the first that is set of `token_count_non_thinking_framing` and `token_count_framing` in `model_info`, then `token_count_non_thinking_framing` from the cost map entry. When the cost map entry has no thinking keys, it uses the entry's `token_count_framing` instead. If neither sets `token_count_non_thinking_framing` or `token_count_thinking_framing`, the proxy adds no thinking framing. For example, `token_count_non_thinking_framing: 10` alone on `together_ai/deepseek-ai/DeepSeek-V4.1-Flash` adds 10 tokens with thinking off and 23 tokens, the value from the cost map, with thinking on.
+If `model_info` sets one or more thinking keys then the proxy takes each thinking key from `model_info` and from the cost map if `model_info` doesn't set it. The defaults in the table are used if neither sets the key. For the non-thinking value the proxy uses the first that is set of `token_count_non_thinking_framing` and `token_count_framing` in `model_info` and then `token_count_non_thinking_framing` from the cost map entry. If the cost map entry has no thinking keys then it uses the entry's `token_count_framing`. If neither `token_count_non_thinking_framing` nor `token_count_thinking_framing` is set then the proxy adds no thinking framing. For example `token_count_non_thinking_framing: 10` alone on `together_ai/deepseek-ai/DeepSeek-V4.1-Flash` adds 10 tokens with thinking off and 23 tokens (the value from the cost map) with thinking on.
 
-If `model_info` sets no thinking key but sets one of the other four framing keys, the proxy does not use the thinking keys from the cost map. So the key in `model_info` still replaces the built-in values, as in releases before v1.116.0. For example, `token_count_tool_framing: 50` alone on `baseten/deepseek-ai/DeepSeek-V4.1-Flash` adds 50 tokens to a request with a function tool and no tokens to other requests, whether the model thinks or not. If `model_info` sets no framing key, the proxy uses the keys from the cost map.
+If `model_info` sets no thinking key but one of the other four framing keys then the proxy won't use the thinking keys from the cost map. The key in `model_info` still replaces the built in values as it did in pre-v1.116.0 releases. For instance `token_count_tool_framing: 50` alone on `baseten/deepseek-ai/DeepSeek-V4.1-Flash` will add 50 tokens to a request with a function tool and 0 tokens to all other requests regardless of whether the model thinks or not. If `model_info` sets no framing key then the proxy will use the keys from the cost map.
 
-The thinking keys do not turn on the local estimate in place of a 400 or a 404 from the provider. Only `token_count_framing` and the tool and Responses keys do. For example, `/v1/messages/count_tokens`, `/v1/responses/input_tokens`, `/v1beta/models/{model}:countTokens`, and `/utils/token_counter?call_endpoint=true` still answer `vertex_ai/deepseek-ai/deepseek-v4.1-flash-maas` with LiteLLM's 400 "LiteLLM does not support counting tokens for Vertex AI model", since Vertex AI has no count API for it. Only `/utils/token_counter` without `call_endpoint` counts its thinking framing. To get a local estimate on those routes, set `token_count_framing` together with `token_count_thinking_framing` in `model_info`, since `token_count_framing` alone replaces the thinking keys from the cost map:
+The thinking keys don't flip on the local estimate in place of a 400 or 404 from the provider. Only the `token_count_framing` and the tool/Responses keys do. For instance `/v1/messages/count_tokens`, `/v1/responses/input_tokens`, `/v1beta/models/{model}:countTokens` and `/utils/token_counter?call_endpoint=true` will still answer `vertex_ai/deepseek-ai/deepseek-v4.1-flash-maas` with LiteLLM's 400 "LiteLLM does not support counting tokens for Vertex AI model" as Vertex AI has no count API for it. Only the `/utils/token_counter` without `call_endpoint` will do the counting of its thinking framing. To get a local estimate on those paths you'd need to set `token_count_framing` in conjunction with `token_count_thinking_framing` in `model_info` as `token_count_framing` alone will replace the thinking keys from the cost map:
 
 ```yaml
 model_info:
@@ -382,7 +382,7 @@ model_info:
   token_count_thinking_framing: 23
 ```
 
-A framing value must be a whole number of tokens, zero or more. `token_count_thinking_on_by_default` accepts `true`, `false`, and the numbers and strings that mean the same, such as `1`, `0`, `"yes"`, `"no"`, `"on"`, and `"off"`. The proxy ignores any other value.
+A framing value must be a whole number of tokens (zero or more). `token_count_thinking_on_by_default` accepts `true`, `false` and the values which are equivalent in meaning (e.g. `1`, `0`, `"yes"`, `"no"`, `"on"` and `"off"`). Any other value is ignored by the proxy.
 
 The cost map has measured thinking values for DeepSeek V4.1 Flash on several hosts, for example:
 
@@ -393,9 +393,9 @@ The cost map has measured thinking values for DeepSeek V4.1 Flash on several hos
 | `fireworks_ai/accounts/fireworks/models/deepseek-v4p1-flash-1017` | 23 | Yes |
 | `vertex_ai/deepseek-ai/deepseek-v4.1-flash-maas` | 23 | No |
 
-LiteLLM does not send `thinking` to the Baseten, Together AI, and Vertex AI entries in this table, or `reasoning_effort` to the Together AI and Vertex AI entries, so these fields do not change the count there. A `/v1/messages/count_tokens` request is different, because LiteLLM turns its `thinking` into `reasoning_effort`, so `thinking: {"type": "disabled"}` turns thinking off on Baseten. `chat_template_kwargs: {"thinking": false}` turns thinking off on all four, except in a native Responses request to Fireworks, which leaves thinking on.
+LiteLLM doesn't send `thinking` to the Baseten, Together AI and Vertex AI entries in this table or `reasoning_effort` to the Together AI and Vertex AI entries so those fields don't impact the count there. `/v1/messages/count_tokens` is the different one as LiteLLM turns its `thinking` into `reasoning_effort` so `thinking: {"type": "disabled"}` turns thinking off on Baseten. `chat_template_kwargs: {"thinking": false}` turns thinking off on all four, with the only exception being a native Responses request to Fireworks which leaves thinking on.
 
-Releases before v1.116.0 do not read the thinking keys. Most entries with thinking keys, including all four in this table, have no other framing key, so these releases add no framing for them and count a request with thinking on too low by the entry's `token_count_thinking_framing`, which is 23 or 24 tokens for the entries in this table. Upgrade to v1.116.0 or later to count the hidden prompt. From v1.116.0, the proxy ignores `token_count_framing` of a cost map entry that sets `token_count_thinking_framing`.
+Pre v1.116.0 releases don't read the thinking keys. Most entries with thinking keys, including all four in this table, have no other framing key so the releases prior to v1.116.0 add nothing to the framing for them and therefore count the request with thinking on too low by the entry's `token_count_thinking_framing` (which is 23 or 24 tokens for the entries in this table). Upgrade to v1.116.0 or later to get the correct count of the hidden prompt. From v1.116.0 the proxy will ignore the `token_count_framing` of a cost map entry which sets `token_count_thinking_framing`.
 
 ## Proxy Configuration
 
