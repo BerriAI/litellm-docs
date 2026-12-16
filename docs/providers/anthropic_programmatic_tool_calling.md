@@ -1,7 +1,7 @@
 ---
 title: "Anthropic Programmatic Tool Calling in LiteLLM"
 sidebar_label: "Anthropic Programmatic Tool Calling"
-description: "Use Anthropic programmatic tool calling (public beta) via LiteLLM so Claude calls your tools from code in a container, with allowed_callers and caller fields."
+description: "Use Anthropic programmatic tool calling via LiteLLM so Claude calls your tools from code in a container, with allowed_callers and caller fields."
 ---
 
 # Anthropic Programmatic Tool Calling
@@ -9,23 +9,12 @@ description: "Use Anthropic programmatic tool calling (public beta) via LiteLLM 
 Programmatic tool calling allows Claude to write code that calls your tools programmatically within a code execution container, rather than requiring round trips through the model for each tool invocation. This reduces latency for multi-tool workflows and decreases token consumption by allowing Claude to filter or process data before it reaches the model's context window.
 
 :::info
-Programmatic tool calling is currently in public beta. LiteLLM automatically detects tools with the `allowed_callers` field and adds the appropriate beta header based on your provider:
-
-- **Anthropic API & Microsoft Foundry**: `advanced-tool-use-2025-11-20`
-- **Amazon Bedrock**: `advanced-tool-use-2025-11-20`
-- **Google Cloud Vertex AI**: Not supported
-
-This feature requires the code execution tool to be enabled.
+Programmatic tool calling needs Anthropic's code execution tool, version `code_execution_20260120` or later, and no beta header. It works on the Anthropic API and on Microsoft Foundry deployments hosted on Anthropic's infrastructure. See [Provider Support](#provider-support).
 :::
 
 ## Model Compatibility
 
-Programmatic tool calling is available on the following models:
-
-| Model | Tool Version |
-|-------|--------------|
-| Claude Opus 4.5 (`claude-opus-4-5-20251101`) | `code_execution_20250825` |
-| Claude Sonnet 4.5 (`claude-sonnet-4-5-20250929`) | `code_execution_20250825` |
+Programmatic tool calling works on the Claude models Anthropic lists in its [programmatic tool calling docs](https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling). The examples on this page use `{{anthropic}}` with `code_execution_20260120`.
 
 ## Quick Start
 
@@ -44,7 +33,7 @@ response = litellm.completion(
     ],
     tools=[
         {
-            "type": "code_execution_20250825",
+            "type": "code_execution_20260120",
             "name": "code_execution"
         },
         {
@@ -63,7 +52,7 @@ response = litellm.completion(
                     "required": ["sql"]
                 }
             },
-            "allowed_callers": ["code_execution_20250825"]
+            "allowed_callers": ["code_execution_20260120"]
         }
     ]
 )
@@ -99,18 +88,18 @@ The `allowed_callers` field specifies which contexts can invoke a tool:
         "description": "Execute a SQL query against the database",
         "parameters": {...}
     },
-    "allowed_callers": ["code_execution_20250825"]
+    "allowed_callers": ["code_execution_20260120"]
 }
 ```
 
 **Possible values:**
 
 - `["direct"]` - Only Claude can call this tool directly (default if omitted)
-- `["code_execution_20250825"]` - Only callable from within code execution
-- `["direct", "code_execution_20250825"]` - Callable both directly and from code execution
+- `["code_execution_20260120"]` - Only callable from within code execution
+- `["direct", "code_execution_20260120"]` - Callable both directly and from code execution
 
 :::tip
-We recommend choosing either `["direct"]` or `["code_execution_20250825"]` for each tool rather than enabling both, as this provides clearer guidance to Claude for how best to use the tool.
+We recommend choosing either `["direct"]` or `["code_execution_20260120"]` for each tool rather than enabling both, as this provides clearer guidance to Claude for how best to use the tool.
 :::
 
 ## The `caller` Field in Responses
@@ -136,7 +125,7 @@ Each entry in `message.tool_calls` includes a `caller` field indicating how it w
     "type": "function",
     "function": {"name": "query_database", "arguments": "{\"sql\": \"<sql>\"}"},
     "caller": {
-        "type": "code_execution_20250825",
+        "type": "code_execution_20260120",
         "tool_id": "srvtoolu_abc123"
     }
 }
@@ -162,7 +151,8 @@ response1 = litellm.completion(
 )
 
 # Get the container ID from the response
-container_id = response1.choices[0].message.provider_specific_fields["container"]["id"]
+container = (response1.choices[0].message.provider_specific_fields or {}).get("container") or {}
+container_id = container.get("id")
 
 # Second request - reuse the same container
 response2 = litellm.completion(
@@ -188,14 +178,14 @@ import litellm
 
 tools = [
     {
-        "type": "code_execution_20250825",
+        "type": "code_execution_20260120",
         "name": "code_execution"
     },
     {
         "type": "function",
         "function": {
             "name": "query_database",
-            "description": "Execute a SQL query against the sales database. Returns a list of rows as JSON objects.",
+            "description": "Run a SQLite query against the sales database. The purchases table has customer_id, amount, and purchased_at (YYYY-MM-DD). Returns a list of rows as JSON objects.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -204,7 +194,7 @@ tools = [
                 "required": ["sql"]
             }
         },
-        "allowed_callers": ["code_execution_20250825"]
+        "allowed_callers": ["code_execution_20260120"]
     }
 ]
 messages = [{
@@ -236,7 +226,7 @@ Claude writes code that calls your tool. LiteLLM returns the call to your tool i
                 "arguments": "{\"sql\": \"<sql>\"}"
             },
             "caller": {
-                "type": "code_execution_20250825",
+                "type": "code_execution_20260120",
                 "tool_id": "srvtoolu_abc123"
             }
         }
@@ -268,9 +258,31 @@ Claude writes code that calls your tool. LiteLLM returns the call to your tool i
 Append the assistant message as LiteLLM returned it, then one `tool` message per tool call, and send the next request with the container ID. LiteLLM sends Claude's code execution call back to Anthropic from that message, so don't rebuild the assistant message from `content` and `tool_calls`. Repeat until Claude stops calling your tool:
 
 ```python
+import sqlite3
+
+# Sample data so the example runs. Replace run_query with a call to your database.
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE purchases (customer_id TEXT, amount REAL, purchased_at TEXT);
+INSERT INTO purchases VALUES
+    ('C1', 30000, date('now', '-10 days')),
+    ('C1', 15000, date('now', '-50 days')),
+    ('C2', 38000, date('now', '-40 days')),
+    ('C3', 32000, date('now', '-70 days')),
+    ('C4', 28500, date('now', '-20 days')),
+    ('C5', 24000, date('now', '-85 days')),
+    ('C6', 18000, date('now', '-30 days')),
+    ('C7', 60000, date('now', '-200 days'));
+""")
+
+
 def run_query(sql):
-    # Replace with a call to your database
-    return json.dumps([{"customer_id": "C1", "revenue": 45000}, {"customer_id": "C2", "revenue": 38000}])
+    try:
+        cursor = db.execute(sql)
+    except sqlite3.Error as error:
+        return json.dumps({"error": str(error)})
+    columns = [column[0] for column in cursor.description or []]
+    return json.dumps([dict(zip(columns, row)) for row in cursor.fetchall()])
 
 
 while response.choices[0].finish_reason == "tool_calls":
@@ -295,7 +307,7 @@ while response.choices[0].finish_reason == "tool_calls":
 
 The container ID is required here. Anthropic rejects a request that answers a tool call from code execution without it.
 
-<SinceVersion v="1.116.0" /> This loop works when Claude's code calls your tool more than once. Earlier versions answer the second round with a 400 that says `code_execution tool use with id srvtoolu_... was found without a corresponding code_execution_tool_result block`.
+<SinceVersion v="1.116.0" /> Earlier versions fail this loop. From 1.110.0, the loop's second follow-up request gets a 400 that says `code_execution tool use with id srvtoolu_... was found without a corresponding code_execution_tool_result block`. Before 1.110.0, Claude's code execution call is also in `message.tool_calls`, so the loop reads its code as a query and fails on the first round.
 
 ### Step 4: Final Response
 
@@ -327,11 +339,55 @@ Once code execution completes, Claude provides the final response. The text is i
 }
 ```
 
+To ask a follow-up question, append this message as LiteLLM returned it and then your new `user` message. LiteLLM sends the code execution output back with it, so Claude still sees what its code printed.
+
 ### Where Server Calls Live
 
-On `/v1/chat/completions` and `litellm.completion`, Claude's code execution calls are in `message.provider_specific_fields["server_tool_calls"]`, their output is in `message.provider_specific_fields["tool_results"]`, and the container is in `message.provider_specific_fields["container"]`. Only calls to your own tools are in `message.tool_calls`.
+On `/v1/chat/completions` and `litellm.completion`, Claude's code execution calls are in `message.provider_specific_fields["server_tool_calls"]`, their output is in `message.provider_specific_fields["tool_results"]`, and the container is in `message.provider_specific_fields["container"]`. Only calls to your own tools are in `message.tool_calls`. <SinceVersion v="1.110.0" /> Before 1.110.0, Claude's code execution calls are in `message.tool_calls` too.
 
 On `/v1/responses` and `litellm.responses`, LiteLLM doesn't return Claude's code execution calls yet, and `function_call` items don't carry `caller`. Use `/v1/chat/completions` for programmatic tool calling until that is supported.
+
+### Using the LiteLLM Proxy
+
+The same loop works through the proxy's `/v1/chat/completions`. With this config:
+
+```yaml
+model_list:
+  - model_name: claude
+    litellm_params:
+      model: anthropic/{{anthropic}}
+      api_key: os.environ/ANTHROPIC_API_KEY
+```
+
+Use the OpenAI SDK with the `tools`, `messages`, and `run_query` from Steps 1 and 3. The SDK has no `container` argument, so pass the container ID in `extra_body`:
+
+```python
+from openai import OpenAI
+
+client = OpenAI(base_url="http://localhost:4000", api_key="sk-1234")
+
+response = client.chat.completions.create(model="claude", messages=messages, tools=tools)
+while response.choices[0].finish_reason == "tool_calls":
+    message = response.choices[0].message
+    messages.append(message)
+    for tool_call in message.tool_calls:
+        sql = json.loads(tool_call.function.arguments)["sql"]
+        messages.append({
+            "role": "tool",
+            "tool_call_id": tool_call.id,
+            "content": run_query(sql)
+        })
+
+    container = (getattr(message, "provider_specific_fields", None) or {}).get("container") or {}
+    response = client.chat.completions.create(
+        model="claude",
+        messages=messages,
+        tools=tools,
+        extra_body={"container": container.get("id")}
+    )
+```
+
+Append the message object the SDK returned, as in Step 3, so the proxy gets Claude's code execution call back.
 
 ## Advanced Patterns
 
@@ -418,11 +474,9 @@ For example, calling 10 tools directly uses ~10x the tokens of calling them prog
 LiteLLM supports programmatic tool calling across the following Anthropic-compatible providers:
 
 - **Standard Anthropic API** (`anthropic/{{anthropic}}`) ✅
-- **Azure Anthropic / Microsoft Foundry** (`azure/{{anthropic}}`) ✅
-- **Amazon Bedrock** (`bedrock/invoke/anthropic.{{anthropic}}`) ✅
+- **Microsoft Foundry** (`azure_ai/{{anthropic}}`) ✅ with a deployment hosted on Anthropic's infrastructure (model version 1). Deployments hosted on Azure answer `code_execution not supported in your workspace.`
+- **Amazon Bedrock** (`bedrock/invoke/anthropic.{{anthropic}}`) ❌ Not supported, since Bedrock rejects the code execution tool
 - **Google Cloud Vertex AI** (`vertex_ai/{{anthropic}}`) ❌ Not supported
-
-The beta header (`advanced-tool-use-2025-11-20`) is automatically added when LiteLLM detects tools with the `allowed_callers` field.
 
 ## Limitations
 
@@ -446,18 +500,18 @@ The following tools cannot currently be called programmatically:
 
 **"Tool not allowed" error**
 
-- Verify your tool definition includes `"allowed_callers": ["code_execution_20250825"]`
-- Check that you're using a compatible model (Claude Sonnet 4.5 or Opus 4.5)
+- Verify your tool definition includes `"allowed_callers": ["code_execution_20260120"]`
+- Check that your model supports programmatic tool calling (see [Model Compatibility](#model-compatibility))
 
 **Container expiration**
 
 - Ensure you respond to tool calls within the container's lifetime (~4.5 minutes)
 - Consider implementing faster tool execution
 
-**Beta header not added**
+**`code_execution not supported in your workspace.` on Microsoft Foundry**
 
-- LiteLLM automatically adds the beta header when it detects `allowed_callers`
-- If you're manually setting headers, ensure you include `advanced-tool-use-2025-11-20`
+- The deployment is hosted on Azure, which doesn't offer code execution
+- Deploy the model again with model version 1, hosted on Anthropic's infrastructure, and point `azure_ai/` at that deployment
 
 ## Related Features
 
