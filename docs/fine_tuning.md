@@ -188,9 +188,11 @@ curl http://localhost:4000/v1/fine_tuning/jobs \
     **Type:** string  
     **Required:** No  
     **Providers:** Azure OpenAI only  
-    The Azure training tier, `"Standard"`, `"GlobalStandard"`, or `"Developer"`. When it is left out, Azure trains on `Standard`, which keeps training data and model weights in the resource's region. `GlobalStandard` can process them outside that region.
-    - Azure honors this field on API version `2025-04-01-preview` and later. When you set no API version, LiteLLM sends fine-tuning on `2025-04-01-preview` <SinceVersion v="1.116.0" />.
-    - An API version you set (the deployment's or the request's `api_version`, the proxy's `--api_version`, or `AZURE_API_VERSION` with the Python SDK) is used as is, so a version older than `2025-04-01-preview` ignores `trainingType`.
+    The Azure training tier, `"Standard"`, `"GlobalStandard"`, `"DataZoneStandard"`, or `"DeveloperTier"`. `Standard` keeps training data and model weights in the resource's region, while `GlobalStandard` and `DeveloperTier` can process them outside it. See [Azure's training types](https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview) for each tier.
+    - A job without `trainingType` trains on Azure's default, `Standard` <SinceVersion v="1.116.0" />. Earlier LiteLLM versions send `trainingType: 1`, which Azure runs as global training. Where Azure has no `Standard` training for the model in your region (for example `gpt-4.1` on an East US 2 resource), that job now fails with a 400, so send `"trainingType": "GlobalStandard"` to keep global training.
+    - Azure ignores this field on API version `2025-02-01-preview` and earlier. When you set no API version, LiteLLM sends fine-tuning on `2025-04-01-preview` <SinceVersion v="1.116.0" />.
+    - An API version you set is used as is, so an older one makes Azure ignore `trainingType`. That covers the deployment's or the request's `api_version`, `litellm.api_version`, the proxy's `--api_version`, and `AZURE_API_VERSION`.
+    - The proxy overwrites `AZURE_API_VERSION` from its environment or config.yaml `environment_variables` at startup with its `--api_version` value, `2025-02-01-preview` by default. Fine-tuning then still uses `2025-04-01-preview`, unless you passed `--api_version` or set `AZURE_API_VERSION` to `2025-02-01-preview` yourself. A value saved later through `/config/update` or kept in a secret manager is used as is.
 
 </TabItem>
 <TabItem value="example" label="Example Request Body">
