@@ -2156,6 +2156,7 @@ const providersSidebar = {
     "providers/gnani",
     "providers/gradient_ai",
     "providers/gradium",
+    "providers/heabsy",
     "providers/heroku",
     "providers/hostinger_router",
     { type: "category", label: "HuggingFace", className: "sidebar-provider", link: { type: "doc", id: "providers/huggingface" }, items: [
