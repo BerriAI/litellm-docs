@@ -41,7 +41,7 @@ No Redis in the config and the proxy will still build the Redis that shares the 
 | Key, team and user budgets | Spend is held back and accounted for per worker so concurrent requests on different workers can effectively overrun a hard budget before the database has a chance to catch up. |
 | [Provider budget routing](./provider_budget_routing.md) and [tag budgets](./tag_budgets.md) | Per-worker spend windows so a provider or tag can go over its budget by pretty much the number of workers. |
 | `usage-based-routing-v2` and `latency-based-routing` | Routing decisions are based solely on the traffic the worker has seen, which leads to skewed load balancing and a degradation of TPM/RPM aware placement. |
-| Deployment cooldowns | A deployment which has failed on one worker will have its cooldown in effect only on that worker and will therefore remain in rotation on the others. |
+| Deployment cooldowns | A deployment which has been cooled down after failures on one worker will remain in rotation on the others. |
 | [Response caching](./caching.md) | Cache entries remain local to the worker that created them so the hit rate comes down by approximately the number of workers. You need Redis for semantic caching. |
 | Virtual key and team cache invalidation | Key deletes, budget edits and team membership changes only propagate to other workers when their local cache entry expires. |
 | Config changes stored in the database (i.e. models added, deleted or edited in the UI, or settings changes) | Other workers will pick them up on their next periodic reload rather than immediately. |
