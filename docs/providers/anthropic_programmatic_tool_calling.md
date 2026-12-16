@@ -514,7 +514,7 @@ The following tools cannot currently be called programmatically:
 **Reply ends before Claude answers**
 
 - When Claude's code runs for a long time, Anthropic can pause the turn. LiteLLM returns `finish_reason` `"length"` and sets `message.provider_specific_fields["stop_reason"]` to `"pause_turn"`, so the Step 3 loop stops on the paused reply
-- To let Claude finish, append the paused message and a user message such as `"Continue."`, then send the request again with the same `container`
+- To let Claude finish, append the paused message and send the request again with the same `tools` and `container`, with no user message after it. LiteLLM ends that request on Claude's unfinished code run, so Anthropic picks up where it paused
 
 **`code_execution not supported in your workspace.` on Microsoft Foundry**
 
