@@ -33,7 +33,7 @@ finetune_settings:
     api_version: "2025-04-01-preview"
   - custom_llm_provider: "vertex_ai"
     vertex_project: "adroit-crow-413218"
-    vertex_location: "us-central1"
+    vertex_location: "us"
     vertex_credentials: "/Users/ishaanjaffer/Downloads/adroit-crow-413218-a956eef1a2a8.json"
 
 # for /files endpoints
