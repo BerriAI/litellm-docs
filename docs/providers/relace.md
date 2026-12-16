@@ -43,7 +43,6 @@ Relace model IDs keep their vendor prefix, so a LiteLLM model name has two slash
 | `relace/z-ai/glm-5.2` | 1M | |
 | `relace/moonshotai/kimi-k3` | 1M | images in |
 | `relace/moonshotai/kimi-k3.1-pro` | 1M | images in |
-| `relace/amazon/ergo-1.0` | 1M | |
 | `relace/relace-apply-3` | 256K | chat completions only |
 | `relace/relace-search` | 256K | chat completions only |
 
