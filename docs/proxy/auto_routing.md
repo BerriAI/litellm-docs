@@ -1,4 +1,5 @@
 ---
+keywords: [proxy model routing strategies, gateway auto routing]
 title: "[Beta] Auto Routing"
 sidebar_label: "Auto Routing (Beta)"
 ---

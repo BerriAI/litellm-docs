@@ -37,6 +37,8 @@ general_settings:
 
 <Image img={require('../../img/ui_request_logs_content.png')}/>
 
+To keep the content out of the database, the Logs page can load it from [Azure Blob Storage](./logging#view-request-and-response-content-on-the-logs-page) instead <SinceVersion v="1.115.0" />
+
 Known token-shaped secrets are masked in the stored content by default. See [Token Redaction in Spend Logs](./token_redaction_spend_logs.md) for covered patterns and how to opt out. Provider requests and client responses are unchanged.
 
 ### Turn off prompt storage for a key or team

@@ -161,7 +161,9 @@ curl -X POST http://localhost:4000/v1/chat/completions \
 
 ### Which model served the request
 
-The proxy returns the `model_name` you configured, such as `auto`, in the response `model` field. On the SDK, a non-streaming `completion()` reports the served model in `response.model`, for example `fireworks_ai/glm-5p3-flash`. A streamed response keeps the requested router ID in `model` and puts the served model in `response._hidden_params["provider_response_model"]`
+The proxy returns the `model_name` you configured, such as `auto`, in the response `model` field. On the SDK, a non-streaming `completion()` reports the served model in `response.model`, for example `fireworks_ai/glm-5p3-flash`. A streamed response keeps the requested router ID in `model` and puts the served model in `response._hidden_params["provider_response_model"]`.
+
+<SinceVersion v="1.113.2" /> Successful FireRouter calls on chat completions, `/v1/messages`, and `/v1/responses` record the served model from Fireworks' `x-firerouter-served-model` response header in `SpendLogs` and `StandardLoggingPayload` (`model`), while `model_group` keeps the configured router alias such as `auto`. The value is logged as the bare header string, for example `glm-5p3-flash`, whereas a direct call to the same model logs its full `fireworks_ai/accounts/fireworks/models/...` path, so per-model spend views show two names when you use both routes. `/v1/completions` (text completions), failed or blocked requests, and Prometheus spend metrics keep the router name. Per-model budgets (`model_max_budget`) on direct FireRouter calls still count against the requested router model name.
 
 ### Closed-model credentials
 
@@ -207,7 +209,9 @@ response = completion(
 
 ### Cost tracking
 
-LiteLLM prices each request off the model Fireworks reports it routed to, so a router has no price of its own. Fireworks-hosted models are billed at Fireworks rates, and closed models (for example a Claude turn) are billed at that provider's own list price. The charges land on two vendor bills, Fireworks for open models and Anthropic or OpenAI for closed ones, but LiteLLM spend logs and budgets add both up under the one model group
+<SinceVersion v="1.113.2" /> When Fireworks returns `usage.cost` (as on FireRouter calls), LiteLLM records that reported amount as the final spend as is on both streaming and non-streaming calls, without applying `cost_discount_config` or `cost_margin_config` on top. Those responses omit the `x-litellm-response-cost-discount-amount`, `x-litellm-response-cost-margin-amount`, and `x-litellm-response-cost-margin-percent` headers, and the input and output split in the cost breakdown is estimated from the cost map ratio while the total equals `usage.cost`. Caller-set custom prices still override `usage.cost`, and direct Fireworks model calls (which do not return `usage.cost`) keep cost map pricing, discounts, margins, and custom prices.
+
+When a Fireworks router response does not carry `usage.cost`, LiteLLM prices each request off the model Fireworks reports it routed to, so a router has no price of its own. Fireworks-hosted models are billed at Fireworks rates, and closed models (for example a Claude turn) are billed at that provider's own list price. The charges land on two vendor bills, Fireworks for open models and Anthropic or OpenAI for closed ones, but LiteLLM spend logs and budgets add both up under the one model group.
 
 ## Usage with LiteLLM Proxy 
 
