@@ -228,7 +228,7 @@ Use these values in `enabled_providers`:
 
 <SinceVersion v="1.114.0" />
 
-Set `enabled_providers` to `["*"]` to intercept web search on all providers (all of them, including those not in the table above).
+Set `enabled_providers` to `["*"]` to intercept web search on all providers (those not in the table above included).
 
 ```yaml
 litellm_settings:
@@ -244,9 +244,9 @@ search_tools:
       api_key: os.environ/TAVILY_API_KEY
 ```
 
-LiteLLM will also override the provider's own web search if it's been intercepted (whether you've named the provider or it's been matched by `"*"`) when the request is using an Anthropic `web_search_*`, OpenAI `web_search`, OpenAI `web_search_preview` or `litellm_web_search` tool in which case your configured search tool will be used. All the other methods of turning on search (e.g. `web_search_options`, a Gemini `googleSearch` tool or a model that always searches) will continue to use the provider's own search.
+If a provider is intercepted (whether you named it or `"*"` matched it) a request with an Anthropic `web_search_*`, OpenAI `web_search`, OpenAI `web_search_preview` or `litellm_web_search` tool will use your configured search tool in place of the provider's own search. So will `web_search_options` on a `/v1/chat/completions` request to an OpenAI or Azure model that LiteLLM is sending through the Responses API (e.g. an `openai/responses/` deployment). All other ways of turning on search (e.g. `web_search_options` on other models, a Gemini `googleSearch` tool, a model that always searches) will continue to use the provider's own search.
 
-When web search is the only tool in a `/v1/messages` request LiteLLM will do the search and reply with the results without ever actually calling the model on some providers (OpenAI, Gemini, Bedrock's Nova, Llama and `bedrock/converse/` etc). That's what Claude Code's search requests are expecting. Anthropic and Claude on Vertex/Azure AI/Bedrock on the default route will still do the search and then answer with the model. This is true for every provider that we've intercepted, not just the ones that `"*"` adds.
+If web search is the only tool in the `/v1/messages` request then LiteLLM will do the search and reply with the results (no model call). This is what Claude Code's search requests are expecting. This occurs on the providers that LiteLLM gets to via the chat completion translation (e.g. OpenAI, Azure, Gemini, Bedrock's Nova, Llama and `bedrock/converse/` routes) and on DashScope, Databricks and GitHub Copilot. The other providers that take the request in Anthropic's own format (e.g. Anthropic, DeepSeek, MiniMax, Tencent and Claude on Vertex AI, Azure AI and all the Bedrock routes except `bedrock/converse/`) still do the search and then answer with the model. This is the case for every provider we've intercepted, not just the ones that `"*"` adds.
 
 ## Search Providers
 
