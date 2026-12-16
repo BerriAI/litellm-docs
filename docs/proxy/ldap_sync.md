@@ -5,13 +5,7 @@ description: Sync LDAP groups to LiteLLM teams on a schedule, match existing use
 
 # LDAP team sync
 
-<SinceVersion v="1.109.0" />
-
-:::info Unreleased
-
-This guide documents [the LDAP sync implementation PR](https://github.com/BerriAI/litellm/pull/50130). The version above is the next planned release. Use a build containing that change; confirm the release version before rollout.
-
-:::
+<SinceVersion v="1.113.0" />
 
 <EnterpriseFeature free />
 
@@ -88,7 +82,7 @@ LDAP sync team_id=project-alpha matched_users=1 unmatched_users=1
 LDAP sync dry_run team_id=project-alpha create_team=True add=['alice'] remove=[]
 ```
 
-Confirm the roster before changing `dry_run` to `false` and restarting every replica. Only one replica syncs per interval, because the job lock lasts the whole interval. A restart soon after a run therefore applies the change at the next interval rather than immediately.
+Confirm the roster before changing `dry_run` to `false` and restarting every replica. Only one replica syncs per interval, because the job lock lasts until one second before the interval ends. A restart soon after a run therefore applies the change at the next interval rather than immediately.
 
 After the next successful run, check the team in the Admin UI or through the API:
 
@@ -115,7 +109,7 @@ Use matching fields whose values are controlled by trusted administrators or you
 
 :::
 
-Changing the LDAP identity without updating the matching LiteLLM field makes the user unmatched. The next sync removes that user and their keys from every synchronized team. Coordinate identity changes before the next run.
+Changing the LDAP identity without updating the matching LiteLLM field makes the user unmatched. The next sync can remove that user and their team keys. By default, LiteLLM skips a populated team if no users match. Coordinate identity changes before the next run.
 
 ## What each run does
 

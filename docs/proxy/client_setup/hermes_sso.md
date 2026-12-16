@@ -9,7 +9,7 @@ Hermes can call [`lite auth print-token`](../cli_sso.md#use-the-credential-from-
 
 ## Sign in
 
-Install the [`lite` CLI](../management_cli.md#quick-start). Your administrator must configure the gateway's SSO provider and enable [CLI authentication](../cli_sso.md#prerequisites---start-litellm-proxy-with-beta-flag). The gateway must support [browser sign-in with PKCE](../cli_sso.md#browser-sign-in-with-pkce), and your Hermes version must support `key_cmd` on custom providers.
+Install the [`lite` CLI](../management_cli.md#quick-start). Your administrator must configure the gateway's SSO provider and [CLI authentication](../cli_sso.md#configuration). The gateway must support [browser sign-in with PKCE](../cli_sso.md#browser-sign-in-with-pkce), and your Hermes version must support `key_cmd` on custom providers.
 
 ```bash
 lite --base-url https://litellm.example.com login --pkce
