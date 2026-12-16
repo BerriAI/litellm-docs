@@ -59,7 +59,7 @@ response = completion(
 
 Gemini Decision 2 and Gemini Decision 1 answer yes/no, choice and rubric score questions through LiteLLM's [`/v1/decisions` and `/v1/systemone`](../decisions.md) routes <SinceVersion v="1.111.0" />, first in `v1.111.0-rc.1`, and in `v1.108.16` on the 1.108.x LTS line. Both cost $0.10 per 1M input tokens and $0 for output, because they answer with probabilities instead of text.
 
-Google released Gemini Decision 2 on December 15, 2026, and LiteLLM's cost map has had its price since later that day. It works on the same releases as Gemini Decision 1 with no upgrade, because LiteLLM sends the model name to Google as written and reads its price from the cost map the proxy downloads at startup. A proxy that loaded the cost map before the price was added records Gemini Decision 2 calls at $0 until it loads the map again, when it restarts, at a [scheduled reload](../proxy/sync_models_github.md) or when an admin calls `POST /reload/model_cost_map` on a proxy connected to a database.
+Google released Gemini Decision 2 on December 15, 2026, and LiteLLM's cost map has had its price since later that day. It works on the same releases as Gemini Decision 1 with no upgrade, because LiteLLM sends the model name to Google as written and reads its price from the cost map the proxy downloads at startup. A proxy that loaded the cost map before the price was added records Gemini Decision 2 calls at $0, rejects its audio and video clips with a 400 and reports it unhealthy on `/health` until it loads the map again. It does that when it restarts, or when an admin reloads the map with `POST /reload/model_cost_map` or a [scheduled reload](../proxy/sync_models_github.md), both of which need the proxy connected to a database.
 
 Set `GEMINI_API_KEY` in the proxy environment and add this deployment to `config.yaml`.
 
@@ -122,7 +122,7 @@ Per-request `api_base` or `base_url` overrides require an explicit `api_key` in 
 
 ### Move from Gemini Decision 1 to Gemini Decision 2
 
-Changing the model to `gemini/gemini-decision-2` is the only change LiteLLM needs. Google's [migration notes](https://aistudio.google.com/docs/decisions-api#calibration-migration) list two answers that come back differently and advise recalibrating every threshold when you switch versions, so re-check any cutoff your code applies to `noul`, a probability or a `confidence`.
+A proxy with a current cost map needs only the model changed to `gemini/gemini-decision-2`, and one on the bundled map also needs the deployment settings above. Google's [migration notes](https://aistudio.google.com/docs/decisions-api#calibration-migration) list two answers that come back differently and advise recalibrating every threshold when you switch versions, so re-check any cutoff your code applies to `noul`, a probability or a `confidence`.
 
 Yes/no answers use the full 0 to 1 range, where Gemini Decision 1 returned values from 0.01 to 0.99. That covers `noul` on `/v1/systemone` and a predicate's `probability` on `/v1/decisions`, so remove any client check that expects the old bounds. A yes/no `confidence` on `/v1/systemone` is the larger of `noul` and 1 minus `noul`, so it still never drops below 0.5, but it can now reach 1.0 instead of stopping at 0.99.
 
