@@ -37,9 +37,9 @@ model_list:
       supported_endpoints: ["/chat/completions", "/fine_tuning"]
 ```
 
-This guide fine-tunes on Azure OpenAI because OpenAI stopped accepting new self-serve fine-tuning jobs on December 15, 2026 ([OpenAI deprecations](https://developers.openai.com/api/docs/deprecations)).
+This guide fine-tunes on Azure OpenAI because OpenAI stopped accepting new self-serve fine-tuning jobs on December 15, 2026 ([OpenAI deprecations](https://developers.openai.com/api/docs/deprecations)). Azure lists `gpt-4.1` as deprecated, so only an Azure subscription that has already deployed `gpt-4.1` version 2025-04-14 can still use it, and Azure retires the model on April 14, 2027 ([Azure model retirement schedule](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule)).
 
-LiteLLM sends the name after `azure/` to Azure as the base model to fine-tune, so use a model name such as `gpt-4.1` there. Set `api_version` to `2025-04-01-preview` or later. Older versions ignore the `trainingType` that step 3 sends, so Azure falls back to Standard training, which it offers for each model only in some regions.
+LiteLLM sends the name after `azure/` to Azure as the base model to fine-tune, so use a model name such as `gpt-4.1` there. Chat requests to the same entry send that name as the Azure deployment name, so if your `gpt-4.1` deployment has a different name, add a separate model entry for chat. Set `api_version` to `2025-04-01-preview` or later. Older versions ignore the `trainingType` that step 3 sends, so Azure falls back to Standard training, which it offers for each model only in some regions.
 
 ### 2. Create Virtual Key
 
@@ -109,7 +109,7 @@ ft_job = client.fine_tuning.jobs.create(
 )
 ```
 
-Azure imports an uploaded file in the background and rejects a job whose training file is still importing with `The specified file reference must point to a completed file import.` Wait about 30 seconds after the upload before you create the job.
+Azure imports an uploaded file in the background and rejects a job whose training file is still importing with `The specified file reference must point to a completed file import.` Wait about 30 seconds after the upload before you create the job. A larger training file takes longer to import, so wait longer if the create call still returns that error.
 
 `GlobalStandard` trains wherever Azure has capacity and copies the training data and weights to that region. Use `Standard` instead when the data must stay in your resource's region and Azure offers Standard training for the model there.
 
@@ -173,7 +173,7 @@ time.sleep(30) # Azure rejects the job until it finishes importing the file
 ft_job = client.fine_tuning.jobs.create(
     model="gpt-4.1-azure",  # litellm model name you want to finetune
     training_file=file_id,
-    extra_body={"trainingType": "GlobalStandard"},
+    extra_body={"trainingType": "GlobalStandard"}, # "Standard" keeps the training data in your resource's region, see step 3
 )
 
 print(f"ft_job: {ft_job}")
