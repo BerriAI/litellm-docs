@@ -145,7 +145,7 @@ Arize supports per-request credentials, so different teams or keys can log to di
 
 ### Send a team's or key's traces to its own project {#send-a-teams-or-keys-traces-to-its-own-project}
 
-One Arize space can hold a project per key. Add `arize_project_name` to the `callback_vars` that carry the team's or key's own `arize_space_id` and `arize_api_key`, and that tenant's traces land in that project instead of the one `ARIZE_PROJECT_NAME` names. Two keys on the same space with different projects get separate exports, and a key that leaves the field out, or sets it to an empty string, keeps the `ARIZE_PROJECT_NAME` project.
+One Arize space can hold a project per key. Add `arize_project_name` to the `callback_vars` that carry the team's or key's own `arize_space_id` and `arize_api_key`, and that tenant's traces land in that project instead of the one `ARIZE_PROJECT_NAME` names. Two keys on the same space with different projects get separate exports, and a key that leaves the field out, or sets it to `null` or an empty string, keeps the `ARIZE_PROJECT_NAME` project.
 
 ```shell
 curl -X POST 'http://localhost:4000/key/generate' \
@@ -167,7 +167,7 @@ curl -X POST 'http://localhost:4000/key/generate' \
 
 Existing keys take the same field on `/key/update`, and a team sets it on `/team/<team-id>/callback`. The proxy sends the project the same way it sends `ARIZE_PROJECT_NAME`, as the `model_id` resource attribute on that tenant's export. It reads the project only from the key or team the proxy resolved at auth, so a caller cannot move its traces by putting `arize_project_name` in the request body or metadata.
 
-The setting needs `LITELLM_OTEL_V2=true` and applies only together with the tenant's own Arize credentials. A key that relies on the proxy's Arize space keeps exporting to the `ARIZE_PROJECT_NAME` project. Saving it on a callback other than `arize`, on a `failure`-only callback, or on a proxy without OpenTelemetry v2 returns an error.
+The setting needs `LITELLM_OTEL_V2=true` and applies only together with the tenant's own Arize credentials. A key that relies on the proxy's Arize space keeps exporting to the `ARIZE_PROJECT_NAME` project. Saving it through `/key/generate`, `/key/update` or `/team/<team-id>/callback` on a callback other than `arize`, on a `failure`-only callback, or on a proxy without OpenTelemetry v2 returns an error.
 
 ### Sample a team's or key's traces {#sample-a-teams-or-keys-traces}
 
