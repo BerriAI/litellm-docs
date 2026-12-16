@@ -110,7 +110,7 @@ Example poll response (after SSO completes):
 }
 ```
 
-**Local testing without a real IdP:** runs `python scripts/mock_oidc_server_for_cli_sso.py` from the LiteLLM repo, points the Generic SSO env vars at `http://127.0.0.1:8765` and then runs `python scripts/test_cli_sso_claims_e2e.py`.
+**Local testing without a real IdP:** run `python scripts/mock_oidc_server_for_cli_sso.py` from the LiteLLM repo, point the Generic SSO env vars at `http://127.0.0.1:8765` and then run `python scripts/test_cli_sso_claims_e2e.py`.
 
 ### Steps
 
@@ -150,7 +150,7 @@ Example poll response (after SSO completes):
    lite login
    ```
 
-   This will open a browser window to authenticate. If you've connected your LiteLLM Proxy to your SSO provider you should be able to log in using your SSO credentials. A proxy with a custom UI SSO handler will sign you in via that handler rather than having you sign in with your username and password on the Admin UI login form. Either way the browser will redirect back to the code page <SinceVersion v="1.114.0" />. You can then use the CLI to make requests to the LiteLLM Gateway.
+   This will open a browser window to authenticate. If you've connected your LiteLLM Proxy to your SSO provider you should be able to log in using your SSO credentials. A proxy with a custom UI SSO handler will sign you in via that handler, and on a proxy with neither you sign in with your username and password on the Admin UI login form. Either way the browser will redirect back to the code page <SinceVersion v="1.114.0" />. You can then use the CLI to make requests to the LiteLLM Gateway.
 
    The browser page is going to ask for the verification code that the terminal printed. To skip entering it you can either have the proxy [pre-fill the verification code](#pre-fill-the-verification-code) or (if the browser already has your SSO session) use [`lite login --pkce`](#browser-sign-in-with-pkce) which requires no code at all.
 
@@ -245,11 +245,11 @@ Requests made with the key are attributed to your user and the team you selected
 lite logout
 ```
 
-`lite logout` sends the refresh token to the proxy's `POST /revoke` endpoint and then clears both stores (the keychain entry and `~/.litellm/token.json`). The refresh token is then dead. The key itself is not revocable, it just expires on its own in `LITELLM_CLI_JWT_EXPIRATION_HOURS`.
+`lite logout` sends the refresh token to the proxy's `POST /revoke` endpoint and then clears both stores (the keychain entry and `~/.litellm/token.json`). The refresh token is then dead. The key itself is not revocable, it just expires on its own within `LITELLM_CLI_JWT_EXPIRATION_HOURS`.
 
 Signing in again (with `lite login --pkce` or the old `lite login`) has the same effect on the record it replaces. The new credential is saved first, the previous login's refresh token is then revoked so an older `token.json` can't be renewed once you've signed in again. If the proxy can't be reached to carry out that revocation the login still succeeds and will say so.
 
-An admin cannot revoke a `--pkce` login from the dashboard. The only way to do that is for the `lite logout` to cut the refresh token. Every renewal has the effect of re-reading the user on the proxy so if you deactivate the user or remove them from the team the next renewal will fail and the key will run out in `LITELLM_CLI_JWT_EXPIRATION_HOURS`. When a renewal is refused `lite auth print-token` and all the other `lite` commands will simply output the reason the proxy gave on stderr and once the key has run out they'll tell you to run `lite login --pkce` again.
+An admin cannot revoke a `--pkce` login from the dashboard. The only way to do that is for the holder's `lite logout` to cut the refresh token. Every renewal has the effect of re-reading the user on the proxy so if you deactivate the user or remove them from the team the next renewal will fail and the key will run out within `LITELLM_CLI_JWT_EXPIRATION_HOURS`. When a renewal is refused `lite auth print-token` and all the other `lite` commands will simply output the reason the proxy gave on stderr and once the key has run out they'll tell you to run `lite login --pkce` again.
 
 ### Several workers or replicas
 
@@ -284,7 +284,7 @@ curl https://litellm.example.com/.well-known/litellm-cli-auth
 
 `resource` is the proxy origin. Send that as the RFC 8707 `resource` parameter on your authorise and token requests. That's the parameter that tells the system to give you a proxy API credential rather than an MCP session. If you don't include it then the same authorize request will take the MCP connect path and the token that's minted will be rejected on `/v1/*`.
 
-The URLs are constructed from the base URL of the request. In the case of a request going through a load balancer or reverse proxy, you set `PROXY_BASE_URL` on the proxy to be the public origin so that `issuer` (the endpoints), `resource` (the name) and `lite login --pkce` (the address) all refer to the address that your user actually ends up at. `lite login --pkce` will check this in the same way that [RFC 8414 section 3.3](https://www.rfc-editor.org/rfc/rfc8414#section-3.3) does: it will stop with a message indicating which issuer to pass as `--base-url` if `issuer` differs from the `--base-url` that the user typed. So `issuer` and `--base-url` must be the same.
+The URLs are constructed from the base URL of the request. In the case of a request going through a load balancer or reverse proxy, you set `PROXY_BASE_URL` on the proxy to be the public origin so that `issuer`, the endpoints and `resource` all refer to the address that your user actually ends up at. `lite login --pkce` will check this in the same way that [RFC 8414 section 3.3](https://www.rfc-editor.org/rfc/rfc8414#section-3.3) does: it will stop with a message indicating which issuer to pass as `--base-url` if `issuer` differs from the `--base-url` that the user typed. So `issuer` and `--base-url` must be the same.
 
 ### Steps
 
@@ -354,7 +354,7 @@ The URLs are constructed from the base URL of the request. In the case of a requ
 
    The authorization code is single-use. Sending it again returns `400` with `{"error": "invalid_grant", "error_description": "the authorization code was already used"}`
 
-6. Use `access_token` as the Bearer token on the proxy's LLM routes (`/v1/chat/completions`, `/v1/responses`, `/v1/messages`, `/v1/models` and all the rest). Spend is credited to the user and the team as per the token response.
+6. Use `access_token` as the Bearer token on the proxy's LLM routes (`/v1/chat/completions`, `/v1/responses`, `/v1/messages`, `/v1/models` and all the rest). Spend is attributed to the user and the team as per the token response.
 
    ```shell
    curl https://litellm.example.com/v1/chat/completions \
@@ -387,17 +387,17 @@ An agent that already has an ID-JAG (Identity Assertion Authorization Grant, the
 
 **Metadata.** The gateway's own document at `PROXY_BASE_URL/.well-known/oauth-authorization-server` (issuer being the bare origin, token endpoint `PROXY_BASE_URL/token`) will only list the grant at `grant_types_supported` if the prerequisites on that page are satisfied; the aggregate document at `PROXY_BASE_URL/.well-known/oauth-authorization-server/mcp` will also list it. If exactly one OAuth2 MCP server is configured then the root document is that of the upstream and will not list the grant, in which case you use `/.well-known/oauth-authorization-server/mcp`.
 
-**Audience.** The documented `aud` is the bare origin `PROXY_BASE_URL` (e.g. `https://litellm.example.com`); the gateway will never take that from the request's `Host`. `https://litellm.example.com/mcp` (the MCP resource identifier) is also accepted and as it names the MCP resource the credential it mints is ceilinged to the MCP routes. No `scope` or `litellm:mcp` will mint an MCP only credential with `scope` `litellm:mcp` in the response and `litellm:llm` under that audience will be refused with `400 invalid_scope`. Use the bare origin as the audience for LLM routes.
+**Audience.** The documented `aud` is the bare origin `PROXY_BASE_URL` (e.g. `https://litellm.example.com`); the gateway will never take that from the request's `Host`. `https://litellm.example.com/mcp` (the MCP resource identifier) is also accepted and as it names the MCP resource the credential it mints is ceilinged to the MCP routes. Either no `scope` or `litellm:mcp` will mint an MCP only credential with `scope` `litellm:mcp` in the response and `litellm:llm` under that audience will be refused with `400 invalid_scope`. Use the bare origin as the audience for LLM routes.
 
 **Scope.** The assertion's `scope` claim is what narrows the credential and the response's `scope` is precisely what is enforced. `litellm:mcp` opens the MCP gateway routes (`/mcp`, its tools and SSE paths, `/token`, `/introspect`) and nothing else. `litellm:llm` opens the LLM API routes (`/chat/completions`, `/v1/messages`, `/responses`, embeddings, the provider pass-through routes, the endpoints added under `pass_through_endpoints` and `GET /auto_router/session`, but not `GET /v1/mcp/server`) and nothing else. Both together open both groups. The restriction is the credential's `allowed_routes` which is enforced in the proxy auth on every route in the same way as a virtual key's is. So a `litellm:mcp` credential gets `403` on `/chat/completions` and a `litellm:llm` one gets `403` on `/mcp`. An assertion with no `scope` claim will mint the full credential exactly as `lite login` does. Any other scope value is refused with `400 invalid_scope` and a description stating the two supported values.
 
 **Client authentication.** HTTP Basic credentials are form encoded prior to base64 as required by RFC 6749 section 2.3.1 so a space in a `client_id` or a secret becomes a `+` or a `%20`.
 
-**Refusals.** Each assertion is redeemed once. Presenting the same `jti` again will return `400 invalid_grant` with the description `the assertion has already been redeemed`. A `client_id` that is not allowlisted or has the wrong secret will return `401 invalid_client`. If there's anything wrong with the assertion itself (signature, `typ`, `iss`, `aud`, `exp`, a `client_id` claim that doesn't match the presenting app, a `cnf` claim with no proof of possession as the gateway will check for that, or a `sub` the gateway doesn't know) will return `400 invalid_grant` with the generic description `assertion was rejected`; the reason is in the proxy log. There is no refresh token. You redeem a fresh ID-JAG when the credential expires. An ID-JAG is never accepted as a bearer token on `/mcp`.
+**Refusals.** Each assertion is redeemed once. Presenting the same `jti` again will return `400 invalid_grant` with the description `the assertion has already been redeemed`. A `client_id` that is not allowlisted or has the wrong secret will return `401 invalid_client`. If there's anything wrong with the assertion itself (signature, `typ`, `iss`, `aud`, `exp`, a `client_id` claim that doesn't match the presenting app, a `cnf` claim as the gateway won't check for proof of possession, or a `sub` the gateway doesn't know) will return `400 invalid_grant` with the generic description `assertion was rejected`; the reason is in the proxy log. There is no refresh token. You redeem a fresh ID-JAG when the credential expires. An ID-JAG is never accepted as a bearer token on `/mcp`.
 
 ### Security rules
 
-Native proxy API gives a redirect to a loopback address (`127.0.0.1`, `::1` or `localhost`). Hosted HTTPS callbacks require a separate [hosted app grant](#hosted-app-sign-in) and exact operator allowlisting (client registration alone is not sufficient). The authorization code is single use and is bound to the client and the PKCE verifier. `lite` will never follow a redirect from the registration, token or revocation endpoint. A `3xx` will simply terminate the command with a message stating where it was redirected to. So the code and verifier (or refresh token) will only ever reach the origin that the discovery document was checked against. The consent page is served with `Cache-Control: no-store` and `Content-Security-Policy: frame-ancestors 'none'` so it can't be embedded in another page. The server will never pick a team on the user's behalf. The team comes from the consent page. Membership is checked again at every token exchange and refresh. A grant will be refused with `400 invalid_grant` and the description `this user belongs to a team; sign in again and pick the team for this credential` if it is posted without a team and the user still has a live team to pick from.
+Native proxy API grants redirect to a loopback address (`127.0.0.1`, `::1` or `localhost`). Hosted HTTPS callbacks require a separate [hosted app grant](#hosted-app-sign-in) and exact operator allowlisting (client registration alone is not sufficient). The authorization code is single use and is bound to the client and the PKCE verifier. `lite` will never follow a redirect from the registration, token or revocation endpoint. A `3xx` will simply terminate the command with a message stating where it was redirected to. So the code and verifier (or refresh token) will only ever reach the origin that the discovery document was checked against. The consent page is served with `Cache-Control: no-store` and `Content-Security-Policy: frame-ancestors 'none'` so it can't be embedded in another page. The server will never pick a team on the user's behalf. The team comes from the consent page. Membership is checked again at every token exchange and refresh. A grant will be refused with `400 invalid_grant` and the description `this user belongs to a team; sign in again and pick the team for this credential` if it is posted without a team and the user still has a live team to pick from.
 
 The device authorization grant, embedded browsers, and the resource owner password credentials grant are not supported
 
@@ -423,7 +423,7 @@ The discovery doc still has `contract_version: 1` and has added `hosted_app`. `s
 
 Hosted grants require a database and shared Redis. The gateway will check the current user, the selected team, callback trust, the applicable model, the budget and the rate limits on use. Custom auth and the exclusive external-auth modes don't result in a hosted grant being issued. An admin who loses the `proxy_admin` role will lose their hosted admin access.
 
-Access tokens expire in 5 minutes. Refresh tokens rotate and cannot extend the consent period beyond 24 hours. Reusing a spent refresh token will result in the revocation of the grant. A successful refresh will preserve the access tokens which are still valid for work that's already been done. Revoking an access or refresh token at the revocation endpoint discovered will invalidate the entire grant across all gateway workers.
+Access tokens expire in 5 minutes. Refresh tokens rotate and cannot extend the consent period beyond 24 hours. Reusing a spent refresh token will result in the revocation of the grant. A successful refresh will preserve the access tokens which are still valid for work that's already in progress. Revoking an access or refresh token at the revocation endpoint discovered will invalidate the entire grant across all gateway workers.
 
 Clients encrypt the refresh tokens at rest, bind them to the gateway and user, serialise the renewal and persist the renewal attempts prior to sending. An uncertain renewal will require a re-sign in rather than just replaying the refresh or an admin operation. A disconnect immediately removes local access and will retry the gateway revocation if the gateway is temporarily unavailable.
 

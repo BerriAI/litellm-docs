@@ -56,7 +56,7 @@ Billing a user's own subscription is a separate opt-in setup. [Claude Code Max](
 
 Each sign in flow uses a short lived token tied to the user's LiteLLM identity and team. That removes the need for the long lived virtual key that an admin would otherwise have to issue, hand out and rotate.
 
-For large rollouts, every signIn path requires an Enterprise license. SSO via an identity provider is free for up to 5 users and JWT auth is Enterprise at any size. An unlicensed proxy will reject JWT auth with `403 JWT Auth is an enterprise only feature`. See [Enterprise](../../enterprise.md).
+For large rollouts, every sign in path requires an Enterprise license. SSO via an identity provider is free for up to 5 users and JWT auth is Enterprise at any size. An unlicensed proxy will reject JWT auth with `403 JWT Auth is an enterprise only feature`. See [Enterprise](../../enterprise.md).
 
 [`lite configure`](../../auto_router/user_setup.md) writes the credential into the client's config file. For Codex it goes into `config.toml` as a plain text `Authorization: Bearer` header under `http_headers` with no `env_key`. So use the sign-in options above if you don't want long lived keys sitting on disk.
 
@@ -64,10 +64,10 @@ For large rollouts, every signIn path requires an Enterprise license. SSO via an
 
 | Client | Protocol to LiteLLM | Best fit | Main limitations |
 |---|---|---|---|
-| Claude Code | Anthropic Messages, `/v1/messages` | Claude models on Anthropic, Bedrock, Vertex AI or Azure Foundry | Other providers are translated and per-provider feature support is in [compatibility matrix](../../claude_code_compatibility.md). Claude Code runs gateway sessions with server side WebSearch off and a 5 minute prompt cache TTL ([known limits](../../tutorials/claude_code_gateway_reference.md#known-limits)). A model allowlist must include the name of the model (Claude Code) that is being sent. |
+| Claude Code | Anthropic Messages, `/v1/messages` | Claude models on Anthropic, Bedrock, Vertex AI or Azure Foundry | Other providers are translated and per-provider feature support is in [compatibility matrix](../../claude_code_compatibility.md). Claude Code runs gateway sessions with server side WebSearch off and a 5 minute prompt cache TTL ([known limits](../../tutorials/claude_code_gateway_reference.md#known-limits)). A model allowlist must include the name of the model that Claude Code is sending. |
 | Claude Desktop & Cowork | Anthropic Messages, `/v1/messages`, with models from `/v1/models` | Claude models | A model's `model_name` must contain `claude` or `anthropic` in order to show up in the picker. Non-Claude models require `drop_params: true` and Claude for Teams or Enterprise organizations must allowlist the gateway model names ([Claude's model configuration](https://claude.com/docs/third-party/claude-desktop/configuration)). |
 | Regular ChatGPT chats | Not routed | n/a | They remain on your ChatGPT workspace so LiteLLM doesn't track or govern them |
-| Codex (CLI and desktop) | OpenAI Responses, `/v1/responses` | OpenAI models which use the Responses API natively | A custom `model_name` is required for [model catalog entry](./codex_cli.md#model-metadata-for-custom-aliases). If you don't have a [model catalog entry](./codex_cli.md#model-metadata-for-custom-aliases) then Codex will fall back to using the generic model metadata. In our testing, shell tool calls and the subsequent turns both worked on both the OpenAI route and the translated Anthropic route and Codex web search worked on the Anthropic route. There is no Codex compatibility matrix at this stage so you'll want to check the other features on your route prior to rollout. |
+| Codex (CLI and desktop) | OpenAI Responses, `/v1/responses` | OpenAI models which use the Responses API natively | A custom `model_name` requires a [model catalog entry](./codex_cli.md#model-metadata-for-custom-aliases). If you don't have one then Codex will fall back to using the generic model metadata. In our testing, shell tool calls and the subsequent turns both worked on both the OpenAI route and the translated Anthropic route and Codex web search worked on the Anthropic route. There is no Codex compatibility matrix at this stage so you'll want to check the other features on your route prior to rollout. |
 
 ## The values you will reuse everywhere
 
