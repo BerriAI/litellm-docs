@@ -346,9 +346,9 @@ From v1.84.0, the proxy rejects `os.environ/...` references inside API-supplied 
 
 1. Create Virtual Key to log to a specific GCS Bucket
 
-  Set `GCS_SERVICE_ACCOUNT` in your environment to the path of the service account json
+  Set `GCS_PATH_SERVICE_ACCOUNT` in your environment to the path of the service account json
   ```bash
-  export GCS_SERVICE_ACCOUNT=/path/to/service-account.json # GCS_SERVICE_ACCOUNT=/Users/ishaanjaffer/Downloads/adroit-crow-413218-a956eef1a2a8.json
+  export GCS_PATH_SERVICE_ACCOUNT=/path/to/service-account.json
   ```
 
   ```bash

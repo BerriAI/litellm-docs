@@ -1,3 +1,7 @@
+---
+keywords: [add models to gateway, manage gateway models, model onboarding]
+---
+
 import Image from '@theme/IdealImage';
 
 # Model Management

@@ -8,6 +8,12 @@ description: Manage independent LiteLLM deployments through one API, compare usa
 
 {/* keep-version-note */}
 
+:::tip TL;DR
+
+**Use this when you want to control settings across multiple data planes.** Manage keys, teams, and budgets for independent LiteLLM deployments through one API.
+
+:::
+
 The Global Control Plane provides one API to manage independent LiteLLM deployments across regions and clouds. Each deployment is a **data plane** that serves inference requests and keeps its own keys, teams, budgets, PostgreSQL database, and Redis.
 
 <EnterpriseFeature />
@@ -24,6 +30,16 @@ The Global Control Plane provides one API to manage independent LiteLLM deployme
 ## How it works
 
 An operator or internal portal sends an authenticated request to the control plane. The control plane checks the caller's role and data-plane access, obtains a credential for the selected data plane, and calls its management API over HTTPS. The data plane checks its own permissions before it returns a result.
+
+```mermaid
+flowchart TD
+    accTitle: One Global Control Plane manages multiple regional data planes
+    accDescr: Operators use one API. The Global Control Plane sends management requests over HTTPS to the selected LiteLLM data plane in the US, Europe, or Asia Pacific.
+    Operator[Operator or internal portal] -->|Management request| Control[Global Control Plane]
+    Control -->|HTTPS| US[US data plane]
+    Control -->|HTTPS| Europe[Europe data plane]
+    Control -->|HTTPS| APAC[Asia Pacific data plane]
+```
 
 Applications send inference requests directly to their regional data plane. A control-plane outage stops central management and reporting. Data planes continue serving inference using their own configuration and dependencies.
 

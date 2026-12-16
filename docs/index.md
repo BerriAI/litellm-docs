@@ -1,4 +1,5 @@
 ---
+keywords: [litellm overview, litellm documentation, getting started with litellm]
 id: index
 title: Getting Started
 sidebar_label: Quickstart

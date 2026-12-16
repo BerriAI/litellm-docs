@@ -1,4 +1,5 @@
 ---
+keywords: [use ai subscriptions, ai subscriptions, coding agent subscriptions]
 title: Claude, Codex, Copilot, and Cursor subscriptions
 sidebar_label: AI Subscriptions
 description: Use your ChatGPT, Claude, GitHub Copilot, or Cursor subscription through LiteLLM. Choose your subscription and follow the setup guide.
@@ -35,7 +36,7 @@ Each developer connects their own account.
       title: 'Claude',
       description: 'Sign in with Claude in Claude Code.',
       listDescription: [
-        'Claude Pro, Max, Team, or Enterprise',
+        'Claude Ultra and other plans that include Claude Code',
         'Claude Code installed',
       ],
       since: '1.81.14',

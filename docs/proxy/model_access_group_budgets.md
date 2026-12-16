@@ -65,7 +65,7 @@ curl -X PUT 'http://0.0.0.0:4000/access_group/premium/budget' \
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `max_budget` | float | No | Requests are refused once the group's shared spend reaches this |
-| `soft_budget` | float | No | Stored with the group. The group sends no alert when its spend crosses it |
+| `soft_budget` | float | No | Fires an alert when reached; requests still succeed |
 | `budget_duration` | string | No | How often the group's spend resets (`"1d"`, `"7d"`, `"30d"`, ...) |
 | `budget_id` | string | No | Link an existing budget instead of creating one |
 
@@ -108,7 +108,7 @@ Once the group's spend reaches `max_budget`, every key that can reach the group 
     "message": "Budget has been exceeded! Model access group=premium Current cost: 500.12, Max budget: 500.0",
     "type": "budget_exceeded",
     "param": null,
-    "code": "422"
+    "code": "429"
   }
 }
 ```
@@ -165,4 +165,4 @@ Multiple groups are charged in full when more than one applies. A key granted bo
 
 - [Model Access Groups](model_access_groups.md) for creating and granting the groups themselves
 - [Tag Budgets](tag_budgets.md) when the spend you want to cap follows a cost center rather than a set of models
-- [Team Budgets](./team_budgets.md) when it follows the callers
+- [Team Budgets](team_budgets.md) when it follows the callers

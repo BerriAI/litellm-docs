@@ -19,7 +19,7 @@ request with a `cache` object in the body, per virtual key with key metadata, an
 | ----------- | ---------------- | --------------------------------------------------------------------------------- |
 | `ttl`       | _Optional(int)_  | Will cache the response for the user-defined amount of time (in seconds)          |
 | `s-maxage`  | _Optional(int)_  | Will only accept cached responses that are within user-defined range (in seconds) |
-| `no-cache`  | _Optional(bool)_ | Will not store the response in cache.                                             |
+| `no-cache`  | _Optional(bool)_ | When true, bypasses the cache lookup and fetches a fresh response.                |
 | `no-store`  | _Optional(bool)_ | Will not cache the response                                                       |
 | `namespace` | _Optional(str)_  | Will cache the response under a user-defined namespace                            |
 
