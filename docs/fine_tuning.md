@@ -7,13 +7,13 @@ import TabItem from '@theme/TabItem';
 
 | Feature | Supported | Notes | 
 |-------|-------|-------|
-| Supported Providers | OpenAI, Azure OpenAI, Vertex AI | - |
+| Supported Providers | Azure OpenAI, Vertex AI | - |
 
 #### See an exhaustive list of supported models and providers at [models.litellm.ai](https://models.litellm.ai/)
 | Cost Tracking | Not yet | [Let us know if you need this](https://github.com/BerriAI/litellm/issues) |
 | Logging | ✅ | Works across all logging integrations |
 
-OpenAI shut down its self-serve fine-tuning API on December 15, 2026, so creating a job or looking up, listing, or cancelling an existing one through OpenAI fails ([OpenAI deprecations](https://developers.openai.com/api/docs/deprecations)). Azure OpenAI still fine-tunes `gpt-4.1`, `gpt-4.1-mini`, and `gpt-4o-mini` until at least April 2027, but only for Azure subscriptions that have already deployed that model version, since Azure lists all three as deprecated ([Azure model retirement schedule](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule)).
+OpenAI shut down its self-serve fine-tuning API on December 15, 2026, so creating a job or looking up, listing, or cancelling an existing one through OpenAI fails ([OpenAI deprecations](https://developers.openai.com/api/docs/deprecations)). Azure OpenAI still fine-tunes `gpt-4.1`, `gpt-4.1-mini`, and `gpt-4o-mini` until at least April 2027, but only for Azure subscriptions that have already deployed that model version, since Azure lists all three as deprecated ([Azure model retirement schedule](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule)). A subscription that never deployed them can fine-tune `gpt-oss-20b` instead, which Azure has not deprecated. Azure has no `Standard` training for `gpt-oss-20b`, so keep `trainingType` at `GlobalStandard` ([Azure fine-tuning models](https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview#supported-models)).
 
 Add `finetune_settings` and `files_settings` to your litellm config.yaml to use the fine-tuning endpoints.
 ## Example config.yaml for `finetune_settings` and `files_settings`
@@ -31,8 +31,6 @@ finetune_settings:
     api_base: os.environ/AZURE_API_BASE
     api_key: os.environ/AZURE_API_KEY
     api_version: "2025-04-01-preview"
-  - custom_llm_provider: openai
-    api_key: os.environ/OPENAI_API_KEY
   - custom_llm_provider: "vertex_ai"
     vertex_project: "adroit-crow-413218"
     vertex_location: "us-central1"
@@ -44,8 +42,6 @@ files_settings:
     api_base: os.environ/AZURE_API_BASE
     api_key: os.environ/AZURE_API_KEY
     api_version: "2025-04-01-preview"
-  - custom_llm_provider: openai
-    api_key: os.environ/OPENAI_API_KEY
 ```
 
 ## Create File for fine-tuning
@@ -134,7 +130,7 @@ curl http://localhost:4000/v1/fine_tuning/jobs \
     **Type:** `Literal["azure", "openai", "vertex_ai"]`
 
     **Required:** Yes
-    The name of the model to fine-tune. You can select one of the [**supported providers**](/docs/fine_tuning#supported-hyperparameters)
+    The provider that runs the job. LiteLLM still accepts `openai`, but OpenAI shut down its fine-tuning API on December 15, 2026, so those jobs fail.
 
 * `training_file`
 

@@ -37,7 +37,7 @@ model_list:
       supported_endpoints: ["/chat/completions", "/fine_tuning"]
 ```
 
-This guide fine-tunes on Azure OpenAI because OpenAI stopped accepting new self-serve fine-tuning jobs on December 15, 2026 ([OpenAI deprecations](https://developers.openai.com/api/docs/deprecations)). Azure lists `gpt-4.1` as deprecated, so only an Azure subscription that has already deployed `gpt-4.1` version 2025-04-14 can still use it, and Azure retires the model on April 14, 2027 ([Azure model retirement schedule](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule)).
+This guide fine-tunes on Azure OpenAI because OpenAI shut down its self-serve fine-tuning API on December 15, 2026 ([OpenAI deprecations](https://developers.openai.com/api/docs/deprecations)). Azure lists `gpt-4.1` as deprecated, so only an Azure subscription that has already deployed `gpt-4.1` version 2025-04-14 can still use it, and Azure retires the model on April 14, 2027 ([Azure model retirement schedule](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule)). A subscription that never deployed it can set `model: azure/gpt-oss-20b` instead, which Azure has not deprecated. Azure has no `Standard` training for `gpt-oss-20b`, so keep `trainingType` at `GlobalStandard` ([Azure fine-tuning models](https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview#supported-models)).
 
 LiteLLM sends the name after `azure/` to Azure as the base model to fine-tune, so use a model name such as `gpt-4.1` there. Chat requests to the same entry send that name as the Azure deployment name, so if your `gpt-4.1` deployment has a different name, add a separate model entry for chat. Set `api_version` to `2025-04-01-preview` or later. Older versions ignore the `trainingType` that step 3 sends, so Azure falls back to Standard training, which it offers for each model only in some regions.
 
@@ -109,7 +109,7 @@ ft_job = client.fine_tuning.jobs.create(
 )
 ```
 
-Azure imports an uploaded file in the background and rejects a job whose training file is still importing with `The specified file reference must point to a completed file import.` Wait about 30 seconds after the upload before you create the job. A larger training file takes longer to import, so wait longer if the create call still returns that error.
+Azure imports an uploaded file in the background and rejects a job whose training file is still importing with `The specified file reference must point to a completed file import.` Wait about a minute after the upload before you create the job. A larger training file takes longer to import, so wait longer if the create call still returns that error.
 
 `GlobalStandard` trains wherever Azure has capacity and copies the training data and weights to that region. Use `Standard` instead when the data must stay in your resource's region and Azure offers Standard training for the model there.
 
@@ -167,7 +167,7 @@ print(finetuning_input_file) # file.id = "litellm_proxy/..." = {"model_name": {"
 file_id = finetuning_input_file.id
 # # file_id = "bGl0ZWxs..."
 
-time.sleep(30) # Azure rejects the job until it finishes importing the file
+time.sleep(60) # Azure rejects the job until it finishes importing the file
 
 # ## create fine-tuning job 
 ft_job = client.fine_tuning.jobs.create(
