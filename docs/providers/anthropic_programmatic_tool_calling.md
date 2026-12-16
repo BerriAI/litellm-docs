@@ -362,9 +362,11 @@ model_list:
 Use the OpenAI SDK with the `tools`, `messages`, and `run_query` from Steps 1 and 3. The SDK has no `container` argument, so pass the container ID in `extra_body`:
 
 ```python
+import os
+
 from openai import OpenAI
 
-client = OpenAI(base_url="http://localhost:4000", api_key="sk-1234")
+client = OpenAI(base_url="http://localhost:4000", api_key=os.environ["LITELLM_API_KEY"])
 
 response = client.chat.completions.create(model="claude", messages=messages, tools=tools)
 while response.choices[0].finish_reason == "tool_calls":
