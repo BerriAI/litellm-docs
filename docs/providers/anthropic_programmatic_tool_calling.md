@@ -77,7 +77,7 @@ When you configure a tool to be callable from code execution and Claude decides 
 
 1. Claude writes Python code that invokes the tool as a function, potentially including multiple tool calls and pre/post-processing logic
 2. Claude runs this code in a sandboxed container via code execution
-3. When a tool function is called, code execution pauses and the API returns a `tool_use` block with a `caller` field
+3. When a tool function is called, code execution pauses and LiteLLM returns a tool call with a `caller` field
 4. You provide the tool result, and code execution continues (intermediate results are not loaded into Claude's context window)
 5. Once all code execution completes, Claude receives the final output and continues working on the task
 
@@ -115,16 +115,15 @@ We recommend choosing either `["direct"]` or `["code_execution_20250825"]` for e
 
 ## The `caller` Field in Responses
 
-Every tool use block includes a `caller` field indicating how it was invoked:
+Each entry in `message.tool_calls` includes a `caller` field indicating how it was invoked:
 
 **Direct invocation (traditional tool use):**
 
 ```python
 {
-    "type": "tool_use",
     "id": "toolu_abc123",
-    "name": "query_database",
-    "input": {"sql": "<sql>"},
+    "type": "function",
+    "function": {"name": "query_database", "arguments": "{\"sql\": \"<sql>\"}"},
     "caller": {"type": "direct"}
 }
 ```
@@ -133,10 +132,9 @@ Every tool use block includes a `caller` field indicating how it was invoked:
 
 ```python
 {
-    "type": "tool_use",
     "id": "toolu_xyz789",
-    "name": "query_database",
-    "input": {"sql": "<sql>"},
+    "type": "function",
+    "function": {"name": "query_database", "arguments": "{\"sql\": \"<sql>\"}"},
     "caller": {
         "type": "code_execution_20250825",
         "tool_id": "srvtoolu_abc123"
@@ -144,7 +142,7 @@ Every tool use block includes a `caller` field indicating how it was invoked:
 }
 ```
 
-The `tool_id` references the code execution tool that made the programmatic call.
+The `tool_id` references the code execution call that made the programmatic call. That call is in `message.provider_specific_fields["server_tool_calls"]`.
 
 ## Container Lifecycle
 
@@ -163,8 +161,8 @@ response1 = litellm.completion(
     tools=[...]
 )
 
-# Get container ID from response (if available in response metadata)
-container_id = response1.get("container", {}).get("id")
+# Get the container ID from the response
+container_id = response1.choices[0].message.provider_specific_fields["container"]["id"]
 
 # Second request - reuse the same container
 response2 = litellm.completion(
@@ -184,129 +182,154 @@ When a tool is called programmatically and the container is waiting for your too
 ### Step 1: Initial Request
 
 ```python
+import json
+
 import litellm
+
+tools = [
+    {
+        "type": "code_execution_20250825",
+        "name": "code_execution"
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "query_database",
+            "description": "Execute a SQL query against the sales database. Returns a list of rows as JSON objects.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "sql": {"type": "string", "description": "SQL query to execute"}
+                },
+                "required": ["sql"]
+            }
+        },
+        "allowed_callers": ["code_execution_20250825"]
+    }
+]
+messages = [{
+    "role": "user",
+    "content": "Query customer purchase history from the last quarter and identify our top 5 customers by revenue"
+}]
 
 response = litellm.completion(
     model="anthropic/{{anthropic}}",
-    messages=[{
-        "role": "user",
-        "content": "Query customer purchase history from the last quarter and identify our top 5 customers by revenue"
-    }],
-    tools=[
-        {
-            "type": "code_execution_20250825",
-            "name": "code_execution"
-        },
-        {
-            "type": "function",
-            "function": {
-                "name": "query_database",
-                "description": "Execute a SQL query against the sales database. Returns a list of rows as JSON objects.",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "sql": {"type": "string", "description": "SQL query to execute"}
-                    },
-                    "required": ["sql"]
-                }
-            },
-            "allowed_callers": ["code_execution_20250825"]
-        }
-    ]
+    messages=messages,
+    tools=tools
 )
 ```
 
 ### Step 2: API Response with Tool Call
 
-Claude writes code that calls your tool. The response includes:
+Claude writes code that calls your tool. LiteLLM returns the call to your tool in `message.tool_calls`, with a `caller` that points at the code execution call that made it. Claude's own code execution call is a server call that Anthropic runs, so it isn't in `tool_calls`. It is in `message.provider_specific_fields["server_tool_calls"]`, next to the `container` that runs the code:
 
 ```python
 {
     "role": "assistant",
-    "content": [
+    "content": None,
+    "tool_calls": [
         {
-            "type": "text",
-            "text": "I'll query the purchase history and analyze the results."
-        },
-        {
-            "type": "server_tool_use",
-            "id": "srvtoolu_abc123",
-            "name": "code_execution",
-            "input": {
-                "code": "results = await query_database('<sql>')\ntop_customers = sorted(results, key=lambda x: x['revenue'], reverse=True)[:5]"
-            }
-        },
-        {
-            "type": "tool_use",
             "id": "toolu_def456",
-            "name": "query_database",
-            "input": {"sql": "<sql>"},
+            "type": "function",
+            "function": {
+                "name": "query_database",
+                "arguments": "{\"sql\": \"<sql>\"}"
+            },
             "caller": {
                 "type": "code_execution_20250825",
                 "tool_id": "srvtoolu_abc123"
             }
         }
     ],
-    "stop_reason": "tool_use"
+    "provider_specific_fields": {
+        "server_tool_calls": [
+            {
+                "id": "srvtoolu_abc123",
+                "type": "function",
+                "function": {
+                    "name": "code_execution",
+                    "arguments": "{\"code\": \"results = await query_database({\\\"sql\\\": \\\"<sql>\\\"})\\n...\"}"
+                },
+                "caller": {"type": "direct"}
+            }
+        ],
+        "container": {
+            "id": "container_abc123",
+            "expires_at": "2026-01-01T00:04:30Z"
+        }
+    }
 }
 ```
+
+`finish_reason` is `"tool_calls"` while Claude's code is waiting on your tool.
 
 ### Step 3: Provide Tool Result
 
-```python
-# Add assistant's response and tool result to conversation
-messages = [
-    {"role": "user", "content": "Query customer purchase history..."},
-    {
-        "role": "assistant",
-        "content": response.choices[0].message.content,
-        "tool_calls": response.choices[0].message.tool_calls
-    },
-    {
-        "role": "user",
-        "content": [
-            {
-                "type": "tool_result",
-                "tool_use_id": "toolu_def456",
-                "content": '[{"customer_id": "C1", "revenue": 45000}, ...]'
-            }
-        ]
-    }
-]
+Append the assistant message as LiteLLM returned it, then one `tool` message per tool call, and send the next request with the container ID. LiteLLM sends Claude's code execution call back to Anthropic from that message, so don't rebuild the assistant message from `content` and `tool_calls`. Repeat until Claude stops calling your tool:
 
-# Continue the conversation
-response2 = litellm.completion(
-    model="anthropic/{{anthropic}}",
-    messages=messages,
-    tools=[...]
-)
+```python
+def run_query(sql):
+    # Replace with a call to your database
+    return json.dumps([{"customer_id": "C1", "revenue": 45000}, {"customer_id": "C2", "revenue": 38000}])
+
+
+while response.choices[0].finish_reason == "tool_calls":
+    message = response.choices[0].message
+    messages.append(message)
+    for tool_call in message.tool_calls:
+        sql = json.loads(tool_call.function.arguments)["sql"]
+        messages.append({
+            "role": "tool",
+            "tool_call_id": tool_call.id,
+            "content": run_query(sql)
+        })
+
+    container = (message.provider_specific_fields or {}).get("container") or {}
+    response = litellm.completion(
+        model="anthropic/{{anthropic}}",
+        messages=messages,
+        tools=tools,
+        container=container.get("id")
+    )
 ```
+
+The container ID is required here. Anthropic rejects a request that answers a tool call from code execution without it.
 
 ### Step 4: Final Response
 
-Once code execution completes, Claude provides the final response:
+Once code execution completes, Claude provides the final response. The text is in `message.content`, and the output of each code execution run is in `message.provider_specific_fields["tool_results"]`:
 
 ```python
 {
-    "content": [
-        {
-            "type": "code_execution_tool_result",
-            "tool_use_id": "srvtoolu_abc123",
-            "content": {
-                "type": "code_execution_result",
-                "stdout": "Top 5 customers by revenue:\n1. Customer C1: $45,000\n...",
-                "stderr": "",
-                "return_code": 0
+    "role": "assistant",
+    "content": "I've analyzed the purchase history from last quarter. Your top 5 customers generated $167,500 in total revenue...",
+    "tool_calls": None,
+    "provider_specific_fields": {
+        "tool_results": [
+            {
+                "type": "code_execution_tool_result",
+                "tool_use_id": "srvtoolu_abc123",
+                "content": {
+                    "type": "code_execution_result",
+                    "stdout": "Top 5 customers by revenue:\n1. Customer C1: $45,000\n...",
+                    "stderr": "",
+                    "return_code": 0
+                }
             }
-        },
-        {
-            "type": "text",
-            "text": "I've analyzed the purchase history from last quarter. Your top 5 customers generated $167,500 in total revenue..."
+        ],
+        "container": {
+            "id": "container_abc123",
+            "expires_at": "2026-01-01T00:09:30Z"
         }
-    ],
-    "stop_reason": "end_turn"
+    }
 }
 ```
+
+### Where Server Calls Live
+
+On `/v1/chat/completions` and `litellm.completion`, Claude's code execution calls are in `message.provider_specific_fields["server_tool_calls"]`, their output is in `message.provider_specific_fields["tool_results"]`, and the container is in `message.provider_specific_fields["container"]`. Only calls to your own tools are in `message.tool_calls`.
+
+On `/v1/responses` and `litellm.responses`, LiteLLM doesn't return Claude's code execution calls yet, and `function_call` items don't carry `caller`. Use `/v1/chat/completions` for programmatic tool calling until that is supported.
 
 ## Advanced Patterns
 
