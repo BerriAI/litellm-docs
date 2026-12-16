@@ -229,7 +229,7 @@ Send one `session.update` (or `transcription_session.update`). LiteLLM answers w
 | Speech events | None | `input_audio_buffer.speech_started` and `speech_stopped` around each utterance |
 | Ending the turn | `input_audio_buffer.commit` (or `input_audio_buffer.end`) finishes the turn and yields `completed`; the next `append` starts a new turn | Utterances complete on their own; `commit` or `end` completes the turn in progress |
 
-An invalid `session.update` (wrong encoding, channel count, sample rate, session type, turn detection type or a different model) closes the connection with code `1006` and no `error` event; the reason is logged at debug level as `Error in client ack messages: ...`. Invalid base64 or an odd number of PCM bytes in an append closes the same way
+An invalid `session.update` (wrong encoding, channel count, sample rate, session type, turn detection type or a different model) will generate an `error` event of type `invalid_request_error` which names the problem and then the connection will close with code `1011`. An invalid base64 or an odd number of PCM bytes in an append will also result in the same outcome. Prior to 1.116.0 the connection would close with code `1006` rather than `1011`.
 
 ### 5. Stream audio
 

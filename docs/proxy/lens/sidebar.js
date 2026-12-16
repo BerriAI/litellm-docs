@@ -54,6 +54,7 @@ module.exports = {
       items: [
         {type: 'doc', id: 'proxy/lens/alerts', label: 'Signals'},
         'proxy/lens/slack',
+        'proxy/lens/prompt-management',
         'proxy/lens/datasets',
         'proxy/lens/evals',
         {type: 'doc', id: 'proxy/lens/cli', label: 'Evaluate with the CLI'},
@@ -67,7 +68,7 @@ module.exports = {
     },
     {
       type: 'category',
-      label: 'Executive view',
+      label: 'Internal view',
       items: [
         {type: 'doc', id: 'proxy/lens/company-usage', label: 'Overview'},
         'proxy/lens/work',
@@ -101,21 +102,6 @@ module.exports = {
         {type: 'doc', id: 'proxy/lens/mcp', label: 'MCP server'},
         'proxy/lens/scalability',
         'proxy/lens/deployment/development',
-      ],
-    },
-    {
-      type: 'category',
-      label: 'Removed in Lens 0.13.0',
-      items: [
-        'proxy/lens/reports',
-        'proxy/lens/findings',
-        'proxy/lens/investigations',
-        {
-          type: 'category',
-          label: 'Profiles',
-          link: {type: 'doc', id: 'proxy/lens/profiles'},
-          items: ['proxy/lens/token-flow'],
-        },
       ],
     },
   ],

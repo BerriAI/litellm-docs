@@ -1,7 +1,7 @@
 ---
 slug: /proxy/lens
 title: LiteLLM Lens
-description: Lens is LiteLLM's tracing product. Inspect agent runs in the Developer view and follow AI spend by team and work type in the Executive view.
+description: Lens is LiteLLM's tracing product. Inspect agent runs in the Developer view and follow AI spend by team and work type in the Internal view.
 image: /img/lens/company-usage-demo.png
 ---
 
@@ -18,7 +18,7 @@ Lens is the intelligence layer for your LiteLLM gateway. [Set up tracing](./firs
 
 <LensHero />
 
-Lens has two views of the same traces. The **Developer** view is for people building agents. The **Executive** view is for people who need to know how their company uses AI and what it costs. [Switch between them](#change-workspaces) from the top bar at any time.
+Lens has two views of the same traces. The **Developer** view is for people building agents. The **Internal** view is for people who need to know how their company uses AI and what it costs. [Switch between them](#change-workspaces) from the top bar at any time.
 
 <span id="feature-guides" />
 
@@ -34,13 +34,15 @@ Inspect what an agent did, save the runs that matter, and test a change against 
 
 **[Flag runs with a signal](./alerts.md).** In **Signals**, flag a run that exceeds a duration, has a failed model call, or matches a condition you describe, such as prompt injection.
 
+**[Manage and release prompts](./prompt-management.md).** Version prompts and model settings together, test drafts, and promote or roll back without redeploying your application.
+
 **[Test a change with an eval](./evals.md).** Save representative runs to a [dataset](./datasets.md), add the response you expect, and run the same cases after you change the prompt, tools, or model.
 
 **[Compare models](./model-optimizations.md).** Compare answer quality, cost, and latency on your agent's work before you change its default model.
 
 <span id="how-lens-works" />
 
-## Executive view
+## Internal view
 
 See how teams use AI and where the money goes. Start with company spend, drill into the work behind it, and open the session that explains it. The view opens on **Overview**. [AI usage and efficiency guide](./company-usage.md)
 
@@ -66,12 +68,12 @@ To try Lens with sample sessions first, follow the [standalone Docker quickstart
 
 ## Switch views {#change-workspaces}
 
-Select **Developer** or **Executive** in the top bar, in standalone Lens and inside the gateway. Lens remembers your choice in the browser. The scope dropdown follows the view: it filters by agent in the Developer view and by team or person in the Executive view. The documentation link in the sidebar opens the [Developer view guide](./agent-development.md) from the Developer view and the [AI usage guide](./company-usage.md) from the Executive view.
+Select **Developer** or **Internal** in the top bar, in standalone Lens and inside the gateway. Lens remembers your choice in the browser. The scope dropdown follows the view: it filters by agent in the Developer view and by team or person in the Internal view. The documentation link in the sidebar opens the [Developer view guide](./agent-development.md) from the Developer view and the [AI usage guide](./company-usage.md) from the Internal view.
 
 ## Background analysis {#background-analysis}
 
 Both views read recorded traces, which needs no model. Work types, Potential Skills, and decision signals come from the analysis models. An administrator chooses which analyses can make model calls: open **Settings > Background analysis**, set **Run analysis for** to **Company usage only**, **Agent development only**, or **Both experiences**, and select **Save changes**. The choice applies to everyone in the workspace.
 
-The setting also decides what each view can save. With **Company usage only**, Lens refuses changes to signals, datasets, evals, and model optimizations in the Developer view and answers **Enable developer analysis in workspace Settings**. With **Agent development only**, Lens stops classifying work, drafting Potential Skills, and evaluating decision signals in the Executive view. To use both views, choose **Both experiences**.
+The setting also decides what each view can save. With **Company usage only**, Lens refuses changes to signals, datasets, evals, and model optimizations in the Developer view and answers **Enable developer analysis in workspace Settings**. With **Agent development only**, Lens stops classifying work, drafting Potential Skills, and evaluating decision signals in the Internal view. To use both views, choose **Both experiences**.
 
-A new installation has neither enabled. Setting up the four analysis models in the Executive view turns on **Company usage only**. An upgraded installation that already had tracing keys or signal settings starts as **Agent development only**.
+A new installation has neither enabled. Setting up the four analysis models in the Internal view turns on **Company usage only**. An upgraded installation that already had tracing keys or signal settings starts as **Agent development only**.

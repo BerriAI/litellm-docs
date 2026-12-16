@@ -154,7 +154,7 @@ Run `npm run build` and then `npm run test:search-rankings`. The audit loads the
 
 On pull requests, the `search-rankings` CI job downloads the index from the Vercel preview for the exact head commit instead of building the site again.
 
-The initial set covers the 100 most-visited live `/docs` pages from the December 2026 PostHog snapshot (30 days of pageviews). It combines observed searches with plausible ways to find each page. It skips the unavailable `/docs/proxy/enterprise` URL and uses the canonical budgets page, `/docs/proxy/users`, rather than the redirect at `/docs/proxy/budgets`.
+The initial set covers the 100 most-visited live `/docs` pages from the December 2026 PostHog snapshot (30 days of pageviews). It combines observed searches with plausible ways to find each page. It skips the unavailable `/docs/proxy/enterprise` URL and uses the canonical budgets page, `/docs/proxy/budgets`, rather than the redirect at `/docs/proxy/users`.
 
 To examine the actual ranks without enforcing the thresholds, run `node search/golden-queries.js search/golden-queries.json`. A `null` rank means the page did not appear in the 100 results returned by keyword search.
 
