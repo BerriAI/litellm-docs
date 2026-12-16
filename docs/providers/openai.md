@@ -489,7 +489,7 @@ curl -X POST 'http://0.0.0.0:4000/chat/completions' \
 
 ## OpenAI Fine Tuned Models
 
-OpenAI shuts the base models down on 14th January 2027 and each fine-tuned model ceases to work with its base model ([OpenAI deprecations](https://developers.openai.com/api/docs/deprecations)).
+OpenAI shuts these base models down on 14th January 2027 and each fine-tuned model ceases to work with its base model ([OpenAI deprecations](https://developers.openai.com/api/docs/deprecations)).
 
 | Model Name                | Function Call                                                          |
 |---------------------------|-----------------------------------------------------------------|

@@ -10,7 +10,7 @@ import TabItem from '@theme/TabItem';
 
 ## OpenAI
 
-OpenAI turns off the base models on 14th January 2027 and each fine-tuned model will cease to work with its base model ([OpenAI deprecations](https://developers.openai.com/api/docs/deprecations)).
+OpenAI turns off these base models on 14th January 2027 and each fine-tuned model will cease to work with its base model ([OpenAI deprecations](https://developers.openai.com/api/docs/deprecations)).
 
 | Model Name                | Function Call                                                          |
 |---------------------------|-----------------------------------------------------------------|
