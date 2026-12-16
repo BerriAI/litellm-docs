@@ -885,25 +885,32 @@ docker run --name litellm-proxy \
 </TabItem>
 </Tabs>
 
-#### Model changes reload without a restart
+#### Bucket config changes reload without a restart
 
 <SinceVersion v="1.116.0" />
 
-Every worker on every instance re-reads the bucket file on a timer, so an edit to its `model_list` takes effect without restarting a pod. Upload the changed file, and within one reload interval (30 seconds by default) every worker adds the models you added, removes the ones you deleted, and picks up changed `litellm_params`.
+Every worker on every instance re-reads the bucket file on a timer, so most edits take effect without restarting a pod. Upload the changed file, and within one reload interval (30 seconds by default) every worker applies these sections:
 
-To check more or less often, set `proxy_config_reload_interval_seconds` in the file, or the `PROXY_CONFIG_RELOAD_INTERVAL_SECONDS` environment variable. The interval is read at startup.
+- In `model_list`, models you added are served, models you deleted are removed, and changed `litellm_params` take effect.
+- In `credential_list`, credentials you add or change are used by the models that name them, and credentials you delete are removed.
+- In `router_settings`, changed values such as a new `model_group_alias` take effect.
+- In `litellm_settings`, the keys the Admin UI can also change at runtime, such as `cost_margin_config` and `public_model_groups`, take effect.
+
+A few changes still need a restart, and the proxy logs a warning naming each changed key. Those are changes to `general_settings`, `environment_variables`, `router_settings.content_policy_fallbacks`, the other `litellm_settings` keys, and `model_list` entries with an `organization` list, plus removing a `router_settings` key.
+
+To check more or less often, set `proxy_config_reload_interval_seconds` in the file, or the `PROXY_CONFIG_RELOAD_INTERVAL_SECONDS` environment variable. The interval is read at startup. To load the bucket file only at startup, as before, set `LITELLM_CONFIG_BUCKET_RELOAD=false`.
 
 ```yaml
 model_list:
-  - model_name: gpt-5.6
+  - model_name: gpt-6.3-astra
     litellm_params:
-      model: openai/gpt-5.6
+      model: openai/gpt-6.3-astra
       api_key: os.environ/OPENAI_API_KEY
 
 general_settings:
   proxy_config_reload_interval_seconds: 30
 ```
 
-- Only `model_list` reloads. A change to any other section, such as `general_settings` or `litellm_settings`, still needs a restart.
-- If the new file is invalid YAML, has no `model_list`, has a model the proxy cannot serve, or is deleted, the proxy logs a warning and keeps serving the last good models until you upload a valid file.
+- If the new file cannot be read, is invalid YAML, or has no valid `model_list`, the proxy logs a warning and keeps the last good config until you upload a valid file.
+- If the proxy cannot serve one of the models in the new file, it keeps serving that model's previous version if there is one, holds back removals, and tries again on the next reload.
 - A reload only removes models that the previous bucket file defined. Models added through the Admin UI or `/model/new` with `store_model_in_db: true` stay.
