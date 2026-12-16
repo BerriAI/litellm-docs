@@ -172,7 +172,7 @@ Codex also sends its ChatGPT app tools with every turn. On a LiteLLM model they 
 apps = false
 ```
 
-When you change which LiteLLM models your key can use, Codex can take about 5 minutes to list the change, since it keeps its saved list for that long, and restarting Codex does not make it sooner.
+When you change which LiteLLM models your key can use, Codex can take about 5 minutes to list the change, since its background server keeps its saved list for that long, and quitting and reopening Codex does not make it sooner. To see the change sooner, wait a minute for the proxy to pick it up, then run `codex app-server daemon restart` and start Codex again, or start Codex with `codex --no-daemon`.
 
 Codex before 0.166.0-alpha.1 drops a model catalog over 1 MiB, so the proxy lists only the models that fit and logs a warning with how many it left out. Newer Codex versions get the whole catalog <SinceVersion v="1.111.0" />, and an older proxy trims it for every Codex version.
 
