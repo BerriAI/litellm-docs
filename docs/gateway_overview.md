@@ -1,4 +1,5 @@
 ---
+keywords: [litellm proxy, ai gateway overview, llm gateway]
 id: gateway_overview
 title: LiteLLM AI Gateway
 sidebar_label: LiteLLM Gateway

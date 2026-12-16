@@ -1,3 +1,7 @@
+---
+keywords: [custom authentication hook, custom auth function]
+---
+
 # Custom Auth
 
 Authenticate API requests with a Python handler that validates your application's credentials and returns the caller's LiteLLM identity.

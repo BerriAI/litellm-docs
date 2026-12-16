@@ -22,7 +22,7 @@ docker run -d --name lens -p 4318:4318 \
   -e LENS_ADMIN_TOKEN=<a-long-random-token> \
   -e CLICKHOUSE_URL="https://default:<url-encoded-password>@<host>:8443" \
   -e CLICKHOUSE_DATABASE=lens \
-  ghcr.io/berriai/lens:0.8.0
+  ghcr.io/berriai/lens:0.13.0
 ```
 
 URL-encode special characters in the password. Lens is ready when `curl --fail http://localhost:4318/health/ready` succeeds, usually within a few seconds
