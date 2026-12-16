@@ -13,7 +13,7 @@
 
 Use this to:
 
-- Create Finetuning jobs across OpenAI/Azure/Vertex AI in the OpenAI format (no additional `custom_llm_provider` param required). 
+- Create Finetuning jobs across Azure/Vertex AI in the OpenAI format (no additional `custom_llm_provider` param required). 
 - Control finetuning model access by key/user/team (same as chat completion models)
 
 
