@@ -102,7 +102,7 @@ response = client.post("/azure/openai/v1/fine_tuning/jobs", json={
 # { "model": "gpt-4o-mini", "training_file": "file-2dbc75...", "validation_file": "file-2dbc75..." }
 ```
 
-Azure lists `gpt-4o-mini` as deprecated, so only an Azure subscription that has already deployed it can still fine-tune it ([Azure model retirement schedule](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule)).
+Azure lists `gpt-4o-mini` as deprecated, so the only subscription that can still fine-tune it is one that has already deployed it ([Azure model retirement schedule](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule)).
 
 ## Request flow - any endpoint
 

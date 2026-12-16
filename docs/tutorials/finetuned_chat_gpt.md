@@ -1,6 +1,6 @@
 # Using Fine-Tuned gpt-3.5-turbo
 LiteLLM allows you to call `completion` with your fine-tuned gpt-3.5-turbo models
-OpenAI shut down every `gpt-3.5-turbo` model by October 23, 2026, fine-tuned ones included, so the example below no longer runs. A model fine-tuned from a base model OpenAI still serves works the same way with its `ft:` name, until OpenAI shuts that base model down. OpenAI stopped taking new fine-tuning jobs on December 15, 2026 ([OpenAI deprecations](https://developers.openai.com/api/docs/deprecations)).
+OpenAI shut down every `gpt-3.5-turbo` model (including the fine-tuned ones) by 23rd October 2026, so the example below no longer runs. A model which is fine-tuned from a base model OpenAI still serves will still be in operation under its `ft:` name until that base model is itself shut down. OpenAI stopped accepting new fine-tuning jobs on 15th December 2026 ([OpenAI deprecations](https://developers.openai.com/api/docs/deprecations)).
 
 Once you've created your fine-tuned model, you can call it with `litellm.completion()` 
 

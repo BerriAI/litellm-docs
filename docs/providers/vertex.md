@@ -3037,7 +3037,7 @@ print(response)
 
 ### Usage
 
-Vertex AI tunes Gemini 3 models only in the `us` and `eu` multi-region locations, so set `vertex_location` to one of those.
+Vertex AI tunes the Gemini 3 models only in the `us` and `eu` multi-region locations so set `vertex_location` to one of those.
 
 #### 1. Add `finetune_settings` to your config.yaml
 ```yaml

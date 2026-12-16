@@ -13,17 +13,17 @@
 
 Use this to:
 
-- Create Finetuning jobs across Azure/Vertex AI in the OpenAI format (no additional `custom_llm_provider` param required). 
+- Create Finetuning jobs across Azure/Vertex AI in the OpenAI format (no additional `custom_llm_provider` parameter required). 
 - Control finetuning model access by key/user/team (same as chat completion models)
 
 
 ## (Proxy Admin) Usage
 
-Here's how to give developers access to your Finetuning models.
+Here's how you give developers access to your finetuning models.
 
 ### 1. Setup config.yaml
 
-Include `/fine_tuning` in the `supported_endpoints` list. Tells developers this model supports the `/fine_tuning` endpoint.
+Include `/fine_tuning` in the `supported_endpoints` list. Informs developers that this model does support the `/fine_tuning` endpoint.
 
 ```yaml showLineNumbers title="litellm_config.yaml"
 model_list:
@@ -37,9 +37,9 @@ model_list:
       supported_endpoints: ["/chat/completions", "/fine_tuning"]
 ```
 
-This guide fine-tunes on Azure OpenAI because OpenAI shut down its self-serve fine-tuning API on December 15, 2026 ([OpenAI deprecations](https://developers.openai.com/api/docs/deprecations)). Azure lists `gpt-4.1` as deprecated, so only an Azure subscription that has already deployed `gpt-4.1` version 2025-04-14 can still use it, and Azure retires the model on April 14, 2027 ([Azure model retirement schedule](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule)). A subscription that never deployed it can set `model: azure/gpt-oss-20b` instead, which Azure has not deprecated. Azure has no `Standard` training for `gpt-oss-20b`, so keep `trainingType` at `GlobalStandard` ([Azure fine-tuning models](https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview#supported-models)).
+This guide is all about fine-tuning on Azure OpenAI, as OpenAI effectively shut down its self-serve fine-tuning API on 15th December 2026 ([OpenAI deprecations](https://developers.openai.com/api/docs/deprecations)). Azure has `gpt-4.1` listed as deprecated, so the only subscription that can still use it is one that has already deployed `gpt-4.1` version 2025-04-14, and Azure will retire the model on 14th April 2027 ([Azure model retirement schedule](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule)). A subscription that never deployed `gpt-4.1` can instead set `model: azure/gpt-oss-20b` (Azure has not deprecated this). There is no `Standard` training for `gpt-oss-20b` so just keep `trainingType` at `GlobalStandard` ([Azure fine-tuning models](https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview#supported-models)).
 
-LiteLLM sends the name after `azure/` to Azure as the base model to fine-tune, so use a model name such as `gpt-4.1` there. Chat requests to the same entry send that name as the Azure deployment name, so if your `gpt-4.1` deployment has a different name, add a separate model entry for chat. Set `api_version` to `2025-04-01-preview` or later. Older versions ignore the `trainingType` that step 3 sends, so Azure falls back to Standard training, which it offers for each model only in some regions.
+LiteLLM sends the name after `azure/` to Azure as the base model for fine-tuning, so use a name such as `gpt-4.1` in that field. Chat requests to that same entry will send that name to Azure as the name of the deployment, so if your `gpt-4.1` deployment has a different name, you'll need to add a separate model entry for chat. Set `api_version` to `2025-04-01-preview` or later. The older versions will ignore the `trainingType` that step 3 sends, so Azure will fall back to Standard training, which it only provides for each model in some regions.
 
 ### 2. Create Virtual Key
 
@@ -51,11 +51,11 @@ curl -L -X POST 'https://{PROXY_BASE_URL}/key/generate' \
 ```
 
 
-You can now use the virtual key to access the finetuning models (See Developer flow).
+You can now use the virtual key to access the finetuning models (see Developer flow).
 
 ## (Developer) Usage
 
-Here's how to create a LiteLLM managed file and execute Finetuning CRUD operations with the file. 
+Here's how to create a LiteLLM managed file and perform the Finetuning CRUD operations on the file. 
 
 ### 1. Create request.jsonl 
 
@@ -92,7 +92,7 @@ print(finetuning_input_file)
 
 **Where is the file written?**:
 
-All gpt-4.1-azure deployments will be written to. This enables loadbalancing across all gpt-4.1-azure deployments in Step 3, when a job is created. Once the job is created, any retrieve/list/cancel operations will be routed to that deployment.
+All gpt-4.1-azure deployments will be written to. This allows for load balancing across all the gpt-4.1-azure deployments in step 3 when a job is created. Once the job has been created, any retrieve/list/cancel operations will be sent to that deployment.
 
 ### 3. Create the Finetuning Job
 
@@ -109,9 +109,9 @@ ft_job = client.fine_tuning.jobs.create(
 )
 ```
 
-Azure imports an uploaded file in the background and rejects a job whose training file is still importing with `The specified file reference must point to a completed file import.` Wait about a minute after the upload before you create the job. A larger training file takes longer to import, so wait longer if the create call still returns that error.
+Azure imports the uploaded file in the background and will reject a job where the training file is still importing with `The specified file reference must point to a completed file import.` Just wait about a minute after the upload before you create the job. A larger training file takes longer to import so if you're still getting that error on your create call then you should wait longer.
 
-`GlobalStandard` trains wherever Azure has capacity and copies the training data and weights to that region. Use `Standard` instead when the data must stay in your resource's region and Azure offers Standard training for the model there.
+`GlobalStandard` trains wherever Azure has capacity and then copies the training data and weights to that region. Use `Standard` if you need the data to stay in your resource's region and Azure provides Standard training for the model in that region.
 
 ### 4. Retrieve Finetuning Job
 
@@ -199,8 +199,8 @@ print(response)
 
 ## FAQ
 
-### Where are my files written?
+### Where are my files actually written?
 
-When a `target_model_names` is specified, the file is written to all deployments that match the `target_model_names`.
+When a `target_model_names` is specified the file is written to all deployments that match the `target_model_names`.
 
 No additional infrastructure is required.
