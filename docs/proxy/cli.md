@@ -270,6 +270,7 @@ This sets Uvicorn's `h11_max_incomplete_event_size`, the number of bytes buffere
 ### --api_version
    - **Default:** `litellm.AZURE_DEFAULT_API_VERSION` (currently `2025-02-01-preview`)
    - For Azure services, specify the API version.
+   - Azure fine-tuning skips this default and uses `2025-04-01-preview`, since Azure ignores `trainingType` on `2025-02-01-preview` <SinceVersion v="1.116.0" />. A value you pass is used for fine-tuning too. See [`trainingType`](../fine_tuning.md#request-body).
    - **Usage:** 
      ```shell
      litellm --model azure/gpt-deployment --api_version 2023-08-01 --api_base https://<your api base>"
