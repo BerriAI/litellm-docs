@@ -76,7 +76,7 @@ Decision routes are available <SinceVersion v="1.104.2" />, except the `v1.105.0
 |----------|---------------|-------------|------------------|--------|
 | [OpenAI](https://developers.openai.com/api/docs/guides/decisions) | `openai/gpt-6-luna` | `OPENAI_API_KEY`, optional `OPENAI_BASE_URL` | `/v1/decisions` | Yes |
 | [Gemini](./providers/gemini.md#decisions) | `gemini/gemini-decision-2` or `gemini/gemini-decision-1` | `GEMINI_API_KEY` | `/v1/decisions`, `/v1/systemone` | Yes |
-| [Vertex AI](#vertex-ai) | `vertex_ai/gemini-decision-2` | `vertex_credentials` or Google Application Default Credentials, plus `vertex_project` or `VERTEXAI_PROJECT` | `/v1/decisions`, `/v1/systemone` | Yes |
+| [Vertex AI](#vertex-ai) | `vertex_ai/gemini-decision-2` | `vertex_credentials` or Google Application Default Credentials | `/v1/decisions`, `/v1/systemone` | Yes |
 | [TypeSafe Jev](https://docs.typesafe.ai/api) | `typesafe/jev-latest` | `TYPESAFE_API_KEY`, optional `TYPESAFE_API_BASE` | `/v1/systemone` | With the [images header](#typesafe-images-box-questions-and-long-context) |
 | [OpenRouter](./providers/openrouter.md#decisions-jev) | `openrouter/typesafe/jev-1.14` | `OPENROUTER_API_KEY`, optional `OPENROUTER_API_BASE` | `/v1/systemone` | No |
 | [Fireworks AI](https://docs.fireworks.ai) (private preview) | `fireworks_ai/accounts/fireworks/routers/rune` | `FIREWORKS_AI_API_KEY` or `FIREWORKS_API_KEY`, optional `FIREWORKS_API_BASE` | `/v1/systemone` | No |
@@ -119,9 +119,9 @@ model_list:
 
 Gemini Decision 2 also runs on Vertex AI as `vertex_ai/gemini-decision-2` <SinceVersion v="1.116.0" />, on both routes, with the same questions, image limits and inline audio/video input as on the Gemini API. LiteLLM signs each request with Google Cloud OAuth, like other `vertex_ai/` models. Set `vertex_credentials` to a service account key file, its JSON or a Workload Identity Federation config, or leave it out to use Application Default Credentials.
 
-Vertex AI serves the model only in the `global`, `us` and `eu` locations. `vertex_location` defaults to `global`, and any other location returns 400 before the request leaves the proxy. Calls in `us` and `eu` cost 10% more than in `global`, and spend tracking includes that uplift.
+Vertex AI serves the model only in the `global`, `us` and `eu` locations. `vertex_location` defaults to `global`, and any other location, including a `VERTEXAI_LOCATION` set for chat models, moves to `global` with a warning in the proxy logs, the same as Vertex chat models. Set `vertex_location` to `us` or `eu` to keep requests in that geography. Calls in `us` and `eu` cost 10% more than in `global`, and spend tracking includes that uplift.
 
-The project comes from `vertex_project`, then `VERTEXAI_PROJECT`, then the `project_id` inside `vertex_credentials`. Application Default Credentials need `vertex_project` or `VERTEXAI_PROJECT`, since LiteLLM builds the URL before it reads them.
+The project comes from `vertex_project`, then `VERTEXAI_PROJECT`, then the `project_id` inside `vertex_credentials`, then the project of the Application Default Credentials. An `x-goog-user-project` header in `extra_headers` bills quota to that project instead.
 
 ```yaml showLineNumbers
 model_list:
@@ -133,7 +133,7 @@ model_list:
       vertex_credentials: /path/to/service_account.json
 ```
 
-`api_base` points the deployment at a Private Service Connect endpoint or a gateway in front of Vertex AI, and it is accepted only when the same deployment or request sets `vertex_credentials`, so the proxy's own Google credentials never go to a custom host. A base with no path, or with only `/v1` or `/v1beta1`, gets the project and location path added. Any other path is used as it is, with `/decisions` appended.
+`api_base` on the deployment points it at a Private Service Connect endpoint or a gateway in front of Vertex AI, using the deployment's credentials. A client that sends its own `api_base` must also send its own `vertex_credentials` as inline JSON, so the proxy's Google credentials never go to a host the client picked. A base with no path, or with only `/v1` or `/v1beta1`, gets the project and location path added. Any other path is used as it is, with `/decisions` appended.
 
 ### Self-hosted Laya and Nimble
 
