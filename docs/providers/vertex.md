@@ -1,8 +1,17 @@
+---
+keywords: [google grounding, vertex ai]
+title: "Vertex AI Gemini API with LiteLLM"
+sidebar_label: "Gemini Enterprise Agent Platform"
+description: "Call Gemini on Gemini Enterprise Agent Platform (formerly Vertex AI) via LiteLLM with the vertex_ai/ prefix: GCP auth, function calling, thinking, caching."
+---
+
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
 # VertexAI [Gemini]
+
+Gemini Enterprise Agent Platform (formerly Vertex AI) is Google Cloud's fully-managed platform for generative AI; LiteLLM calls Gemini on it with the `vertex_ai/` prefix and your GCP credentials from the Python SDK or AI Gateway.
 
 ## Overview
 
@@ -33,7 +42,7 @@ Models without a prefix default to Vertex AI which requires GCP authentication.
 <br />
 <br />
 
-<a target="_blank" href="https://colab.research.google.com/github/BerriAI/litellm/blob/main/cookbook/liteLLM_VertextAI_Example.ipynb">
+<a target="_blank" href="https://colab.research.google.com/github/BerriAI/litellm/blob/89a6b5fbb26b632ef0faf633b0d3cf317d73deaa/cookbook/liteLLM_VertextAI_Example.ipynb">
   <img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"/>
 </a>
 
@@ -1799,12 +1808,20 @@ LiteLLM automatically tracks spend for Vertex AI Gemini models using the correct
 | Vertex AI `trafficType` | LiteLLM `service_tier` | Pricing applied |
 |-------------------------|-------------------------|-----------------|
 | `ON_DEMAND_PRIORITY` | `priority` | PayGo / priority pricing (`input_cost_per_token_priority`, `output_cost_per_token_priority`) |
-| `ON_DEMAND` | standard | Default on-demand pricing |
+| `ON_DEMAND` | `default` | Default on-demand pricing |
+| `ON_DEMAND_FLEX` | `flex` | Flex pricing |
 | `FLEX` / `BATCH` | `flex` | Batch/flex pricing |
+| `PROVISIONED_THROUGHPUT` or any other value | `default` | Default on-demand pricing |
 
 When you use [Vertex AI PayGo](https://cloud.google.com/vertex-ai/generative-ai/pricing) (on-demand priority) or batch workloads, LiteLLM reads `trafficType` from the response and applies the matching cost per token from the [model cost map](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json). No configuration is required; spend tracking works for both standard and PayGo requests.
 
+To ask for Priority or Flex PayGo, pass `service_tier="priority"` or `service_tier="flex"`, and LiteLLM sends it as the `X-Vertex-AI-LLM-Shared-Request-Type` header <SinceVersion v="1.112.0" />. The [Gemini `service_tier` docs](./gemini.md#usage---service_tier) list every value.
+
 See [Spend Tracking](../proxy/cost_tracking.md) for general cost tracking setup.
+
+## Interactions API and Deep Research
+
+`vertex_ai` deployments serve Google's Interactions API natively at `/v1beta/interactions`, including the `deep-research-preview-04-2026` agent as a background job. Give the agent its own deployment whose `model` is the agent, then send that deployment's model group as `model` and the agent as `agent`. To poll, cancel or delete a job through the proxy, send the deployment ID from the create response's `x-litellm-model-id` header, or the model group it was created on, as a `model` query parameter or an `x-litellm-model` header. [Interactions on Vertex AI](../interactions.md#vertex-ai) has the config, requests and cost tracking details.
 
 ## Private Service Connect (PSC) Endpoints
 
@@ -3149,6 +3166,88 @@ Here is an example JSON request demonstrating the labels usage:
 }
 ```
 
+### Label requests with key, team, org, and project identity
+
+The proxy can add labels for you from the virtual key that made the call, so Cloud Billing splits Vertex AI costs by key, team, org, and project on the routes listed at the end of this section, without any change to your clients <SinceVersion v="1.111.0" />. It is off by default. List the fields to send under `litellm_settings`:
+
+```yaml
+litellm_settings:
+  vertex_request_label_fields:
+    - user_api_key_alias
+    - user_api_key_team_alias
+    - user_api_key_org_alias
+    - user_api_key_project_alias
+    - spend_logs_metadata
+```
+
+With that config, a request made with key `chargeback` on team `AI Platform`, org `ml-org`, and project `support-bot`, whose key metadata sets `spend_logs_metadata` to `{"cost-center": "cc-1234"}`, reaches Vertex AI with these labels:
+
+```json
+{
+    "user_api_key_alias": "chargeback",
+    "user_api_key_team_alias": "ai_platform",
+    "user_api_key_org_alias": "ml-org",
+    "user_api_key_project_alias": "support-bot",
+    "cost-center": "cc-1234"
+}
+```
+
+| Field | Label value |
+|-------|-------------|
+| `user_api_key_alias` | Alias of the virtual key |
+| `user_api_key_team_id`, `user_api_key_team_alias` | Team the key belongs to |
+| `user_api_key_org_id`, `user_api_key_org_alias` | Organization the key belongs to |
+| `user_api_key_project_id`, `user_api_key_project_alias` | Project the key belongs to |
+| `spend_logs_metadata` | Every text pair in the request's [`spend_logs_metadata`](../proxy/cost_tracking.md#custom-spend-log-metadata) |
+
+A field with no value on a given request, such as `user_api_key_team_alias` for a key without a team, is left out, and a field set to an empty string is sent with an empty value. Other text `user_api_key_*` fields from the [Bedrock identity list](./bedrock.md#forward-key-team-and-org-identity-from-the-proxy) work too, but they make poor labels. `user_api_key_hash` is cut to 63 characters, so it no longer matches spend logs, emails and routes come out with `_` in place of `@`, `.`, and `/`, and per-user ids like `user_api_key_end_user_id` run into Google's value limit below. The caller also sets `user_api_key_end_user_id` itself through the `user` field, so it is not identity the proxy vouches for. `spend_logs_metadata` is the way to add your own dimensions like cost center. Set it once in the key or team `metadata` and LiteLLM merges it into every request made with that key, with values sent on the request winning over the key and team defaults.
+
+Vertex AI gets the identity labels first in the order you list them, then the caller's labels from [Labels](#labels) above, then the `spend_logs_metadata` pairs. If two of them have the same key the one that comes first wins. LiteLLM sends at most 64 labels (the maximum that Vertex AI will accept on a Google model), at most 32 on Claude and Mistral (where they go in the `X-Vertex-AI-Labels` header). The identity labels always get a slot. On Claude and Mistral the caller's labels come only from the `labels` field on `/chat/completions` or from an `X-Vertex-AI-Labels` header that the caller sends, and only from that header on `/v1/messages`. Claude also sends the `metadata` keys that you list as described in [Label Claude requests from request metadata](#label-claude-requests-from-request-metadata) and Mistral never takes labels from `metadata`. A caller can send that header in the request body's `extra_headers` or as an HTTP header when the proxy is forwarding the client headers (with `forward_client_headers_to_llm_api: true` under `general_settings` or with the model group listed under `litellm_settings.model_group_settings.forward_client_headers_to_llm_api`). When both the header and the `labels` field arrive the header takes precedence over the `labels` field.
+
+While the setting is on, keys starting with `user_api_key_` in any letter case are reserved for the proxy, so a caller label or `spend_logs_metadata` pair with such a key is dropped and a caller cannot forge identity through labels. Only identity labels are protected this way. A caller can still replace a `spend_logs_metadata` label like `cost-center` by sending its own `spend_logs_metadata` or a label with the same key, so use team or project identity labels for chargeback that callers must not change. On Claude and Mistral, LiteLLM reads the caller's `X-Vertex-AI-Labels` header as its labels and sends its own header in place of it. A header that is not base64-encoded JSON is dropped, and LiteLLM uses the caller's `labels` field instead. Everywhere else LiteLLM adds labels, it puts them in the request body and drops a caller's `X-Vertex-AI-Labels` header, so that header can't carry a forged identity label to Vertex AI.
+
+Identity and `spend_logs_metadata` text is lowercased, every character other than a letter, a number, `_`, or `-` becomes `_`, accent and vowel marks written as separate characters and modifier letters like `ʰ` included, and it is cut to 63 characters, so a team alias like `AI Platform` becomes the valid label value `ai_platform`. A `spend_logs_metadata` key that does not start with a letter after that is dropped. Two aliases that differ only in letter case or in those characters, like `AI Platform` and `ai.platform`, share one label value, so list `user_api_key_team_id` when exact team names matter. The caller's own labels are sent as they are, like with the setting off.
+
+Google keeps at most 1,000 unique values per label key over the life of the billing account and may drop a key that goes past that without notice, so keep per-request ids out of `spend_logs_metadata` and caller labels. A proxy with more than 1,000 virtual keys reaches that limit on `user_api_key_alias` too, so list team, org, or project fields instead. Labels reach Cloud Billing only on pay-as-you-go requests. Google bills by labels on `generateContent`, `streamGenerateContent`, and `interactions.create` for Gemini, on `rawPredict` and `streamRawPredict` for partner models like Claude and Mistral, on `predict` only for Imagen, and on `predictLongRunning` for Veo, so Vertex AI ignores the labels LiteLLM sends with text and multimodal embeddings and they do not show up in Cloud Billing. Google does not say whether rerank labels, which go to the Discovery Engine ranking API, or batch job labels show up there.
+
+The setting covers `/chat/completions`, `/v1/messages`, `/v1/responses`, and `/v1/completions` on Gemini, Claude, and Mistral (Codestral included), the Google GenAI `generateContent` and `streamGenerateContent` routes, the Interactions API, text and multimodal embeddings, image generation and image edits, Veo video generation, Gemini audio transcription, rerank, batches, and the `/vertex_ai` pass-through routes, and no other route. On the pass-through, LiteLLM labels only POST requests. It adds labels to the request body on `generateContent`, `streamGenerateContent`, `predict`, `predictLongRunning`, and batch job creation, and to the `X-Vertex-AI-Labels` header on Claude and Mistral `rawPredict` and `streamRawPredict`, where `labels` the caller sends in the body move into that header too. It also rewrites the labels on any other pass-through POST body that already has them, so a caller can't forge identity there. `rawPredict` and `streamRawPredict` on other partner models and on custom endpoints, and `PATCH` and `PUT` requests, go out as the caller sent them. A batch job gets its labels only from the proxy, never from the `metadata` sent with the batch request. Requests on every other Vertex AI route get no identity labels, including AI21, Llama, and the other partner models, Gemma and Model Garden chat models, Agent Engine, RAG Engine and vector stores, fine-tuning, Chirp audio transcription, speech, and realtime, and `gemini-embedding-2`.
+
+### Label Claude requests from request metadata
+
+Gemini takes every text pair in the request's `metadata` and turns that into a label as [Usage](#usage) specifies. Claude doesn't do that as a client's `metadata` can contain text which shouldn't be going to Cloud Billing. Instead list the `metadata` keys that Claude may send under `vertex_request_label_fields` alongside any identity fields <SinceVersion v="1.115.0" />:
+
+```yaml
+litellm_settings:
+  vertex_request_label_fields:
+    - user_api_key_team_alias
+    - team
+    - env
+```
+
+With that config, this request made with a key on team `AI Platform`:
+
+```bash
+curl http://localhost:4000/v1/chat/completions \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "vertex-claude",
+    "messages": [{"role": "user", "content": "hi"}],
+    "metadata": {"team": "Triage", "env": "prod", "customer_email": "jane@example.com"}
+  }'
+```
+
+reaches Vertex AI with this `X-Vertex-AI-Labels` header, shown decoded:
+
+```json
+{"user_api_key_team_alias": "ai_platform", "team": "triage", "env": "prod"}
+```
+
+`customer_email` isn't on the list so it's not going in. With the Python SDK, just chuck the pairs in `metadata={"requester_metadata": {...}}`.
+
+LiteLLM looks up each of the listed names as the exact `metadata` key that the client sent so `Team` and `team` are separate entries. The label then gets the same rewrite identity labels get and each key/value is truncated to 128 bytes (Claude answers 400 for a label that would break Google's rules). Those labels go after the identity and `spend_logs_metadata` labels and take up the remaining slots of the 32 in the order you list them. LiteLLM's own ids (e.g. `session_id`, `trace_id`, `litellm_call_id`) the per-call ids that logging integrations read (e.g. `run_id`, `span_id`), the end user's IP in `user_ip` or `requester_ip_address` and keys that start with `user_api_key_` never become Claude labels even if they are listed. A `labels` field or a caller set `X-Vertex-AI-Labels` header takes the place of the `metadata` labels and a deployment with `labels` in `additional_drop_params` will send none from `metadata`. Claude requests on `/v1/messages` will send no `metadata` labels.
+
+Listing a `metadata` key turns the setting on and so also affects the other routes in the previous section. Gemini chat, embeddings and rerank are all sending out every `metadata` text pair. Gemini image generation, multimodal embeddings and the Google GenAI routes are all sending them too (they do so whenever the setting is on).
 
 
 ## Extra
@@ -3199,7 +3298,7 @@ def load_vertex_ai_credentials():
 
 :::info
 
-Trying to deploy LiteLLM on Google Cloud Run? Tutorial [here](https://docs.litellm.ai/docs/proxy/deploy#deploy-with-terraform-aws-and-gcp)
+[Deploy LiteLLM on Google Cloud Run with Terraform](../proxy/deploy/terraform.md#gcp).
 
 :::
 
