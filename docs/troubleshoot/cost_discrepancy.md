@@ -2,7 +2,7 @@
 
 Cost discrepancies between LiteLLM and your provider bill usually come from one of three areas: token ingestion, the cost formula LiteLLM applies, or stale or incorrect pricing in the model map. This page walks through how to tell which case you are in.
 
-For OpenAI, Amazon Bedrock, Azure and Google Vertex AI, LiteLLM can run this comparison for you. [Provider cost reconciliation](../proxy/spend_capture_rate) reads the provider's bill, compares it to the spend LiteLLM tracked for the same UTC days, and alerts when the share LiteLLM captured leaves a configured range. Use the steps below for other providers, or to work out where a gap the check reports comes from
+For OpenAI, Anthropic, Amazon Bedrock, Azure and Google Vertex AI, LiteLLM can run this comparison for you. [Provider cost reconciliation](../proxy/spend_capture_rate) reads the provider's bill, compares it to the spend LiteLLM tracked for the same UTC days, and alerts when the share LiteLLM captured leaves a configured range. Use the steps below for other providers, or to work out where a gap the check reports comes from
 
 ## Step 1: Pick a time range
 
