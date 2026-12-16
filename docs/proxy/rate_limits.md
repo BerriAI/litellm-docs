@@ -1,407 +1,94 @@
-import Tabs from '@theme/Tabs';
-import TabItem from '@theme/TabItem';
+---
+title: Rate limits
+description: Cap requests and tokens per minute and concurrent requests on LiteLLM keys, users, teams, agents and customers, overall or per model, across instances.
+---
 
 # Rate limits
 
 {/* keep-version-note */}
 
-Rate limits cap how fast a caller can send traffic. You can set a tokens-per-minute limit (`tpm_limit`) and a requests-per-minute limit (`rpm_limit`) on a key, an internal user, a team, an agent, or a customer, a cap on concurrent requests (`max_parallel_requests`) on a key, and per-model limits (`model_tpm_limit`, `model_rpm_limit`) on keys and teams. To cap spend in dollars instead, see [Budgets](./budgets.md). [Dynamic rate limits](./dynamic_rate_limit.md) share a model's capacity across keys and teams, [Input and output token rate limits](./io_token_rate_limits.md) cap input and output tokens separately on a deployment, and [Rate limit tiers](./rate_limit_tiers.md) assign reusable limits to keys.
+Rate limits cap how fast callers send traffic through the proxy, in requests per minute (RPM), tokens per minute (TPM) and requests in flight at once. A proxy admin can set any of them, and other roles set them where [their permissions](./access_control.md) allow. To cap spend in USD instead, see [Budgets](./budgets.md).
+
+Tags, MCP servers and deployments carry limits of their own, which [tag rate limits](./tag_budgets.md#setting-tag-rate-limits), [MCP server rate limits](../mcp_control.md#rate-limiting-per-mcp-server) and [deployment rate limits](./load_balancing.md#enforce-model-rate-limits) describe. [Rate limit tiers](./rate_limit_tiers.md) give many keys the limits of one budget, [dynamic rate limits](./dynamic_rate_limit.md) share a model's capacity by priority, and [ITPM and OTPM limits](./io_token_rate_limits.md) cap input and output tokens separately.
 
 ## Set rate limits {#set-rate-limits}
 
-Rate limits apply to any key, user, or team that has `tpm_limit` or `rpm_limit` set, and to any key with `max_parallel_requests`, regardless of role. The master key has no limits unless you configure them, so test with a virtual key that carries explicit limits.
+Every limit that applies to a request is checked on its own, and the first one that is full rejects the request. Each limit counts over a 60 second window, and `LITELLM_RATE_LIMIT_WINDOW_SIZE` sets a different length in seconds.
 
-### TPM Rate Limit Type (Input/Output/Total)
+The limiter never checks the caller's role, only the limits the caller's identity carries. The master key carries no key, user, team or organization limits of its own. A JWT carries no key limits unless it maps to a virtual key, and a proxy admin's JWT drops the admin's user limits as well. Without a `master_key`, the proxy does not look up virtual keys, so their key, user and team limits do not apply. Test limits with a virtual key that has them set.
 
-By default, TPM (tokens per minute) rate limits count **total tokens** (input + output). You can configure this to count only input tokens or only output tokens instead.
+Keys take limits on `/key/generate` and `/key/update`, internal users on `/user/new` and `/user/update`, teams on `/team/new` and `/team/update`, team members on `/team/member_update`, organizations on `/organization/new` and `/organization/update`, and agents on `POST /v1/agents` and `PATCH /v1/agents/{agent_id}`. Projects take only per-model limits, on `/project/new` and `/project/update`. Customer limits live on the customer's budget, which [Customer Management](./customers.md) covers, and [legacy end users](./legacy_end_users.md#setting-customer-budgets) take `tpm_limit` and `rpm_limit` from a `/budget/new` row.
 
-Set `token_rate_limit_type` in your `config.yaml`:
+| Field | Where it is set | What it does |
+| --- | --- | --- |
+| `rpm_limit` | Key, internal user, team, organization (Enterprise), agent, customer | Requests per window |
+| `tpm_limit` | Key, internal user, team, organization (Enterprise), agent, customer | Tokens per window, counted as [`token_rate_limit_type`](#tpm-rate-limit-type) says |
+| `max_parallel_requests` | Key | Requests in flight at once. Users, organizations, projects, customers and tags accept the field but never enforce it |
+| `model_rpm_limit`, `model_tpm_limit` | Key, team, organization (Enterprise), project (Enterprise), customer | RPM and TPM for each model, as a map of model name to limit. See [Per-model rate limits](#add-model-specific-limits-to-keys) |
+| `team_member_rpm_limit`, `team_member_tpm_limit` | Team | Default RPM and TPM for each member of the team. `rpm_limit` and `tpm_limit` on `/team/member_update` set them for one member |
+| `session_rpm_limit`, `session_tpm_limit` | Agent | RPM and TPM for each session of the agent. See [Agent rate limits](#agent-rate-limits) |
+| `default_estimated_output_tokens`, `default_estimated_output_tokens_per_model` | Key, team, by a proxy admin only | Output tokens reserved for a request without `max_tokens`. See [Estimated output tokens](#estimated-output-tokens-requests-without-max_tokens) |
+| `token_rate_limit_type` | `general_settings` | Whether TPM counts `input`, `output` or `total` tokens |
+| `disable_fallbacks_on_per_model_rate_limits` | `general_settings` | Makes per-model limits return 429 instead of trying fallbacks. See [Per-model rate limits and fallbacks](#per-model-rate-limits-and-fallbacks) |
+| `fail_closed_rate_limit_enforcement` | `general_settings` | Rejects requests with 503 while Redis cannot verify the counters. See [Hard rate limit enforcement](#hard-rate-limit-enforcement-fail-closed) |
 
-```yaml
-general_settings:
-  master_key: os.environ/LITELLM_MASTER_KEY
-  token_rate_limit_type: "output"  # Options: "input", "output", "total" (default)
-```
+A user's limits count every key the user owns, team keys included. A team's or organization's limits are shared by all of its keys. `/user/new` also writes the limits it gets onto the key it creates, which is the only place a user's `max_parallel_requests`, `model_rpm_limit` and `model_tpm_limit` take effect.
 
-| Value | Description |
-|-------|-------------|
-| `total` | Count total tokens (prompt + completion). **Default behavior.** |
-| `input` | Count only prompt/input tokens |
-| `output` | Count only completion/output tokens |
+This key allows 60 requests and 100,000 tokens a minute, 10 requests a minute on one model, and at most 5 requests in flight.
 
-This setting applies globally to all TPM rate limit checks (keys, users, teams, etc.).
-
-### Estimated Output Tokens (requests without `max_tokens`)
-
-TPM limits are enforced by reserving tokens before the call and reconciling against real usage after it. When a request omits `max_tokens` / `max_completion_tokens`, LiteLLM has to guess how many output tokens to reserve, and the built-in guess is a single static estimate shared by every key, team and model.
-
-That guess is wrong in both directions. If your model really emits more than the estimate, concurrent requests are all admitted against an under-reservation and the window overruns the limit once they finish. If it emits far less, the over-reservation blocks requests the budget could have served.
-
-Declare what your models actually emit with `default_estimated_output_tokens` (one value) and `default_estimated_output_tokens_per_model` (a map of model name to value). Both are settable on a key and on a team.
-
-```shell
-curl --location 'http://0.0.0.0:4000/key/generate' \
---header "Authorization: Bearer $LITELLM_API_KEY" \
---header 'Content-Type: application/json' \
---data '{
-  "team_id": "my-prod-team",
-  "tpm_limit": 1000000,
-  "default_estimated_output_tokens": 2048,
-  "default_estimated_output_tokens_per_model": {
-    "{{openai_large}}": 4096,
-    "{{openai_small}}": 1024
-  }
-}'
-```
-
-The same two fields work on `/team/new` and `/team/update`, and both are editable from the Admin UI on the key and team settings pages.
-
-```shell
-curl --location 'http://0.0.0.0:4000/team/update' \
---header "Authorization: Bearer $LITELLM_API_KEY" \
---header 'Content-Type: application/json' \
---data '{
-  "team_id": "my-prod-team",
-  "default_estimated_output_tokens": 4096,
-  "default_estimated_output_tokens_per_model": {"{{openai_large}}": 8192}
-}'
-```
-
-**Resolution order** for the reserved output budget, first match wins:
-
-| Priority | Source |
-| --- | --- |
-| 1 | Request `max_tokens` or `max_completion_tokens` |
-| 2 | Key `default_estimated_output_tokens_per_model[model]` |
-| 3 | Key `default_estimated_output_tokens` |
-| 4 | Team `default_estimated_output_tokens_per_model[model]` |
-| 5 | Team `default_estimated_output_tokens` |
-| 6 | Built-in static estimate |
-
-Values must be positive integers, and the management endpoints reject anything else with a `422` naming the offending field. A value that is missing, or malformed because it was written straight into `metadata` rather than through these fields, falls through to the next tier, so a key that declares nothing behaves exactly as it does today. Embedding requests are unaffected since they produce no output tokens.
-
-:::tip
-Size the estimate from your observed output distribution for that model, around the p95, not from its maximum context. Declaring **more** than the model emits throttles traffic the budget could have served: if the declared value plus the input estimate exceeds the limit the request is charged against, every such request is refused, and the proxy logs the reservation and the limit at debug level so you can see why. Declaring **less** than the model emits is worse than declaring nothing, because the reservation is then smaller than the built-in estimate and more concurrent requests are admitted before the real usage lands.
-:::
-
-:::note
-The proxy already hard-caps generation for tenants whose smallest applicable TPM limit is under 4096, by injecting a `max_tokens` of a quarter of that limit. A declaration larger than that cap raises it, so you are never truncated below what you said your model emits. A declaration smaller than it is ignored, because an estimate describes the typical response and must not silently truncate the long tail.
-:::
-
-<Tabs>
-<TabItem value="per-team" label="Per Team">
-
-Use `/team/new` or `/team/update` to persist rate limits across multiple keys for a team.
-
-```shell
-curl --location 'http://0.0.0.0:4000/team/new' \
---header "Authorization: Bearer $LITELLM_API_KEY" \
---header 'Content-Type: application/json' \
---data '{"team_id": "my-prod-team", "tpm_limit": 20, "rpm_limit": 4}'
-```
-
-[**See the API reference**](https://docs.litellm.ai/api-reference/#tag/team~20management/new_team_team_new_post)
-
-</TabItem>
-<TabItem value="per-team-model" label="Per Team Per Model">
-
-**Set rate limits per model for a team**
-
-Use `model_rpm_limit` and `model_tpm_limit` to set rate limits per model for all keys belonging to a team. These limits apply across all keys in the team and are inherited by keys unless overridden at the key level.
-
-Use `/team/new` or `/team/update` with `model_rpm_limit` and `model_tpm_limit` as dictionaries mapping model names to their limits:
-
-```shell
-curl --location 'http://0.0.0.0:4000/team/new' \
---header "Authorization: Bearer $LITELLM_API_KEY" \
---header 'Content-Type: application/json' \
---data '{
-  "team_id": "my-prod-team",
-  "model_rpm_limit": {"{{openai_large}}": 100, "{{openai_small}}": 200},
-  "model_tpm_limit": {"{{openai_large}}": 10000, "{{openai_small}}": 20000}
-}'
-```
-
-**Update existing team with per-model limits:**
-
-```shell
-curl --location 'http://0.0.0.0:4000/team/update' \
---header "Authorization: Bearer $LITELLM_API_KEY" \
---header 'Content-Type: application/json' \
---data '{
-  "team_id": "my-prod-team",
-  "model_rpm_limit": {"{{openai_large}}": 100, "{{openai_small}}": 200},
-  "model_tpm_limit": {"{{openai_large}}": 10000, "{{openai_small}}": 20000}
-}'
-```
-
-**Alternative: Use metadata**
-
-You can also pass per-model limits via the `metadata` field:
-
-```shell
-curl --location 'http://0.0.0.0:4000/team/update' \
---header "Authorization: Bearer $LITELLM_API_KEY" \
---header 'Content-Type: application/json' \
---data '{
-  "team_id": "my-prod-team",
-  "metadata": {
-    "model_rpm_limit": {"{{openai_large}}": 100, "{{openai_small}}": 200},
-    "model_tpm_limit": {"{{openai_large}}": 10000, "{{openai_small}}": 20000}
-  }
-}'
-```
-
-**Resolution order:** When a key belongs to a team, rate limits are resolved as: **Key metadata > Key model_max_budget > Team metadata**. Keys can override team-level per-model limits with their own `model_rpm_limit` or `model_tpm_limit`.
-
-#### Per-model rate limits and fallbacks
-
-By default, when a request goes over a key, team, organization, project or customer `model_rpm_limit` / `model_tpm_limit` and `router_settings.fallbacks` has an entry for that model, LiteLLM retries the request on the fallback model. The fallback model is admitted against the caller's own per-model limits for it, and the client gets a 200 from the fallback with `x-litellm-attempted-fallbacks: 1` and `x-litellm-fallback-reason: rate_limit:<scope>`, for example `rate_limit:model_per_end_user` when a customer's per-model limit caused the hop. Limits that are not model-specific, such as a customer's or key's overall `tpm_limit`, still return 429 on every model.
-
-To make per-model key, team, organization and project limits a hard cap that returns 429, set:
-
-```yaml
-general_settings:
-  disable_fallbacks_on_per_model_rate_limits: true
-```
-
-Other local rate limits (for example a key's overall `rpm_limit`) keep their existing fallback behavior.
-
-**Verify:** Make a `/chat/completions` request and check response headers `x-litellm-key-remaining-requests-{model}` and `x-litellm-key-remaining-tokens-{model}` for the model-specific limits.
-
-[**See the API reference**](https://docs.litellm.ai/api-reference/#tag/team~20management/new_team_team_new_post)
-
-</TabItem>
-<TabItem value="per-user" label="Per Internal User">
-
-Use `/user/new` or `/user/update` to persist rate limits across multiple keys for internal users.
-
-```shell
-curl --location 'http://0.0.0.0:4000/user/new' \
---header "Authorization: Bearer $LITELLM_API_KEY" \
---header 'Content-Type: application/json' \
---data '{"user_id": "krrish@berri.ai", "tpm_limit": 20, "rpm_limit": 4}'
-```
-
-[**See the API reference**](https://docs.litellm.ai/api-reference/#tag/Internal~20User~20management/new_user_user_new_post)
-
-**Expected Response**
-
-```json
-{
-    "key": "sk-sA7VDkyhlQ7m8Gt77Mbt3Q",
-    "expires": "2024-01-19T01:21:12.816168",
-    "user_id": "krrish@berri.ai"
-}
-```
-
-</TabItem>
-<TabItem value="per-key" label="Per Key">
-
-Use `/key/generate` if you want them for just that key.
-
-```shell
-curl --location 'http://0.0.0.0:4000/key/generate' \
---header "Authorization: Bearer $LITELLM_API_KEY" \
---header 'Content-Type: application/json' \
---data '{"max_parallel_requests": 10, "tpm_limit": 20, "rpm_limit": 4}'
-```
-
-**Expected Response**
-
-```json
-{
-    "key": "sk-ulGNRXWtv7M0lFnnsQk0wQ",
-    "expires": "2024-01-18T20:48:44.297973",
-    "user_id": "78c2c8fc-c233-43b9-b0c3-eb931da27b84"  // auto-generated
-}
-```
-
-</TabItem>
-<TabItem value="per-key-model" label="Per API Key Per model">
-
-**Set rate limits per model per api key**
-
-Set `model_rpm_limit` and `model_tpm_limit` to set rate limits per model per api key. Here `{{openai_large}}` is the `model_name` set on the [litellm config.yaml](configs.md).
-
-```shell
-curl --location 'http://0.0.0.0:4000/key/generate' \
---header "Authorization: Bearer $LITELLM_API_KEY" \
---header 'Content-Type: application/json' \
---data '{"model_rpm_limit": {"{{openai_large}}": 2}, "model_tpm_limit": {"{{openai_large}}": 1000}}'
-```
-
-**Expected Response**
-
-```json
-{
-    "key": "sk-ulGNRXWtv7M0lFnnsQk0wQ",
-    "expires": "2024-01-18T20:48:44.297973"
-}
-```
-
-**Verify the model rate limits on this key**
-
-Make a `/chat/completions` request and check that the `x-litellm-key-remaining-requests-<model>` header comes back.
-
-```shell
-curl -i http://localhost:4000/v1/chat/completions \
+```bash
+curl -X POST "$LITELLM_BASE_URL/key/generate" \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-ulGNRXWtv7M0lFnnsQk0wQ" \
-  -d '{
-    "model": "{{openai_large}}",
-    "messages": [
-      {"role": "user", "content": "Hello"}
-    ]
-  }'
+  -d '{"rpm_limit": 60, "tpm_limit": 100000, "max_parallel_requests": 5, "model_rpm_limit": {"{{openai_large}}": 10}}'
 ```
 
-**Expected headers**
+A request over a limit gets HTTP 429 with a `retry-after` header, and [Which 429 is this?](./error_reference.md#which-429-is-this) shows the error body, which names the limit. A successful response carries `x-ratelimit-<scope>-remaining-requests`, `x-ratelimit-<scope>-remaining-tokens` and matching `x-ratelimit-<scope>-limit-*` headers for each limit that applied, for example `x-ratelimit-api_key-remaining-requests` or `x-ratelimit-model_per_key-remaining-tokens`.
 
-```shell
-x-litellm-key-remaining-requests-{{openai_large}}: 1
-x-litellm-key-remaining-tokens-{{openai_large}}: 179
-```
+### TPM rate limit type {#tpm-rate-limit-type}
 
-These headers show 1 request and 179 tokens remaining on `{{openai_large}}` for key `sk-ulGNRXWtv7M0lFnnsQk0wQ`.
+TPM limits count input plus output tokens. Set `general_settings.token_rate_limit_type` to `input` or `output` to count only one side. `total` is the default, and any other value also counts as `total`. The setting applies to every `tpm_limit` and `model_tpm_limit`. Cache-read input tokens are left out of the count, except for a team's `model_tpm_limit` on the models its `model_tpm_limit_counts_cached_tokens` map sets to `true`.
 
-</TabItem>
-<TabItem value="per-agent" label="Per Agent">
+### Estimated output tokens (requests without `max_tokens`) {#estimated-output-tokens-requests-without-max_tokens}
 
-Set rate limits on agents registered with the [Agent Gateway](../a2a.md).
+<SinceVersion v="1.98.0" />
 
-**Agent-level limits** cap total throughput across all sessions:
+LiteLLM enforces a TPM limit by reserving a request's estimated tokens before the call and replacing the reservation with real usage after it. A request without `max_tokens` or `max_completion_tokens` has no stated output size, so LiteLLM reserves its input estimate plus an output estimate, the larger of that input estimate and 1,024 tokens (a quarter of 4,096), for every key, team and model alike. When a model emits more than that, concurrent requests are admitted against too small a reservation and overrun the limit once they finish. When it emits far less, the reservation blocks requests the limit could serve.
 
-```shell
-curl -X POST 'http://0.0.0.0:4000/v1/agents' \
---header "Authorization: Bearer $LITELLM_API_KEY" \
---header 'Content-Type: application/json' \
---data '{"agent_name": "my-agent", "agent_card_params": {"name": "my-agent", "description": "My agent", "url": "http://my-agent:8080", "version": "1.0.0"}, "tpm_limit": 100000, "rpm_limit": 100}'
-```
+`default_estimated_output_tokens` declares what your models emit, and `default_estimated_output_tokens_per_model` declares it per model name. A proxy admin sets them on a key or a team, through the management endpoints or the key and team settings pages in the Admin UI. Other callers get a 403. The output part of the reservation is the request's `max_tokens` or `max_completion_tokens` when it has one, else the key's per-model value, then the key's value, the team's per-model value, the team's value, and last the built-in estimate. Values must be positive integers, and the endpoints reject anything else with a 422 that names the field. A malformed value written straight into `metadata` is skipped with a warning, and the next one in the order applies. Embedding requests reserve no output tokens.
 
-**Session-level limits** cap throughput per individual session:
+Size the value around the p95 of what the model really emits, not its maximum output. A value that is too large throttles traffic the limit could serve. When it plus the input estimate is above the smallest TPM limit the request is charged against, every such request is refused, and the proxy logs the reservation and the limit at debug level. A value below what the model emits lets concurrent requests overrun the limit. Because it replaces the built-in estimate, it does more harm than declaring nothing only when it is also below that estimate.
 
-```shell
-curl -X POST 'http://0.0.0.0:4000/v1/agents' \
---header "Authorization: Bearer $LITELLM_API_KEY" \
---header 'Content-Type: application/json' \
---data '{"agent_name": "my-agent", "agent_card_params": {"name": "my-agent", "description": "My agent", "url": "http://my-agent:8080", "version": "1.0.0"}, "session_tpm_limit": 50000, "session_rpm_limit": 50}'
-```
+When the smallest TPM limit that applies to a request without an output cap is under 4,096, the proxy also writes a `max_tokens` of a quarter of that limit into the request. `NO_MAX_TOKENS_TPM_RESERVATION_FRACTION` changes the quarter here and in the built-in estimate. A declared value above that cap raises it, and one below it is ignored, so a declaration never truncates a response.
 
-Update the limits on an existing agent with `PATCH /v1/agents/{agent_id}`:
+## Per-model rate limits {#add-model-specific-limits-to-keys}
 
-```shell
-curl -X PATCH 'http://localhost:4000/v1/agents/<agent_id>' \
-  -H "Authorization: Bearer $LITELLM_API_KEY" \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "tpm_limit": 200000,
-    "rpm_limit": 200,
-    "session_tpm_limit": 50000,
-    "session_rpm_limit": 50
-  }'
-```
+`model_rpm_limit` and `model_tpm_limit` map each model name that clients send, the `model_name` in `model_list`, to its limit. Keys, teams, organizations and projects store them in `metadata`, so `metadata.model_rpm_limit` and `metadata.model_tpm_limit` work too. Per-model limits on a team, organization, project or customer are shared by all of its traffic.
 
-To cap the number of calls or the dollar spend in one session, see [agent session budgets](../a2a_iteration_budgets.md).
+For a key, LiteLLM picks one map, separately for RPM and TPM. It takes the key's own `model_rpm_limit` or `model_tpm_limit` when set, else the `rpm_limit` or `tpm_limit` entries in the key's `model_max_budget`, then the team's per-model map, and last `default_api_key_rpm_limit` or `default_api_key_tpm_limit` from the deployment's `litellm_params`. It looks the model up in that map alone, so a model the map leaves out has no per-key limit even when a later source sets one. A key's own limit for a model also replaces the team's shared limit for that model on the key's requests.
 
-</TabItem>
-<TabItem value="per-end-user" label="For customers">
+In the Admin UI, the same limits are the **Per-Model Rate Limits** field on the key create and edit forms. The older `x-litellm-key-remaining-requests-<model>` and `x-litellm-key-remaining-tokens-<model>` headers come only from the legacy limiter that `LEGACY_MULTI_INSTANCE_RATE_LIMITING=true` selects.
 
-:::info
+### Per-model rate limits and fallbacks {#per-model-rate-limits-and-fallbacks}
 
-You can also create the budget in the Admin UI, on the **Budgets** page with **Create Budget**.
+When a request goes over a per-model limit and `router_settings.fallbacks` lists a fallback for the model, LiteLLM retries the request on the fallback, which is admitted against the caller's own per-model limits for that model. <SinceVersion v="1.111.0" /> The client gets a 200 from the fallback, and the [fallback headers](./response_headers.md#retry-fallback-headers) name the limit that sent it there. A limit that is not per model, such as a key's or a customer's `tpm_limit`, refuses the fallback too, so the client still gets the 429.
 
-:::
+`general_settings.disable_fallbacks_on_per_model_rate_limits: true` makes per-model limits a hard cap that returns 429 without trying fallbacks, and changes nothing for other rate limits. <SinceVersion v="1.108.0" />
 
-Use this to set rate limits for the `user` passed to `/chat/completions`, without needing to create a key for every customer. See [Customers](./customers.md) for how customer identity works.
+## Agent rate limits {#agent-rate-limits}
 
-#### Step 1. Create Budget
+An agent registered with the [Agent Gateway](../a2a.md) takes `tpm_limit` and `rpm_limit`, which cap all of its sessions together, and `session_tpm_limit` and `session_rpm_limit`, which cap each session. They count calls that invoke the agent through the gateway, calls made with a key that belongs to the agent, and calls that name it in `metadata.agent_id`. The session is the session ID the proxy resolves for the request, as [request headers](./request_headers.md#litellm-headers) explains. A request without one gets only the agent-wide limits, unless `general_settings.missing_session_id: generate` gives it a new session of its own. To cap the calls or the spend of one session, see [agent session budgets](../a2a_iteration_budgets.md).
 
-Set a `tpm_limit` on the budget (you can also pass `rpm_limit` if needed). Both are optional; a budget with neither set applies no LiteLLM TPM or RPM limit to its customers, and only provider rate limits apply.
+## Rate limits for video generation {#rate-limits-for-video-generation}
 
-```shell
-curl --location 'http://0.0.0.0:4000/budget/new' \
---header "Authorization: Bearer $LITELLM_API_KEY" \
---header 'Content-Type: application/json' \
---data '{
-    "budget_id" : "free-tier",
-    "tpm_limit": 5
-}'
-```
+Every call on the `/v1/videos` routes counts as one request against each `rpm_limit` that applies, status checks and content downloads included, and reports 0 tokens, so it uses up no `tpm_limit`, though a `tpm_limit` that other traffic has already filled still refuses it. A client that polls for status every few seconds sends many more requests than the videos it creates, so size `rpm_limit` for the polling rate.
 
-#### Step 2. Create `Customer` with Budget
+## Multi-instance rate limiting {#multi-instance-rate-limiting}
 
-We use `budget_id="free-tier"` from Step 1 when creating this new customer.
+Across several workers or proxy instances, the RPM, TPM and `max_parallel_requests` counters live in Redis, and each request increments them there before it is admitted, so every worker enforces the same limit. LiteLLM uses `general_settings.coordination_redis`, then the Redis of `litellm_settings.cache`, then the `REDIS_*` environment variables when that Redis answers at startup. Without Redis, each worker counts on its own, so a limit admits up to its value on every worker.
 
-```shell
-curl --location 'http://0.0.0.0:4000/customer/new' \
---header "Authorization: Bearer $LITELLM_API_KEY" \
---header 'Content-Type: application/json' \
---data '{
-    "user_id" : "customer-1",
-    "budget_id": "free-tier"
-}'
-```
+### Hard rate limit enforcement (fail closed) {#hard-rate-limit-enforcement-fail-closed}
 
-#### Step 3. Pass `user_id` id in `/chat/completions` requests
+<SinceVersion v="1.105.0" />
 
-Pass the `user_id` from Step 2 as `user="customer-1"`.
-
-```shell
-curl --location 'http://localhost:4000/chat/completions' \
-    --header "Authorization: Bearer $LITELLM_API_KEY" \
-    --header 'Content-Type: application/json' \
-    --data '{
-    "model": "llama3",
-    "user": "customer-1",
-    "messages": [
-        {
-        "role": "user",
-        "content": "gm"
-        }
-    ]
-}'
-```
-
-</TabItem>
-</Tabs>
-
-### Rate limits for video generation
-
-Veo is priced per second of generated video, not per token, so RPM is the limit that applies to it. Creating a video, editing a video, each status check and downloading the content on the `/v1/videos` routes each count as one request against the key's and the team's `rpm_limit`. A client that polls for status every few seconds uses many more requests than the number of videos it creates, so set `rpm_limit` for the polling rate as well as for new videos.
-
-A `tpm_limit` does not block video calls, because they report 0 tokens. Spend goes on the generation request at the model's per-second price. For example, a 4 second `vertex_ai/veo-3.1-lite-generate-001` video adds $0.20 to the key, and status checks add $0. An edit is charged on the edit request for the length of the video it returns.
-
-When a video call goes over an RPM limit, the proxy returns a `429` with a `retry-after` header and a message that names the limit it hit:
-
-```json
-{
-  "error": {
-    "message": "Rate limit exceeded for api_key: <hashed key>. Limit type: requests. Current limit: 3, Remaining: 0. Limit resets at: 2026-11-30 17:03:52 UTC",
-    "type": "throttling_error",
-    "param": null,
-    "code": "429"
-  }
-}
-```
-
-When the team's limit is the one hit, the message starts with `Rate limit exceeded for team: <team_id>`.
-
-### Multi-instance rate limiting
-
-Across several proxy instances, the tpm, rpm, and `max_parallel_requests` counters are shared through Redis, so every instance enforces the same limit. Point every instance at the same Redis with `general_settings.coordination_redis` or the `REDIS_*` environment variables. See [Hard rate limit enforcement](#hard-rate-limit-enforcement-fail-closed) for what happens while Redis is unreachable.
-
-### Hard rate limit enforcement (fail closed)
-
-Across several instances, the tpm, rpm, and max_parallel_requests counters live in Redis (`general_settings.coordination_redis` or the `REDIS_*` environment variables) so every instance enforces the same limit. While Redis is unreachable, each instance falls back to counters in its own memory and keeps serving, so a key with `rpm_limit: 2` is admitted up to 2 requests per instance, N times the limit across N instances, until Redis is back.
-
-For deployments where a configured rate limit must be a hard ceiling even while Redis is down, set `fail_closed_rate_limit_enforcement`:
-
-```yaml
-general_settings:
-  fail_closed_rate_limit_enforcement: true
-```
-
-With it enabled, a request whose counters cannot be verified against Redis is rejected with a `503` instead of being admitted against a per-instance counter. It is a `503` rather than a `429` so clients and load balancers can tell a Redis outage from a rate limit. The setting changes nothing while Redis answers, requests that carry no rate limit are unaffected, and post-request accounting stays best effort, so a request that was already admitted is never failed after the fact.
-
-Leave the setting off (the default) to keep serving through a Redis outage on per-instance limits. Without Redis the setting has no effect: a proxy that starts with it on and no Redis configured logs a warning and keeps enforcing limits per instance. The legacy limiter selected by `LEGACY_MULTI_INSTANCE_RATE_LIMITING=true` ignores the setting as well.
+While Redis is unreachable, each worker falls back to its own counters and keeps serving, so a key with `rpm_limit: 2` gets up to 2 requests on every worker until Redis is back. `fail_closed_rate_limit_enforcement: true` rejects those requests with a 503 instead, which clients and load balancers can tell apart from a 429. Requests that carry no rate limit are unaffected, and accounting after a request stays best effort, so an admitted request never fails afterwards. Without Redis the setting has no effect and the proxy logs a warning at startup, and the legacy limiter that `LEGACY_MULTI_INSTANCE_RATE_LIMITING=true` selects ignores it.

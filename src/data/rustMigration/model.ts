@@ -127,6 +127,15 @@ export function buildModel(catalog: CatalogInput): Model {
     if (new Set(ids).size !== ids.length) {
       fail(`${goal.id} lists a component twice`);
     }
+    for (const target of goal.targets ?? []) {
+      const latest = RELEASES.at(-1)!.date;
+      if (isoDay(target.date, goal.id) !== target.date || target.date > latest) {
+        fail(`${goal.id} targets need a past day, on or before ${latest}: ${target.date}`);
+      }
+      if (!(target.percent > 0 && target.percent <= 100)) {
+        fail(`${goal.id} target ${target.date} needs a percent in (0, 100]: ${target.percent}`);
+      }
+    }
     const components = ids.map(id => {
       const component = componentsById.get(id);
       if (!component) {

@@ -14,6 +14,8 @@ import TabItem from '@theme/TabItem';
 
 Reference designs for cloud infrastructure, client access, availability, and capacity.
 
+[Chat](./chat.md) shows how the dashboard uses the Gateway to stream replies and store conversations.
+
 ## Choose a topic {#cloud-architectures}
 
 <Tabs queryString="architecture">

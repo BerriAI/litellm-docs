@@ -22,27 +22,16 @@
  */
 export const announcements = [
   {
-    id: 'customer_portal_event_2026_11_20',
-    // Ends when the event ends: 20 November 2026, 11:00 AM PT (UTC-8).
-    expiresAt: '2026-11-20T19:00:00Z',
+    id: 'devin_workshop_2026_12_11',
+    // Ends when the workshop ends: 11 December 2026, 12:00 PM PT (UTC-8).
+    expiresAt: '2026-12-11T20:00:00Z',
     html:
-      '<a class="announcement-link" href="https://www.crowdcast.io/c/w9airc43f37a" target="_blank" rel="noopener noreferrer">' +
-      '<strong>Customer Portal for AI-native companies.</strong> Live on Crowdcast, Friday, Nov 20 at 10:00 AM PT. ' +
-      'Register now &rarr;</a>',
-  },
-  {
-    id: 'townhall_2026_12_03',
-    // Ends when the town hall ends: 3 December 2026, 8:30 AM PT (UTC-8).
-    expiresAt: '2026-12-03T16:30:00Z',
-    html:
-      '<a class="announcement-link" href="https://docs.google.com/forms/d/e/1FAIpQLScDOu3EEE3r9KJRsTFKGMK-xloRqA6ZXZ0hdO7JtXFjSmk8_A/viewform" target="_blank" rel="noopener noreferrer">' +
-      '<strong>LiteLLM Town Hall.</strong> Thursday, Dec 3 at 7:30 AM PT. ' +
-      'Product, stability, security and Q&amp;A. Register now &rarr;</a>',
+      '<a class="announcement-link" href="https://www.crowdcast.io/c/vnwm4wwgkey4" target="_blank" rel="noopener noreferrer">' +
+      '<strong>Seats are filling up for our free Moyai workshop.</strong> ' +
+      'Live on Crowdcast, Friday, Dec 11 at 11:00 AM PT. Grab your free spot &rarr;</a>',
   },
   {
     id: 'decisions_api_2026_10',
-    // Held back until the town hall ends so the bar shows only the events.
-    startsAt: '2026-12-03T16:30:00Z',
     html:
       '<a class="announcement-link" href="/docs/decisions">' +
       '<strong>Decisions API is here.</strong> Call Gemini Decision 1, Jev, Clef or any decision model ' +

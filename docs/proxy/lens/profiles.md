@@ -6,6 +6,10 @@ slug: /proxy/lens/profiles
 
 # Profiles
 
+:::warning Removed in Lens 0.13.0
+[Lens 0.13.0](https://github.com/BerriAI/lens/releases/tag/v0.13.0) removed **Profiles** from the Developer view, and links to it open **Traces**. This page applies to Lens 0.12.0 and earlier.
+:::
+
 {/* keep-version-note: This walkthrough covers the Lens UI preview, which ships independently of LiteLLM releases. */}
 
 Profiles group an agent's runs by the task it handles. Use them to see which tasks account for most runs or spend, then inspect the requests, cost, and latency for each model deployment

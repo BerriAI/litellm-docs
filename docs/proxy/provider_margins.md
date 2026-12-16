@@ -158,6 +158,8 @@ The `customer` key adds a percentage only to requests made for a customer organi
   - `x-litellm-response-cost-margin-amount` - Total margin added in USD
   - `x-litellm-response-cost-margin-percent` - Margin percentage applied
 
+<SinceVersion v="1.113.2" /> Fireworks AI router calls that return `usage.cost` (such as [FireRouter](../providers/fireworks_ai.md#cost-tracking)) record Fireworks' reported cost as is and skip `cost_margin_config` (including `global` margins), so those responses omit `x-litellm-response-cost-margin-amount` and `x-litellm-response-cost-margin-percent`. Direct Fireworks model calls still apply configured margins.
+
 ## Margin Calculation Examples
 
 **Example 1: Percentage-only margin**

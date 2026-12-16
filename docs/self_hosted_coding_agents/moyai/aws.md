@@ -1,16 +1,20 @@
 ---
-title: Deploy Moyai on AWS
-sidebar_label: AWS deployment
-description: Run Moyai on EC2, send model requests through LiteLLM to Bedrock, and execute workspace commands in AWS Lambda MicroVMs.
+title: Deploy Moyai on EC2 with Lambda MicroVMs
+sidebar_label: EC2 quickstart
+description: Deploy Moyai on a private EC2 host with Terraform, run agent commands in Lambda MicroVMs, and verify that a session can recover its files.
 ---
 
-This Terraform deployment runs Moyai, Temporal, and a LiteLLM gateway on one private EC2 host. The worker calls Bedrock through LiteLLM using the host's IAM role. It sends shell and file operations to Lambda MicroVMs. This is a single-host installation with no automatic application failover.
+<span id="ec2-with-lambda-microvm-computers" />
+
+Use this quickstart for your first AWS deployment. You run Moyai, Temporal, and a LiteLLM gateway on one private EC2 host. The worker calls Bedrock through LiteLLM using the host's IAM role and sends shell and file commands to Lambda MicroVMs. The single host has no automatic application failover.
+
+For an existing EKS cluster, [install Moyai with Helm](./helm.md).
 
 ## Infrastructure
 
-![AWS deployment showing HTTPS ingress to EC2, Bedrock inference through LiteLLM, Lambda MicroVMs for tools, RDS for application data, S3 for files and checkpoints, and EBS for installation keys and Temporal.](./aws-infrastructure.svg)
+![EC2 and Lambda deployment showing HTTPS ingress to EC2, Bedrock inference through LiteLLM, Lambda MicroVMs for tools, RDS for application data, S3 for files and checkpoints, and EBS for installation keys and Temporal.](./aws-infrastructure.svg)
 
-[Open the full-size infrastructure diagram](./aws-infrastructure.svg)
+[Open the full-size EC2 and Lambda infrastructure diagram](./aws-infrastructure.svg)
 
 The browser reaches EC2 through an HTTPS load balancer. Operators reach the host through Systems Manager. RDS PostgreSQL stores application records. S3 stores saved files and workspace checkpoints. Encrypted EBS holds installation keys and Temporal's database. The MicroVM guest has no IAM execution role or model credentials.
 
