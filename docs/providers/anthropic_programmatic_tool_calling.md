@@ -359,9 +359,10 @@ model_list:
       api_key: os.environ/ANTHROPIC_API_KEY
 ```
 
-Use the OpenAI SDK with the `tools`, `messages`, and `run_query` from Steps 1 and 3. The SDK has no `container` argument, so pass the container ID in `extra_body`:
+Define `tools` and `messages` as in Step 1 and `run_query` as in Step 3, leaving out Step 1's `litellm` import and `litellm.completion` call. Then use the OpenAI SDK. It has no `container` argument, so pass the container ID in `extra_body`:
 
 ```python
+import json
 import os
 
 from openai import OpenAI
