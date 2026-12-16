@@ -1,6 +1,29 @@
 [
   {
     "folders": [
+      "v1.108.32"
+    ],
+    "title": "LiteLLM v1.108.32 (LTS) adds salt key rotation and fixes access checks",
+    "points": [
+      "`LITELLM_MIGRATE_FROM_SALT_KEY` rotates `LITELLM_SALT_KEY` at startup, and stored credentials stay readable after a master key rotation.",
+      "Key and team access settings apply evenly to MCP tool selection, pass-through and team guardrails, and invite links expire at `expires_at`.",
+      "`/v1/messages` works again for OpenAI models that do not reason, such as `gpt-4o-mini`, and guarded `/v1/responses` streams accept null usage counts."
+    ]
+  },
+  {
+    "folders": [
+      "v1.114.0"
+    ],
+    "title": "LiteLLM v1.114.0 adds spend reconciliation against provider bills and a first-token timeout",
+    "points": [
+      "Recorded spend can be reconciled against OpenAI, Bedrock, Azure and Vertex AI bills, and `stream_ttft_timeout` falls back when the first streamed output is slow.",
+      "Okta agent bindings come to the agent API and dashboard, Lyceum is a new provider, and proxy pods stop exhausting Postgres connections.",
+      "Before you upgrade, add `/fal_ai` to `allowed_passthrough_routes` for keys that use it, and set access and budgets on versioned models instead of `latest` aliases.",
+      "Spend tracking for Python-served requests goes back to the spend queues unless `use_spend_logs_ledger: true`, and pip installs need the `proxy` extra for `meteorjson`."
+    ]
+  },
+  {
+    "folders": [
       "v1.113.5",
       "v1.112.7"
     ],
@@ -39,19 +62,7 @@
   },
   {
     "folders": [
-      "v1.114.0rc3"
-    ],
-    "title": "LiteLLM v1.114.0rc3 fixes /v1/messages stream spend and speeds up tools/list",
-    "points": [
-      "Streamed `/v1/messages` calls bill input and cache tokens when the final usage event sends them as null or 0.",
-      "MCP `tools/list` reads permissions once and skips the guardrail scan when no guardrail applies, so tool lists come back faster.",
-      "Before you upgrade with pip, request the `proxy` extra so `meteorjson` installs, or the proxy does not start."
-    ]
-  },
-  {
-    "folders": [
       "v1.113.2",
-      "v1.114.0rc2",
       "v1.108.30"
     ],
     "title": "LiteLLM v1.113.2, v1.114.0rc2 and v1.108.30 fix Fireworks router spend logs",
@@ -70,17 +81,6 @@
     "points": [
       "MCP `tools/list` reuses permission lookups instead of reading them per server.",
       "It skips the guardrail scan when no guardrail applies, so tool lists come back faster."
-    ]
-  },
-  {
-    "folders": [
-      "v1.114.0rc1"
-    ],
-    "title": "LiteLLM v1.114.0rc1 adds spend reconciliation against provider bills and a first-token timeout",
-    "points": [
-      "Recorded spend can be reconciled against OpenAI, Bedrock, Azure and Vertex AI bills, and `stream_ttft_timeout` falls back when the first streamed output is slow.",
-      "Okta agent bindings come to the agent API and dashboard, Lyceum is a new provider, and proxy pods stop exhausting Postgres connections.",
-      "Before you upgrade, add `/fal_ai` to `allowed_passthrough_routes` for keys that use it, and set access and budgets on versioned models instead of `latest` aliases."
     ]
   },
   {
