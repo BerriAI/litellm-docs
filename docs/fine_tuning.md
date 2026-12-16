@@ -29,7 +29,7 @@ finetune_settings:
   - custom_llm_provider: azure
     api_base: https://exampleopenaiendpoint-production.up.railway.app
     api_key: os.environ/AZURE_API_KEY
-    api_version: "2023-03-15-preview"
+    api_version: "2025-04-01-preview"
   - custom_llm_provider: openai
     api_key: os.environ/OPENAI_API_KEY
   - custom_llm_provider: "vertex_ai"
@@ -88,6 +88,7 @@ ft_job = await client.fine_tuning.jobs.create(
     model="gpt-4.1-2025-04-14",                   # Azure OpenAI model you want to fine-tune
     training_file="file-abc123",                 # file_id from create file response
     extra_headers={"custom-llm-provider": "azure"}, # tell litellm proxy which provider to use
+    extra_body={"trainingType": "Standard"},      # optional Azure training tier
 )
 ```
 </TabItem>
@@ -101,7 +102,8 @@ curl http://localhost:4000/v1/fine_tuning/jobs \
     -H "custom-llm-provider: azure" \
     -d '{
     "model": "gpt-4.1-2025-04-14",
-    "training_file": "file-abc123"
+    "training_file": "file-abc123",
+    "trainingType": "Standard"
     }'
 ```
 </TabItem>
@@ -180,6 +182,14 @@ curl http://localhost:4000/v1/fine_tuning/jobs \
     **Type:** integer or null  
     **Required:** No  
     The seed controls the reproducibility of the job. Passing in the same seed and job parameters should produce the same results, but may differ in rare cases. If a seed is not specified, one will be generated for you.
+
+* `trainingType`
+    **Type:** string  
+    **Required:** No  
+    **Providers:** Azure OpenAI only  
+    The Azure training tier, `"Standard"`, `"GlobalStandard"`, or `"Developer"`. When it is left out, Azure trains on `Standard`, which keeps training data and model weights in the resource's region. `GlobalStandard` can process them outside that region.
+    - Azure honors this field on API version `2025-04-01-preview` and later. When you set no API version, LiteLLM sends fine-tuning on `2025-04-01-preview` <SinceVersion v="1.116.0" />.
+    - An API version you set (the deployment's or the request's `api_version`, the proxy's `--api_version`, or `AZURE_API_VERSION` with the Python SDK) is used as is, so a version older than `2025-04-01-preview` ignores `trainingType`.
 
 </TabItem>
 <TabItem value="example" label="Example Request Body">
