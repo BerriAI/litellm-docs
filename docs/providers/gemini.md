@@ -57,15 +57,17 @@ response = completion(
 
 ## Decisions {#decisions}
 
-Gemini Decision 1 answers yes/no, choice and rubric score questions through LiteLLM's [`/v1/decisions` and `/v1/systemone`](../decisions.md) routes <SinceVersion v="1.111.0" />, first in `v1.111.0-rc.1`, and in `v1.108.16` on the 1.108.x LTS line
+Gemini Decision 2 and Gemini Decision 1 answer yes/no, choice and rubric score questions through LiteLLM's [`/v1/decisions` and `/v1/systemone`](../decisions.md) routes <SinceVersion v="1.111.0" />, first in `v1.111.0-rc.1`, and in `v1.108.16` on the 1.108.x LTS line. Both cost $0.10 per 1M input tokens and $0 for output, because they answer with probabilities instead of text.
 
-Set `GEMINI_API_KEY` in the proxy environment and add this deployment to `config.yaml`
+Google released Gemini Decision 2 on December 15, 2026. It works on the same releases as Gemini Decision 1 with no upgrade, because LiteLLM sends the model name to Google as written and reads its price from the cost map the proxy downloads at startup. A proxy started before the release picks it up when it restarts.
+
+Set `GEMINI_API_KEY` in the proxy environment and add this deployment to `config.yaml`.
 
 ```yaml showLineNumbers
 model_list:
-  - model_name: gemini/gemini-decision-1
+  - model_name: gemini/gemini-decision-2
     litellm_params:
-      model: gemini/gemini-decision-1
+      model: gemini/gemini-decision-2
       api_key: os.environ/GEMINI_API_KEY
 ```
 
@@ -76,7 +78,7 @@ curl -X POST 'http://0.0.0.0:4000/v1/decisions' \
 -H "Authorization: Bearer $LITELLM_API_KEY" \
 -H 'Content-Type: application/json' \
 -d '{
-  "model": "gemini/gemini-decision-1",
+  "model": "gemini/gemini-decision-2",
   "input": "The mug arrived cracked.",
   "questions": [
     {"type": "predicate", "name": "damaged", "instructions": "Is the mug damaged?"},
@@ -98,9 +100,29 @@ curl -X POST 'http://0.0.0.0:4000/v1/decisions' \
 
 LiteLLM sends the request to Google's [Decisions API](https://aistudio.google.com/docs/decisions-api) at `/v1beta/decisions` with `x-goog-api-key` authentication. Both LiteLLM routes use the same deployment, with answers in the format of the route you call. Usage reports input tokens and zero output tokens for cost tracking
 
+With `LITELLM_LOCAL_MODEL_COST_MAP=True` the proxy reads the cost map bundled in its release instead of downloading it. Releases before `v1.116.0-rc.1` do not have Gemini Decision 2 in that bundled map and answer its calls with no cost, so set the price on the deployment until you upgrade.
+
+```yaml showLineNumbers
+model_list:
+  - model_name: gemini/gemini-decision-2
+    litellm_params:
+      model: gemini/gemini-decision-2
+      api_key: os.environ/GEMINI_API_KEY
+      input_cost_per_token: 0.0000001
+      output_cost_per_token: 0
+```
+
 Text, images and inline audio/video are supported. Each request accepts up to 16 images and 20 MiB of decoded image data in total, including remote images downloaded by LiteLLM. Message inputs preserve text and image order. Box questions return 400. PDFs and remote audio/video URLs are not mapped by LiteLLM's Decisions input schema
 
 Per-request `api_base` or `base_url` overrides require an explicit `api_key` in the same request or return 400, even when the deployment has a key. Configure custom deployment URLs with their own key to avoid sending shared Google credentials to another host
+
+### Move from Gemini Decision 1 to Gemini Decision 2
+
+Changing the model to `gemini/gemini-decision-2` is the only change LiteLLM needs. Google's [migration notes](https://aistudio.google.com/docs/decisions-api) list two answers that come back differently, so check any threshold your code applies to them.
+
+Yes/no answers use the full 0 to 1 range, where Gemini Decision 1 returned values from 0.01 to 0.99. That covers `noul` on `/v1/systemone` and a predicate's `probability` on `/v1/decisions`, so remove any client check that expects the old bounds.
+
+A `score` answer's `confidence` now reflects how tightly the level probabilities cluster around `score`, where Gemini Decision 1 returned the highest level probability. A gate tuned on Gemini Decision 1 confidence values needs new cutoffs from labeled examples of your own traffic. To keep the old measure, read the highest value in the answer's `probabilities` instead of `confidence`.
 
 ## Supported OpenAI Params
 - temperature
