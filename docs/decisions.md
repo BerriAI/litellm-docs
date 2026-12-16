@@ -130,9 +130,25 @@ model_list:
 
 `eevo/eevo-1` and the pinned versions `eevo/eevo-1.1` to `eevo/eevo-1.4` are priced at Eevo's list price, which charges for input tokens only, so output is free. Eevo returns a 400 for `eevo-1.0`.
 
-Eevo takes images as named assets. LiteLLM sends the images from `input_image` parts on `/v1/decisions` and from the `images` list on `/v1/systemone` as assets named `image_1`, `image_2` and so on, in the order they first appear, and skips any name already used in `assets`. So a box question can name the image it searches, such as "the dent in image_2". Images you send in `assets` keep their own names. LiteLLM names the `input_image` parts it sends to TypeSafe the same way.
+Eevo takes images as named assets. LiteLLM sends the images from `input_image` parts on `/v1/decisions` and from the `images` list on `/v1/systemone` as assets named `litellm_image_1`, `litellm_image_2` and so on by position, so an image sent twice gets two names, and skips any name already used in `assets`. So a box question can name the image it searches, such as "the dent in litellm_image_2". Images you send in `assets` keep their own names. LiteLLM names the `input_image` parts it sends to TypeSafe the same way.
 
-A box answer carries Eevo's `found`, how likely the object is in the image at all. When Eevo finds nothing, `box` and `confidence` are null. Eevo's preview multi-select choice questions (`"multiple": true`) get a 400 before Eevo is called, so for now ask one yes/no question per option.
+A box answer carries Eevo's `found`, how likely the object is in the image at all. When Eevo finds nothing, `box` is null, and `/v1/systemone` leaves out `confidence` as Eevo does, while `/v1/decisions` returns it as null.
+
+Eevo's preview multi-select choice questions work on `/v1/systemone`. Add `"multiple": true` to a choice question:
+
+```json
+{"type": "choice", "instructions": "Which actions should the agent take?", "multiple": true,
+ "criteria": {"refuse": "Refuse", "refund": "Refund the duplicate", "escalate": "Escalate to billing"}}
+```
+
+The answer lists every option at 0.5 or above in `choices`, in the question's order, and each option's own probability, which need not add up to 1:
+
+```json
+{"type": "choice", "multiple": true, "choices": ["refund", "escalate"],
+ "probabilities": {"refuse": 0.07, "refund": 0.81, "escalate": 0.64}}
+```
+
+`/v1/decisions` choice questions take no `multiple` field.
 
 ### Self-hosted Laya and Nimble
 
@@ -455,7 +471,7 @@ Every question has a `type` and an optional `instructions` field. Extra fields o
 | `type` | `criteria` | Answer fields |
 |--------|------------|---------------|
 | `noul` | Optional object with `true` and `false` descriptions. A noul question needs `instructions` or `criteria` | `noul`: probability that the answer is true |
-| `choice` | Required object mapping 1 to 255 labels to descriptions | `choice`, `confidence`, `probabilities` per label |
+| `choice` | Required object mapping 1 to 255 labels to descriptions | `choice`, `confidence`, `probabilities` per label, or on [Eevo](#eevo) with `"multiple": true`, `multiple`, `choices` and `probabilities` |
 | `score` | Required array of 1 to 10 levels, lowest first | `score` (0 to levels - 1), `confidence`, `legend`, `probabilities` per level |
 | `box` | None. TypeSafe `jev-1.14.0` and `jev-preview` with the [images header](#typesafe-images-box-questions-and-long-context), Eevo, or a deployment with [`supports_box_questions: true`](#box-questions-on-other-deployments) and, on TypeSafe, the same header | `box` with `top`, `bottom`, `left` and `right`, `confidence`, and `found` on [Eevo](#eevo) |
 
@@ -561,7 +577,7 @@ The box edges are fractions of the image height and width, measured from the top
 }
 ```
 
-On `/v1/decisions`, send the images as `input_image` parts with the same header. LiteLLM turns each PNG or JPEG into an asset named `image_1`, `image_2` and so on, puts that name where the image was in the text, and downloads image URLs first. A `box` question comes back as `{"type": "box", "name": ..., "box": {...}, "confidence": ...}` in its place in `answers`.
+On `/v1/decisions`, send the images as `input_image` parts with the same header. LiteLLM turns each PNG or JPEG into an asset named `litellm_image_1`, `litellm_image_2` and so on by position, puts that name where the image was in the text, and downloads image URLs first. A `box` question comes back as `{"type": "box", "name": ..., "box": {...}, "confidence": ...}` in its place in `answers`.
 
 Without a deployment flag, `box` works on `jev-1.14.0` and `jev-preview`, and only with the images header, even when the request has no image. A box question to another model, `jev-1.13.0` and `jev-latest` included, or without the header gets a 400 before the provider is called, or with `drop_params` on, LiteLLM drops the question. A deployment's [`supports_box_questions`](#box-questions-on-other-deployments) flag changes which models take box questions, but a TypeSafe deployment still needs the header. A dropped question comes back as `{"type": "refusal"}` on `/v1/decisions` and is left out of `answers` on `/v1/systemone`. Without the images header, `assets` and `input_image` parts get the same 400 or drop on TypeSafe that they get on providers without image input, and with `drop_params` on, LiteLLM also drops any `assets` entry it cannot read and keeps the rest.
 
