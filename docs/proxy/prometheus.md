@@ -440,7 +440,8 @@ Use this for LLM API Error monitoring and tracking remaining rate limits and tok
 
 | Metric Name          | Description                          |
 |----------------------|--------------------------------------|
-| `litellm_deployment_cooled_down`             | Number of times a deployment has been cooled down by LiteLLM load balancing logic, including each cooldown of one of its [discovered Kubernetes pods](./cache_aware_routing.md#session-affinity-and-retries) <SinceVersion v="1.116.0" />. Labels: `"litellm_model_name", "model_id", "api_base", "api_provider", "exception_status"` |
+| `litellm_deployment_cooled_down`             | Number of times a deployment has been cooled down by LiteLLM load balancing logic. Labels: `"litellm_model_name", "model_id", "api_base", "api_provider", "exception_status"` |
+| `litellm_deployment_pod_cooled_down`             | Number of times one of a deployment's [discovered Kubernetes pods](./cache_aware_routing.md#session-affinity-and-retries) has been cooled down while the deployment kept serving <SinceVersion v="1.116.0" />. Labels: `"litellm_model_name", "model_id", "api_base", "api_provider", "exception_status"` |
 | `litellm_deployment_successful_fallbacks`           | Number of successful fallback requests from primary model -> fallback model. Labels: `"requested_model", "fallback_model", "hashed_api_key", "api_key_alias", "team", "team_alias", "exception_status", "exception_class", "model_id"` |
 | `litellm_deployment_failed_fallbacks`               | Number of failed fallback requests from primary model -> fallback model. Labels: `"requested_model", "fallback_model", "hashed_api_key", "api_key_alias", "team", "team_alias", "exception_status", "exception_class", "model_id"` |
 
