@@ -37,7 +37,7 @@ LiteLLM strips the `vora/` prefix before sending the request, so `vora/qwen4-35b
 |---|---|---|---|---|
 | `vora/qwen4-35b-a3b` | FP8 | 1,000,000 | 32,768 | Chat, streaming, tool calling, JSON schema, adjustable reasoning, vision |
 
-Vora Compute runs `qwen4-35b-a3b` on GPUs in the European Union with zero API prompt retention (see the [Vora Compute privacy documentation](https://inference.voracompute.com/docs/privacy)). Because paid plans are flat-rate subscriptions with unlimited tokens (bounded by per-account concurrency; see [Vora Compute models and limits](https://inference.voracompute.com/docs/models)), LiteLLM lists per-token input and output rates as `0.0`.
+Vora Compute runs `qwen4-35b-a3b` on GPUs in the European Union with zero API prompt retention (see the [Vora Compute privacy documentation](https://inference.voracompute.com/docs/privacy)). Because paid plans are flat-rate subscriptions with unlimited tokens (subject to [individual](https://inference.voracompute.com/docs/models) or [team](https://inference.voracompute.com/docs/teams) concurrency limits), LiteLLM lists per-token input and output rates as `0.0`.
 
 ## LiteLLM Python SDK
 
