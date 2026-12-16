@@ -265,13 +265,13 @@ guardrails:
 
 Nova Sonic cannot cancel a response or drop a turn it already heard, so a block works differently than on OpenAI:
 
-- **Blocked text message.** The message never reaches Bedrock. The client gets an `error` event with `"type": "guardrail_violation"`, LiteLLM drops the client's next `response.create`, and Nova Sonic speaks a notice. The notice is the guardrail's `realtime_violation_message`, or the block reason when that is not set. Nova Sonic sometimes declines to read a block reason and says it cannot fulfill the request instead, so set `realtime_violation_message` when the notice must use exact words.
+- **Blocked text message.** The message never reaches Bedrock. The client gets an `error` event with `"type": "guardrail_violation"`, LiteLLM drops the client's next `response.create`, and Nova Sonic speaks a notice. The notice is the block reason, or the guardrail's `realtime_violation_message` when it is a `litellm_content_filter` guardrail that sets one. A `guardrail: bedrock` guardrail ignores `realtime_violation_message`, so its notice is always the block reason. Nova Sonic sometimes declines to read a block reason and says it cannot fulfill the request instead, so set `realtime_violation_message` on a `litellm_content_filter` guardrail when the notice must use exact words.
 - **Blocked tool output.** Bedrock gets `{"error": "Tool output blocked by content policy"}` as the tool result, so Nova Sonic's pending tool call still gets an answer. The client gets the `guardrail_violation` error, and no notice is spoken.
 - **Blocked spoken turn.** The client gets the `guardrail_violation` error, then LiteLLM closes the session with close code 1000, since a session left open would keep the blocked turn in Nova Sonic's context. This happens whatever `on_violation` and `end_session_after_n_fails` are set to, so `on_violation: warn` does not keep the session open after a spoken block.
 
 With `on_violation: end_session`, or once a session reaches `end_session_after_n_fails` violations, a blocked text message or tool output also closes the session after the error event, and no notice is spoken.
 
-An error that carries an HTTP status, such as an AWS error from Bedrock Guardrails, counts as a block, so the client gets the `guardrail_violation` error with the error's message as the block reason. When a guardrail fails with any other error, such as its host being unreachable, LiteLLM ends the session rather than let the text through unchecked. The client gets an `error` event with `"type": "guardrail_error"` and the message `A guardrail could not check this request, so the session was ended`, then the session closes. LiteLLM records the session as ended abnormally, so the router does not count it as a successful session for that deployment.
+An error that carries an HTTP status, such as an AWS error from Bedrock Guardrails, counts as a block, so the client gets the `guardrail_violation` error with the error's message as the block reason. When a guardrail fails with any other error, such as its host being unreachable, LiteLLM ends the session rather than let the text through unchecked. The client gets an `error` event with `"type": "guardrail_error"` and the message `A guardrail could not check this request, so the session was ended`, then the session closes.
 
 ## Per-key guardrail control
 
@@ -299,7 +299,7 @@ Key and team opt-outs apply to realtime sessions on every provider, the same way
 | `disable_global_guardrails: true` | Turns off every `default_on` guardrail |
 | `opted_out_global_guardrails` | Turns off the `default_on` guardrails it names |
 
-Set them in the key's or the team's `metadata`. Only a proxy admin can set `disable_global_guardrails`, and it is an [Enterprise](/docs/enterprise) feature. `opted_out_global_guardrails` is admin-only too, unless `general_settings` sets `allow_non_admin_guardrail_opt_outs: true`. For example, this key skips `voice-content-filter` on every realtime session:
+Set them in the key's or the team's `metadata`. Only a proxy admin can set `disable_global_guardrails`. `opted_out_global_guardrails` is admin-only too, unless `general_settings` sets `allow_non_admin_guardrail_opt_outs: true`. For example, this key skips `voice-content-filter` on every realtime session:
 
 ```bash
 curl -X POST 'http://localhost:4000/key/generate' \
