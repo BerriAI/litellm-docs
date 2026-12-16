@@ -127,12 +127,12 @@ Any non-openai params will be treated as provider specific params and will be se
 - `n`: *int (optional)* The number of images to generate. Must be between 1 and 10.
 
 - `quality`: *string (optional)* The quality of the image that will be generated.
-  *   `auto` (default) will automatically select the best quality for the given model.
-  *   `high`, `medium` and `low` are supported for OpenAI's `gpt-image` models, and the 2.5 and 2.6 models also take `xhigh` and `max`.
+  *   `auto` (default) will automatically select the best quality for the model in question.
+  *   `high`, `medium` and `low` are all supported for the OpenAI `gpt-image` models, and the 2.5 and 2.6 models also support `xhigh` and `max`.
   
-- `response_format`: *string (optional)* The format in which the generated images are returned. Must be either url or b64_json. OpenAI's `gpt-image` models always return `b64_json` and reject this param, so leave it out for them or set `drop_params=True`.
+- `response_format`: *string (optional)* The format in which the images are returned. Must be either url or b64_json. The `gpt-image` models from OpenAI will always return `b64_json` and will reject this parameter, so you can omit it for those models or set `drop_params=True`.
 
-- `size`: *string (optional)* The size of the images generated. For OpenAI's `gpt-image` models use a size such as `1024x1024`, `1536x1024` (landscape), `1024x1536` (portrait) or `auto` (default). Sizes under the model's minimum pixel count, such as `512x512`, are rejected.
+- `size`: *string (optional)* The size of the images generated. For the OpenAI `gpt-image` models you'd use a size such as `1024x1024`, `1536x1024` (landscape), `1024x1536` (portrait) or `auto` (default). Any size below the model's minimum pixel count (e.g. `512x512`) will be rejected.
 
 - `timeout`: *integer* - The maximum time (in seconds) to wait for the API to respond. Defaults to 600 seconds (10 minutes).
 

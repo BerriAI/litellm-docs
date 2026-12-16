@@ -4,7 +4,7 @@ import TabItem from '@theme/TabItem';
 
 # /images/edits
 
-LiteLLM offers image editing functionality which maps to the OpenAI `/images/edits` API endpoint. Now supports both single and multiple image editing.
+LiteLLM has image editing capability which maps to the OpenAI `/images/edits` API endpoint. Now supports both single and multiple image editing.
 
 | Feature | Supported | Notes |
 |---------|-----------|--------|
@@ -562,10 +562,10 @@ curl -X POST "http://0.0.0.0:4000/v1/images/edits" \
 | `image` | `FileTypes` | Image to edit. Must be a valid PNG file, less than 4MB and square. | ✅ |
 | `prompt` | `str` | A text description of the desired image edit. | ✅ |
 | `model` | `str` | The model to use for image editing | ✅ |
-| `mask` | `str` | An additional image whose fully transparent areas show where the original image should be edited. Must be a valid PNG file, under 4MB and of the same dimensions as `image`. | Optional |
-| `n` | `int` | Number of images to generate. Must be between 1 and 10. | Optional (defaults to 1) |
-| `size` | `str` | Size of the generated images. For OpenAI's `gpt-image` models use a size such as `1024x1024`, `1536x1024`, `1024x1536` or `auto`. Sizes under the model's minimum pixel count, such as `512x512`, are rejected. | Optional |
-| `response_format` | `str` | The format in which the generated images are returned. Must be either `url` or `b64_json`. OpenAI's `gpt-image` models always return `b64_json` and reject this param. | Optional |
+| `mask` | `str` | An additional image whose fully transparent areas will show where the original image should be edited. Must be a valid PNG file, under 4MB and of the same dimensions as `image`. | Optional |
+| `n` | `int` | Number of images to generate (must be between 1 and 10). | Optional (defaults to 1) |
+| `size` | `str` | Size of the images generated. For the OpenAI `gpt-image` models you'd use something like `1024x1024`, `1536x1024`, `1024x1536` or `auto`. Sizes below the model's minimum pixel count (e.g. `512x512`) will be rejected. | Optional |
+| `response_format` | `str` | The format in which the generated images are returned. Must be either `url` or `b64_json`. OpenAI's `gpt-image` models will always return `b64_json` and will reject this parameter. | Optional |
 | `user` | `str` | A unique identifier representing your end-user. | Optional |
 
 

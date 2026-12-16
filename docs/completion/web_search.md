@@ -12,7 +12,7 @@ Use web search with litellm
 | LiteLLM Cost Tracking | ✅ Supported |
 | LiteLLM Version | <SinceVersion v="1.71.0" /> |
 
-## Which Search Engine is Used?
+## Which search engine is used?
 
 Each provider uses their own search backend:
 
@@ -52,7 +52,7 @@ OpenAI offers two distinct ways to use web search depending on the endpoint and 
 | **Web Search Tool** | `/responses` | `{{openai_large}}`, `{{openai_small}}`, and other regular models | Pass `web_search_preview` tool |
 
 :::tip[Search models search automatically]
-Search models like `gpt-5-search-api` **automatically search the web** even without the `web_search_options` parameter. Use `web_search_options` to set `search_context_size` (`"low"`, `"medium"`, `"high"`) or specify `user_location` for localized results.
+Search models such as `gpt-5-search-api` **automatically search the web** (without the need for the `web_search_options` parameter). Use `web_search_options` to set `search_context_size` (`"low"`, `"medium"`, `"high"`) or use `user_location` to get local results.
 :::
 
 ## `/chat/completions` (litellm.completion)
@@ -179,7 +179,7 @@ response = completion(
 
 **xAI (using web_search_options)**
 
-xAI no longer runs web search on its own `/chat/completions`, so when `web_search_options` is set LiteLLM sends the request to xAI's Responses API with a `web_search` tool and converts the result back to a chat completion. xAI does not support `search_context_size`, so it is dropped
+xAI no longer runs web search on its own with `/chat/completions`. With `web_search_options` set, LiteLLM will send the request to xAI's Responses API with a `web_search` tool and then convert the result back into a chat completion. xAI doesn't support `search_context_size` so that's dropped.
 
 ```python showLineNumbers
 from litellm import completion
@@ -252,7 +252,7 @@ response = image_generation(
 )
 ```
 
-Works with `vertex_ai/gemini-3.1-flash-image-preview` and other Gemini image models. See [Vertex AI Image Generation](../providers/vertex_image.md) and [Google AI Studio Image Generation](../providers/google_ai_studio/image_gen.md).
+Works with the `vertex_ai/gemini-3.1-flash-image-preview` and other Gemini image models. See [Vertex AI Image Generation](../providers/vertex_image.md) and [Google AI Studio Image Generation](../providers/google_ai_studio/image_gen.md).
 </TabItem>
 <TabItem value="proxy" label="PROXY">
 
@@ -286,10 +286,10 @@ response = client.chat.completions.create(
 
 ## `/responses` (litellm.responses)
 
-Use the `web_search_preview` tool with models like `{{openai_large}}`, `{{openai_small}}`, etc.
+Use the `web_search_preview` tool with the `{{openai_large}}`, `{{openai_small}}` etc. models.
 
 :::info
-Search-dedicated models like `gpt-5-search-api` do **not** support the `/responses` endpoint. Use them with `/chat/completions` + `web_search_options` instead (see above).
+Search dedicated models such as the `gpt-5-search-api` do **not** support the `/responses` endpoint. Use them with `/chat/completions` + `web_search_options` instead (see above).
 :::
 
 ### Quick Start
@@ -433,7 +433,7 @@ You can configure LiteLLM's router to optionally drop models that do not support
     model_info:
       supports_web_search: False <---- KEY CHANGE!
 ```
-In this example, LiteLLM will still route LLM requests to both deployments, but for WebSearch, will solely route to OpenAI.
+In this example LiteLLM will still route the LLM requests to both deployments, but for WebSearch it will route exclusively to OpenAI.
 
 </TabItem>
 <TabItem value="custom" label="Custom Search Context">
@@ -469,7 +469,7 @@ model_list:
 </TabItem>
 </Tabs>
 
-**Note:** When `web_search_options` is set in the config, it applies to all requests to that model. Users can still override these settings by passing `web_search_options` in their API requests.
+**Note:** When `web_search_options` is set in the config it will apply to all requests to that model. Users can still override that via `web_search_options` in their API requests.
 
 ## Checking if a model supports web search
 
@@ -596,14 +596,14 @@ Expected Response
 
 ## Web Search Cost Tracking
 
-LiteLLM tracks web search costs automatically based on provider-specific billing models. The cost is added on top of the standard token-based pricing.
+LiteLLM tracks the cost of web searches automatically according to the provider's specific billing model. That cost is added on top of the standard token pricing.
 
 ### How providers charge for web search
 
 | Provider | Billing Unit | How it works |
 |----------|-------------|--------------|
-| **Gemini 3.x** (3-flash, 3-pro, 3.1-*) | Per search query | Each internal search query is billed individually. One prompt may trigger multiple queries. |
-| **Gemini 2.x** (2.0-flash, 2.5-flash, 2.5-pro) | Per grounded prompt | Flat fee per API call that uses grounding, regardless of how many queries are executed internally. |
+| **Gemini 3.x** (3-flash, 3-pro, 3.1-*) | Per search query | Each internal search query is charged individually. A single prompt can result in multiple queries. |
+| **Gemini 2.x** (2.0-flash, 2.5-flash, 2.5-pro) | Per grounded prompt | Flat fee per API call that uses grounding (regardless of how many queries are run internally). |
 | **OpenAI** (gpt-5-search-api) | Per search call | Flat fee per API call that runs a web search, the same for every `search_context_size`. |
 | **Anthropic** (Claude with web search) | Per search request | Fixed cost per web search tool invocation. |
 | **Perplexity** (sonar, sonar-pro) | Per search context size | Cost varies by `search_context_size`. |
@@ -612,7 +612,7 @@ LiteLLM tracks web search costs automatically based on provider-specific billing
 
 Web search costs are defined in `model_prices_and_context_window.json` using two fields:
 
-- **`search_context_cost_per_query`**: the cost per billable unit (per search context size tier).
+- **`search_context_cost_per_query`**: cost per billable unit (per search context size tier)
 - **`web_search_billing_unit`** *(on Gemini models)*: `"per_query"` (each search query is billed individually) or `"per_prompt"` (default; flat fee per API call that uses search).
 
 ```json keep-model-ids
@@ -636,7 +636,7 @@ Web search costs are defined in `model_prices_and_context_window.json` using two
 ```
 
 :::info
-Models without `web_search_billing_unit` default to `"per_prompt"`: one flat charge per API call that uses web search, regardless of how many internal queries the model executes.
+Models without `web_search_billing_unit` default to `"per_prompt"` (one flat charge per API call that uses web search, irrespective of how many internal queries the model performs).
 :::
 
 You can override these in your proxy config using `model_info`:
@@ -656,9 +656,9 @@ model_list:
 
 ### Google's free grounding allowance
 
-Google gives every billing account a free allowance of Google Search grounding before the per-query price applies: 5,000 queries per month shared across the Gemini 3 models, 1,500 grounded prompts per day shared across Gemini 2.0 Flash, 2.5 Flash and 2.5 Flash-Lite, and 10,000 grounded prompts per day for Gemini 2.5 Pro. By default LiteLLM bills grounding from the first query, so logged grounding spend is an upper bound on the Google invoice.
+Google gives every billing account a free allowance of Google Search grounding prior to the per-query price taking effect: 5,000 queries per month shared across the Gemini 3 models, 1,500 grounded prompts per day shared across Gemini 2.0 Flash, 2.5 Flash and 2.5 Flash-Lite, and 10,000 grounded prompts per day for Gemini 2.5 Pro. By default LiteLLM bills grounding from the first query so the logged grounding spend is an upper bound on the Google invoice.
 
-The cost map describes each allowance with `search_free_requests` on the Gemini rows. `count` is the free units per period, `period` is `"day"` or `"month"`, and models with the same `shared_group` draw from one pool, counted in the row's `web_search_billing_unit`.
+The cost map has `search_free_requests` on the Gemini rows for each allowance. `count` is the free units per period, `period` is `"day"` or `"month"` and models with the same `shared_group` draw from one pool (the pool is counted in the row's `web_search_billing_unit`).
 
 ```json keep-model-ids
 {
@@ -669,7 +669,7 @@ The cost map describes each allowance with `search_free_requests` on the Gemini 
 }
 ```
 
-The field does nothing on its own. To have the proxy log grounding at $0 until the shared allowance is used up, opt in with `apply_search_free_tier`. The proxy keeps one counter per `shared_group` and UTC period in its Redis, the same Redis it uses for budgets, so every proxy instance draws from the same pool and a restart does not reset it. A request that crosses the allowance is split: the queries still inside it are free and the rest are billed at `search_context_cost_per_query`. The spend row keeps the full price in `metadata.cost_breakdown.original_cost` and the freed amount in `discount_amount`.
+The field does nothing on its own. To have the proxy log grounding at $0 until the shared allowance is used up you need to opt in with `apply_search_free_tier`. The proxy maintains one counter per `shared_group` and per UTC period in its Redis (the same Redis that it uses for budgets) so all proxy instances are drawing from the same pool and a restart of the proxy doesn't reset it. A request that exceeds the allowance is split with the queries that are still within it being free and the remainder being charged at `search_context_cost_per_query`. The spend row contains the full price in `metadata.cost_breakdown.original_cost` and the amount freed in `discount_amount`.
 
 ```yaml
 litellm_settings:
@@ -681,7 +681,7 @@ litellm_settings:
     port: os.environ/REDIS_PORT
 ```
 
-Two things to know before turning it on. The allowance is per Google billing account and LiteLLM only sees its own traffic, so if anything else on the account also grounds, LiteLLM frees queries that Google billed and the logged spend becomes a lower bound inside the allowance window; leave the setting off if other workloads share the account. Google does not publish the time zone its allowance resets in, so LiteLLM resets on the UTC calendar day and month. Without Redis, or when the counter cannot be reached, the request is billed at full price and a warning is logged. The `x-litellm-response-cost` header and logging callbacks still report the pre-allowance cost; only the spend row, budgets and spend counters see the reduced spend.
+Two things to know before turning it on. The allowance is on a per Google billing account basis and LiteLLM only sees its own traffic. If anything else on that account is grounding then LiteLLM will free up the queries that Google has billed and the logged spend will be a lower bound within the allowance window. Leave it off if you have other workloads on that account. Google doesn't publish the time zone in which its allowance resets so LiteLLM resets on the UTC calendar day and month. Without Redis or if the counter can't be reached the request will be billed at full price and a warning will be logged. The `x-litellm-response-cost` header and logging callbacks will still report the pre-allowance cost. Only the spend row, budgets and spend counters will see the reduced spend.
 
 ### How LiteLLM tracks search usage
 
@@ -689,8 +689,8 @@ The number of web search requests is stored in `usage.prompt_tokens_details.web_
 
 - **Gemini**: Extracted from `groundingMetadata.webSearchQueries` in the response. For Gemini 2.x, clamped to 1 (per-prompt billing).
 - **OpenAI**: Reported directly in the usage metadata.
-- **Anthropic**: Reported via `server_tool_use.web_search_requests`.
-- **xAI**: Reported in `usage.server_side_tool_usage_details.web_search_calls` rather than `web_search_requests`. `num_sources_used` is not read. When xAI returns `usage.cost`, LiteLLM uses it as the response cost, which already includes the search charge
+- **Anthropic**: reported via `server_tool_use.web_search_requests`.
+- **xAI**: reported in `usage.server_side_tool_usage_details.web_search_calls` rather than `web_search_requests`. `num_sources_used` is not read. When xAI returns `usage.cost`, LiteLLM takes that as its response cost (which already includes the search cost).
 
 ```python
 response = litellm.completion(
