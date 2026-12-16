@@ -11,7 +11,7 @@ import Image from '@theme/IdealImage';
 
 :::tip Use your ChatGPT subscription
 
-To keep your own ChatGPT login and have it send requests via the gateway, you follow [ChatGPT subscription setup](../../tutorials/openai_codex_byok.md). That flow sends a separate LiteLLM key and keeps the Codex subscription auth in place. On the [native route](../../tutorials/openai_codex_byok.md#native-mixed-models), Codex's `/model` picker lists ChatGPT's models and the gateway's other models together.
+To keep your own ChatGPT login and have it send requests via the gateway, follow [ChatGPT subscription setup](../../tutorials/openai_codex_byok.md). That flow sends a separate LiteLLM key and keeps the Codex subscription auth in place. On the [native route](../../tutorials/openai_codex_byok.md#native-mixed-models), Codex's `/model` picker lists ChatGPT's models and the other LiteLLM models your key can use together.
 
 :::
 
