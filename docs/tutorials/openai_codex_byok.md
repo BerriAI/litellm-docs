@@ -35,6 +35,8 @@ model_list:
 
 `gpt-*` routes GPT models through ChatGPT, including `gpt-image-2` for Codex's image generation tool. `codex-*` also routes Codex requests such as `codex-auto-review`, which runs approval checks. You do not need an entry per model, an OpenAI API key, or a ChatGPT auth file on the proxy. Your subscription determines which models you can use.
 
+If the proxy has its own ChatGPT login, such as one set up with the [ChatGPT provider guide](../providers/chatgpt.md), a `/v1` request for a ChatGPT model that carries no ChatGPT login uses it. Then any key that allows ChatGPT models, including through the [`chatgpt-native` access group](#restrict-a-key-with-an-access-group), can use that shared account with only its LiteLLM key, so leave the proxy's ChatGPT login unset when your users bring their own subscriptions.
+
 ## Step 2: Create and save a virtual key
 
 In your proxy dashboard, open **Virtual Keys → + Create New Key**. Enter a name, select both `gpt-*` and `codex-*` under **Models**, and create the key. If you already have a key, allow both patterns before using it below.
@@ -153,13 +155,22 @@ Set `ANTHROPIC_API_KEY` in the **proxy's environment** and restart the proxy. Th
 
 Restart Codex. `/model` lists ChatGPT's models first, then the other chat models your key can use, such as `{{anthropic}}`. A ChatGPT model still runs on your subscription. A LiteLLM model answers through LiteLLM's `/v1/responses` on your LiteLLM key, so the key's routing, budgets, guardrails, and logs apply. The proxy removes your ChatGPT login and account header before the request reaches the other provider.
 
-A name goes to LiteLLM only when a non-ChatGPT deployment serves it under that exact `model_name` and your ChatGPT account does not list it. A `model_group_alias` or a team's public model name that points at such a deployment also counts. A name Codex ships in its own catalog, a name LiteLLM's model cost map lists under `chatgpt/`, a name that only a wildcard such as `gpt-*` matches, and a name ChatGPT lists for your account stay on the subscription, so a model OpenAI adds later still uses your subscription. The proxy learns your account's list from the catalog Codex fetches, or asks OpenAI with your login, at most 5 times a minute per key. When it cannot get the list because OpenAI is down, the client is not Codex, or the key used up those 5 reads, the request stays on the subscription. The proxy remembers a failed read for 60 seconds.
+A name goes to LiteLLM only when a non-ChatGPT deployment serves it under that exact `model_name` and your ChatGPT account does not list it. A `model_group_alias` or a team's public model name that points at such a deployment also counts. A name Codex ships in its own catalog, a name LiteLLM's model cost map lists under `chatgpt/`, a name that only a wildcard such as `gpt-*` matches, and a name ChatGPT lists for your account stay on the subscription, so a model OpenAI adds later still uses your subscription. The proxy learns your account's list from the catalog Codex fetches, or asks OpenAI with your login, at most 5 times a minute per key on each proxy worker. When it cannot get the list because OpenAI is down, the client is not Codex, or the key used up those 5 reads, the request stays on the subscription. The proxy remembers a failed read for 60 seconds.
 
-Only a key that may call `/v1/responses` gets LiteLLM models. If the key's `allowed_routes` covers only the native routes, or the proxy's `general_settings.allowed_routes` or `admin_only_routes` keeps `/v1/responses` from the key, Codex sees ChatGPT's catalog unchanged and every request uses the subscription.
+Only a key that may call `/v1/responses` gets LiteLLM models. If the key's `allowed_routes` covers only the native routes, or the proxy's `general_settings.allowed_routes` or `admin_only_routes` keeps `/v1/responses` from the key, Codex sees ChatGPT's catalog unchanged and every request uses the subscription. A caller that signs in to the proxy with a JWT also needs a JWT policy that allows `/v1/responses` for the model.
 
 When a session switches from a LiteLLM model back to a ChatGPT model, the proxy drops the reasoning items the LiteLLM model produced before it forwards the request to OpenAI, which would reject them. Messages and tool calls stay.
 
-When you pick a model whose catalog entry lists no reasoning effort levels in Codex's `/model` picker, Codex sends a `none` reasoning effort. With `drop_params: true` under `litellm_settings`, or on every deployment of that model, the proxy drops it for a model that does not support `none`, and the provider applies its own default.
+When you pick a model whose catalog entry lists no reasoning effort levels in Codex's `/model` picker, Codex sends a `none` reasoning effort. With `drop_params: true` under `litellm_settings`, or on every deployment of that model, the proxy drops it for a model that does not support `none`, and the provider applies its own default. A model whose cost map entry or `model_info` sets `supports_none_reasoning_effort: true` keeps it. Without `drop_params`, the effort reaches the provider unchanged, so a provider that does not support `none` rejects the request.
+
+Codex also sends its ChatGPT app tools with every turn. On a LiteLLM model they add to every turn's prompt tokens, and some providers reject them, such as Fireworks with a `Grammar verification failed` error. To turn them off, add this to `config.toml`:
+
+```toml title="~/.codex/config.toml"
+[features]
+apps = false
+```
+
+When you change which LiteLLM models your key can use, restart Codex. The catalog's `ETag` changes with the key's models, so Codex fetches the new list instead of using its saved copy.
 
 Codex before 0.166.0-alpha.1 drops a model catalog over 1 MiB, so the proxy lists only the models that fit and logs a warning with how many it left out. Newer Codex versions get the whole catalog <SinceVersion v="1.111.0" />, and an older proxy trims it for every Codex version.
 
@@ -183,8 +194,6 @@ model_list:
 ```
 
 Then give the key `chatgpt-native` next to the other models it should reach, such as `{{anthropic}}`. On the native route, a key that holds a name only in its `chatgpt/` form is checked as that form, so a request for `{{chatgpt}}` is allowed when the key may call `chatgpt/{{chatgpt}}`. On `/v1`, these entries match only requests that ask for a `chatgpt/` name, so a plain `gpt-` or `codex-` request still goes where it went before. Codex on Step 3's `/v1` route asks for plain names, so a key there with only `chatgpt-native` gets a 403 and still needs `gpt-*` and `codex-*`.
-
-A `/v1` request for a ChatGPT model that carries no ChatGPT login uses the proxy's own ChatGPT login if it has one, such as one set up with the [ChatGPT provider guide](../providers/chatgpt.md). On a proxy with its own login, any key that allows ChatGPT models, through `gpt-*` and `codex-*` or through `chatgpt-native`, can use that shared account with only its LiteLLM key, so leave the proxy's ChatGPT login unset when your users bring their own subscriptions.
 
 ## Limits
 
@@ -240,6 +249,6 @@ Codex can use this native route too. On it, ChatGPT models keep their upstream n
 | OpenAI rejects the login or model | Sign in again with ChatGPT and choose a model your plan supports. |
 | No request appears in LiteLLM | Check `model_provider` and `base_url`, then start a new Codex chat. |
 | Codex says a LiteLLM model "is not supported when using Codex with a ChatGPT account" | The proxy sent it to ChatGPT. Check that the key allows `/v1/responses`, the proxy lists the model by its exact name, and LiteLLM's model cost map does not list that name under `chatgpt/`, then try again after a minute. |
-| A LiteLLM model is missing from `/model` | Check that `base_url` ends in `/backend-api/codex`, the key allows the model and `/v1/responses`, and the proxy lists the model by its exact name. |
+| A LiteLLM model is missing from `/model` | Check that `base_url` ends in `/backend-api/codex`, the key allows the model and `/v1/responses`, and the proxy lists the model by its exact name. A name Codex ships or LiteLLM's model cost map lists under `chatgpt/` stays on ChatGPT, so give the deployment another name. On Codex before 0.166.0-alpha.1, check the proxy log for a warning that the catalog left models out. |
 
 For gateway-owned accounts, use the [ChatGPT provider guide](../providers/chatgpt.md).
