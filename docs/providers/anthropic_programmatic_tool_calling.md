@@ -9,7 +9,7 @@ description: "Use Anthropic programmatic tool calling via LiteLLM so Claude call
 Programmatic tool calling allows Claude to write code that calls your tools programmatically within a code execution container, rather than requiring round trips through the model for each tool invocation. This reduces latency for multi-tool workflows and decreases token consumption by allowing Claude to filter or process data before it reaches the model's context window.
 
 :::info
-Programmatic tool calling needs Anthropic's code execution tool. Use `code_execution_20260120`, which needs no beta header. The older `code_execution_20250825` also works, since LiteLLM adds the beta header Anthropic needs for it. It works on the Anthropic API and on Microsoft Foundry deployments hosted on Anthropic's infrastructure. See [Provider Support](#provider-support).
+Programmatic tool calling needs Anthropic's code execution tool. Use `code_execution_20260120`, which needs no beta header. Anthropic requires that version or later for programmatic tool calling. It works on the Anthropic API and on Microsoft Foundry deployments hosted on Anthropic's infrastructure. See [Provider Support](#provider-support).
 :::
 
 ## Model Compatibility
@@ -138,7 +138,7 @@ The `tool_id` references the code execution call that made the programmatic call
 Programmatic tool calling uses code execution containers:
 
 - **Container creation**: A new container is created for each session unless you reuse an existing one
-- **Expiration**: Containers expire after approximately 4.5 minutes of inactivity (subject to change)
+- **Expiration**: Containers expire 30 days after creation. After about 5 minutes of inactivity Anthropic checkpoints a container, and a request with its ID restores it
 - **Container ID**: Pass the `container` parameter to reuse an existing container
 - **Reuse**: Pass the container ID to maintain state across requests
 
@@ -164,7 +164,7 @@ response2 = litellm.completion(
 ```
 
 :::warning
-When a tool is called programmatically and the container is waiting for your tool result, you must respond before the container expires. Monitor the `expires_at` field. If the container expires, Claude may treat the tool call as timed out and retry it.
+When Claude's code calls your tool, the call times out inside that code after about 4 minutes, counted from when the code made the call, and Claude may retry it. Send your tool result before then. The `expires_at` timestamp on the paused response falls after that timeout, so it isn't your deadline.
 :::
 
 ## Example Workflow
@@ -305,13 +305,13 @@ while response.choices[0].finish_reason == "tool_calls":
     )
 ```
 
-Anthropic needs the container ID while Claude's code waits on your tool. If you leave `container` out, LiteLLM sends the one from the message you appended. A container only works on the account that created it, so if a proxy model group spreads Claude across accounts, keep each conversation on one deployment with [session affinity](../routing#session-affinity-sticky-sessions).
+Anthropic needs the container ID while Claude's code waits on your tool. If you leave `container` out, LiteLLM sends the one from the message you appended. A container only works on the account that created it, so if a proxy model group spreads Claude across accounts, keep each conversation on one deployment with [session affinity](../routing#session-affinity-sticky-sessions) and send the same `x-litellm-session-id` header on every request of the conversation.
 
 <SinceVersion v="1.116.0" /> Earlier versions fail this loop. From 1.110.0, the loop's second follow-up request gets a 400 that says `code_execution tool use with id srvtoolu_... was found without a corresponding code_execution_tool_result block`. Before 1.110.0, Claude's code execution call is also in `message.tool_calls`, so the loop reads its code as a query and fails on the first round.
 
 ### Step 4: Final Response
 
-Once code execution completes, Claude provides the final response. The text is in `message.content`, and the output of each code execution run is in `message.provider_specific_fields["tool_results"]`:
+Once code execution completes, Claude provides the final response. The text is in `message.content`. Each reply's `message.provider_specific_fields["tool_results"]` holds the output of the code runs that ended since the previous request, so the final reply has only the last run's output. To show everything Claude's code printed, collect `tool_results` from every reply in the loop:
 
 ```python
 {
@@ -359,7 +359,7 @@ model_list:
       api_key: os.environ/ANTHROPIC_API_KEY
 ```
 
-Define `tools` and `messages` as in Step 1 and `run_query` as in Step 3, leaving out Step 1's `litellm` import and `litellm.completion` call. Then use the OpenAI SDK. It has no `container` argument, so pass the container ID in `extra_body`:
+Define `tools` and `messages` as in Step 1 and `db` and `run_query` as in Step 3, leaving out Step 1's `litellm` import and `litellm.completion` call. Then use the OpenAI SDK. It has no `container` argument, so pass the container ID in `extra_body`:
 
 ```python
 import json
@@ -506,9 +506,9 @@ The following tools cannot currently be called programmatically:
 - Verify your tool definition includes `"allowed_callers": ["code_execution_20260120"]`
 - Check that your model supports programmatic tool calling (see [Model Compatibility](#model-compatibility))
 
-**Container expiration**
+**Tool call timed out**
 
-- Ensure you respond to tool calls within the container's lifetime (~4.5 minutes)
+- Send your tool result within about 4 minutes of Claude's code calling the tool
 - Consider implementing faster tool execution
 
 **`code_execution not supported in your workspace.` on Microsoft Foundry**
