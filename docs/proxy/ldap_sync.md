@@ -134,7 +134,7 @@ Membership changes are transactional per team, not across the whole run. A later
 | Group disappears from the search results | Keep the existing team and memberships unchanged. |
 | Member DN no longer exists or a successful member search contains a referral | Skip each affected group and preserve its roster. Healthy groups continue. |
 | Missing, blank or multivalued group ID; ambiguous user; non-user member (including a nested group); ranged membership | Skip the affected group. Healthy groups continue. |
-| Directory outage, incomplete group search, group search referral, duplicate group IDs or an exception while reading the directory | Abort the snapshot without applying its memberships. |
+| Directory outage, incomplete group search, group search referral, duplicate group IDs or an unhandled exception while reading the directory | Abort the snapshot without applying its memberships. |
 | A team's membership write fails | Preserve that transaction's prior state and continue with other valid groups. A separately created team can remain. |
 
 Only direct user memberships are supported. Active Directory ranged membership responses and groups containing nested groups or other non-user members are skipped rather than expanded.
