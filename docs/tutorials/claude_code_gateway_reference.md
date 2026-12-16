@@ -10,19 +10,19 @@ import Image from '@theme/IdealImage';
 
 Start with [Claude Code SSO setup](./claude_code_gateway.md) to select and configure a sign-in flow.
 
-Let developers sign in to Claude Code via your SSO provider (or their LiteLLM login <SinceVersion v="1.114.0" />) rather than via an API key. LiteLLM serves the same gateway protocol as Anthropic's self-hosted [Claude apps gateway](https://code.claude.com/docs/en/claude-apps-gateway). Claude Code's `/login` opens up on a **Cloud gateway** screen. The developer signs in via your identity provider (or the Admin UI login form <SinceVersion v="1.114.0" />) in the browser and from that point on every request will carry a LiteLLM token which is bound to that developer's user and team. Spend, budgets and logs will all be attributed to the individual developer with nothing to issue or rotate.
+Have developers sign in to Claude Code via your SSO provider (or their LiteLLM login <SinceVersion v="1.114.0" />) rather than via an API key. LiteLLM serves the same gateway protocol as Anthropic's self-hosted [Claude apps gateway](https://code.claude.com/docs/en/claude-apps-gateway). Claude Code's `/login` opens up on a **Cloud gateway** screen. The developer logs in via your identity provider (or the Admin UI login form <SinceVersion v="1.114.0" />) in the browser and from that point on every request will be made with a LiteLLM token which is bound to that developer's user and team. Spend, budgets and logs will all be attributed to the individual developer with nothing to issue or rotate.
 
 <EnterpriseFeature feature="SSO">From v1.76.0, SSO is free for up to 5 users. Beyond that, an enterprise license is required.</EnterpriseFeature>
 
-The flow will work with any SSO provider that LiteLLM supports (Google, Microsoft Entra ID, Okta or any OIDC provider via the generic client). It's different to [Claude Code with Okta SSO (JWT Auth)](./claude_code_okta_sso) where there's a helper script which fetches an IdP token and then Claude Code sends that token as its API key. In this case there's no helper script to distribute, the sign in is entirely handled by Claude Code and the proxy can just push [managed settings](#4-push-managed-settings-from-the-proxy) to every signed in client. Claude Code v2.1.195 or later is required on the developer machines.
+The flow will work with any SSO provider that LiteLLM supports (Google, Microsoft Entra ID, Okta or any OIDC provider via the generic client). It's different to [Claude Code with Okta SSO (JWT Auth)](./claude_code_okta_sso) where there is a helper script which fetches an IdP token and then Claude Code sends that token as its API key. In this case there is no helper script to distribute at all, the sign in is all handled by Claude Code and the proxy can just push [managed settings](#4-push-managed-settings-from-the-proxy) to every signed in client. Claude Code v2.1.195 or later is required on the developer machines.
 
 ## How it works
 
-Claude Code reads the gateway URL from the managed settings file, pulls the gateway's OAuth discovery document and then asks the developer once to trust the gateway. It then kicks off an [OAuth device authorization](https://www.rfc-editor.org/rfc/rfc8628) flow: the terminal displays a short code and opens the browser to LiteLLM's sign in. The developer signs in via their identity provider or the Admin UI login form <SinceVersion v="1.114.0" />, selects a team if they are on more than one <SinceVersion v="1.109.0" /> and no [default team](#set-a-default-team-for-gateway-sign-in) is configured, and confirms the code. At this point Claude Code (which has been polling the token endpoint) has received a LiteLLM CLI token and a refresh token. The CLI token is a JWT scoped to the developer's user and team, valid for 24 hours by default. Claude Code will then use the refresh token to renew the CLI token prior to it expiring so a developer who continues to use Claude Code will not be sent back to the browser (see [Session lifetime and sign-out](#session-lifetime-and-sign-out)). Both tokens are stored, the managed settings are fetched using the CLI token and every inference request is then sent to `/claude_code_gateway/v1/messages` with the CLI token as the bearer token. Under the hood the gateway is reusing the proxy's existing [CLI SSO device flow](../proxy/cli_sso) so anything that works for `lite login` (SSO providers, team membership, model access, budgets) will work here.
+Claude Code reads the gateway URL from the managed settings file, pulls the gateway's OAuth discovery document and then asks the developer once to trust the gateway. It then kicks off an [OAuth device authorization](https://www.rfc-editor.org/rfc/rfc8628) flow: the terminal displays a short code and opens the browser to LiteLLM's sign in. The developer signs in via their identity provider or the Admin UI login form <SinceVersion v="1.114.0" />, selects a team if they are on more than one <SinceVersion v="1.109.0" /> and there is no [default team](#set-a-default-team-for-gateway-sign-in) configured, and confirms the code. At this point Claude Code (which has been polling the token endpoint) has received a LiteLLM CLI token and a refresh token. The CLI token is a JWT scoped to the developer's user and team and is valid for 24 hours by default. Claude Code will then use the refresh token to renew the CLI token prior to it expiring so a developer who continues to use Claude Code won't be sent back to the browser (see [Session lifetime and sign-out](#session-lifetime-and-sign-out)). Both tokens are stored, the managed settings are fetched using the CLI token and every inference request is then sent to `/claude_code_gateway/v1/messages` with the CLI token as the bearer token. Under the hood the gateway is reusing the proxy's existing [CLI SSO device flow](../proxy/cli_sso) so anything that works for `lite login` (SSO providers, team membership, model access, budgets) will work here.
 
 ## 1. Turn the gateway on
 
-Enable the gateway in `general_settings`. The `anthropic/*` wildcard matters: Claude Code picks the model names it asks for by itself, so the proxy needs to resolve whatever it sends, and a named alias next to it gives you a stable name to grant on teams. [Set the default model](#set-the-default-model) covers changing the model Claude Code uses by default
+Enable the gateway in `general_settings`. The `anthropic/*` wildcard is important here: Claude Code will pick the model names it asks for by itself, so the proxy has to resolve whatever it sends. Having a named alias in proximity to it gives you a stable name to grant on teams. [Set the default model](#set-the-default-model) is about changing the model that Claude Code uses by default.
 
 ```yaml
 model_list:
@@ -54,15 +54,15 @@ A proxy with no SSO provider will also work <SinceVersion v="1.114.0" />. The br
 
 The code page names the account the browser is signed in as <SinceVersion v="1.114.0" />, the master key's admin is `default_user_id`. On a proxy without SSO a dev whose browser is already signed in to the dashboard as someone else will sign out of that dashboard first and then run `/login` again.
 
-`PROXY_BASE_URL` is the origin the developers reach. The gateway creates the discovery document, the token endpoint and the browser verification URL from it so behind a load balancer or TLS terminator it has to name the public facing origin rather than the pod. Claude Code only logs in to a gateway whose hostname resolves to private addresses (RFC 1918, link local, CGNAT `100.64.0.0/10`, IPv6 ULA `fc00::/7` or loopback) as a trusted gateway can push settings that will run commands on the developer's machine. You put the proxy on an internal hostname behind TLS and the CLI pins the TLS certificate per hostname on first connect. Plain `http://` on loopback as in the screenshots below is accepted for local testing.
+`PROXY_BASE_URL` is the origin that the developers reach. The gateway generates the discovery document, token endpoint and browser verification URL from that so behind a load balancer or TLS terminator it will need to name the public facing origin rather than the pod. Claude Code only logs into a gateway whose hostname resolves to private addresses (RFC 1918, link local, CGNAT `100.64.0.0/10`, IPv6 ULA `fc00::/7` or loopback) as a trusted gateway can push settings that will then run commands on the developer's machine. You put the proxy on an internal hostname behind TLS and the CLI pins the TLS certificate per hostname on first connect. Plain `http://` on loopback as in the screenshots below is accepted for local testing.
 
-Two optional settings govern the flow. `LITELLM_CLI_JWT_EXPIRATION_HOURS` sets the lifetime of the session token between renewals (default `24`). Claude Code will renew the session token with the refresh token prior to expiry so the developer remains signed in past that lifetime. A session terminates either when 14 days have passed without a renewal, when a renewal is refused or when the developer runs `/logout` (see [Session lifetime and sign-out](#session-lifetime-and-sign-out)). Keep it at or below `336` as a session token that lives longer than the 14 day refresh token will outlive the token that would be used to renew it and the developer will be back at `/login` when it expires. `allow_cli_sso_verification_uri_complete: true` under `general_settings` will add `verification_uri_complete` to the device authorization response which will cause the code to be present in the URL so a client that supports it will have the code already in the browser page when it opens. It is off by default as typing the code is what links the browser page to the terminal that initiated the login (see [Pre-fill the verification code](../proxy/cli_sso#pre-fill-the-verification-code)).
+Two optional settings control the flow. `LITELLM_CLI_JWT_EXPIRATION_HOURS` is the setting for the lifetime of the session token between renewals (default `24`). Claude Code will use the refresh token to renew the session token prior to expiry so the developer will remain signed in beyond that lifetime. A session will terminate either after 14 days have elapsed without a renewal, if the renewal is refused or if the developer runs `/logout` (see [Session lifetime and sign-out](#session-lifetime-and-sign-out)). Keep it at or below `336` as a session token that lives longer than the 14 day refresh token will outlive the token that would be used to renew it and the developer will be back at `/login` when it expires. `allow_cli_sso_verification_uri_complete: true` under `general_settings` will add `verification_uri_complete` to the device authorization response which will cause the code to be present in the URL so a client that supports it will have the code already in the browser page when it opens. It's off by default as typing the code is what links the browser page to the terminal that initiated the login (see [Pre-fill the verification code](../proxy/cli_sso#pre-fill-the-verification-code)).
 
-With more than one worker or replica the browser leg and the terminal polling can end up on different processes and the sign in state is stored in the proxy's CLI SSO cache. The record of which refresh tokens have been used or revoked is also stored in the proxy's cache and a process that has never seen that record will accept a refresh token that another process has already rotated or revoked. Configure Redis (`REDIS_HOST`, `REDIS_PORT` and `REDIS_PASSWORD` in the environment or `general_settings.coordination_redis`) so that the cache is shared, or run a single worker. When Redis is unreachable a renewal or sign out will answer `503 temporarily_unavailable` rather than guess at it and Claude Code will just keep using the session token it has and renew again later.
+If you have more than one worker or replica then the browser leg and the terminal polling can end up on different processes and the sign in state will be stored in the proxy's CLI SSO cache. The record of which refresh tokens have been used and which have been revoked is also stored in the proxy cache and a process that has never seen that record will accept a refresh token that has already been rotated or revoked by another process. Configure Redis (`REDIS_HOST`, `REDIS_PORT` and `REDIS_PASSWORD` in the environment or `general_settings.coordination_redis`) so that the cache is shared, or run a single worker. When Redis is unreachable a renewal or sign out will return `503 temporarily_unavailable` rather than guess and Claude Code will simply keep using the session token it has and will renew again later.
 
 ### Set a default team for gateway sign-in
 
-Set `general_settings.claude_code_gateway.default_team_id` to the ID of an existing LiteLLM team. On the next gateway device-code sign-in, the browser shows the team name instead of a team dropdown. The user still confirms the verification code. LiteLLM binds the session to that team and attributes spend to it. Omit `default_team_id` to keep the existing team selection behavior.
+Set `general_settings.claude_code_gateway.default_team_id` to the ID of an existing LiteLLM team. On the next gateway device code sign in the browser will show the team name rather than the team dropdown. The user will still go through with the verification code. LiteLLM will then bind the session to that team and attribute spend to it. Omit `default_team_id` to maintain the existing team selection behavior.
 
 ```yaml
 general_settings:
@@ -72,15 +72,15 @@ general_settings:
     auto_enroll: false
 ```
 
-With `auto_enroll: false` (the default), existing members can sign in without choosing a team. Nonmembers receive HTTP 403 without any database writes. If the configured team does not exist, sign-in fails.
+With `auto_enroll: false` (the default) existing members can sign in without having to pick a team. Non-members get an HTTP 403 with no database writes at all. If the configured team doesn't exist then sign in will fail.
 
-Set `auto_enroll: true` to add users who successfully authenticate through your organization's SSO to the default team, including users with no teams. This preserves all existing team memberships and requires `default_team_id`. To prevent a user from rejoining, revoke their access to the SSO application at your identity provider. Removing them from the LiteLLM team alone lets them rejoin on their next successful gateway sign-in.
+Set `auto_enroll: true` to add users who successfully authenticate via your organization's SSO to the default team (including those with no teams). This will preserve all existing team memberships and requires `default_team_id`. To stop a user from rejoining, you must revoke their access to the SSO application at your identity provider. Simply removing them from the LiteLLM team will allow them to rejoin on their next successful gateway sign-in.
 
-Configure this block in the proxy YAML file. `/config/update` rejects it. The block applies only to the Claude gateway device-code flow. It does not change the sign-in flow for the LiteLLM UI, `lite login`, or [direct OIDC bearer token setups](./claude_code_okta_sso). Auto-enrollment changes the user's LiteLLM team membership, so other LiteLLM clients can see that membership.
+Configure this block in the proxy YAML. `/config/update` will reject it. The block only applies to the Claude gateway device code flow. It has no effect on the sign in flow for the LiteLLM UI, `lite login`, [direct OIDC bearer token setups](./claude_code_okta_sso) or indeed any of the other LiteLLM clients. Auto-enrolment will change the user's LiteLLM team membership so that other LiteLLM clients will be able to see that membership.
 
 ## 2. Verify from the command line
 
-The discovery document is served unauthenticated. `issuer` is the URL to put in every developer's managed settings file in the next step.
+The discovery document is served unauth'd. `issuer` is the URL to put in every dev's managed settings file in the next step.
 
 ```bash
 curl http://localhost:4000/claude_code_gateway/.well-known/oauth-authorization-server
@@ -96,7 +96,7 @@ curl http://localhost:4000/claude_code_gateway/.well-known/oauth-authorization-s
 }
 ```
 
-Starting a device authorisation by hand shows precisely what Claude Code sees at `/login`: the dev code, the browser URL, a 10 minute window and a 5 second polling interval.
+Start a device authorisation by hand and that's exactly what Claude Code sees at `/login`: the dev code, the browser URL, a 10 minute window and a 5 second polling interval.
 
 ```bash
 curl -X POST http://localhost:4000/claude_code_gateway/oauth/device_authorization
@@ -124,7 +124,7 @@ curl -X POST http://localhost:4000/claude_code_gateway/oauth/token \
 {"error": "authorization_pending"}
 ```
 
-Once the developer has approved the code in the browser (that's the next section), the same poll will then return the session token with a refresh token alongside it (again served with `cache-control: no-store`). `expires_in` is `LITELLM_CLI_JWT_EXPIRATION_HOURS` in seconds and `user_id` and `team_id` name the user and team that the session is scoped to.
+Once the developer has approved the code in the browser (that's the section that follows), the same poll will then return the session token along with a refresh token (again served with `cache-control: no-store`). `expires_in` is `LITELLM_CLI_JWT_EXPIRATION_HOURS` in seconds and `user_id` and `team_id` name the user and team that the session is scoped to.
 
 ```json
 {
@@ -137,7 +137,7 @@ Once the developer has approved the code in the browser (that's the next section
 }
 ```
 
-Renewal is the `refresh_token` grant on the same endpoint with no `client_id` which is precisely what Claude Code sends. The response has the same shape, with a new session token and a new refresh token and the refresh token just presented is the one that's spent.
+Renewal is the `refresh_token` grant on the same endpoint with no `client_id` which is exactly what Claude Code sends. The response is the same shape, new session token and new refresh token and the refresh token that's just presented is the one that's been consumed.
 
 ```bash
 curl -X POST http://localhost:4000/claude_code_gateway/oauth/token \
@@ -145,7 +145,7 @@ curl -X POST http://localhost:4000/claude_code_gateway/oauth/token \
   -d refresh_token="$REFRESH_TOKEN"
 ```
 
-A refresh token which was presented a second time, a token which had been revoked, or a value which was never in fact a refresh token answers `400 invalid_grant`.
+A refresh token which had in fact been presented a second time, a token which had been revoked, or a value which was never in fact a refresh token answers `400 invalid_grant`.
 
 ```json
 {
@@ -154,7 +154,7 @@ A refresh token which was presented a second time, a token which had been revoke
 }
 ```
 
-Sign out is [RFC 7009](https://www.rfc-editor.org/rfc/rfc7009) revocation on the `revocation_endpoint`. `/logout` posts the session token and the refresh token (one request each). Revoking the refresh token is what terminates the sign in. The session token is stateless and will expire on its own so the request for it makes no difference. The endpoint responds with `200` and `{}` whether or not it recognizes the token so calling it twice is perfectly safe.
+Sign out is an [RFC 7009](https://www.rfc-editor.org/rfc/rfc7009) revocation on the `revocation_endpoint`. `/logout` posts the session token and the refresh token (one request each). Revoking the refresh token is what actually terminates the sign in. The session token is stateless and will expire on its own so the request for it makes no difference. The endpoint responds with `200` and `{}` regardless of whether it recognizes the token so calling it twice is completely safe.
 
 ```bash
 curl -X POST http://localhost:4000/claude_code_gateway/oauth/revoke \
@@ -164,7 +164,7 @@ curl -X POST http://localhost:4000/claude_code_gateway/oauth/revoke \
 
 ## 3. Point Claude Code at the proxy
 
-Claude Code only opens `/login` on the gateway screen if the gateway URL is coming from a managed settings file. The keys are completely ignored in a developer's own `~/.claude/settings.json` so you need to deploy this file via your device management tooling or write it directly: `/Library/Application Support/ClaudeCode/managed-settings.json` on macOS, `/etc/claude-code/managed-settings.json` on Linux and WSL, `C:\Program Files\ClaudeCode\managed-settings.json` on Windows.
+Claude Code only enables `/login` on the gateway screen if the gateway URL is coming from a managed settings file. The keys are completely ignored in a developer's own `~/.claude/settings.json` so you have to deploy that file via your device management tooling or write it directly: `/Library/Application Support/ClaudeCode/managed-settings.json` on macOS, `/etc/claude-code/managed-settings.json` on Linux and WSL, `C:\Program Files\ClaudeCode\managed-settings.json` on Windows.
 
 ```json
 {
@@ -173,31 +173,31 @@ Claude Code only opens `/login` on the gateway screen if the gateway URL is comi
 }
 ```
 
-The URL is the `issuer` from the discovery doc with the `/claude_code_gateway` path. If your developer machines route HTTPS through a corporate proxy then you'll need to add the LiteLLM host to `NO_PROXY` so the CLI can hit it directly. If your internal network is comprised of public IPv4 space that you own then you'll want to list those blocks in the `gatewayInternalNetworks` managed setting (Claude Code v2.1.268 and later). Both of those are in Anthropic's [gateway prerequisites](https://code.claude.com/docs/en/claude-apps-gateway#prerequisites)
+The URL is the `issuer` from the discovery doc with the `/claude_code_gateway` path. If your developer machines route HTTPS through a corporate proxy then you'll need to add the LiteLLM host to `NO_PROXY` so the CLI can hit it directly. If your internal network is made up of public IPv4 space that you own then you'll want to add those blocks to the `gatewayInternalNetworks` managed setting (Claude Code v2.1.268 and later). Both of those are in Anthropic's [gateway prerequisites](https://code.claude.com/docs/en/claude-apps-gateway#prerequisites).
 
-With the file in place, run `claude` (or `/login` if you're in a running session). The gateway screen will then show the URL from the managed settings.
+With the file in place, run `claude` (or `/login` if you're in a running session). The gateway screen will then display the URL from the managed settings.
 
 <Image img={require('../../img/claude_code_gateway/gateway_detected.png')} style={{ width: '800px', height: 'auto' }} />
 
-On the first connection Claude Code asks the developer to trust the gateway (as a trusted gateway can then push settings to the machine). This is requested once per gateway host.
+On the first connection Claude Code asks you to trust the gateway (a trusted gateway can then push settings to the machine). That's only requested once per gateway host.
 
 <Image img={require('../../img/claude_code_gateway/trust_gateway.png')} style={{ width: '800px', height: 'auto' }} />
 
-Claude Code then shows the verification code and opens the browser on the proxy's sign in. If the browser doesn't open then the dev just visits the URL that's shown.
+Claude Code then shows the verification code and opens the browser on the proxy's sign in. If the browser doesn't open then the dev just visits the URL that's displayed.
 
 <Image img={require('../../img/claude_code_gateway/device_code.png')} style={{ width: '800px', height: 'auto' }} />
 
-The browser goes via your identity provider (or the Admin UI login form on a proxy where you don't have one <SinceVersion v="1.114.0" /> (a browser that's already signed in just proceeds to the next page without any prompt)), and then it asks for the code from the terminal.
+The browser goes through your identity provider (or the Admin UI login form on a proxy where you don't have one <SinceVersion v="1.114.0" /> (a browser that's already signed in just proceeds to the next page without any prompt)), and then it prompts for the code from the terminal.
 
 <Image img={require('../../img/claude_code_gateway/browser_verification_code.png')} style={{ width: '800px', height: 'auto' }} />
 
-On the same page a developer on more than one team will pick the team for the session <SinceVersion v="1.109.0" />. The **Attribute requests to team** dropdown starts on **Choose a team** and the page won't submit until the developer has picked one. Each option will show the team alias (or the team id if there is no alias) and will also show the team id in brackets if two of the developer's teams have the same name. The session token is issued for the team that is picked so the session will get that team's models and budget, spend will go to that team and every renewal will keep it. A developer on one team will see "Requests are attributed to team" with that team's name rather than the dropdown and a developer on no team will see neither and will get a session with no team.
+On the same page a dev on more than one team will select the team for session <SinceVersion v="1.109.0" />. The **Attribute requests to team** dropdown starts on **Choose a team** and the page won't submit until a selection has been made. Each option will show the team alias (or the team id if there is no alias) and will also show the team id in brackets if two of the dev's teams have the same name. The session token is issued for the team that is selected so the session will have that team's models and budget, spend will go to that team and all renewals will continue to go to that team. A dev on one team will see "Requests are attributed to team" with that team's name rather than the dropdown and a dev on no team will see neither and will get a session with no team.
 
 <Image img={require('../../img/claude_code_gateway/browser_team_choice.png')} style={{ width: '800px', height: 'auto' }} />
 
-The proxy checks the pick against the teams that it read for the developer at sign in (once on page submission and once when Claude Code picks up the token). A pick of a team that isn't one of them (i.e. one that's not in the dropdown) results in `400 {"detail":"Choose one of the teams you belong to"}`. A pick of a team that is no longer one of them as a result of the developer having been removed from that team and then signing in again on the same link results in `400 invalid_grant` with "The team picked at sign-in is no longer one of your teams; sign in again" from the token endpoint and the developer then runs `/login`.
+The proxy checks the pick against the teams that it has for the developer at sign in (once on page submission and once when Claude Code picks up the token). A pick of a team that isn't one of them (i.e. one that isn't in the dropdown) results in `400 {"detail":"Choose one of the teams you belong to"}`. A pick of a team that is no longer one of them as a result of the developer having been removed from that team and then signing in again on the same link results in `400 invalid_grant` with "The team picked at sign-in is no longer one of your teams; sign in again" from the token endpoint and the developer then runs `/login`.
 
-Earlier versions show no dropdown and just issue the session to whichever of the developer's teams the proxy reads first (which may not necessarily be the first one on their user record). During a rolling upgrade, if a replica which is still on an earlier release either starts the sign in or serves its page or **Continue**, then that same team will be assigned whatever the developer picked. An earlier release replica which only responds to Claude Code's token poll will retain the team that was picked. A session will retain its team when it renews so a session which initially signed in on an earlier release will stay on that team after the upgrade. Claude Code doesn't indicate which team a session has so a developer with multiple teams who have signed in prior to or during the upgrade will need to run `/login` again once every replica is on 1.109.0 or later.
+The earlier versions just have no dropdown and hand the session over to whichever of the dev's teams the proxy reads first (that may not necessarily be the first one on their user record). In the case of a rolling upgrade, if a replica which is still on an earlier version either kicks off the sign in or serves its page or **Continue** then that same team will be the one that gets assigned, whatever the developer picked. An earlier version replica which only responds to Claude Code's token poll will keep the team that was picked. The session will keep the team when it renews so a session which initially signed in on an earlier version will stay on that team after the upgrade. Claude Code doesn't tell you which team a session is on so a dev with multiple teams who have signed in prior to or during the upgrade will need to run `/login` again once every replica is on 1.109.0 or later.
 
 After Continue, the browser confirms the login and the terminal picks it up on its next poll
 
@@ -205,23 +205,23 @@ After Continue, the browser confirms the login and the terminal picks it up on i
 
 <Image img={require('../../img/claude_code_gateway/connected.png')} style={{ width: '800px', height: 'auto' }} />
 
-From here Claude Code just carries on with its normal first run prompts (the security notes and workspace trust) and then hits the prompt with **Cloud gateway** next to the model. The requests go to `POST /claude_code_gateway/v1/messages` on the proxy via the developer's token and each one is logged on the proxy, with its spend, under that developer's user and team.
+From there Claude Code just carries on with its normal first run prompts (the security notes and workspace trust) and then it fires up the prompt with **Cloud gateway** next to the model. The requests go to `POST /claude_code_gateway/v1/messages` on the proxy via the developer's token and each one is logged on the proxy, with its spend, under that developer's user and team.
 
 <Image img={require('../../img/claude_code_gateway/signed_in_session.png')} style={{ width: '800px', height: 'auto' }} />
 
 ### Session lifetime and sign-out
 
-Claude Code stores the session token alongside the refresh token. 5 minutes before the session token expires (the default is 24 hours) it posts the refresh token to the token endpoint and stores the new session token and refresh token it receives back. This way a developer who is using Claude Code continuously is not sent back to the browser. Each refresh token is single use and lasts for 14 days. Each renewal results in a new refresh token being issued so a session will end after 14 days without a renewal and Claude Code will ask for `/login` when the session token it holds expires. Two Claude Code terminals on the same machine will share the stored credentials but will each renew independently. The second terminal to renew will present the refresh token that the first one has already rotated (one or more `400`s on `/claude_code_gateway/oauth/token` in the proxy's access log) and will be refused, it will then continue on with the credential that the first terminal saved.
+Claude Code stores the session token in conjunction with the refresh token. 5 minutes prior to the session token expiring (the default is 24 hours) it will post the refresh token to the token endpoint and store the new session token and refresh token it receives in return. This means that a developer who is using Claude Code continuously won't get sent back to the browser. Each refresh token is single use and is valid for 14 days. Each renewal results in a new refresh token being issued so a session will ultimately expire after 14 days if no renewal occurs and Claude Code will then be asking for `/login` when the session token it holds expires. Two Claude Code terminals on the same machine will share the stored credentials but will each renew independently. The second terminal to renew will present the refresh token that the first one has already rotated (one or more `400`s on `/claude_code_gateway/oauth/token` in the proxy's access log) and will be rejected, it will then go on to use the credential that the first terminal saved.
 
-Every renewal re-reads the developer's user record and team membership in LiteLLM. If you deactivate or delete the user in LiteLLM, or remove them from the team that the session was issued for, then the next renewal will be refused with `400 invalid_grant`. Claude Code will then ask for `/login` once the current session token has expired (within `LITELLM_CLI_JWT_EXPIRATION_HOURS`). A deleted user's requests to `/claude_code_gateway/v1/messages` will be answered with `401` immediately, before that session token expires. De-provisioning a developer at the identity provider alone will not end a session in progress as the renewal checks the user and team state in LiteLLM rather than in the identity provider. The session will therefore continue to renew until 14 days have passed without a renewal. You must also deactivate the user in LiteLLM to end the session sooner.
+Every renewal re-reads the developer's user record and team membership in LiteLLM. If you deactivate or delete the user in LiteLLM or remove them from the team that the session was issued for then the next renewal will be refused with `400 invalid_grant`. Claude Code will then ask for `/login` once the current session token has expired (within `LITELLM_CLI_JWT_EXPIRATION_HOURS`). A deleted user's requests to `/claude_code_gateway/v1/messages` will be answered with `401` immediately, before that session token expires. De-provisioning a developer at the identity provider alone will not end a session in progress as the renewal checks the user and team state in LiteLLM rather than in the identity provider. The session will therefore continue to renew until 14 days have passed without a renewal. You must also deactivate the user in LiteLLM to end the session sooner.
 
-`/logout` posts the session token and the refresh token to `POST /claude_code_gateway/oauth/revoke`, the `revocation_endpoint` from the discovery document and then removes the stored credential. Revoking the refresh token terminates that sign-in as all refresh tokens that have been rotated from it (whichever party currently holds one) will be refused from that point onwards. The session token itself is self-contained and is not revoked, it simply remains valid until it expires.
+`/logout` sends the session token and the refresh token to `POST /claude_code_gateway/oauth/revoke`, the `revocation_endpoint` from the discovery document and then removes the stored credential. Revoking the refresh token effectively terminates that sign-in as all the refresh tokens that have been rotated from it (whichever party currently has it) will be rejected from that point onwards. The session token itself is self-contained and is not revoked at all, it just continues to be valid until it expires.
 
-Renewal and revocation work <SinceVersion v="1.106.0" /> (first in `v1.106.0-rc.1`). Earlier releases issue no refresh token and respond to every refresh with `401` so in those cases Claude Code is asking for `/login` again at every expiry. During a rolling upgrade a renewal served by a replica which is still on the previous release will do the same for that developer once.
+Renewal and revocation work <SinceVersion v="1.106.0" /> (first in `v1.106.0-rc.1`). Previous releases issue no refresh token and simply respond to every refresh with `401` so in that scenario Claude Code is going to be asking for `/login` again at every expiry. During a rolling upgrade a renewal served by a replica which is still on the old release will do the same for that developer once.
 
 ## 4. Push managed settings from the proxy
 
-Use `general_settings.claude_code_gateway_managed_settings` to serve one organization-wide [Claude Code managed settings](https://code.claude.com/docs/en/managed-settings) document. It can contain permissions, hooks, environment variables and other Claude Code settings. Claude Code fetches the document at startup and every hour. Locked settings take precedence over local overrides. This example sets the default permission mode and the telemetry destination in YAML.
+Use `general_settings.claude_code_gateway_managed_settings` to serve up a single organization wide [Claude Code managed settings](https://code.claude.com/docs/en/managed-settings) document. The document can contain permissions, hooks, environment variables and other Claude Code settings. Claude Code will fetch the document at startup and then every hour. Locked settings will take precedence over any local overrides. This example sets the default permission mode and the telemetry destination in YAML.
 
 ```yaml
 general_settings:
@@ -261,13 +261,13 @@ curl -s http://localhost:4000/claude_code_gateway/managed/settings \
 }
 ```
 
-Some settings will require developer approval the first time they're applied. A telemetry destination is one of those settings. Claude Code will show you where the telemetry is going and will only apply the block once the developer has approved it. Just let your developers know they can expect to see that screen.
+Some settings will require developer approval on first application. A telemetry destination is one of those settings. Claude Code will show you where the telemetry is going and will only apply the block once the developer has approved it. Just let your developers know that they can expect to see that screen.
 
 <Image img={require('../../img/claude_code_gateway/managed_settings_approval.png')} style={{ width: '800px', height: 'auto' }} />
 
 ### Store the organization-wide document in PostgreSQL
 
-On a proxy connected to PostgreSQL, enable `general_settings.store_model_in_db` and leave `claude_code_gateway_managed_settings` out of YAML so the database owns that field. Without `store_model_in_db`, the proxy ignores the stored document at startup and only the worker that served the write sees it. A proxy admin can then replace the whole document through the config API. Swagger does not list this endpoint in v1.113.5 and earlier. This example uses `$PROXY_BASE_URL` for the origin of the proxy and `$LITELLM_MASTER_KEY` for the admin credential. See [file and database ownership](../proxy/configs.md#configyaml-vs-database-settings).
+On a proxy connected to PostgreSQL, enable `general_settings.store_model_in_db` and omit `claude_code_gateway_managed_settings` from YAML so the database owns that field. Without `store_model_in_db` the proxy will simply ignore the stored document at startup and only the worker which processed the write will see it. A proxy admin can then replace the entire document via the config API. Swagger does not list this endpoint in v1.113.5 and earlier. This example uses `$PROXY_BASE_URL` as the origin of the proxy and `$LITELLM_MASTER_KEY` as the admin credential. See [file and database ownership](../proxy/configs.md#configyaml-vs-database-settings).
 
 ```bash
 curl --fail-with-body -X POST "$PROXY_BASE_URL/config/field/update" \
@@ -280,11 +280,11 @@ curl --fail-with-body -X POST "$PROXY_BASE_URL/config/field/update" \
   }'
 ```
 
-Read `GET /claude_code_gateway/managed/settings` with a gateway session token to verify that `settings.permissions.defaultMode` is `plan`. All teams receive this document. Other workers and pods load it on their next config reload, which runs every 30 seconds by default (`general_settings.proxy_config_reload_interval_seconds`).
+Read `GET /claude_code_gateway/managed/settings` with a gateway session token to confirm that `settings.permissions.defaultMode` is `plan`. All teams get this document. Other workers and pods will load it on their next config reload (which by default is every 30 seconds, `general_settings.proxy_config_reload_interval_seconds`).
 
 ### Set the default model
 
-On gateway sessions Claude Code chooses the model behind **Default** and the `opus` alias by itself, and it can be an older Opus than the one Claude Code uses with the Anthropic API. Claude Code 2.1.341, for example, sends `claude-opus-4-7` on gateway sessions. To choose the model yourself, set `ANTHROPIC_DEFAULT_OPUS_MODEL` in the managed `env` block to a model name the proxy resolves
+On gateway sessions Claude Code will pick the model behind **Default** and `opus` (the alias) on its own and that can be an older Opus than the one that Claude Code is using via the Anthropic API. For instance Claude Code 2.1.341 will send `claude-opus-4-7` on gateway sessions. If you want to pick the model yourself then you set `ANTHROPIC_DEFAULT_OPUS_MODEL` in the managed `env` block to a model name that the proxy will resolve.
 
 ```yaml
 general_settings:
@@ -294,19 +294,19 @@ general_settings:
       ANTHROPIC_DEFAULT_OPUS_MODEL: {{anthropic_large}}
 ```
 
-Claude Code applies it the next time a developer signs in or starts a session, and `/model` then shows Default and Opus as that model. Claude Code's [model configuration](https://code.claude.com/docs/en/model-config) page lists the matching variables for the other aliases
+Claude Code applies it the next time a dev signs in or starts a session and `/model` then shows Default and Opus as that model. The Claude Code [model configuration](https://code.claude.com/docs/en/model-config) page will list the matching variables for the other aliases.
 
 ## 5. Telemetry
 
-In sessions signed in via `/login`, Claude Code sends its OpenTelemetry exports (OTLP over HTTP; gRPC is not supported on gateway sessions) to the gateway rather than to a locally configured `OTEL_EXPORTER_OTLP_ENDPOINT`, unless a managed setting specifies another collector. The `env` block above turns the exporters on and points them at the proxy which serves `POST /claude_code_gateway/v1/metrics`, `/v1/logs` and `/v1/traces`, all authenticated with the same token and which responds with `200`. Currently the proxy receives these exports and just drops them. Per-request usage, spend and logs are all coming from the proxy's own logging on `/claude_code_gateway/v1/messages` rather than from the OTLP stream. If you're already collecting Claude Code telemetry then set `OTEL_EXPORTER_OTLP_ENDPOINT` in the managed settings to point at your collector instead.
+In sessions signed in via `/login`, Claude Code sends its OpenTelemetry exports (OTLP over HTTP - gRPC is not supported on gateway sessions) to the gateway rather than to a locally configured `OTEL_EXPORTER_OTLP_ENDPOINT` (unless a managed setting tells it to point at some other collector). The `env` block above turns the exporters on and points them at the proxy which serves `POST /claude_code_gateway/v1/metrics`, `/v1/logs` and `/v1/traces` (all of which are authenticated with the same token) and which responds with `200`. The proxy currently receives these exports and just drops them. All per-request usage, spend and logs are coming from the proxy's own logging on `/claude_code_gateway/v1/messages` rather than from the OTLP stream. If you're already collecting Claude Code telemetry then set `OTEL_EXPORTER_OTLP_ENDPOINT` in the managed settings to point at your collector instead.
 
 ## Deployment topologies
 
-**Claude Code to LiteLLM.** The setup on this page is: the developer signs in via LiteLLM, LiteLLM holds the provider credentials and the [model access](../proxy/virtual_keys), [budgets](../proxy/budgets), [rate limits](../proxy/rate_limits) and [logging](../proxy/logging) proxy settings apply per user and per team. This is the setup to select if LiteLLM is already your gateway for other clients.
+**Claude Code to LiteLLM.** The setup here is: the developer logs in via LiteLLM, LiteLLM has the provider credentials and the [model access](../proxy/virtual_keys), [budgets](../proxy/budgets), [rate limits](../proxy/rate_limits) and [logging](../proxy/logging) proxy settings are per user and per team. That's the setup you'd have if LiteLLM is already your gateway for other clients.
 
-**Claude Code to LiteLLM behind a load balancer.** Again the same with a number of replicas: `PROXY_BASE_URL` names the balancer so the discovery document and the browser URL both point the developer at an address they can reach. TLS terminates at the balancer on a private hostname and Redis is configured such that the device flow can complete on any replica. Sticky sessions are not required.
+**Claude Code to LiteLLM behind a load balancer.** Again the same with a number of replicas. `PROXY_BASE_URL` names the balancer so that both the discovery document and the browser URL take the developer to an address they can actually reach. TLS terminates at the balancer on a private hostname and Redis is set up such that the device flow can complete on any replica. Sticky sessions are not required.
 
-**Claude Code to the Claude apps gateway to LiteLLM.** Anthropic provide no hosted gateway. The [Claude apps gateway](https://code.claude.com/docs/en/claude-apps-gateway) is software that you run yourself. If you're already running it (either for your IdP group policies or because Claude Desktop connects via it) then you can have it front LiteLLM as an `anthropic` upstream with the `base_url` being the proxy and the `api_key` being a LiteLLM virtual key. Set `forward_user_identity: true` on that upstream and the Claude apps gateway will add `x-litellm-end-user-id` (the developer's email) to every request it forwards. LiteLLM will read that header as [legacy end-user ID](../proxy/legacy_end_users.md) with no further configuration required, so spend is tracked per developer even though the proxy sees a single key. A `429` from LiteLLM on such a request will be returned to the developer as-is rather than failing over to another upstream (Claude apps gateway v2.1.267 or later), so per customer budgets and rate limits will be honoured. In this topology the sign in and managed settings are the Claude apps gateway's and `enable_claude_code_gateway` is off on LiteLLM.
+**Claude Code to the Claude apps gateway to LiteLLM.** Anthropic provide no hosted gateway. The [Claude apps gateway](https://code.claude.com/docs/en/claude-apps-gateway) is software that you run yourself. If you're already running it (either for your IdP group policies or because Claude Desktop is connecting via it) then you can have it in front of LiteLLM as an `anthropic` upstream with the `base_url` as the proxy and the `api_key` as a LiteLLM virtual key. Set `forward_user_identity: true` on that upstream and the Claude apps gateway will add `x-litellm-end-user-id` (the developer's email) to every request it forwards. LiteLLM will see that header as [legacy end-user ID](../proxy/legacy_end_users.md) with no further configuration required, so spend is tracked per developer even though the proxy sees a single key. A `429` from LiteLLM on such a request will be returned to the developer as-is rather than failing over to another upstream (Claude apps gateway v2.1.267 or later), so per customer budgets and rate limits will be respected. In this topology the sign in and managed settings are the Claude apps gateway's and `enable_claude_code_gateway` is off on LiteLLM.
 
 ```yaml
 upstreams:
@@ -319,21 +319,21 @@ upstreams:
 
 ## Known limits
 
-Revocation only covers the refresh token. The session token is self-contained so the session token that a developer had at `/logout` will continue to work until it expires within `LITELLM_CLI_JWT_EXPIRATION_HOURS`.
+Revocation only applies to the refresh token. The session token is self-contained so the session token you had at `/logout` will still work until it expires within `LITELLM_CLI_JWT_EXPIRATION_HOURS`.
 
-A replayed refresh token is refused on its own and ends nothing else. A copy of a refresh token that renews prior to the real one will keep its chain alive. The real Claude Code will drop its refresh token on that refusal and that leaves `/logout` with nothing to revoke. Deactivating or deleting the user in LiteLLM or removing them from the team is what kills that chain.
+A replayed refresh token is refused on its own and ends nothing else. A copy of a refresh token which renews prior to the real one will keep its chain alive. The real Claude Code will drop its refresh token on that refusal and that leaves `/logout` with nothing to revoke. It's the deactivation/deletion of the user in LiteLLM or removal from the team that kills that chain.
 
 The refresh token is signed with the MCP gateway's session signing keys (derived from `master_key` unless `general_settings.mcp_session_token_signing` is set). On a proxy where that block can't be loaded sign-in will still work but will return no refresh token and the proxy will log the fault - the dev is then back to signing in at every expiry until that's sorted.
 
-A session remains with the team it was issued to and each renewal continues with that same team. If a developer wants to use models from another team they simply run `/login` again and select the required team on the sign in page <SinceVersion v="1.109.0" />. Earlier versions of the product have no mechanism to select a different team in Claude Code and `lite login` provides a team picker if you need a token for a different team.
+A session stays with the team it was issued to and each renewal continues with that same team. If a dev wants to use models from a different team they simply run `/login` again and select the required team on the sign in page <SinceVersion v="1.109.0" />. Previous versions of the product had no way of selecting a different team in Claude Code and `lite login` does provide a team picker if you need a token for a different team.
 
-`HEAD /claude_code_gateway/api/hello` is not served and answers `404`, and sign-in, managed settings, and inference do not depend on it. `GET /claude_code_gateway/v1/models` is served <SinceVersion v="1.109.0" />, and earlier releases answer `404` there. Model discovery through `/v1/models` is off in Claude Code unless `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` is set, and without it the `/model` picker shows Claude Code's built-in list, which is why the proxy config keeps the `anthropic/*` wildcard. The team's model list still decides which of those models a developer may use
+`HEAD /claude_code_gateway/api/hello` is not served and answers `404`, sign-in, managed settings and inference are all independent of it. `GET /claude_code_gateway/v1/models` is served <SinceVersion v="1.109.0" /> and earlier versions answer `404` there. Model discovery via `/v1/models` is off for Claude Code unless `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` is set and without it the `/model` picker will show Claude Code's built-in list which is why the proxy config has the `anthropic/*` wildcard. The team's model list still determines which of those models a developer can use.
 
-Claude Code disables server side WebSearch on gateway sessions and uses the 5 minute prompt cache TTL rather than the 1 hour one as it can't see which upstream the gateway is routing to. That's a Claude Code thing for any gateway (LiteLLM included).
+Claude Code disables server side WebSearch on gateway sessions and just uses the 5 minute prompt cache TTL rather than the 1 hour one as it can't see which upstream the gateway is routing to. That's a Claude Code thing for any gateway (applies to LiteLLM too).
 
 ## Related docs
 
-- [CLI SSO Authentication](../proxy/cli_sso): the device flow the gateway reuses, token lifetime, the PKCE sign-in whose refresh token family and revocation this gateway reuses, and the native client contract
+- [CLI SSO Authentication](../proxy/cli_sso): the device flow that the gateway reuses, token lifetime, the PKCE sign-in whose refresh token family and revocation this gateway reuses, and the native client contract
 - [SSO for Admin UI](../proxy/admin_ui_sso): configuring Google, Microsoft, Okta, or generic OIDC on the proxy
 - [Claude Code with Okta SSO (JWT Auth)](./claude_code_okta_sso): the `apiKeyHelper` alternative, where Claude Code sends the IdP token itself
 - [Claude Code Quickstart](./claude_responses_api): basic Claude Code with LiteLLM setup using an API key

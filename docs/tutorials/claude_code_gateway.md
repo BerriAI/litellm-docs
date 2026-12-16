@@ -10,13 +10,13 @@ Choose [Claude apps gateway setup](#gateway-setup), [Lite CLI SSO](#lite-cli-sso
 
 ## Claude apps gateway setup {#gateway-setup}
 
-Use the [Claude apps gateway](https://code.claude.com/docs/en/claude-apps-gateway) sign in flow with LiteLLM implementing its gateway protocol. The request goes directly from Claude Code to LiteLLM which will then handle the provider credentials and usage tracking at both the user and team level.
+Use the [Claude apps gateway](https://code.claude.com/docs/en/claude-apps-gateway) sign in flow with LiteLLM implementing its gateway protocol. The request goes straight from Claude Code to LiteLLM which will then be responsible for the provider credentials and usage tracking at both the user and team level.
 
-See [Set monthly allowances for SSO users without SCIM](../proxy/identity_provisioning.md#set-monthly-allowances-for-sso-users-without-scim) to select personal or team member budgets for these sessions without the need to issue virtual keys or set up SCIM.
+See [Set monthly allowances for SSO users without SCIM](../proxy/identity_provisioning.md#set-monthly-allowances-for-sso-users-without-scim) to select personal or team member budgets for these sessions (no need to issue virtual keys or set up SCIM).
 
 <span id="1-turn-the-gateway-on" />
 
-**Prerequisites:** Claude Code **v2.1.195 or later** and a LiteLLM gateway with [the Claude apps gateway turned on](./claude_code_gateway_reference.md#1-turn-the-gateway-on). Developers can sign in via the gateway's custom UI SSO handler or SSO provider, or via the gateway's Admin UI username and password login if it has neither <SinceVersion v="1.114.0" />. Ask your administrator for the gateway URL.
+**Prerequisites:** Claude Code **v2.1.195 or later** and a LiteLLM gateway with [the Claude apps gateway turned on](./claude_code_gateway_reference.md#1-turn-the-gateway-on). Developers can sign in via the gateway's custom UI SSO handler or SSO provider or via the gateway's Admin UI username and password login if it has neither <SinceVersion v="1.114.0" />. Ask your admin for the gateway URL.
 
 ### 1. Configure Claude Code {#3-point-claude-code-at-the-proxy}
 
@@ -41,9 +41,9 @@ These settings have to be in the managed file. Claude Code just ignores them in 
 
 ### 2. Sign in {#3-sign-in}
 
-Run `claude` or enter `/login` into an existing session. Trust your gateway, log into LiteLLM in the browser and verify the code that's shown in the terminal. Claude Code will then show you **Cloud gateway**. Send a prompt and check LiteLLM **Logs**.
+Run `claude` or enter `/login` into an existing session. Trust your gateway, log into LiteLLM in the browser and verify the code that appears in the terminal. Claude Code will then show you **Cloud gateway**. Send a prompt and check LiteLLM **Logs**.
 
-To skip team selection and attribute spend to one team, have your administrator [set a default team for gateway sign-in](./claude_code_gateway_reference.md#set-a-default-team-for-gateway-sign-in).
+To skip the team selection and attribute spend to one team, have your admin [set a default team for gateway sign-in](./claude_code_gateway_reference.md#set-a-default-team-for-gateway-sign-in).
 
 <span id="how-it-works" />
 <span id="2-verify-from-the-command-line" />
@@ -54,17 +54,17 @@ To skip team selection and attribute spend to one team, have your administrator 
 <span id="known-limits" />
 <span id="related-docs" />
 
-For network requirements and deployment options see [Claude's official gateway guide](https://code.claude.com/docs/en/claude-apps-gateway). [LiteLLM gateway reference](./claude_code_gateway_reference.md) covers managed policies, session lifetime and known limits.
+For network requirements and deployment options see [Claude's official gateway guide](https://code.claude.com/docs/en/claude-apps-gateway). [LiteLLM gateway reference](./claude_code_gateway_reference.md) covers the managed policies, session lifetime and known limits.
 
 ## Lite CLI SSO
 
-Sign in to LiteLLM via your organization's SSO or via your LiteLLM username and password if the gateway has no SSO provider. Inference will use the gateway's provider credentials and will be charged to your organization. A Claude subscription is not required.
+Sign in to LiteLLM via your organization's SSO or via your LiteLLM username and password if the gateway doesn't have an SSO provider. Inference will use the gateway's provider credentials and will be charged to your organization. A Claude subscription is not required.
 
 **Prerequisites:** The [`lite` CLI](../proxy/management_cli.md) and a gateway with [CLI SSO configured](../proxy/cli_sso.md#configuration).
 
 ### Configure once
 
-Replace the base URL with your gateway's URL. Set `claude_subscription` to `false` to select gateway funded inference (this will include the case where you previously used subscription mode).
+Replace the base URL with your gateway's URL. Set `claude_subscription` to `false` to select gateway funded inference (this will cover the case where you had previously used subscription mode).
 
 ```bash
 lite config set base_url https://litellm.example.com
@@ -79,11 +79,11 @@ lite login      # only when you're not signed in; uses PKCE automatically
 lite claude
 ```
 
-Sign in to LiteLLM in the browser. On a gateway with a custom UI SSO handler, run `lite login --no-pkce` instead and enter the code that appears in the terminal <SinceVersion v="1.114.0" /> as the PKCE sign in doesn't complete via that handler. `lite claude` will launch Claude Code with your LiteLLM credentials. Send a prompt and check LiteLLM **Logs**.
+Sign in to LiteLLM in the browser. On a gateway with a custom UI SSO handler, run `lite login --no-pkce` instead and enter the code that appears in the terminal <SinceVersion v="1.114.0" /> as the PKCE sign in doesn't complete via that handler. `lite claude` will then launch Claude Code with your LiteLLM credentials. Send a prompt and check LiteLLM **Logs**.
 
 ## Claude subscription through gateway {#claude-subscription}
 
-Use your own Claude subscription for inference whilst routing through LiteLLM. Your claude.ai login will remain active.
+Use your own Claude subscription for inference via LiteLLM. Your claude.ai login will remain active.
 
 **Prerequisites:** The [`lite` CLI](../proxy/management_cli.md) and a gateway configured for [CLI sign-in](../proxy/cli_sso.md#configuration) and [Claude subscription routing](./claude_code_max_subscription.md#step-1-configure-litellm-proxy).
 
@@ -104,6 +104,6 @@ lite login      # only when you're not signed in; uses PKCE automatically
 lite claude     # keeps your claude.ai login; no flags needed
 ```
 
-Just make sure you've removed any `apiKeyHelper` or static API credential from your Claude Code settings prior to using subscription mode.
+Just make sure you've got any `apiKeyHelper` or static API credential removed from your Claude Code settings prior to using subscription mode.
 
-`lite login` logs you in to LiteLLM. If you're on a gateway with a custom UI SSO handler then you need to run `lite login --no-pkce` and enter the code that appears in the terminal <SinceVersion v="1.114.0" /> as the PKCE sign in doesn't complete via that handler. Claude Code has its own subscription login so if you're asked to sign in to your Claude account you'll need to do that. Send a prompt and check LiteLLM **Logs**.
+`lite login` logs you in to LiteLLM. If you're on a gateway with a custom UI SSO handler then you'll need to run `lite login --no-pkce` and enter the code that appears in the terminal <SinceVersion v="1.114.0" /> as the PKCE sign in won't complete via that handler. Claude Code has its own subscription login so if you're asked to sign in to your Claude account you'll need to do that. Send a prompt and check LiteLLM **Logs**.
