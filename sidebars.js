@@ -968,6 +968,7 @@ const sidebars = {
             "proxy/virtual_keys",
             { type: "doc", id: "proxy/identity_provisioning", label: "Provision users, teams, and keys" },
             { type: "doc", id: "tutorials/scim_litellm", label: "Provision with SCIM", className: "sidebar-enterprise" },
+            { type: "doc", id: "proxy/ldap_sync", label: "LDAP Team Sync" },
             "proxy/service_accounts",
             "proxy/master_key_rotations",
           ],
