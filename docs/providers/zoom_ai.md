@@ -22,7 +22,7 @@ Set `ZOOM_AI_API_KEY` to your Zoom AI Services key or pass `api_key`. To use a d
 
 `zoom_ai/auto` allows Scribe to pick the model. Without `language` LiteLLM has to have Scribe determine the language once and then run that language's model. A clip of just a few seconds can be incorrectly detected as the wrong language so in that scenario you'd need to pass `language` or use `zoom-scribe-multilingual` for short clips. LiteLLM prices each call at the model that Scribe says it ran, per billed second of audio and at the Fast rate where that model has no price of its own as Scribe's auto-select will pick a standard model.
 
-Diarisation and language detection are charged on top of the model rate (billed per second) whenever those features are turned on. Text polishing is charged whenever Scribe returns `polished_text`. Language detection is on when you pass `language_detection` with either `once` or `continuous` or when you run `zoom-scribe-multilingual` or `auto` without `language` or text polishing.
+Diarisation and language detection are charged on top of the model rate (billed per second) whenever those features are turned on. Text polishing is charged the same way whenever Scribe returns `polished_text`. Language detection is on when you pass `language_detection` with either `once` or `continuous` or when you run `zoom-scribe-multilingual` or `auto` without `language` or text polishing.
 
 Text polishing only works in English and Scribe can't combine it with language detection. So with `text_polishing=True` and no `language` LiteLLM just turns language detection off and Scribe transcribes the audio as English. Polishing with a non-English `language` or model results in a 400 from Zoom.
 
@@ -114,4 +114,4 @@ print(result.text)
 
 LiteLLM passes these Scribe options through to Zoom. `diarization`, `word_time_offsets`, `channel_separation` and `profanity_filter` take booleans. `segmentation_mode` and `vocabulary_id` take strings. `vocabulary` takes a list of phrases to boost. `language_detection` takes a mode (e.g. `continuous`) or Scribe's full JSON object. `text_polishing=True` adds a cleaned up `polished_text` alongside the raw `text`.
 
-`json` returns `text` and `usage` and `text` returns the transcript only. `verbose_json` returns `duration`, `language` if Scribe reports one, `segments` with numeric ids and `words` with their timings if Scribe returns them. `diarized_json` returns `segments` in OpenAI's diarised form (with string ids, `type` and `speaker`). `usage` returns the billed seconds.
+`json` returns `text` and `usage` and `text` returns the transcript only. `verbose_json` also returns `duration`, `language` if Scribe reports one, `segments` with numeric ids and `words` with their timings if Scribe returns them. `diarized_json` returns `segments` in OpenAI's diarised form (with string ids, `type` and `speaker`). `usage` returns the billed seconds.
