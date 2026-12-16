@@ -28,7 +28,7 @@ import os
 # set api keys 
 os.environ["OPENAI_API_KEY"] = ""
 
-response = image_generation(prompt="A cute baby sea otter", model="dall-e-3")
+response = image_generation(prompt="A cute baby sea otter", model="gpt-image-2.6-flare")
 
 print(f"response: {response}")
 ```
@@ -39,11 +39,10 @@ print(f"response: {response}")
 
 ```yaml showLineNumbers
 model_list:
-  - model_name: gpt-image-1 ### RECEIVED MODEL NAME ###
+  - model_name: gpt-image-2.6-flare ### RECEIVED MODEL NAME ###
     litellm_params: # all params accepted by litellm.image_generation()
-      model: azure/gpt-image-1 ### MODEL NAME sent to `litellm.image_generation()` ###
-      api_base: https://my-endpoint-europe-berri-992.openai.azure.com/
-      api_key: "os.environ/AZURE_API_KEY_EU" # does os.getenv("AZURE_API_KEY_EU")
+      model: openai/gpt-image-2.6-flare ### MODEL NAME sent to `litellm.image_generation()` ###
+      api_key: "os.environ/OPENAI_API_KEY" # does os.getenv("OPENAI_API_KEY")
 
 ```
 
@@ -65,7 +64,7 @@ curl -X POST 'http://0.0.0.0:4000/v1/images/generations' \
 -H 'Content-Type: application/json' \
 -H "Authorization: Bearer $LITELLM_API_KEY" \
 -d '{
-    "model": "gpt-image-1",
+    "model": "gpt-image-2.6-flare",
     "prompt": "A cute baby sea otter",
     "n": 1,
     "size": "1024x1024"
@@ -77,7 +76,7 @@ curl -X POST 'http://0.0.0.0:4000/v1/images/generations' \
 
 ```python showLineNumbers
 from openai import OpenAI
-client = openai.OpenAI(
+client = OpenAI(
     api_key="sk-<your-litellm-api-key>",
     base_url="http://0.0.0.0:4000"
 )
@@ -85,7 +84,7 @@ client = openai.OpenAI(
 
 image = client.images.generate(
     prompt="A cute baby sea otter",
-    model="dall-e-3",
+    model="gpt-image-2.6-flare",
 )
 
 print(image)
@@ -124,17 +123,15 @@ Any non-openai params will be treated as provider specific params and will be se
 
 - `model`: *string (optional)* The model to use for image generation. Defaults to openai/gpt-image-1
 
-- `n`: *int (optional)* The number of images to generate. Must be between 1 and 10. For dall-e-3, only n=1 is supported.
+- `n`: *int (optional)* The number of images to generate. Must be between 1 and 10.
 
 - `quality`: *string (optional)* The quality of the image that will be generated.
   *   `auto` (default) will automatically select the best quality for the given model.
-  *   `high`, `medium` and `low` are supported for `gpt-image-1`.
-  *   `hd` and `standard` are supported for `dall-e-3`.
-  *   `standard` is the only option for `dall-e-2`.
+  *   `high`, `medium` and `low` are supported for OpenAI's `gpt-image` models.
   
-- `response_format`: *string (optional)* The format in which the generated images are returned. Must be either url or b64_json.
+- `response_format`: *string (optional)* The format in which the generated images are returned. Must be either url or b64_json. OpenAI's `gpt-image` models always return `b64_json` and reject this param, so leave it out for them or set `drop_params=True`.
 
-- `size`: *string (optional)* The size of the images generated. For `gpt-image-1` must be one of `1024x1024`, `1536x1024` (landscape), `1024x1536` (portrait) or `auto` (default). For `dall-e-2` must be one of `256x256`, `512x512` or `1024x1024`. For `dall-e-3` must be one of `1024x1024`, `1792x1024` or `1024x1792`.
+- `size`: *string (optional)* The size of the images generated. For OpenAI's `gpt-image` models use `1024x1024`, `1536x1024` (landscape), `1024x1536` (portrait) or `auto` (default). Smaller sizes such as `512x512` are rejected.
 
 - `timeout`: *integer* - The maximum time (in seconds) to wait for the API to respond. Defaults to 600 seconds (10 minutes).
 
@@ -142,7 +139,7 @@ Any non-openai params will be treated as provider specific params and will be se
 
 - `api_base`: *string (optional)* - The api endpoint you want to call the model with
 
-- `api_version`: *string (optional)* - (Azure-specific) the api version for the call; required for dall-e-3 on Azure
+- `api_version`: *string (optional)* - (Azure-specific) the api version for the call
 
 - `api_key`: *string (optional)* - The API key to authenticate and authorise the requests. If not supplied the default API key will be used.
 
@@ -170,14 +167,13 @@ Any non-openai params will be treated as provider specific params and will be se
 from litellm import image_generation
 import os
 os.environ['OPENAI_API_KEY'] = ""
-response = image_generation(model='gpt-image-1', prompt="cute baby otter")
+response = image_generation(model='gpt-image-2.6-flare', prompt="cute baby otter")
 ```
 
 | Model Name           | Function Call                               | Required OS Variables                |
 |----------------------|---------------------------------------------|--------------------------------------|
-| gpt-image-1 | `image_generation(model='gpt-image-1', prompt="cute baby otter")` | `os.environ['OPENAI_API_KEY']`       |
-| dall-e-3 | `image_generation(model='dall-e-3', prompt="cute baby otter")` | `os.environ['OPENAI_API_KEY']`       |
-| dall-e-2 | `image_generation(model='dall-e-2', prompt="cute baby otter")` | `os.environ['OPENAI_API_KEY']`       |
+| gpt-image-2.6-flare | `image_generation(model='gpt-image-2.6-flare', prompt="cute baby otter")` | `os.environ['OPENAI_API_KEY']`       |
+| gpt-image-2.6-sunburst | `image_generation(model='gpt-image-2.6-sunburst', prompt="cute baby otter")` | `os.environ['OPENAI_API_KEY']`       |
 
 ## Azure OpenAI Image Generation Models
 
@@ -205,9 +201,8 @@ print(response)
 
 | Model Name           | Function Call                               |
 |----------------------|---------------------------------------------|
-| gpt-image-1 | `image_generation(model="azure/<your deployment name>", prompt="cute baby otter")` |
-| dall-e-3 | `image_generation(model="azure/<your deployment name>", prompt="cute baby otter")` |
-| dall-e-2 | `image_generation(model="azure/<your deployment name>", prompt="cute baby otter")` |
+| gpt-image-2.5-flare | `image_generation(model="azure/<your deployment name>", prompt="cute baby otter")` |
+| gpt-image-2.5-sunburst | `image_generation(model="azure/<your deployment name>", prompt="cute baby otter")` |
 
 ## Xinference Image Generation Models
 

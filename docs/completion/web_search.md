@@ -18,23 +18,20 @@ Each provider uses their own search backend:
 
 | Provider | Search Engine | Notes |
 |----------|---------------|-------|
-| **OpenAI** (`gpt-5-search-api`, `gpt-4o-search-preview`, `gpt-4o-mini-search-preview`) | OpenAI's internal search | Real-time web data |
+| **OpenAI** (`gpt-5-search-api`) | OpenAI's internal search | Real-time web data |
 | **xAI** (`grok-3`) | xAI's search + X/Twitter | Real-time social media data |
 | **Google AI/Vertex** (`gemini-2.0-flash`) | **Google Search** | Uses actual Google search results |
 | **Anthropic** (`claude-3-5-sonnet`) | Anthropic's web search | Real-time web data |
 | **Perplexity** | Perplexity's search engine | AI-powered search and reasoning |
 
 :::warning[Important: Only Search Models Support `web_search_options`]
-For OpenAI, only dedicated search models support the `web_search_options` parameter:
-- `gpt-4o-search-preview`
-- `gpt-4o-mini-search-preview`
-- `gpt-5-search-api`
+For OpenAI, only the dedicated search model `gpt-5-search-api` supports the `web_search_options` parameter.
 
 **Regular models like `{{openai_large}}` and `{{openai_small}}` do not support `web_search_options`**
 :::
 
 :::tip[The `web_search_options` parameter is optional]
-Search models (like `gpt-4o-search-preview`) **automatically search the web** even without the `web_search_options` parameter.
+Search models (like `gpt-5-search-api`) **automatically search the web** even without the `web_search_options` parameter.
 
 Use `web_search_options` when you need to:
 - Adjust `search_context_size` (`"low"`, `"medium"`, `"high"`)
@@ -51,7 +48,7 @@ OpenAI offers two distinct ways to use web search depending on the endpoint and 
 
 | Approach | Endpoint | Models | How to enable |
 |----------|----------|--------|---------------|
-| **Search Models** | `/chat/completions` | `gpt-5-search-api`, `gpt-4o-search-preview`, `gpt-4o-mini-search-preview` | Pass `web_search_options` parameter |
+| **Search Models** | `/chat/completions` | `gpt-5-search-api` | Pass `web_search_options` parameter |
 | **Web Search Tool** | `/responses` | `{{openai_large}}`, `{{openai_small}}`, and other regular models | Pass `web_search_preview` tool |
 
 :::tip[Search models search automatically]
@@ -93,11 +90,6 @@ model_list:
   - model_name: gpt-5-search-api
     litellm_params:
       model: openai/gpt-5-search-api
-      api_key: os.environ/OPENAI_API_KEY
-
-  - model_name: gpt-4o-search-preview
-    litellm_params:
-      model: openai/gpt-4o-search-preview
       api_key: os.environ/OPENAI_API_KEY
 
   # xAI
@@ -297,7 +289,7 @@ response = client.chat.completions.create(
 Use the `web_search_preview` tool with models like `{{openai_large}}`, `{{openai_small}}`, etc.
 
 :::info
-Search-dedicated models like `gpt-5-search-api` and `gpt-4o-search-preview` do **not** support the `/responses` endpoint. Use them with `/chat/completions` + `web_search_options` instead (see above).
+Search-dedicated models like `gpt-5-search-api` do **not** support the `/responses` endpoint. Use them with `/chat/completions` + `web_search_options` instead (see above).
 :::
 
 ### Quick Start
@@ -489,7 +481,6 @@ Use `litellm.supports_web_search(model="model_name")` -> returns `True` if model
 ```python showLineNumbers
 # Check OpenAI models
 assert litellm.supports_web_search(model="openai/gpt-5-search-api") == True
-assert litellm.supports_web_search(model="openai/gpt-4o-search-preview") == True
 
 # Check xAI models
 assert litellm.supports_web_search(model="xai/grok-3") == True
@@ -515,13 +506,6 @@ model_list:
   - model_name: gpt-5-search-api
     litellm_params:
       model: openai/gpt-5-search-api
-      api_key: os.environ/OPENAI_API_KEY
-    model_info:
-      supports_web_search: True
-
-  - model_name: gpt-4o-search-preview
-    litellm_params:
-      model: openai/gpt-4o-search-preview
       api_key: os.environ/OPENAI_API_KEY
     model_info:
       supports_web_search: True
@@ -582,12 +566,6 @@ Expected Response
   "data": [
     {
       "model_group": "gpt-5-search-api",
-      "providers": ["openai"],
-      "max_tokens": 128000,
-      "supports_web_search": true
-    },
-    {
-      "model_group": "gpt-4o-search-preview",
       "providers": ["openai"],
       "max_tokens": 128000,
       "supports_web_search": true
