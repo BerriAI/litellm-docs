@@ -48,7 +48,7 @@ Decision routes are available <SinceVersion v="1.104.2" />, except the `v1.105.0
 
 | Provider or feature | Release |
 |---------------------|---------|
-| [Gemini Decision 1](./providers/gemini.md#decisions) | `v1.111.0-rc.1`, and `v1.108.16` on the 1.108.x LTS line |
+| [Gemini Decision 1 and Gemini Decision 2](./providers/gemini.md#decisions) | `v1.111.0-rc.1`, and `v1.108.16` on the 1.108.x LTS line |
 | vLLM, Microsoft Foundry, OpenRouter spend from `usage.cost` | `v1.104.3` |
 | Databricks serving endpoints, image input on Cloudflare Clef, [audio and video input](#audio-and-video-input) on Cloudflare Clef-omni, TypeSafe images and box questions | `v1.106.0` |
 | Databricks `ai_decide`, Fireworks AI, Laya and Bespoke Nimble, including the Add Model form, and a deployment's own [`supports_box_questions`](#box-questions-on-other-deployments) value in the config and the SDK | `v1.107.0-rc.1` |
@@ -66,7 +66,7 @@ Decision routes are available <SinceVersion v="1.104.2" />, except the `v1.105.0
 | Load balancing, fallbacks | Yes | Goes through the router like `/chat/completions` |
 | Image input | OpenAI, Gemini, Cloudflare Clef, Nace (every model id except `drex-v2.0`) and TypeSafe | TypeSafe needs the `TypeSafe-Danger-Zone-Images: true` header. Other providers return a 400, or drop the images under `drop_params` |
 | JSON input | OpenAI | `azure/` deployments send the parts on as OpenAI does. Other providers, Microsoft Foundry included, return a 400 that names `input_json`, or drop the parts under `drop_params` |
-| Audio and video input | Gemini Decision 1 and Cloudflare Clef-omni | Other models return a 400, or drop the clips under `drop_params`, unless a [deployment flag](#audio-and-video-on-other-deployments) turns clips on. `openai/` and `azure/` deployments refuse clips whatever the flag says |
+| Audio and video input | Gemini Decision 1, Gemini Decision 2 and Cloudflare Clef-omni | Other models return a 400, or drop the clips under `drop_params`, unless a [deployment flag](#audio-and-video-on-other-deployments) turns clips on. `openai/` and `azure/` deployments refuse clips whatever the flag says |
 | Streaming | No | |
 
 ## Supported providers
@@ -74,7 +74,7 @@ Decision routes are available <SinceVersion v="1.104.2" />, except the `v1.105.0
 | Provider | Example model | Credentials | LiteLLM endpoint | Images |
 |----------|---------------|-------------|------------------|--------|
 | [OpenAI](https://developers.openai.com/api/docs/guides/decisions) | `openai/gpt-6-luna` | `OPENAI_API_KEY`, optional `OPENAI_BASE_URL` | `/v1/decisions` | Yes |
-| [Gemini](./providers/gemini.md#decisions) | `gemini/gemini-decision-1` | `GEMINI_API_KEY` | `/v1/systemone` | Yes |
+| [Gemini](./providers/gemini.md#decisions) | `gemini/gemini-decision-2` or `gemini/gemini-decision-1` | `GEMINI_API_KEY` | `/v1/decisions`, `/v1/systemone` | Yes |
 | [TypeSafe Jev](https://docs.typesafe.ai/api) | `typesafe/jev-latest` | `TYPESAFE_API_KEY`, optional `TYPESAFE_API_BASE` | `/v1/systemone` | With the [images header](#typesafe-images-box-questions-and-long-context) |
 | [OpenRouter](./providers/openrouter.md#decisions-jev) | `openrouter/typesafe/jev-1.14` | `OPENROUTER_API_KEY`, optional `OPENROUTER_API_BASE` | `/v1/systemone` | No |
 | [Fireworks AI](https://docs.fireworks.ai) (private preview) | `fireworks_ai/accounts/fireworks/routers/rune` | `FIREWORKS_AI_API_KEY` or `FIREWORKS_API_KEY`, optional `FIREWORKS_API_BASE` | `/v1/systemone` | No |
@@ -96,7 +96,7 @@ The host matters as well as the model. A decision model works only on a provider
 
 LiteLLM translates between the two formats, so the route you call does not limit which provider you can use. OpenAI receives OpenAI-format bodies, Gemini receives its native Decisions format and the other providers receive System One bodies. The answers come back in the format of the route you called. Text parts of an OpenAI `input` are joined into the System One `state`, and System One questions are named by their keys when they go to OpenAI
 
-Gemini Decision 1 answers yes/no, choice and rubric score questions, with text, images and inline audio/video input. Each request accepts up to 16 images and 20 MiB of decoded image data in total, including remote images downloaded by LiteLLM. Message inputs preserve text and image order. Box questions return 400. PDFs and remote audio/video URLs are not mapped by LiteLLM's Decisions input schema. Per-request `api_base` or `base_url` overrides require an explicit `api_key` in the same request or return 400, even when the deployment has a key. Configure custom deployment URLs with their own key. See the [Gemini setup](./providers/gemini.md#decisions)
+Gemini Decision 1 and Gemini Decision 2 will answer yes/no, choice and rubric score questions with text, images and inline audio/video input. Each request will accept up to 16 images and 20 MiB of decoded image data in total (including remote images downloaded by LiteLLM). Message inputs will preserve the text and image order. Box questions return 400. PDFs and remote audio/video URLs are not mapped by LiteLLM's Decisions input schema. Per-request `api_base` or `base_url` overrides will require an explicit `api_key` in the same request or will return 400 even if the deployment has a key. You can configure custom deployment URLs with their own key. See the [Gemini setup](./providers/gemini.md#decisions).
 
 Cloudflare model names without an `@cf/` prefix are expanded to `@cf/cloudflare/<model>`, and the `{"result": ...}` envelope Cloudflare returns is unwrapped so the response has the same shape as the other providers. On Databricks the model is the bare serving endpoint name and `DATABRICKS_API_BASE` points at `https://<workspace-host>/serving-endpoints`, so the request goes to that endpoint's `/invocations` route. `databricks/ai_decide` instead calls the `ai_decide` AI Function at `/api/2.0/ai-functions/ai-decide` on the same workspace, which needs the `ai_decide` preview turned on and reports no token usage. On Microsoft Foundry the model is your deployment name and `AZURE_AI_API_BASE` is the resource host, `https://<resource>.services.ai.azure.com`. A project-scoped base such as `https://<resource>.services.ai.azure.com/api/projects/<project>/openai/v1` is trimmed back to the host. Azure does not let you name a deployment `Microsoft-Decision-1`, so deploy it under another name and set `base_model` so cost tracking finds the price
 
@@ -442,7 +442,7 @@ On both routes, requests that break these rules, such as no questions at all, du
 
 ## Audio and video input
 
-Gemini Decision 1 and Cloudflare Clef-omni read audio and video clips along with the text. Send them in the top-level `audio` and `videos` fields, next to `state` on `/v1/systemone` or next to `input` on `/v1/decisions`. A request takes up to 4 audio clips and up to 2 video clips. Each clip is a base64 data URL such as `data:audio/wav;base64,...` or `data:video/mp4;base64,...`, with no media type parameters such as `;codecs=` before `;base64`, or an object such as `{"content_type": "audio/wav", "base64": "..."}`. `null` or an empty list means no clips of that kind. A clip in another form, or a request with more clips, gets a 400 before the provider is called. LiteLLM checks the number of clips, their form, and that an audio clip's media type starts with `audio/` and a video clip's with `video/`. Limits on clip length, size and exact format are the provider's.
+Gemini Decision 1, Gemini Decision 2 and Cloudflare Clef-omni will take audio and video clips along with the text. You send the clips in the top level `audio` and `videos` fields (adjacent to `state` on `/v1/systemone` or adjacent to `input` on `/v1/decisions`). A request can contain up to 4 audio clips and up to 2 video clips. Each clip is a base64 data URL (e.g. `data:audio/wav;base64,...` or `data:video/mp4;base64,...`) with no media type parameters (e.g. `;codecs=` prior to `;base64`), or an object (e.g. `{"content_type": "audio/wav", "base64": "..."}`). `null` or an empty list indicates no clips of that type. A clip in any other form or a request with more clips than permitted will result in a 400 prior to the provider being called. LiteLLM will validate the number of clips, their form and that the audio clip's media type begins with `audio/` and the video clip's with `video/`. Any limits on clip length, size and exact format are the provider's.
 
 ```yaml showLineNumbers
 model_list:
@@ -472,7 +472,7 @@ curl -X POST 'http://0.0.0.0:4000/v1/systemone' \
 -d @request.json
 ```
 
-LiteLLM reads the cost map to decide which models take clips, and the cost map marks only `cloudflare/clef-omni`. Clips sent to another model get a 400 that names `audio` or `videos` before the provider is called. With `drop_params` on, LiteLLM drops them instead, malformed or not, and sends the rest of the request. Deployments on `openai/` and `azure/` refuse clips whatever their flags say.
+LiteLLM looks at the cost map to work out which models get the clips, and the cost map marks `gemini/gemini-decision-1`, `gemini/gemini-decision-2` and `cloudflare/clef-omni`. The map bundled in versions prior to `v1.116.0-rc.1` doesn't include `gemini/gemini-decision-2` so a proxy using that map would need [the deployment flags on the Gemini page](./providers/gemini.md#decisions). Clips being sent to another model get a 400 that names `audio` or `videos` before the provider is even called. With `drop_params` on LiteLLM just drops the clips (malformed or not) and passes on the rest of the request. Deployments on `openai/` and `azure/` will simply reject the clips regardless of what the flags say.
 
 ### Audio and video on other deployments
 

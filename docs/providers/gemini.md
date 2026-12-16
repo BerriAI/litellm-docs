@@ -57,15 +57,17 @@ response = completion(
 
 ## Decisions {#decisions}
 
-Gemini Decision 1 answers yes/no, choice and rubric score questions through LiteLLM's [`/v1/decisions` and `/v1/systemone`](../decisions.md) routes <SinceVersion v="1.111.0" />, first in `v1.111.0-rc.1`, and in `v1.108.16` on the 1.108.x LTS line
+Gemini Decision 2 and Gemini Decision 1 answer yes/no, choice and rubric score questions via LiteLLM's [`/v1/decisions` and `/v1/systemone`](../decisions.md) routes <SinceVersion v="1.111.0" /> (first in `v1.111.0-rc.1`, and in `v1.108.16` on the 1.108.x LTS line). Both are $0.10 per 1M input tokens and $0 for output as they answer with probabilities rather than text.
 
-Set `GEMINI_API_KEY` in the proxy environment and add this deployment to `config.yaml`
+Google released Gemini Decision 2 on 15th December 2026 and LiteLLM's cost map has had its price since later that day. It operates on the same releases as Gemini Decision 1 with no upgrade as LiteLLM just passes the model name to Google as it is and reads the price from the cost map that the proxy pulls down at startup. A proxy which had loaded the cost map prior to the price being added will record all Gemini Decision 2 calls at $0, will return 400 for any of its audio or video clips and will report it as unhealthy on `/health` until it loads the map again. It does that on restart, or when an admin reloads the map with `POST /reload/model_cost_map` or [scheduled reload](../proxy/sync_models_github.md) (both of which require the proxy to be connected to a database).
+
+Set `GEMINI_API_KEY` in the proxy environment and add that deployment to `config.yaml`.
 
 ```yaml showLineNumbers
 model_list:
-  - model_name: gemini/gemini-decision-1
+  - model_name: gemini/gemini-decision-2
     litellm_params:
-      model: gemini/gemini-decision-1
+      model: gemini/gemini-decision-2
       api_key: os.environ/GEMINI_API_KEY
 ```
 
@@ -76,7 +78,7 @@ curl -X POST 'http://0.0.0.0:4000/v1/decisions' \
 -H "Authorization: Bearer $LITELLM_API_KEY" \
 -H 'Content-Type: application/json' \
 -d '{
-  "model": "gemini/gemini-decision-1",
+  "model": "gemini/gemini-decision-2",
   "input": "The mug arrived cracked.",
   "questions": [
     {"type": "predicate", "name": "damaged", "instructions": "Is the mug damaged?"},
@@ -98,9 +100,33 @@ curl -X POST 'http://0.0.0.0:4000/v1/decisions' \
 
 LiteLLM sends the request to Google's [Decisions API](https://aistudio.google.com/docs/decisions-api) at `/v1beta/decisions` with `x-goog-api-key` authentication. Both LiteLLM routes use the same deployment, with answers in the format of the route you call. Usage reports input tokens and zero output tokens for cost tracking
 
+The proxy uses the cost map that's bundled in its release in the following circumstances: when `LITELLM_LOCAL_MODEL_COST_MAP=True` is set, when `LITELLM_OFFLINE_MODE=true` is set on `v1.111.0` or later and when the download at startup fails (in which case it merely logs it as a warning). Pre-`v1.116.0-rc.1` releases don't have Gemini Decision 2 in their bundled map so they respond to its calls with no cost, reject its audio and video clips with a 400 (or drop them with `drop_params` on and answer without them) and report it as unhealthy on `/health`. A map loaded from `LITELLM_MODEL_COST_MAP_URL` has the same gap until its copy has Gemini Decision 2. Until you upgrade, you'll need to set the price, the mode and the clip support on the deployment and then remove those settings after the upgrade so that subsequent cost map changes do get to the deployment.
+
+```yaml showLineNumbers
+model_list:
+  - model_name: gemini/gemini-decision-2
+    litellm_params:
+      model: gemini/gemini-decision-2
+      api_key: os.environ/GEMINI_API_KEY
+      input_cost_per_token: 0.0000001
+      output_cost_per_token: 0
+    model_info:
+      mode: decisions
+      supports_audio_input: true
+      supports_video_input: true
+```
+
 Text, images and inline audio/video are supported. Each request accepts up to 16 images and 20 MiB of decoded image data in total, including remote images downloaded by LiteLLM. Message inputs preserve text and image order. Box questions return 400. PDFs and remote audio/video URLs are not mapped by LiteLLM's Decisions input schema
 
 Per-request `api_base` or `base_url` overrides require an explicit `api_key` in the same request or return 400, even when the deployment has a key. Configure custom deployment URLs with their own key to avoid sending shared Google credentials to another host
+
+### Move from Gemini Decision 1 to Gemini Decision 2
+
+A proxy with a current cost map just requires the model to be changed to `gemini/gemini-decision-2` and a proxy on the bundled map also requires the deployment settings as above. Google's [migration notes](https://aistudio.google.com/docs/decisions-api#calibration-migration) list two answers which return differently and suggest that you recalibrate every threshold when you switch versions. So re-check any cutoff your code applies to `noul`, a probability or a `confidence`, and the `threshold` on each check of a [decision model guardrail](../proxy/guardrails/decision_model.md).
+
+Yes/no answers use the full 0 to 1 range. Gemini Decision 1 returned values in the range 0.01 to 0.99. That covers `noul` on `/v1/systemone` and a predicate's `probability` on `/v1/decisions` so remove any client check that's expecting the old bounds. A yes/no `confidence` on `/v1/systemone` is the max of `noul` and (1 minus `noul`) so it still never goes below 0.5 but can now get to 1.0 rather than being capped at 0.99.
+
+The `score` answer's `confidence` now reflects how tightly the level probabilities cluster around `score` (Gemini Decision 1 returned the highest level probability). A gate tuned on Gemini Decision 1 confidence values will need new cutoffs derived from your own labeled examples of traffic. If you want to keep the old measure then just read the highest level probability in the answer's `probabilities` rather than `confidence`. On `/v1/decisions` that is the largest entry `probability` and on `/v1/systemone` it is the largest value.
 
 ## Supported OpenAI Params
 - temperature
