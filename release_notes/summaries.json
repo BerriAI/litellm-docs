@@ -1,6 +1,17 @@
 [
   {
     "folders": [
+      "v1.115.0rc1"
+    ],
+    "title": "LiteLLM v1.115.0rc1 adds Gateway Chat, artifacts and per-key IP limits",
+    "points": [
+      "Gateway Chat keeps conversation history on the gateway with a dashboard UI, and agents can publish gateway-hosted artifacts once an admin enables them.",
+      "Virtual keys can be limited to specific networks, identity-aware proxy sign-in works across the proxy and dashboard, and Antigravity traffic can go through LiteLLM.",
+      "Before you upgrade, update the LiteLLM Terraform provider with the proxy, and set `drop_params` if `/v1/responses` calls send reasoning `mode` or `context` to providers that do not support them."
+    ]
+  },
+  {
+    "folders": [
       "v1.113.5",
       "v1.112.7"
     ],
@@ -212,17 +223,6 @@
       "Streamed `/v1/messages` with retries on sends `message_start` while the model thinks again, a regression since v1.106.0.",
       "MCP OAuth users no longer get stuck after concurrent token refreshes, provider outages or a dead refresh grant.",
       "Adaptive thinking with no effort now runs at `high` on non-Claude models, so set a default `reasoning_effort` to keep `medium`."
-    ]
-  },
-  {
-    "folders": [
-      "v1.108.22"
-    ],
-    "title": "LiteLLM v1.108.22 (LTS) fixes Bedrock Converse extra_body, SDK fallbacks and cancelled request billing",
-    "points": [
-      "Bedrock Converse no longer returns 400 for requests that set `extra_body`.",
-      "SDK calls with `fallbacks=` or `model_list=` work again, a regression since v1.108.6.",
-      "Cancelled and timed-out requests are billed at the deployment's model price instead of $0."
     ]
   }
 ]
