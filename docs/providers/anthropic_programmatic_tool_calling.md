@@ -295,6 +295,8 @@ while response.choices[0].finish_reason == "tool_calls":
 
 The container ID is required here. Anthropic rejects a request that answers a tool call from code execution without it.
 
+<SinceVersion v="1.116.0" /> This loop works when Claude's code calls your tool more than once. Earlier versions answer the second round with a 400 that says `code_execution tool use with id srvtoolu_... was found without a corresponding code_execution_tool_result block`.
+
 ### Step 4: Final Response
 
 Once code execution completes, Claude provides the final response. The text is in `message.content`, and the output of each code execution run is in `message.provider_specific_fields["tool_results"]`:
