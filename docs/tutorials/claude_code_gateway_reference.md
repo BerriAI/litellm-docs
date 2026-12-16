@@ -217,7 +217,7 @@ Renewal and revocation work <SinceVersion v="1.106.0" />, first in `v1.106.0-rc.
 
 ## 4. Push managed settings from the proxy
 
-Anything you put under `claude_code_gateway_managed_settings` is served verbatim as the organization's managed settings to every client signed in through the gateway. The value is a Claude Code [managed settings](https://code.claude.com/docs/en/managed-settings) document, so the same keys work: `permissions`, `env`, hooks, allowed tools, and so on. Claude Code fetches it at startup and again every hour, and locked keys cannot be overridden locally
+Use `general_settings.claude_code_gateway_managed_settings` to serve one organization-wide [Claude Code managed settings](https://code.claude.com/docs/en/managed-settings) document. It can contain permissions, hooks, environment variables and other Claude Code settings. Claude Code fetches the document at startup and every hour. Locked settings take precedence over local overrides. This example sets the default permission mode and the telemetry destination in YAML.
 
 ```yaml
 general_settings:
@@ -260,6 +260,23 @@ curl -s http://localhost:4000/claude_code_gateway/managed/settings \
 Some settings need the developer's approval the first time they apply. A telemetry destination is one of them: Claude Code shows where telemetry will go and applies the block only once the developer accepts, so tell your developers to expect this screen
 
 <Image img={require('../../img/claude_code_gateway/managed_settings_approval.png')} style={{ width: '800px', height: 'auto' }} />
+
+### Store the organization-wide document in PostgreSQL
+
+On a proxy connected to PostgreSQL, enable `general_settings.store_model_in_db` and leave `claude_code_gateway_managed_settings` out of YAML so the database owns that field. Without `store_model_in_db`, the proxy ignores the stored document at startup and only the worker that served the write sees it. A proxy admin can then replace the whole document through the config API. Swagger does not list this endpoint in v1.113.5 and earlier. This example uses `$PROXY_BASE_URL` for the origin of the proxy and `$LITELLM_MASTER_KEY` for the admin credential. See [file and database ownership](../proxy/configs.md#configyaml-vs-database-settings).
+
+```bash
+curl --fail-with-body -X POST "$PROXY_BASE_URL/config/field/update" \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "config_type": "general_settings",
+    "field_name": "claude_code_gateway_managed_settings",
+    "field_value": {"permissions": {"defaultMode": "plan"}}
+  }'
+```
+
+Read `GET /claude_code_gateway/managed/settings` with a gateway session token to verify that `settings.permissions.defaultMode` is `plan`. All teams receive this document. Other workers and pods load it on their next config reload, which runs every 30 seconds by default (`general_settings.proxy_config_reload_interval_seconds`).
 
 ### Set the default model
 
@@ -307,8 +324,6 @@ The refresh token is signed with the MCP gateway's session signing keys, derived
 A session stays on the team it was issued for, and every renewal keeps that team. A developer who wants another team's models runs `/login` again and picks it on the sign-in page <SinceVersion v="1.109.0" />. Earlier releases have no way to pick another team in Claude Code, and `lite login` offers a team picker if a developer needs a token for another team
 
 `HEAD /claude_code_gateway/api/hello` is not served and answers `404`, and sign-in, managed settings, and inference do not depend on it. `GET /claude_code_gateway/v1/models` is served <SinceVersion v="1.109.0" />, and earlier releases answer `404` there. Model discovery through `/v1/models` is off in Claude Code unless `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` is set, and without it the `/model` picker shows Claude Code's built-in list, which is why the proxy config keeps the `anthropic/*` wildcard. The team's model list still decides which of those models a developer may use
-
-`enable_claude_code_gateway`, `claude_code_gateway_managed_settings`, and `allow_cli_sso_verification_uri_complete` are read from `general_settings` in `config.yaml` only; they cannot be set from the Admin UI or the database
 
 Claude Code disables server-side WebSearch on gateway sessions and uses the 5-minute prompt cache TTL rather than the 1-hour one, because it cannot see which upstream a gateway routes to. Both are Claude Code behaviors for any gateway, LiteLLM included
 

@@ -1173,6 +1173,21 @@ const sidebars = {
             "proxy/agent_identity/spend_tracking_internal_users",
           ],
         },
+        {
+          type: "category",
+          label: "Skills Gateway",
+          link: { type: "doc", id: "skills_gateway" },
+          items: [
+            "skills_gateway/dashboard",
+            "skills_gateway/github_import",
+            "skills_gateway/github",
+            "skills_gateway/gitlab",
+            "skills_gateway/access",
+            "skills_gateway/claude_code",
+            "skills_gateway/discovery",
+            "skills_gateway/api",
+          ],
+        },
         { type: "doc", id: "a2a_invoking_agents", label: "Quickstart" },
         "a2a_agent_card",
         "a2a_databricks_agent",
@@ -1181,7 +1196,6 @@ const sidebars = {
         "a2a_cost_tracking",
         "a2a_iteration_budgets",
         "a2a_kill_switch",
-        "skills_gateway",
       ],
     },
     {
@@ -1554,6 +1568,7 @@ const sidebars = {
             "self_hosted_coding_agents/moyai/setup",
             "self_hosted_coding_agents/moyai/aws",
             "self_hosted_coding_agents/moyai/helm",
+            "self_hosted_coding_agents/moyai/terraform",
             "self_hosted_coding_agents/moyai/gke",
             "self_hosted_coding_agents/moyai/deployment",
             "self_hosted_coding_agents/moyai/high_availability",
@@ -1567,7 +1582,6 @@ const sidebars = {
       label: "Supported Endpoints",
       link: {type: "doc", id: "supported_endpoints"},
       items: [
-        "assistants",
         { type: "ref", id: "audio_transcription" },
         { type: "ref", id: "text_to_speech" },
         {

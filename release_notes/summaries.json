@@ -1,6 +1,18 @@
 [
   {
     "folders": [
+      "v1.113.5",
+      "v1.112.7"
+    ],
+    "title": "LiteLLM v1.113.5 and v1.112.7 restore spend queues and fix PgBouncer auth",
+    "points": [
+      "Ordinary requests use the spend queues again by default, and `use_spend_logs_ledger: true` keeps every request on the SpendLogs ledger.",
+      "New virtual keys work again behind PgBouncer and other transaction poolers, and the proxy does not start when its database pool cannot connect.",
+      "In `v1.113.5`, `silent_model` also mirrors `/v1/messages` and `/v1/responses` traffic."
+    ]
+  },
+  {
+    "folders": [
       "v1.113.4",
       "v1.112.6",
       "v1.108.31"
@@ -211,17 +223,6 @@
       "Bedrock Converse no longer returns 400 for requests that set `extra_body`.",
       "SDK calls with `fallbacks=` or `model_list=` work again, a regression since v1.108.6.",
       "Cancelled and timed-out requests are billed at the deployment's model price instead of $0."
-    ]
-  },
-  {
-    "folders": [
-      "v1.112.0"
-    ],
-    "title": "LiteLLM v1.112.0 adds a control plane and Perplexity Orchestrator",
-    "points": [
-      "A new control plane, started with `--control-plane`, manages dataplane fleets with fleet usage and audit log sinks.",
-      "Perplexity Orchestrator, Vispark, ResetData, Gradium and Gnani are new providers, and async chat requests can wait in opt-in priority queues after a 429 or 529.",
-      "The FOCUS export now uses the FOCUS 1.5 schema, so queries that read `ProviderName` or `PublisherName` must read `ServiceProviderName`."
     ]
   }
 ]

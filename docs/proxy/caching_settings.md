@@ -62,6 +62,7 @@ cache_params:
   host: localhost # Redis server hostname or IP address
   port: "6379" # Redis server port (as a string)
   password: secret_password # Redis server password
+  password_refresh: Optional[bool] # re-read an os.environ/ password for every new connection (see caching_redis#rotate-the-redis-password-without-a-restart)
   namespace: Optional[str] = None,
 
   # GCP IAM Authentication for Redis

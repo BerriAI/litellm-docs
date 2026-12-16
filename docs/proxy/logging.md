@@ -1541,6 +1541,53 @@ curl --location 'http://0.0.0.0:4000/chat/completions' \
 
 [**The standard logging object is logged on Azure Data Lake Storage**](../proxy/logging_spec)
 
+### View request and response content on the Logs page
+
+<SinceVersion v="1.115.0" />
+
+The proxy can load the request and response content of a Logs page row from Azure Data Lake Storage, so the content does not have to be stored in the database. Add `cold_storage_custom_logger: azure_storage` next to the callback
+
+```yaml
+litellm_settings:
+  callbacks: ["azure_storage"]
+  cold_storage_custom_logger: azure_storage
+```
+
+With the setting on, each request is written to its own file at `<date>/time-<HH-MM-SS-ffffff>_<request id>.json` in the file system, for example `2026-12-13/time-14-05-09-123456_chatcmpl-abc.json`, and the path is saved on the spend log row as `metadata.cold_storage_object_key`. When you open the row on the [Logs page](./ui_logs), the proxy reads that file and shows its request and response. The same file answers `previous_response_id` follow-ups for [Responses API session management](../response_api#session-management)
+
+<Image img={require('../../img/azure_storage_logs_page.png')} />
+
+Things to know
+
+- The identity or key from step 2 also needs to read the files. Storage Blob Data Contributor and the account key both cover it
+- Only rows written while the setting is on carry a path. Older rows stay empty on the Logs page, and so do rows written while `metadata` is listed under `standard_logging_payload_excluded_fields`
+- Opening a row waits up to 5 seconds for Azure. If the file cannot be read in that time the row opens without content and the proxy logs one warning that names the file
+- When `store_prompts_in_spend_logs: true` is also set, the Logs page shows the content from the database and does not read the file
+- Without the setting the callback keeps its previous file names and the Logs page reads nothing from Azure
+
+### Team and key folders
+
+<SinceVersion v="1.116.0" />
+
+To keep each team's or key's logs in their own folder, as `s3_use_team_prefix` and `s3_use_key_prefix` do for [S3](#team-alias-prefix-in-object-key), set either or both of these on the proxy
+
+```shell
+AZURE_STORAGE_USE_TEAM_PREFIX="true" # a folder named after the key's team alias
+AZURE_STORAGE_USE_KEY_PREFIX="true"  # a folder named after the key alias
+```
+
+With either one set, each log is written to `<team alias>/<key alias>/<date>/<request id>.json`, for example `analytics/svc-prod/2026-12-14/chatcmpl-abc.json`, whether the proxy authenticates with the account key or with Entra ID
+
+- A folder is left out when its setting is off, or when the key has no team alias or no key alias, so a key with neither is written to `<date>/<request id>.json`
+- In a folder name `=` is dropped, `/`, `\`, and control characters become `_`, the name is cut to 255 bytes, and trailing dots are dropped, so `svc/prod` is written as `svc_prod` and `Eng.` as `Eng`
+- An alias that is only spaces or dots names no folder, the same as a missing one
+- Success and failure logs both go in the folders. Audit logs stay under `audit_logs/`
+- With `cold_storage_custom_logger: azure_storage`, the file and the path saved on the spend log row are both inside the folders, so the Logs page reads the file from there
+- The folder names are part of that saved path, so the team and key aliases appear in it even when `spend_logs_metadata_fields` leaves them out of the row
+- Without either setting, nothing moves: account key logs stay at `<date>/<request id>.json` and Entra ID logs stay at the top of the file system, so turning a setting on for Entra ID also starts the date folders
+- With `standard_logging_payload_excluded_fields` dropping `metadata`, the logger has no aliases to read, so logs skip the folders, as S3 logging does
+- Logs written before the setting was turned on stay where they are
+
 
 ## [Datadog](../observability/datadog)
 

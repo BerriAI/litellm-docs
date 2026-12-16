@@ -74,6 +74,18 @@ model_list:
 </TabItem>
 </Tabs>
 
+## Responses and Anthropic Messages
+
+<SinceVersion v="1.113.5" />
+
+`silent_model` also mirrors `/v1/responses` (`aresponses`) and `/v1/messages` (`anthropic_messages`) requests in addition to `/v1/chat/completions`. Unlike chat completions, mirrored calls on these two endpoints are always sent with `stream=False`, even when the primary request streams.
+
+Before calling a silent model, LiteLLM checks that the caller is allowed to access it and is within budget for it, and skips the mirror if either check fails. Mirrored calls do not count against the silent model's per-model rate limits.
+
+LiteLLM skips mirroring on `/v1/responses` and `/v1/messages` when the request or the silent model configures MCP tools (`mcp_servers` or a tool with `type: "mcp"`), `background`, or `conversation`, when the silent model configures guardrails that the primary request did not run, or when the caller supplies upstream credentials or overrides (such as `api_key`, `api_base`, or `extra_body` overrides; function tool schemas under `extra_body.tools` are excluded from that check).
+
+When the primary request resolves to `store: false` (from the caller, router defaults, or the primary deployment), the mirrored call also sends `store: false`, even if the silent model deployment sets `store: true`. As with chat completions, sending `is_silent_experiment` in request `metadata` or `litellm_metadata` does not disable mirroring.
+
 ## Streaming requests
 
 The endpoint determines whether the shadow streams, even when the primary request uses `stream: true`.
@@ -81,8 +93,10 @@ The endpoint determines whether the shadow streams, even when the primary reques
 | Endpoint | Shadow behavior | What to compare between primary and shadow |
 |---|---|---|
 | Chat Completions (`POST /v1/chat/completions`) | <SinceVersion v="1.103.0" /> Follows the primary's `stream` flag. LiteLLM reads the full shadow stream in the background. | Response quality, total latency, and reported token usage and cost. Compare time to first token when both calls stream and report it. |
-| Responses (`POST /v1/responses`) | Uses a non-streaming shadow in builds that include [#57357](https://github.com/BerriAI/litellm/pull/57357). | Response quality and reported token usage and cost. Use a non-streaming primary for a total latency comparison under the same mode. |
-| Anthropic Messages (`POST /v1/messages`) | Uses a non-streaming shadow in builds that include [#57357](https://github.com/BerriAI/litellm/pull/57357). | Response quality and reported token usage and cost. Use a non-streaming primary for a total latency comparison under the same mode. |
+| Responses (`POST /v1/responses`) | Always sends `stream=False`. | Response quality and reported token usage and cost. Use a non-streaming primary for a total latency comparison under the same mode. |
+| Anthropic Messages (`POST /v1/messages`) | Always sends `stream=False`. | Response quality and reported token usage and cost. Use a non-streaming primary for a total latency comparison under the same mode. |
+
+For streaming chat completions, the silent model’s spend log and logging callbacks include streaming timings such as time to first token. Before version 1.103.0, mirrored chat completions always used `stream=False`.
 
 Use the same input and comparable generation settings. Pair calls by a unique comparison ID, then report the number of complete pairs alongside the quality and cost results. A successful primary response confirms only the primary call.
 

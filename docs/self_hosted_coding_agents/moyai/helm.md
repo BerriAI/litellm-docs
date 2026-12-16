@@ -109,7 +109,7 @@ config:
 
 ### AWS-only architecture with in-cluster pods {#eks-with-kubernetes-computers}
 
-Moyai runs each active workspace as a Kubernetes Job in a separate sandbox namespace. Choose this option if agent commands must stay inside your cluster.
+Moyai runs each active workspace as a Kubernetes Job in a separate sandbox namespace. Choose this option if agent commands must stay inside your cluster. To manage the release with Terraform, see [Deploy Moyai on EKS with Terraform](./terraform.md) for a 16 GiB workspace example.
 
 <span id="eks-prerequisites" />
 
