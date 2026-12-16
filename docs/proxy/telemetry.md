@@ -6,7 +6,7 @@ LiteLLM has two separate telemetry systems. Open-source telemetry is on by defau
 
 Open-source deployments of the LiteLLM Gateway and the `lite` / `litellm-proxy` CLIs send anonymous telemetry to `https://events.litellm.ai/v1/events`. Importing or using the `litellm` Python SDK never sends open-source telemetry.
 
-Open-source telemetry is hard-disabled whenever an Enterprise license is active (`LITELLM_LICENSE` or Enterprise builds) or when air-gapped mode is enabled (`LITELLM_AIRGAPPED=true`). You can opt out in any environment by setting any of these environment variables:
+Open-source telemetry is hard-disabled whenever an Enterprise license is active (`LITELLM_LICENSE` or Enterprise builds) or when air-gapped or offline mode is enabled (`LITELLM_AIRGAPPED=true` or `LITELLM_OFFLINE_MODE=true`). You can opt out in any environment by setting any of these environment variables:
 
 ```bash
 export DO_NOT_TRACK=1
@@ -27,7 +27,7 @@ The Gateway sends a `deployment_heartbeat` event on startup and once every 24 ho
 | `setting_toggled` | `gateway` | `schema_version`, `distinct_id`, `setting`, `enabled` |
 | `cli_command` | `cli` | `schema_version`, `distinct_id`, `command`, `subcommand`, `litellm_version`, `python_version`, `os`, `arch`, `is_ci`, `ephemeral` |
 
-`volume_bucket` reports only a coarse order-of-magnitude range for the prior 24 hours: `0`, `1-100`, `100-10k`, `10k-1M`, or `1M+`. `used_in_last_24h` contains booleans (`requests`, `rust`, `cache`, `mcp`) and bounded lists (`endpoints`, `providers`, `guardrails`, `callbacks`) showing which features saw activity in the prior 24 hours. Any model name not in LiteLLM's public model list, and any guardrail or callback not in the built-in allowlist, is replaced with `"custom"` before leaving the process.
+`volume_bucket` reports only a coarse order-of-magnitude range for the prior 24 hours: `0`, `1-100`, `100-10k`, `10k-1M`, or `1M+`. `used_in_last_24h` contains booleans (`requests`, `rust`, `cache`, `mcp`) and bounded lists (`endpoints`, `providers`, `guardrails`, `callbacks`) showing which features saw activity in the prior 24 hours. Any model name, provider prefix, guardrail, or callback not in LiteLLM's built-in public allowlists is replaced with `"custom"` before leaving the process.
 
 Open-source telemetry never collects prompts, completions, API keys, user IDs, team IDs, hostnames, IP addresses, exact request counts, token counts, dollar spend, per-request events, MCP server URLs, or raw custom model and guardrail names.
 
