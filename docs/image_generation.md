@@ -132,7 +132,7 @@ Any non-openai params will be treated as provider specific params and will be se
   
 - `response_format`: *string (optional)* The format in which the generated images are returned. Must be either url or b64_json. OpenAI's `gpt-image` models always return `b64_json` and reject this param, so leave it out for them or set `drop_params=True`.
 
-- `size`: *string (optional)* The size of the images generated. For OpenAI's `gpt-image` models use `1024x1024`, `1536x1024` (landscape), `1024x1536` (portrait) or `auto` (default). Smaller sizes such as `512x512` are rejected.
+- `size`: *string (optional)* The size of the images generated. For OpenAI's `gpt-image` models use a size such as `1024x1024`, `1536x1024` (landscape), `1024x1536` (portrait) or `auto` (default). Sizes under the model's minimum pixel count, such as `512x512`, are rejected.
 
 - `timeout`: *integer* - The maximum time (in seconds) to wait for the API to respond. Defaults to 600 seconds (10 minutes).
 

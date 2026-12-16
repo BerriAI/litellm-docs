@@ -576,13 +576,15 @@ Expected Response
     {
       "model_group": "grok-3",
       "providers": ["xai"],
-      "max_tokens": 131072,
+      "max_input_tokens": null,
+      "max_tokens": null,
       "supports_web_search": true
     },
     {
       "model_group": "gemini-2-flash",
       "providers": ["vertex_ai"],
-      "max_tokens": 8192,
+      "max_input_tokens": 1048576,
+      "max_tokens": null,
       "supports_web_search": true
     }
   ]
