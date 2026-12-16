@@ -122,7 +122,7 @@ Per-request `api_base` or `base_url` overrides require an explicit `api_key` in 
 
 ### Move from Gemini Decision 1 to Gemini Decision 2
 
-A proxy with a current cost map needs only the model changed to `gemini/gemini-decision-2`, and one on the bundled map also needs the deployment settings above. Google's [migration notes](https://aistudio.google.com/docs/decisions-api#calibration-migration) list two answers that come back differently and advise recalibrating every threshold when you switch versions, so re-check any cutoff your code applies to `noul`, a probability or a `confidence`.
+A proxy with a current cost map needs only the model changed to `gemini/gemini-decision-2`, and one on the bundled map also needs the deployment settings above. Google's [migration notes](https://aistudio.google.com/docs/decisions-api#calibration-migration) list two answers that come back differently and advise recalibrating every threshold when you switch versions, so re-check any cutoff your code applies to `noul`, a probability or a `confidence`, and the `threshold` on each check of a [decision model guardrail](../proxy/guardrails/decision_model.md).
 
 Yes/no answers use the full 0 to 1 range, where Gemini Decision 1 returned values from 0.01 to 0.99. That covers `noul` on `/v1/systemone` and a predicate's `probability` on `/v1/decisions`, so remove any client check that expects the old bounds. A yes/no `confidence` on `/v1/systemone` is the larger of `noul` and 1 minus `noul`, so it still never drops below 0.5, but it can now reach 1.0 instead of stopping at 0.99.
 
