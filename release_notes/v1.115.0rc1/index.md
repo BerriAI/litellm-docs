@@ -40,7 +40,7 @@ docker.litellm.ai/berriai/litellm:1.115.0-rc.1
 <TabItem value="pip" label="Pip">
 
 ```bash
-pip install litellm==1.115.0rc1
+pip install 'litellm[proxy]==1.115.0rc1'
 ```
 
 </TabItem>
