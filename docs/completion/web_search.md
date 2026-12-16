@@ -602,7 +602,7 @@ LiteLLM tracks web search costs automatically based on provider-specific billing
 |----------|-------------|--------------|
 | **Gemini 3.x** (3-flash, 3-pro, 3.1-*) | Per search query | Each internal search query is billed individually. One prompt may trigger multiple queries. |
 | **Gemini 2.x** (2.0-flash, 2.5-flash, 2.5-pro) | Per grounded prompt | Flat fee per API call that uses grounding, regardless of how many queries are executed internally. |
-| **OpenAI** (gpt-5-search-api) | Per search context size | Cost varies by `search_context_size` (`low`, `medium`, `high`). |
+| **OpenAI** (gpt-5-search-api) | Per search call | Flat fee per API call that runs a web search, the same for every `search_context_size`. |
 | **Anthropic** (Claude with web search) | Per search request | Fixed cost per web search tool invocation. |
 | **Perplexity** (sonar, sonar-pro) | Per search context size | Cost varies by `search_context_size`. |
 
