@@ -44,9 +44,9 @@ os.environ["DEAPI_API_BASE"] = "https://oai.deapi.ai/v1"  # default
 
 Use the deAPI model id with the `deapi/` prefix, for example `deapi/deepseek-v4.1-flash`, `deapi/Flux_2_Klein_4B_BF16` or `deapi/Kokoro`. LiteLLM strips only the prefix. `GET https://oai.deapi.ai/v1/models` lists the models your key can call, and chat models there carry their per-token `pricing`, context length and supported parameters. From LiteLLM, `litellm.get_valid_models(custom_llm_provider="deapi", check_provider_endpoint=True)` returns the same list with the `deapi/` prefix applied.
 
-| Operation | Models (November 2026) |
+| Operation | Models (December 2026) |
 |-------|-------|
-| Chat | `deepseek-v4.1-flash`, `deepseek-v4.1-flash:economy`, `gemini-3.8-flash`, `glm-5.3`, `glm-5.3-flash`, `gpt-6-luna`, `hy3`, `kimi-k3`, `qwen3.8-flash`, `qwen3.8-max`, `seed-2.0-lite`, `seed-2.0-mini`, `seed-2.0-pro`, `seed-2.1-turbo` |
+| Chat | `deepseek-v4.1-flash`, `deepseek-v4.1-flash-1017`, `deepseek-v4.1-flash:economy`, `gemini-3.8-flash`, `glm-5.3`, `glm-5.3-flash`, `glm-5.4`, `gpt-6-luna`, `hy3` (retiring 30 December 2026), `hy4`, `hy4-flash`, `kimi-k3`, `kimi-k3.1-pro`, `mimo-v2.6-flash`, `minimax-m3.1-flash`, `minimax-m4`, `qwen3.8-flash`, `qwen3.8-max`, `qwen4-max`, `seed-2.0-lite`, `seed-2.0-mini`, `seed-2.0-pro`, `seed-2.1-turbo` |
 | Image generation | `Flux_2_Klein_4B_BF16`, `Flux1schnell`, `ZImageTurbo_INT8`, `ZAnimeDistill_8Step_INT8` |
 | Image editing | `Flux_2_Klein_4B_BF16`, `QwenImageEdit_Plus_NF4` |
 | Text to speech | `Kokoro`, `Chatterbox`, `Qwen3_TTS_12Hz_1_7B_CustomVoice`, `Qwen3_TTS_12Hz_1_7B_VoiceDesign` |
@@ -55,6 +55,8 @@ Use the deAPI model id with the `deapi/` prefix, for example `deapi/deepseek-v4.
 | Video | `Ltx2_5_22B_Dist_INT8`, `Ltx2_3_22B_Dist_INT8`, `Ltxv_13B_0_9_8_Distilled_FP8`, `MiniMaxH3_33B_Turbo_INT8` |
 
 The catalog changes over time, so treat `/v1/models` as the source of truth.
+
+`hy3` retires on 30 December 2026: `/v1/models` lists it with `deprecation_date: "2026-12-30"`, and from that day a request for it returns `410` with `error.code` set to `model_retired`, `error.retired_at` and the slug of the replacement in `error.replacement`. Move to `hy4-flash`. The same applies to any model that later gets a `deprecation_date`.
 
 ## Cost Tracking
 
@@ -109,7 +111,7 @@ for chunk in response:
 
 ### Reasoning
 
-Every deAPI chat model takes `reasoning_effort` with one of `none`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`, and LiteLLM passes the value through unchanged. `none` turns reasoning off on most models. Three models accept fewer values: `glm-5.3` takes only `low`, `high` and `max`, `gpt-6-luna` takes every value except `minimal`, and `gemini-3.8-flash` takes every value except `none`, so `minimal` is its lowest level. A value a model does not accept comes back as a 400 that lists the supported values. Reasoning tokens count toward `max_tokens` and are billed as output, so leave room for them, and read the reasoning text from `reasoning_content` on the message or the stream delta.
+Every deAPI chat model takes `reasoning_effort` with one of `none`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`, and LiteLLM passes the value through unchanged. `none` turns reasoning off on most models. Some models accept fewer values: `glm-5.3` takes only `low`, `high` and `max`, `kimi-k3.1-pro` takes `none`, `minimal`, `low`, `high` and `max`, `gpt-6-luna` takes every value except `minimal`, and `gemini-3.8-flash`, `glm-5.4`, `minimax-m3.1-flash`, `minimax-m4` and `mimo-v2.6-flash` take every value except `none`, so `minimal` is their lowest level. `none` and `minimal` do not switch reasoning off on every model: `kimi-k3.1-pro` still returns `reasoning_content` with `none`. A value a model does not accept comes back as a 400 that lists the supported values. Reasoning tokens count toward `max_tokens` and are billed as output, so leave room for them, and read the reasoning text from `reasoning_content` on the message or the stream delta.
 
 ```python showLineNumbers title="deAPI Reasoning"
 response = completion(
@@ -274,6 +276,6 @@ The proxy's `x-litellm-response-cost` response header and the spend logs carry t
 
 ## Supported OpenAI Parameters
 
-Chat models take `temperature`, `top_p`, `max_tokens`, `max_completion_tokens`, `stop`, `presence_penalty`, `frequency_penalty`, `stream`, `stream_options`, `tools`, `tool_choice`, `parallel_tool_calls`, `response_format` and `reasoning_effort`. Each model's `supported_parameters` in `/v1/models` lists the parameters it accepts, and a parameter or value a model cannot honor is rejected with a 400 instead of being ignored. For example, `glm-5.3` and `gpt-6-luna` reject `stop` and some other models take it only with `reasoning_effort` set to `none`, `tool_choice` set to `required` or to a named function works only on some models, `glm-5.3` takes `json_object` but not `json_schema` in `response_format`, `n` must be 1, and `logprobs` is not supported.
+Chat models take `temperature`, `top_p`, `max_tokens`, `max_completion_tokens`, `stop`, `presence_penalty`, `frequency_penalty`, `stream`, `stream_options`, `tools`, `tool_choice`, `parallel_tool_calls`, `response_format` and `reasoning_effort`. Each model's `supported_parameters` in `/v1/models` lists the parameters it accepts, and a parameter or value a model cannot honor is rejected with a 400 instead of being ignored. For example, `glm-5.3` and `gpt-6-luna` reject `stop`, `mimo-v2.6-flash` and `minimax-m4` reject it too, and `hy4` and `hy4-flash` take it only with `reasoning_effort` set to `none`. `tool_choice` set to `required` or to a named function works only on some models (`glm-5.4`, `qwen4-max`, `minimax-m3.1-flash`, `mimo-v2.6-flash` and `minimax-m4` reject it). `glm-5.3`, `minimax-m4` and `minimax-m3.1-flash` take no `json_schema` in `response_format`, and `minimax-m3.1-flash` takes no `json_object` either. `n` must be 1, and `logprobs` is not supported.
 
 deAPI bills every chat request it answers and ignores `Idempotency-Key`, so a retry after a lost response is billed again. Keep that in mind before you set `num_retries` on chat deployments.
