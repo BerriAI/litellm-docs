@@ -1,6 +1,47 @@
-# Usage telemetry
+# Telemetry
 
-The LiteLLM proxy can count how requests to it go, which providers it calls, and which Admin UI pages people open, then hand those counts to an HTTP endpoint you set or keep them in its own database. Every group is **off unless you turn it on**, nothing is recorded until you also pick a destination, and nothing leaves your deployment unless that destination is `http`. There is no default endpoint, so reports only ever go to the URL you set in `LITELLM_TELEMETRY_ENDPOINT`.
+LiteLLM has two separate telemetry systems. Open-source telemetry is on by default for open-source Gateway and CLI deployments (`lite` and `litellm-proxy`) and sends coarse deployment, configuration, and activity signals with opt-out controls. Usage telemetry (`LITELLM_TELEMETRY_GROUPS`) is strictly opt-in and records detailed request, token, and latency aggregates to your own database or HTTP endpoint.
+
+## Open-source telemetry
+
+Open-source deployments of the LiteLLM Gateway and the `lite` / `litellm-proxy` CLIs send anonymous telemetry to `https://events.litellm.ai/v1/events`. Importing or using the `litellm` Python SDK never sends open-source telemetry.
+
+Open-source telemetry is hard-disabled whenever an Enterprise license is active (`LITELLM_LICENSE` or Enterprise builds) or when air-gapped mode is enabled (`LITELLM_AIRGAPPED=true`). You can opt out in any environment by setting any of these environment variables:
+
+```bash
+export DO_NOT_TRACK=1
+# or
+export LITELLM_TELEMETRY=false
+# or
+export LITELLM_TELEMETRY_DISABLED=true
+```
+
+### What is collected
+
+The Gateway sends a `deployment_heartbeat` event on startup and once every 24 hours, plus low-frequency `feature_milestone` (such as `first_request_served`) and `setting_toggled` events. The CLI sends a `cli_command` event containing only the top-level command and subcommand name (never arguments or flags). Every outbound request runs asynchronously with a short timeout (3 seconds on the Gateway, 1.5 seconds on the CLI) and fails silently without blocking startup or user traffic.
+
+| Event | Surface | Fields |
+|---|---|---|
+| `deployment_heartbeat` | `gateway` | `schema_version`, `distinct_id`, `litellm_version`, `python_version`, `os`, `arch`, `is_ci`, `is_docker`, `is_k8s`, `ephemeral`, `has_db`, `has_redis`, `rust_router_enabled`, `store_model_in_db`, `routing_strategy`, `cache_backend`, `configured_providers`, `configured_models`, `guardrail_types`, `callback_types`, `mcp_server_count`, `mcp_transports`, `has_a2a_agents`, `has_virtual_keys`, `has_teams`, `has_budgets`, `has_jwt_auth`, `has_sso`, `volume_bucket`, `used_in_last_24h` |
+| `feature_milestone` | `gateway` | `schema_version`, `distinct_id`, `milestone` (for example `first_request_served`) |
+| `setting_toggled` | `gateway` | `schema_version`, `distinct_id`, `setting`, `enabled` |
+| `cli_command` | `cli` | `schema_version`, `distinct_id`, `command`, `subcommand`, `litellm_version`, `python_version`, `os`, `arch`, `is_ci`, `ephemeral` |
+
+`volume_bucket` reports only a coarse order-of-magnitude range for the prior 24 hours: `0`, `1-100`, `100-10k`, `10k-1M`, or `1M+`. `used_in_last_24h` contains booleans (`requests`, `rust`, `cache`, `mcp`) and bounded lists (`endpoints`, `providers`, `guardrails`, `callbacks`) showing which features saw activity in the prior 24 hours. Any model name not in LiteLLM's public model list, and any guardrail or callback not in the built-in allowlist, is replaced with `"custom"` before leaving the process.
+
+Open-source telemetry never collects prompts, completions, API keys, user IDs, team IDs, hostnames, IP addresses, exact request counts, token counts, dollar spend, per-request events, MCP server URLs, or raw custom model and guardrail names.
+
+### Anonymous deployment ID and database load
+
+When the Gateway has a database, it reuses the random `telemetry_instance_id` stored in `LiteLLM_Config` so all workers and replicas in one deployment share a single anonymous identifier. Activity flags and the coarse volume bucket are kept strictly in memory, so open-source telemetry adds zero per-request database reads or writes and only a single primary-key lookup on startup.
+
+Without a database, both the Gateway and the CLI store a random UUID in `~/.config/litellm/telemetry_id` (respecting `XDG_CONFIG_HOME`). When the filesystem is read-only, the process falls back to an in-memory UUID tagged with `ephemeral: true`. The ingestion endpoint at `https://events.litellm.ai/v1/events` validates every payload against a strict property allowlist, strips unknown fields, discards client IP addresses, and disables GeoIP enrichment.
+
+---
+
+## Opt-in usage telemetry
+
+The LiteLLM proxy can also count how requests to it go, which providers it calls, and which Admin UI pages people open, then hand those counts to an HTTP endpoint you set or keep them in its own database. Every group is **off unless you turn it on**, nothing is recorded until you also pick a destination, and nothing leaves your deployment unless that destination is `http`. There is no default endpoint, so reports only ever go to the URL you set in `LITELLM_TELEMETRY_ENDPOINT`.
 
 <SinceVersion v="1.107.0" />
 
