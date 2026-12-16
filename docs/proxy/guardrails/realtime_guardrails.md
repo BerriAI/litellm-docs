@@ -257,7 +257,7 @@ guardrails:
       mode: realtime_input_transcription
       default_on: true
       blocked_words:
-        - keyword: "secret-project"
+        - keyword: "secret project"
           action: BLOCK
 ```
 
@@ -265,7 +265,7 @@ guardrails:
 
 Nova Sonic cannot cancel a response or drop a turn it already heard, so a block works differently than on OpenAI:
 
-- **Blocked text message.** The message never reaches Bedrock. The client gets an `error` event with `"type": "guardrail_violation"`, LiteLLM drops the client's next `response.create`, and Nova Sonic speaks a notice. The notice is the guardrail's `realtime_violation_message`, or the block reason when that is not set.
+- **Blocked text message.** The message never reaches Bedrock. The client gets an `error` event with `"type": "guardrail_violation"`, LiteLLM drops the client's next `response.create`, and Nova Sonic speaks a notice. The notice is the guardrail's `realtime_violation_message`, or the block reason when that is not set. Nova Sonic sometimes declines to read a block reason and says it cannot fulfill the request instead, so set `realtime_violation_message` when the notice must use exact words.
 - **Blocked tool output.** Bedrock gets `{"error": "Tool output blocked by content policy"}` as the tool result, so Nova Sonic's pending tool call still gets an answer. The client gets the `guardrail_violation` error, and no notice is spoken.
 - **Blocked spoken turn.** The client gets the `guardrail_violation` error, then LiteLLM closes the session with close code 1000, since a session left open would keep the blocked turn in Nova Sonic's context. This happens whatever `on_violation` and `end_session_after_n_fails` are set to, so `on_violation: warn` does not keep the session open after a spoken block.
 
@@ -308,4 +308,4 @@ curl -X POST 'http://localhost:4000/key/generate' \
   -d '{"metadata": {"opted_out_global_guardrails": ["voice-content-filter"]}}'
 ```
 
-[Live sessions](/docs/live_sessions) (`gpt-live-1`) do not apply these opt-outs. A `default_on` guardrail in a `pre_call`, `post_call`, or `realtime_input_transcription` mode still closes every Live session, whatever the key or team opts out of.
+[Live sessions](/docs/live_sessions) (`gpt-live-1`) cannot run guardrails, so LiteLLM refuses a Live session while a `default_on` guardrail in a `pre_call`, `post_call`, or `realtime_input_transcription` mode would run on it. A Live session over WebSocket (`WS /v1/live/sessions`) follows these opt-outs, so a key or team that turns off every such guardrail can start one. A Live session over WebRTC (`POST /v1/live/sessions`) does not, and LiteLLM refuses it whatever the key or team opts out of.
