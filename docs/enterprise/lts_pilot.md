@@ -19,7 +19,9 @@ While the pilot runs, LiteLLM supports the LTS line, the current stable line, an
 
 ## Stay on the latest LTS patch
 
-The `lts` image tag always points to the latest LTS release, and it moves with every LTS patch. The `litellm-database` and `litellm-non_root` images carry the same tag.
+The `lts` image tag always points to the latest LTS release, and it moves with every LTS patch. Before v1.111.0, the `litellm-database` and `litellm-non_root` images carried the same tag.
+
+[LiteLLM v1.111.0](/release_notes/v1.111.0/v1-111-0) consolidated these variants into the standard image, which runs as non-root by default. For LTS releases from that version onward, use the standard image's `lts` tag. A legacy variant's `lts` tag can still point to an older release. See [which image to use for non-root by version](../proxy/docker_quick_start.md#non-root-docker-image).
 
 ```bash
 docker pull docker.litellm.ai/berriai/litellm:lts

@@ -6,6 +6,10 @@ slug: "/proxy/lens/investigations"
 
 # Investigations
 
+:::warning Removed in Lens 0.13.0
+[Lens 0.13.0](https://github.com/BerriAI/lens/releases/tag/v0.13.0) removed **Investigations** from the Developer view, and links to it open **Traces**. This page applies to Lens 0.12.0 and earlier.
+:::
+
 An investigation reviews a selection of traces, groups related observations, and saves [Findings](./findings.md) with supporting evidence. Open it through **Findings > View all investigations**, or choose **History** in a selected agent’s schedule bar
 
 Lens creates a daily investigation for each agent that is not already covered. Its first run waits for 10 eligible production traces. Use **Settings** in Findings to adjust that review, or **New investigation** in the investigation list for a custom question

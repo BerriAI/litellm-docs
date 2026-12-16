@@ -64,7 +64,8 @@ selection, reliability, state and health](../img/configuration-1.svg)
 | `model_group_alias` | `{}` | name to group, or `{"model": group, "hidden": true}` |
 | `routing_groups` | None | groups of model groups with their own strategy |
 | `default_litellm_params` | `{}` | merged into every call. The router adds `max_retries: 0` to it |
-| `assistants_config`, `search_tools`, `guardrail_list` | None | non-model resources the router serves |
+| `search_tools`, `guardrail_list` | None | non-model resources the router serves |
+| `assistants_config` | None | accepted and ignored. LiteLLM removed the Assistants API |
 | `ignore_invalid_deployments` | False | skip a bad deployment instead of failing construction |
 
 ## Selection

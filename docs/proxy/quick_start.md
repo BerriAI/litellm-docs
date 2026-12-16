@@ -1,11 +1,21 @@
+---
+keywords: [command line, litellm command, run proxy, pip, uv, without docker, litellm proxy]
+---
+
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import NavigationCards from '@site/src/components/NavigationCards';
 
-# CLI - Quick Start
+# Run the proxy with litellm CLI
 
-Setup LiteLLM Proxy quickly via CLI. 
+Install LiteLLM as a Python package and start the proxy with the `litellm` command. To run it in a container instead, see [Quickstart (Docker)](./docker_quick_start).
+
+:::tip Looking for the `lite` command?
+
+`lite` connects to a gateway that is already running. Use it to manage models and keys, or to run Claude Code, Codex, and OpenCode through the gateway. See [lite CLI](./management_cli).
+
+:::
 
 LiteLLM Server (LLM Gateway) manages:
 
@@ -21,7 +31,7 @@ $ uv tool install 'litellm[proxy]'
 LiteLLM 1.84.0 and newer require Python {{python_min_version}} or higher (`requires-python >={{python_min_version}}`). `uv tool install` handles this for you by provisioning a compatible Python automatically. A bare `pip install 'litellm[proxy]'` does not; on an older interpreter pip silently resolves down to the last release whose `requires-python` still allowed it (1.83.9 for the previous floor), with no error. If you pinned to an old version unexpectedly, check `python --version` and upgrade to {{python_min_version}}+ (or use uv), then reinstall {/* keep-version-note */}
 :::
 
-## Quick Start - LiteLLM Proxy CLI
+## Start the proxy
 
 Run the following command to start the litellm proxy
 ```shell
