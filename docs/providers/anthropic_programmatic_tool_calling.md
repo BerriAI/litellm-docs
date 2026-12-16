@@ -9,7 +9,7 @@ description: "Use Anthropic programmatic tool calling via LiteLLM so Claude call
 Programmatic tool calling allows Claude to write code that calls your tools programmatically within a code execution container, rather than requiring round trips through the model for each tool invocation. This reduces latency for multi-tool workflows and decreases token consumption by allowing Claude to filter or process data before it reaches the model's context window.
 
 :::info
-Programmatic tool calling needs Anthropic's code execution tool, version `code_execution_20260120` or later, and no beta header. It works on the Anthropic API and on Microsoft Foundry deployments hosted on Anthropic's infrastructure. See [Provider Support](#provider-support).
+Programmatic tool calling needs Anthropic's code execution tool. Use `code_execution_20260120`, which needs no beta header. The older `code_execution_20250825` also works, since LiteLLM adds the beta header Anthropic needs for it. It works on the Anthropic API and on Microsoft Foundry deployments hosted on Anthropic's infrastructure. See [Provider Support](#provider-support).
 :::
 
 ## Model Compatibility
