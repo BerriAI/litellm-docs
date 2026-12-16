@@ -13,7 +13,7 @@ import TabItem from '@theme/TabItem';
 | Cost Tracking | Not yet | [Let us know if you need this](https://github.com/BerriAI/litellm/issues) |
 | Logging | ✅ | Works across all logging integrations |
 
-OpenAI stopped accepting new self-serve fine-tuning jobs on December 15, 2026 ([OpenAI deprecations](https://developers.openai.com/api/docs/deprecations)). Azure OpenAI still fine-tunes `gpt-4.1`, `gpt-4.1-mini`, and `gpt-4o-mini` until at least April 2027, but only for Azure subscriptions that have already deployed that model version, since Azure lists all three as deprecated ([Azure model retirement schedule](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule)).
+OpenAI shut down its self-serve fine-tuning API on December 15, 2026, so creating a job or looking up, listing, or cancelling an existing one through OpenAI fails ([OpenAI deprecations](https://developers.openai.com/api/docs/deprecations)). Azure OpenAI still fine-tunes `gpt-4.1`, `gpt-4.1-mini`, and `gpt-4o-mini` until at least April 2027, but only for Azure subscriptions that have already deployed that model version, since Azure lists all three as deprecated ([Azure model retirement schedule](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule)).
 
 Add `finetune_settings` and `files_settings` to your litellm config.yaml to use the fine-tuning endpoints.
 ## Example config.yaml for `finetune_settings` and `files_settings`
@@ -28,7 +28,7 @@ model_list:
 # For /fine_tuning/jobs endpoints
 finetune_settings:
   - custom_llm_provider: azure
-    api_base: https://exampleopenaiendpoint-production.up.railway.app
+    api_base: os.environ/AZURE_API_BASE
     api_key: os.environ/AZURE_API_KEY
     api_version: "2025-04-01-preview"
   - custom_llm_provider: openai
@@ -41,8 +41,8 @@ finetune_settings:
 # for /files endpoints
 files_settings:
   - custom_llm_provider: azure
-    api_base: https://exampleopenaiendpoint-production.up.railway.app
-    api_key: fake-key
+    api_base: os.environ/AZURE_API_BASE
+    api_key: os.environ/AZURE_API_KEY
     api_version: "2025-04-01-preview"
   - custom_llm_provider: openai
     api_key: os.environ/OPENAI_API_KEY
@@ -88,7 +88,10 @@ curl http://localhost:4000/v1/files \
 ft_job = await client.fine_tuning.jobs.create(
     model="gpt-4.1-2025-04-14",                   # Azure OpenAI model you want to fine-tune
     training_file="file-abc123",                 # file_id from create file response
-    extra_body={"custom_llm_provider": "azure"}, # tell litellm proxy which provider to use
+    extra_body={
+        "custom_llm_provider": "azure",          # tell litellm proxy which provider to use
+        "trainingType": "GlobalStandard",        # Azure training type, see below
+    },
 )
 ```
 </TabItem>
@@ -102,7 +105,8 @@ curl http://localhost:4000/v1/fine_tuning/jobs \
     -d '{
     "model": "gpt-4.1-2025-04-14",
     "training_file": "file-abc123",
-    "custom_llm_provider": "azure"
+    "custom_llm_provider": "azure",
+    "trainingType": "GlobalStandard"
     }'
 ```
 </TabItem>
@@ -111,6 +115,8 @@ curl http://localhost:4000/v1/fine_tuning/jobs \
 </TabItem>
 
 </Tabs>
+
+`GlobalStandard` trains wherever Azure has capacity and copies the training data and weights to that region. Use `Standard` instead when the data must stay in your resource's region and Azure offers Standard training for the model there.
 
 ### Request Body
 
@@ -188,6 +194,7 @@ curl http://localhost:4000/v1/fine_tuning/jobs \
 ```json
 {
   "model": "gpt-4.1-mini-2025-04-14",
+  "custom_llm_provider": "azure",
   "training_file": "file-abcde12345",
   "hyperparameters": {
     "batch_size": 4,
