@@ -101,6 +101,7 @@ Changes from [`v1.113.0`](/release_notes/v1.113.0/v1-113-0), the previous stable
 - **Caching:** Changed exact response cache entries to be kept per caller instead of shared across callers - [PR #57168](https://github.com/BerriAI/litellm/pull/57168)
 - **Cost tracking and pricing:** Fixed `use_spend_logs_ledger: false` still running the spend delivery drain and retries on every flush - [PR #58203](https://github.com/BerriAI/litellm/pull/58203)
 - **Cost tracking and pricing:** Changed spend tracking back to the spend queues for Python-served requests, unless `use_spend_logs_ledger: true` - [PR #58604](https://github.com/BerriAI/litellm/pull/58604)
+- **Cost tracking and pricing:** Changed spend ledger deliveries to drain from one leader pod, with `LITELLM_ACCOUNTING_DELIVERY_ENABLED` to opt out - [PR #58244](https://github.com/BerriAI/litellm/pull/58244)
 - **Keys, teams and auth:** Fixed invite links staying usable after `expires_at` until UTC midnight - [PR #56445](https://github.com/BerriAI/litellm/pull/56445)
 - **Keys, teams and auth:** Fixed team admins seeing every team of a user on `GET /v2/user/info` instead of only shared teams - [PR #56447](https://github.com/BerriAI/litellm/pull/56447)
 - **Keys, teams and auth:** Fixed 401 on new virtual keys and startup failures behind transaction poolers like PgBouncer, broken since v1.112.0 - [PR #56466](https://github.com/BerriAI/litellm/pull/56466), [PR #58069](https://github.com/BerriAI/litellm/pull/58069)
@@ -121,6 +122,7 @@ Changes from [`v1.113.0`](/release_notes/v1.113.0/v1-113-0), the previous stable
 - **Deployment:** Changed FIPS image session and MCP state tokens to the FIPS provider, so users sign in again after upgrading - [PR #58189](https://github.com/BerriAI/litellm/pull/58189)
 - **Deployment:** Changed `fips_mode` to turn on with the FIPS image itself instead of a setting - [PR #58285](https://github.com/BerriAI/litellm/pull/58285)
 - **Performance:** Fixed memory growth from legacy loggers collecting a finalizer on every request - [PR #58121](https://github.com/BerriAI/litellm/pull/58121)
+- **Performance:** Improved spend delivery retries with an index for due retries and separate claim lanes - [PR #54530](https://github.com/BerriAI/litellm/pull/54530)
 
 The rc.2 changes add database migrations. A new column records the newest migration each pod has shipped, and one destructive migration puts the daily team spend unique key back to seven columns. The destructive migration waits until every pod has been on this version for an hour, then locks `LiteLLM_DailyTeamSpend` while it merges and reindexes, so spend writes wait behind it for a short time. On a database that never ran `v1.114.0-dev.2` it changes nothing.
 
