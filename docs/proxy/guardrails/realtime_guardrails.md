@@ -1,7 +1,7 @@
 ---
 title: "Guardrails for the Realtime API on LiteLLM"
 sidebar_label: "Realtime API Guardrails"
-description: "Guard voice conversations on the LiteLLM AI Gateway Realtime API by checking each speech transcription before the model responds, per virtual key."
+description: "Guard LiteLLM AI Gateway Realtime API sessions, Bedrock Nova Sonic included, by screening speech transcriptions, typed text, and tool outputs, per key or team."
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -60,7 +60,7 @@ User speaks into mic
 | `realtime_input_transcription` | Runs after each voice turn is transcribed, before LLM responds |
 | `pre_call` | Runs on each text message and tool output the client adds with `conversation.item.create`, before it reaches the model |
 
-A `pre_call` guardrail that masks text instead of blocking it sends the masked text on to the model in place of the original. A spoken turn cannot be masked, since the model already heard the audio.
+<SinceVersion v="1.110.0" /> A `pre_call` guardrail that masks text instead of blocking it sends the masked text on to the model in place of the original. A spoken turn cannot be masked, since the model already heard the audio.
 
 A `pre_call` guardrail runs on realtime sessions only if it screens text through `apply_guardrail`, as `litellm_content_filter`, Bedrock Guardrails, Presidio, and OpenAI Moderation do. A guardrail that runs only through its own request hooks, such as Lakera v2, Aporia, Model Armor, Azure Content Safety, or hide-secrets, does not screen realtime text, so a realtime session runs without it.
 
@@ -277,7 +277,7 @@ Nova Sonic cannot cancel a response or drop a turn it already heard, so a block 
 
 On a `litellm_content_filter` guardrail with `on_violation: end_session`, or once a session reaches its `end_session_after_n_fails` violations, a blocked text message or tool output also closes the session after the error event, and no notice is spoken. A `guardrail: bedrock` guardrail ignores both settings, so a blocked text message or tool output leaves the session open.
 
-What happens when a guardrail itself fails depends on the guardrail. When Bedrock Guardrails answers with an AWS error, LiteLLM counts it as a block, so the client gets the `guardrail_violation` error with the error's message as the block reason. Bedrock Guardrails ends the session on a timeout, a reply it cannot parse, or a refused connection, and the Generic Guardrail API ends it on any of those or on an HTTP error reply. When a guardrail ends the session this way, the client gets an `error` event with `"type": "guardrail_error"` and the message `A guardrail could not check this request, so the session was ended`, then the session closes. On an OpenAI session the client gets a `server_error` event instead, and the session closes with code 1011. A Generic Guardrail API guardrail with `unreachable_fallback: fail_open` or `fail_on_error: false` lets the text through unchecked on the failures that setting covers (see [Error handling](/docs/adding_provider/generic_guardrail_api#error-handling-unreachable_fallback-and-fail_on_error)).
+What happens when a guardrail itself fails depends on the guardrail. When Bedrock Guardrails answers with an AWS error, LiteLLM counts it as a block, so the client gets the `guardrail_violation` error with the error's message as the block reason. Bedrock Guardrails ends the session on a timeout, a reply it cannot parse, or a refused connection, and the Generic Guardrail API ends it on any of those or on an HTTP error reply. When a guardrail ends the session this way, the client gets an `error` event with `"type": "guardrail_error"` and the message `A guardrail could not check this request, so the session was ended`, then the session closes. On an OpenAI session the client gets a `server_error` event instead, and the session closes with code 1011. A Generic Guardrail API guardrail with `unreachable_fallback: fail_open` or `fail_on_error: false` lets the text through unchecked on the failures that setting covers (see [Error handling](/docs/adding_provider/generic_guardrail_api#error-handling-unreachable_fallback-and-fail_on_error)). A Presidio guardrail lets the text through unmasked when its analyzer answers with an HTTP error, unless it sets `pii_entities_config`, `output_parse_pii`, or `apply_to_output`, which make the same error a block. A Presidio analyzer that cannot be reached ends the session.
 
 ## Per-key guardrail control
 
