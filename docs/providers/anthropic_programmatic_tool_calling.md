@@ -305,7 +305,7 @@ while response.choices[0].finish_reason == "tool_calls":
     )
 ```
 
-The container ID is required here. Anthropic rejects a request that answers a tool call from code execution without it.
+Anthropic needs the container ID while Claude's code waits on your tool. If you leave `container` out, LiteLLM sends the one from the message you appended.
 
 <SinceVersion v="1.116.0" /> Earlier versions fail this loop. From 1.110.0, the loop's second follow-up request gets a 400 that says `code_execution tool use with id srvtoolu_... was found without a corresponding code_execution_tool_result block`. Before 1.110.0, Claude's code execution call is also in `message.tool_calls`, so the loop reads its code as a query and fails on the first round.
 
