@@ -123,6 +123,67 @@ Set `OPENAI_API_KEY` in the **proxy's environment** and restart the proxy. Keep 
 
 Luna falls back to API Luna; Astra falls back to API Astra. The model must be available to both your subscription and API account. Check **Logs** to see which deployment served the request and its API cost. See [deployment ordering](../proxy/load_balancing.md#deployment-ordering-priority) for more options.
 
+## Pick other LiteLLM models in Codex (optional) {#native-mixed-models}
+
+On LiteLLM's native Codex route, Codex's `/model` picker lists the other LiteLLM models your key can use next to ChatGPT's <SinceVersion v="1.110.0" />. In the `[model_providers.litellm_subscription]` block from Step 3, change `base_url` to the native route and keep the rest of the block as it is:
+
+```toml title="~/.codex/config.toml"
+model_provider = "litellm_subscription"
+
+[model_providers.litellm_subscription]
+name = "LiteLLM subscription"
+base_url = "http://localhost:4000/backend-api/codex"
+wire_api = "responses"
+supports_websockets = false
+requires_openai_auth = true
+env_http_headers = { "x-litellm-api-key" = "LITELLM_API_KEY" }
+```
+
+Add each other model to the proxy under its exact name. Merge this into your proxy's `config.yaml`, preserving your other models and settings:
+
+```yaml title="config.yaml" keep-model-ids
+model_list:
+  - model_name: "glm-5p3"
+    litellm_params:
+      model: "fireworks_ai/glm-5p3"
+      api_key: os.environ/FIREWORKS_AI_API_KEY
+```
+
+Set `FIREWORKS_AI_API_KEY` in the **proxy's environment** and restart the proxy. Then allow `glm-5p3` on your virtual key next to `gpt-*` and `codex-*`.
+
+Restart Codex. `/model` lists ChatGPT's models first, then the other chat models your key can use, such as `glm-5p3`. A ChatGPT model still runs on your subscription. A LiteLLM model answers through LiteLLM's `/v1/responses` on your LiteLLM key, so the key's routing, budgets, guardrails, and logs apply. The proxy removes your ChatGPT login and account header before the request reaches the other provider.
+
+A name goes to LiteLLM only when a non-ChatGPT deployment serves it under that exact `model_name` and your ChatGPT account does not list it. A `model_group_alias` or a team's public model name that points at such a deployment also counts. A name Codex ships in its own catalog, a name that only a wildcard such as `gpt-*` matches, and a name ChatGPT lists for your account stay on the subscription, so a model OpenAI adds later still uses your subscription. The proxy learns your account's list from the catalog Codex fetches, or asks OpenAI with your login, at most 5 times a minute per key. When it cannot get the list because OpenAI is down, the client is not Codex, or the key used up those 5 reads, the request stays on the subscription. The proxy remembers a failed read for 60 seconds.
+
+Only a key that may call `/v1/responses` gets LiteLLM models. If the key's `allowed_routes` covers only the native routes, or the proxy's `general_settings.allowed_routes` or `admin_only_routes` keeps `/v1/responses` from the key, Codex sees ChatGPT's catalog unchanged and every request uses the subscription.
+
+When a session switches from a LiteLLM model back to a ChatGPT model, the proxy drops the reasoning items the LiteLLM model produced before it forwards the request to OpenAI, which would reject them. Messages and tool calls stay.
+
+For a model whose catalog entry lists no reasoning effort levels, Codex's `/model` picker sends a `none` reasoning effort. With `drop_params: true` under `litellm_settings`, or on every deployment of that model, the proxy drops it for a model that does not support `none`, and the provider applies its own default.
+
+Codex before 0.166.0-alpha.1 drops a model catalog over 1 MiB, so for those versions the proxy lists only the models that fit and logs a warning with how many it left out.
+
+### Restrict a key with an access group
+
+A key with a model allowlist needs a rule for the ChatGPT models OpenAI adds over time. Put the subscription wildcards in one [model access group](../proxy/model_access_groups.md) under `chatgpt/` names:
+
+```yaml title="config.yaml" keep-model-ids
+model_list:
+  - model_name: "chatgpt/gpt-*"
+    litellm_params:
+      model: "chatgpt/gpt-*"
+    model_info:
+      access_groups: ["chatgpt-native"]
+
+  - model_name: "chatgpt/codex-*"
+    litellm_params:
+      model: "chatgpt/codex-*"
+    model_info:
+      access_groups: ["chatgpt-native"]
+```
+
+Then give the key `chatgpt-native` next to the other models it should reach, such as `glm-5p3`. On the native route, a key that holds a name only in its `chatgpt/` form is checked as that form, so a request for `{{chatgpt}}` is allowed when the key may call `chatgpt/{{chatgpt}}`. On `/v1`, these entries match only requests that ask for a `chatgpt/` name, so a plain `gpt-` or `codex-` request still goes where it went before.
+
 ## Limits
 
 Your ChatGPT plan determines model access and quota. To continue after reaching your limit, configure the [optional paid fallback](#step-5-add-a-paid-fallback-optional). ChatGPT requests have a recorded cost of $0 in LiteLLM; use request or token rate limits to cap usage.
@@ -164,7 +225,7 @@ Add this override to `~/.pi/agent/models.json`:
 
 Replace the proxy URL, restart Pi from that Terminal, and select a model your subscription and LiteLLM key allow. The header value names the environment variable; keep Pi's built-in subscription login.
 
-Codex can use this native route too: change its provider's `base_url` to `http://localhost:4000/backend-api/codex`. Native requests need no `model_list` entry and use upstream model names, without router aliases or fallbacks. The key must allow the requested model. HTTP/SSE is supported; native WebSockets are not.
+Codex can use this native route too. On it, ChatGPT models keep their upstream names and need no `model_list` entry, and they skip router aliases and fallbacks. The key must allow the requested model. To pick other LiteLLM models in Codex on this route, see [Pick other LiteLLM models in Codex](#native-mixed-models). HTTP/SSE is supported. Native WebSockets are not.
 
 </details>
 
@@ -176,5 +237,6 @@ Codex can use this native route too: change its provider's `base_url` to `http:/
 | Model access denied | Allow both `gpt-*` and `codex-*` on the key and choose a model your subscription supports. |
 | OpenAI rejects the login or model | Sign in again with ChatGPT and choose a model your plan supports. |
 | No request appears in LiteLLM | Check `model_provider` and `base_url`, then start a new Codex chat. |
+| A LiteLLM model is missing from `/model` | Check that `base_url` ends in `/backend-api/codex`, the key allows the model and `/v1/responses`, and the proxy lists the model by its exact name. |
 
 For gateway-owned accounts, use the [ChatGPT provider guide](../providers/chatgpt.md).
