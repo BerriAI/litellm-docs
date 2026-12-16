@@ -569,7 +569,8 @@ Expected Response
     {
       "model_group": "gpt-5-search-api",
       "providers": ["openai"],
-      "max_tokens": 128000,
+      "max_input_tokens": 272000,
+      "max_tokens": null,
       "supports_web_search": true
     },
     {

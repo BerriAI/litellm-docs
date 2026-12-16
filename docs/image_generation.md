@@ -39,10 +39,11 @@ print(f"response: {response}")
 
 ```yaml showLineNumbers
 model_list:
-  - model_name: gpt-image-2.6-flare ### RECEIVED MODEL NAME ###
+  - model_name: gpt-image-2.5-flare ### RECEIVED MODEL NAME ###
     litellm_params: # all params accepted by litellm.image_generation()
-      model: openai/gpt-image-2.6-flare ### MODEL NAME sent to `litellm.image_generation()` ###
-      api_key: "os.environ/OPENAI_API_KEY" # does os.getenv("OPENAI_API_KEY")
+      model: azure/gpt-image-2.5-flare ### MODEL NAME sent to `litellm.image_generation()` ###
+      api_base: https://my-endpoint-europe-berri-992.openai.azure.com/
+      api_key: "os.environ/AZURE_API_KEY_EU" # does os.getenv("AZURE_API_KEY_EU")
 
 ```
 
@@ -64,7 +65,7 @@ curl -X POST 'http://0.0.0.0:4000/v1/images/generations' \
 -H 'Content-Type: application/json' \
 -H "Authorization: Bearer $LITELLM_API_KEY" \
 -d '{
-    "model": "gpt-image-2.6-flare",
+    "model": "gpt-image-2.5-flare",
     "prompt": "A cute baby sea otter",
     "n": 1,
     "size": "1024x1024"
@@ -84,7 +85,7 @@ client = OpenAI(
 
 image = client.images.generate(
     prompt="A cute baby sea otter",
-    model="gpt-image-2.6-flare",
+    model="gpt-image-2.5-flare",
 )
 
 print(image)

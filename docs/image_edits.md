@@ -561,7 +561,7 @@ curl -X POST "http://0.0.0.0:4000/v1/images/edits" \
 |-----------|------|-------------|----------|
 | `image` | `FileTypes` | Image to edit. Must be a valid PNG file, less than 4MB and square. | ✅ |
 | `prompt` | `str` | A text description of the desired image edit. | ✅ |
-| `model` | `str` | The model to use for image editing | Optional (defaults to `dall-e-2`) |
+| `model` | `str` | The model to use for image editing | ✅ |
 | `mask` | `str` | An additional image whose fully transparent areas show where the original image should be edited. Must be a valid PNG file, under 4MB and of the same dimensions as `image`. | Optional |
 | `n` | `int` | Number of images to generate. Must be between 1 and 10. | Optional (defaults to 1) |
 | `size` | `str` | Size of the generated images. For OpenAI's `gpt-image` models use `1024x1024`, `1536x1024`, `1024x1536` or `auto`. Smaller sizes such as `512x512` are rejected. | Optional |
@@ -571,9 +571,21 @@ curl -X POST "http://0.0.0.0:4000/v1/images/edits" \
 
 ## Response Format
 
-The response follows the OpenAI Images API format:
+The response follows the OpenAI Images API format. OpenAI's `gpt-image` models return each image as `b64_json`:
 
 ```python showLineNumbers title="Image Edit Response Structure"
+{
+    "created": 1677649800,
+    "data": [
+        {
+            "b64_json": "iVBORw0KGgoAAAANSUhEUgAA..."
+        }
+    ]
+}
+```
+
+Providers that return a hosted image put a `url` in each entry instead:
+```python showLineNumbers title="URL Response Structure"
 {
     "created": 1677649800,
     "data": [
@@ -582,18 +594,6 @@ The response follows the OpenAI Images API format:
         },
         {
             "url": "https://example.com/edited_image_2.png"
-        }
-    ]
-}
-```
-
-For `b64_json` format:
-```python showLineNumbers title="Base64 Response Structure"
-{
-    "created": 1677649800,
-    "data": [
-        {
-            "b64_json": "iVBORw0KGgoAAAANSUhEUgAA..."
         }
     ]
 }
