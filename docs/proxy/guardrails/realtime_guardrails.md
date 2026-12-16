@@ -56,7 +56,7 @@ User speaks into mic
 | Mode | Description |
 |------|-------------|
 | `realtime_input_transcription` | Runs after each voice turn is transcribed, before LLM responds |
-| `pre_call` | Runs on each text message and tool output the client sends, before it reaches the model |
+| `pre_call` | Runs on each text message and tool output the client adds with `conversation.item.create`, before it reaches the model |
 
 A `pre_call` guardrail that masks text instead of blocking it sends the masked text on to the model in place of the original. A spoken turn cannot be masked, since the model already heard the audio.
 
@@ -201,7 +201,7 @@ To add realtime support to a custom guardrail, include `GuardrailEventHooks.real
 
 <SinceVersion v="1.110.0" />
 
-A `pre_call` guardrail screens every text message the client sends, whatever its role, so `system` and `assistant` text that the client writes is screened too. It also screens tool outputs (`function_call_output` items). The flags that scope a guardrail on chat completions scope it on realtime sessions too, on every provider:
+A `pre_call` guardrail screens every text message the client adds with `conversation.item.create`, whatever its role, so `system` and `assistant` text that the client writes is screened too. It also screens tool outputs (`function_call_output` items). The flags that scope a guardrail on chat completions scope it on realtime sessions too, with one Nova Sonic exception described below:
 
 | Flag | Effect on a realtime session |
 |------|------------------------------|
@@ -249,7 +249,7 @@ guardrails:
       default_on: true
       realtime_violation_message: "That request was blocked by the content filter."
       blocked_words:
-        - keyword: "secret-project"
+        - keyword: "secret project"
           action: BLOCK
   - guardrail_name: "voice-content-filter"
     litellm_params:
@@ -261,7 +261,7 @@ guardrails:
           action: BLOCK
 ```
 
-`pre_call` guardrails screen text messages and tool outputs before they reach Bedrock, and Bedrock receives a masking guardrail's rewrite in place of the original text. `realtime_input_transcription` guardrails screen Nova Sonic's transcript of each spoken turn, once the client has streamed audio.
+`pre_call` guardrails screen the text messages and tool outputs the client adds with `conversation.item.create` before they reach Bedrock, and Bedrock receives a masking guardrail's rewrite in place of the original text. `realtime_input_transcription` guardrails screen Nova Sonic's transcript of each spoken turn, once the client has streamed audio.
 
 Nova Sonic cannot cancel a response or drop a turn it already heard, so a block works differently than on OpenAI:
 
@@ -271,7 +271,7 @@ Nova Sonic cannot cancel a response or drop a turn it already heard, so a block 
 
 With `on_violation: end_session`, or once a session reaches `end_session_after_n_fails` violations, a blocked text message or tool output also closes the session after the error event, and no notice is spoken.
 
-When a guardrail errors out instead of allowing or blocking the text, LiteLLM ends the session rather than let the text through unchecked. The client gets an `error` event with `"type": "guardrail_error"` and the message `A guardrail could not check this request, so the session was ended`, then the session closes. LiteLLM records the session as ended abnormally, so the router does not count it as a successful session for that deployment.
+An error that carries an HTTP status, such as an AWS error from Bedrock Guardrails, counts as a block, so the client gets the `guardrail_violation` error with the error's message as the block reason. When a guardrail fails with any other error, such as its host being unreachable, LiteLLM ends the session rather than let the text through unchecked. The client gets an `error` event with `"type": "guardrail_error"` and the message `A guardrail could not check this request, so the session was ended`, then the session closes. LiteLLM records the session as ended abnormally, so the router does not count it as a successful session for that deployment.
 
 ## Per-key guardrail control
 
@@ -299,7 +299,7 @@ Key and team opt-outs apply to realtime sessions on every provider, the same way
 | `disable_global_guardrails: true` | Turns off every `default_on` guardrail |
 | `opted_out_global_guardrails` | Turns off the `default_on` guardrails it names |
 
-Set them in the key's or the team's `metadata`. For example, this key skips `voice-content-filter` on every realtime session:
+Set them in the key's or the team's `metadata`. Only a proxy admin can set `disable_global_guardrails`, and it is an [Enterprise](/docs/enterprise) feature. `opted_out_global_guardrails` is admin-only too, unless `general_settings` sets `allow_non_admin_guardrail_opt_outs: true`. For example, this key skips `voice-content-filter` on every realtime session:
 
 ```bash
 curl -X POST 'http://localhost:4000/key/generate' \
@@ -308,4 +308,4 @@ curl -X POST 'http://localhost:4000/key/generate' \
   -d '{"metadata": {"opted_out_global_guardrails": ["voice-content-filter"]}}'
 ```
 
-[Live sessions](/docs/live_sessions) (`gpt-live-1`) cannot run guardrails, so LiteLLM refuses a Live session while a `default_on` guardrail in a `pre_call`, `post_call`, or `realtime_input_transcription` mode would run on it. A Live session over WebSocket (`WS /v1/live/sessions`) follows these opt-outs, so a key or team that turns off every such guardrail can start one. A Live session over WebRTC (`POST /v1/live/sessions`) does not, and LiteLLM refuses it whatever the key or team opts out of.
+[Live sessions](/docs/live_sessions) (`gpt-live-1`) cannot run guardrails, so LiteLLM refuses a Live session while a guardrail in a `pre_call`, `post_call`, or `realtime_input_transcription` mode applies to it, whether it is `default_on` or attached to the key. Do not rely on these opt-outs to let a Live session start. Right now they do over WebSocket (`WS /v1/live/sessions`) but not over WebRTC (`POST /v1/live/sessions`), where LiteLLM refuses the session whatever the key or team opts out of.
