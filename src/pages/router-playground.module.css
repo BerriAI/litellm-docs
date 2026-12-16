@@ -1,12 +1,21 @@
 .page {
   width: 100%;
-  max-width: 1180px;
+  max-width: 1320px;
   margin: 0 auto;
   padding: 0 2rem 4rem;
 }
 
 .hero {
-  padding: 3rem 0 1.5rem;
+  padding: 2.5rem 0 1.25rem;
+}
+
+.eyebrow {
+  margin: 0 0 0.5rem;
+  color: var(--ifm-color-primary);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .title {
@@ -17,15 +26,6 @@
   line-height: 1.1;
 }
 
-.guide {
-  max-width: 760px;
-  margin: 0;
-  padding-left: 1.25rem;
-  color: var(--ifm-color-emphasis-700);
-  font-size: 0.95rem;
-  line-height: 1.6;
-}
-
 .description {
   max-width: 760px;
   margin: 0 0 0.75rem;
@@ -34,15 +34,26 @@
   line-height: 1.65;
 }
 
+.lead {
+  max-width: 720px;
+  margin: 0;
+  color: var(--ifm-color-emphasis-700);
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+
 .about {
-  margin-top: 2.5rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--ifm-color-emphasis-200);
+  margin-top: 3rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--ifm-color-emphasis-200);
+  border-radius: 10px;
 }
 
 .aboutSummary {
-  margin-bottom: 0.75rem;
-  font-size: 1rem;
-  font-weight: 600;
   cursor: pointer;
+  font-weight: 600;
+}
+
+.about[open] .aboutSummary {
+  margin-bottom: 0.75rem;
 }
