@@ -159,9 +159,9 @@ Only a key that may call `/v1/responses` gets LiteLLM models. If the key's `allo
 
 When a session switches from a LiteLLM model back to a ChatGPT model, the proxy drops the reasoning items the LiteLLM model produced before it forwards the request to OpenAI, which would reject them. Messages and tool calls stay.
 
-For a model whose catalog entry lists no reasoning effort levels, Codex sends a `none` reasoning effort. With `drop_params: true` under `litellm_settings`, or on every deployment of that model, the proxy drops it for a model that does not support `none`, and the provider applies its own default.
+When you pick a model whose catalog entry lists no reasoning effort levels in Codex's `/model` picker, Codex sends a `none` reasoning effort. With `drop_params: true` under `litellm_settings`, or on every deployment of that model, the proxy drops it for a model that does not support `none`, and the provider applies its own default.
 
-Codex before 0.166.0-alpha.1 drops a model catalog over 1 MiB, so for those versions the proxy lists only the models that fit and logs a warning with how many it left out.
+Codex before 0.166.0-alpha.1 drops a model catalog over 1 MiB, so the proxy lists only the models that fit and logs a warning with how many it left out. Newer Codex versions get the whole catalog <SinceVersion v="1.111.0" />, and an older proxy trims it for every Codex version.
 
 ### Restrict a key with an access group
 
