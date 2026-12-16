@@ -1746,6 +1746,7 @@ const sidebars = {
             "search/apiserpent",
             "search/agentcore",
             "search/nimble",
+            "search/staan",
             "search/bing_grounding",
             "search/deepseek",
             "search/webiq",
