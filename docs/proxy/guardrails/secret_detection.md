@@ -160,7 +160,7 @@ guardrails:
       }
 ```
 
-`plugins_removed` applies to `plugins_used` when both are set. The proxy logs a warning when the guardrail loads for a name that matches no detector in the list.
+`plugins_removed` applies to `plugins_used` when both are set. Each entry is a `{"name": ...}` object. The proxy logs a warning when the guardrail loads for a name that matches no detector in the list, and ignores a `plugins_removed` in any other shape with a warning.
 
 **2. Start proxy**
 
@@ -255,7 +255,7 @@ _default_detect_secrets_config = {
         },
         {
             "name": "BittrexDetector",
-            "path": _custom_plugins_path + "/beamer_api_token.py",
+            "path": _custom_plugins_path + "/bittrex.py",
         },
         {
             "name": "BitbucketDetector",
@@ -263,7 +263,7 @@ _default_detect_secrets_config = {
         },
         {
             "name": "BeamerApiTokenDetector",
-            "path": _custom_plugins_path + "/bittrex.py",
+            "path": _custom_plugins_path + "/beamer_api_token.py",
         },
         {
             "name": "ClojarsApiTokenDetector",
