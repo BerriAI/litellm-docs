@@ -22,7 +22,7 @@ Use [Agent Identity](./proxy/agent_identity/overview.md) to connect agents to Ok
 
 :::tip
 
-LiteLLM is [A2A (Agent-to-Agent) Protocol](https://github.com/google/A2A).
+LiteLLM follows the [A2A (Agent-to-Agent) Protocol](https://github.com/google/A2A) for invoking agents.
 
 :::
 
@@ -326,7 +326,7 @@ See [Supported A2A methods](./a2a_agent_card#supported-a2a-methods) for examples
 
 ### Authentication
 
-Include your LiteLLM Virtual Key in either of two headers. `x-litellm-api-key` is preferred if the inbound `Authorization` header may contain a token intended for the backend agent (i.e. when using [convention-based passthrough](./a2a_agent_headers#method-3-convention-based-forwarding) to pass through the caller's identity).
+Include your LiteLLM Virtual Key in either of two headers. `x-litellm-api-key` is preferred if the inbound `Authorization` header may contain a token intended for the backend agent (e.g. when using [convention-based passthrough](./a2a_agent_headers#method-3-convention-based-forwarding) to pass through the caller's identity).
 
 ```
 Authorization: Bearer sk-your-litellm-key
@@ -368,7 +368,7 @@ The **virtual key** and **end-user ID** are not auto forwarded. If the downstrea
 
 ### Request Format
 
-LiteLLM is [A2A JSON-RPC 2.0 specification](https://github.com/google/A2A). The message body shape is determined by the agent's pinned `protocolVersion` (or by the client signaling above when unpinned).
+LiteLLM follows the [A2A JSON-RPC 2.0 specification](https://github.com/google/A2A). The message body shape is determined by the agent's pinned `protocolVersion` (or by the client signaling above when unpinned).
 
 <Tabs>
 <TabItem value="v03" label="0.3 wire format" default>

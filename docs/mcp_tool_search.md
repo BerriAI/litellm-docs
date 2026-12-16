@@ -3,7 +3,7 @@ import TabItem from '@theme/TabItem';
 
 # MCP Tool Search
 
-Swap the entire MCP catalog for a fixed set of virtual tools (`mcp_tool_search`, `mcp_tool_call`, `agent_search`, `skill_search`) so that a key with access to hundreds of tools will only ever expose four on `tools/list`. The LLM will search by keyword by default (or by meaning once an embedding model is in place (see [Ranking](#ranking))), return the ranked results and then invoke the tool by name. For clients that absolutely must never have the full tool schema available to them upfront, [`/mcp/proxy`](#schema-discovery-endpoint-mcpproxy) provides a separate 3 tool surface which searches, fetches one schema and calls by opaque ID. `agent_search` and [A2A agent registry](./a2a.md#search-the-registry) do the same for `skill_search` and [LiteLLM-hosted skill registry](./skills.md#semantic-search-over-litellm-hosted-skills) respectively, both of which are ranked by embeddings rather than keywords.
+Swap the entire MCP catalog for a fixed set of virtual tools (`mcp_tool_search`, `mcp_tool_call`, `agent_search`, `skill_search`) so that a key with access to hundreds of tools will only ever expose four on `tools/list`. The LLM will search by keyword by default (or by meaning once an embedding model is in place (see [Ranking](#ranking))), get back the ranked results and then invoke the tool by name. For clients that absolutely must never have the full tool schema available to them upfront, [`/mcp/proxy`](#schema-discovery-endpoint-mcpproxy) provides a separate 3 tool surface which searches, fetches one schema and calls by opaque ID. `agent_search` does the same for the [A2A agent registry](./a2a.md#search-the-registry) and `skill_search` for the [LiteLLM-hosted skill registry](./skills.md#semantic-search-over-litellm-hosted-skills), both of which are ranked by embeddings rather than keywords.
 
 :::info[Related Documentation]
 - [MCP Overview](./mcp.md)
@@ -110,7 +110,7 @@ litellm_settings:
       mcp_servers: ["github", "slack"]
 ```
 
-The default is merged **after**, the caller scope validation runs so it will never take an ordinary non-admin personal key request and turn it into a 403. Team scoped fields (`mcp_servers` etc) are still checked against the caller's own team when the caller sets them explicitly. The admin configured default is only applied to the persisted key, not to the request being validated.
+The default is merged **after** the caller scope validation runs so it will never take an ordinary non-admin personal key request and turn it into a 403. Team scoped fields (`mcp_servers` etc) are still checked against the caller's own team when the caller sets them explicitly. The admin configured default is only applied to the persisted key, not to the request being validated.
 
 ## How it works
 
@@ -119,7 +119,7 @@ When `mcp_tool_search_enabled: true` is set on a key's `object_permission` both 
 - `mcp_tool_search(query, top_k=5)` returns the ranked list of actual tools that match the query.
 - `mcp_tool_call(tool_name, arguments)` runs one of the tools that the LLM found via search.
 - `agent_search(query, top_k=5)` returns the A2A agents the key can reach, ranked by semantic similarity to the task described in `query`. It requires `litellm_settings.agent_search_embedding_model`; see [Search the registry](./a2a.md#search-the-registry).
-- `skill_search(query, top_k=5)` returns the key can reach into the LiteLLM-hosted skills (`custom_llm_provider=litellm_proxy`) ranked by semantic similarity. Requires `litellm_settings.skill_search_embedding_model`; see [Semantic Search over LiteLLM-Hosted Skills](./skills.md#semantic-search-over-litellm-hosted-skills).
+- `skill_search(query, top_k=5)` returns the LiteLLM-hosted skills (`custom_llm_provider=litellm_proxy`) the key can reach, ranked by semantic similarity. Requires `litellm_settings.skill_search_embedding_model`; see [Semantic Search over LiteLLM-Hosted Skills](./skills.md#semantic-search-over-litellm-hosted-skills).
 
 Both handlers go down the same filtered catalog and dispatch path as the normal `/tools/call` route. The search will only ever surface tools that the key is already allowed to see and the calls still go through `_get_allowed_mcp_servers` and `execute_mcp_tool`.
 
@@ -149,14 +149,14 @@ litellm_settings:
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `embedding_model` | string | `null` | `model_name` was used by `model_list` to rank tools on the basis of meaning. Unset will keep the keyword ranking. Setting it on a proxy with no `model_list` will cause every search to return an error. |
-| `top_k` | integer, 1 to 100 | `5` | The most highly ranked tools that will be returned by one search. The `top_k` argument on the `mcp_tool_search` call can restrict this but not expand it (the smaller of the two wins). Core tools are not counted against it. |
+| `embedding_model` | string | `null` | A `model_name` from `model_list` used to rank tools on the basis of meaning. Unset will keep the keyword ranking. Setting it on a proxy with no `model_list` will cause every search to return an error. |
+| `top_k` | integer, 1 to 100 | `5` | The maximum number of ranked tools that will be returned by one search. The `top_k` argument on the `mcp_tool_search` call can restrict this but not expand it (the smaller of the two wins). Core tools are not counted against it. |
 | `similarity_threshold` | float, 0.0 to 1.0 | `0.0` | Lowest cosine similarity a tool needs to appear in semantic results. The default `0.0` will only drop tools with a negative similarity. Ignored in keyword mode. |
 | `core_tools` | list of strings | `[]` | Tool names (in the `server-tool` form that `tools/list` shows) returned first on every search without a score. |
 
 `core_tools` is the hybrid mode. The listed tools come first on every search and the rest of the available tools are ranked after them, either semantically or by keyword as per `embedding_model`. A core tool which the caller's key/team/server permissions do not allow access to is simply omitted from the list (so including a tool in this list doesn't in any way grant access to it). An empty query returns just the core tools (which is an empty list if `core_tools` is unset).
 
-The embedded text is the full tool name and description so any tool whose text exceeds the embedding model's input limit (8192 tokens for OpenAI `text-embedding-3-*`) is not embeddable. On builds that have [PR #43554](https://github.com/BerriAI/litellm/pull/43554) (v1.107.0-dev.2 and onwards) that tool is simply excluded from the semantic results, the rest of the catalog is still ranked and the proxy will skip re-embedding it for an hour. On earlier builds the presence of a single oversized tool causes all semantic searches to fail with the embedding provider's "input too long" error. The workaround in that case is to hide that tool on the `disallowed_tools` MCP server or to leave `embedding_model` unset.
+The embedded text is the full tool name and description so any tool whose text exceeds the embedding model's input limit (8192 tokens for OpenAI `text-embedding-3-*`) is not embeddable. On builds that have [PR #43554](https://github.com/BerriAI/litellm/pull/43554) (v1.107.0-dev.2 and onwards) that tool is simply excluded from the semantic results, the rest of the catalog is still ranked and the proxy will skip re-embedding it for an hour. On earlier builds the presence of a single oversized tool causes all semantic searches to fail with the embedding provider's "input too long" error. The workaround in that case is to hide that tool with `disallowed_tools` on its MCP server or to leave `embedding_model` unset.
 
 An invalid `mcp_tool_search` block (e.g. `top_k: 0`) doesn't stop the proxy from starting. Each search will return the validation error as an error result until the block is corrected.
 
@@ -195,7 +195,7 @@ async with streamablehttp_client(
 
 ## Prerequisites
 
-Tool search works <SinceVersion v="1.92.0" />. Semantic ranking, `similarity_threshold`, `core_tools` and `/mcp/proxy` work <SinceVersion v="1.102.0" />. Semantic ranking on `similarity_threshold` and `core_tools` also requires an embedding model in `model_list`. None of it requires an additional Python dependency.
+Tool search works <SinceVersion v="1.92.0" />. Semantic ranking, `similarity_threshold`, `core_tools` and `/mcp/proxy` work <SinceVersion v="1.102.0" />. Semantic ranking and `similarity_threshold` also require an embedding model in `model_list`. None of it requires an additional Python dependency.
 
 ## Access control
 
