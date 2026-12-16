@@ -157,6 +157,8 @@ If a caller sends a single credential in `Authorization` with no `x-litellm-api-
 
 ### Serve client-specific metadata {#client-specific-metadata}
 
+<SinceVersion v="1.116.0" />
+
 Some upstream MCP servers serve a different protected resource metadata (PRM) document for each client ID. If a client connects to `/mcp/docs` but receives the server's default resource URL, it can reject the document before sign-in.
 
 Use one `oauth_delegate` entry per client ID and leave `dcr_bridge` off. Set `upstream_resource_metadata_url` to the public JSON document for that client. The URL must use the same scheme, host, and port as the upstream MCP server. Omit credentials and URL fragments. Serve the document directly, without redirects or compression, and keep it within 1 MiB.
@@ -212,9 +214,9 @@ Reload the server configuration to refresh resolved dashboard endpoints. The met
 |-------|----------|-------------|
 | `auth_type` | Yes | Must be `oauth_delegate`. |
 | `url` | Yes | The upstream MCP server URL. |
-| `upstream_resource_metadata_url` | No | Fetch the client-specific public JSON document from this URL. |
-| `use_litellm_resource_url` | No | Set to `true` to return the public LiteLLM route as `resource`. Defaults to `false`. |
-| `resource_metadata_cache_ttl_seconds` | No | Cache the document per worker for 1 to 86,400 seconds. Defaults to 300 seconds. |
+| `upstream_resource_metadata_url` | No | <SinceVersion v="1.116.0" /> Fetch the client-specific public JSON document from this URL. |
+| `use_litellm_resource_url` | No | <SinceVersion v="1.116.0" /> Set to `true` to return the public LiteLLM route as `resource`. Defaults to `false`. |
+| `resource_metadata_cache_ttl_seconds` | No | <SinceVersion v="1.116.0" /> Cache the document per worker for 1 to 86,400 seconds. Defaults to 300 seconds. |
 
 At request time: admission in `x-litellm-api-key`, upstream token in `Authorization: Bearer <upstream-token>` (or `x-mcp-<alias>-authorization` for a specific server in an aggregate request).
 
