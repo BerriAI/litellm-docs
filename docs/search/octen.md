@@ -5,7 +5,7 @@ description: "Add Octen web search to LiteLLM: call search() in the Python SDK o
 ---
 # Octen Search
 
-<SinceVersion v="1.115.0" />
+<SinceVersion v="1.116.0" />
 
 [Octen](https://octen.ai) is a web search API for AI agents. It's exposed via a single `search()` call in the Python SDK and via the `/v1/search` endpoint on the AI Gateway.
 
