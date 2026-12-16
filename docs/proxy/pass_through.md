@@ -251,21 +251,21 @@ general_settings:
 
 ### Request body keys LiteLLM reads
 
-On a custom pass-through endpoint, LiteLLM reads these top-level keys of a JSON request body before it forwards the request.
+On a custom pass through endpoint, LiteLLM reads the top level keys from the JSON request body prior to forwarding the request.
 
 | Body key | What LiteLLM does with it |
 |----------|---------------------------|
-| `metadata`, `litellm_metadata` | Adds the entries to the metadata LiteLLM passes to logging callbacks. Both must be JSON objects |
+| `metadata`, `litellm_metadata` | Adds the entries to the metadata that LiteLLM passes to the logging callbacks. Both must be JSON objects |
 | `model_list` | Rejects the request, even when `general_settings.allow_client_side_credentials` is `true` |
-| Any other name in [`all_litellm_params`](https://github.com/BerriAI/litellm/blob/main/litellm/types/utils.py), such as `tags`, `id`, `order` or `fallbacks` | Reads it as a LiteLLM setting for the request |
-| Credential, endpoint, pricing and logging integration keys such as `api_base`, `client_id`, `vertex_project`, `input_cost_per_token`, `pricing_currency` or `langfuse_secret_key`. Inside `metadata` the same keys are rejected, except the Vertex AI project and location keys and the Azure Entra ID keys such as `client_id`, `client_secret` and `tenant_id`. The same keys inside `extra_body` or `litellm_embedding_config` are rejected too | Rejects the request with a 401 unless `general_settings.allow_client_side_credentials` is `true` |
+| Any other name in [`all_litellm_params`](https://github.com/BerriAI/litellm/blob/main/litellm/types/utils.py) (e.g. `tags`, `id`, `order` or `fallbacks`) | Reads it as a LiteLLM setting for the request |
+| Credential, endpoint, pricing and logging integration keys (e.g. `api_base`, `client_id`, `vertex_project`, `input_cost_per_token`, `pricing_currency` or `langfuse_secret_key`). Within `metadata` the same keys are rejected (apart from the Vertex AI project and location keys and the Azure Entra ID keys (e.g. `client_id`, `client_secret` and `tenant_id`)). The same keys within `extra_body` or `litellm_embedding_config` are also rejected. | Rejects the request with a 401 unless `general_settings.allow_client_side_credentials` is `true` |
 | `custom_body` | Sends its value upstream as the request body |
 | `query_params` | Sends its entries upstream as query parameters and keeps the key in the forwarded body |
 | `stream` | Streams the upstream response back when `true` and keeps the key in the forwarded body |
 
-By default, LiteLLM removes every key named in `all_litellm_params`, and `pricing_currency`, from the body it forwards. That list has over 400 names, so an upstream whose own API uses one of them, such as a JSON-RPC `id` or an `order` object, gets the request without it. Keys outside that list, such as `user`, are forwarded unchanged.
+By default LiteLLM strips out every key listed in `all_litellm_params`, and `pricing_currency`, from the body it passes on. That's over 400 keys so if you've got an upstream that uses one of those keys in its own API (e.g. a JSON-RPC `id` or an `order` object) then the request will be passed on to it with those keys removed. Any keys that aren't on that list (e.g. `user`) are passed through untouched.
 
-To check whether a key is on the list, print it with the LiteLLM version your proxy runs.
+To check whether a key is on the list, just print it out with the LiteLLM version that your proxy is running.
 
 ```bash
 python -c "from litellm.types.utils import all_litellm_params; print('\n'.join(sorted(all_litellm_params)))"
@@ -292,19 +292,19 @@ curl -X POST http://localhost:4000/orders \
   -d '{"id": 7, "metadata": {"source": "checkout"}, "order": {"sku": "a-1"}, "params": {"q": "hi"}}'
 ```
 
-The upstream receives `{"id": 7, "metadata": {"source": "checkout"}, "order": {"sku": "a-1"}, "params": {"q": "hi"}}`. Without the setting, it receives only `{"params": {"q": "hi"}}`.
+The upstream gets `{"id": 7, "metadata": {"source": "checkout"}, "order": {"sku": "a-1"}, "params": {"q": "hi"}}`. Without the setting it only gets `{"params": {"q": "hi"}}`.
 
-LiteLLM parses the JSON body and encodes it again before it forwards it, with or without the setting. The upstream gets the same keys and values, but not the client's exact bytes, so a number like `1e2` arrives as `100.0` and a signature over the raw body no longer matches.
+LiteLLM parses the JSON body and re-encodes it prior to forwarding it (with or without the setting). The upstream sees the same keys and values, just not the client's exact bytes. So a value like `1e2` becomes `100.0` and a signature over the raw body no longer matches.
 
-Keep the default on endpoints that point at an LLM provider. Providers such as Anthropic reject unknown body keys like `tags` with a 400.
+Keep the default on any endpoints that are pointing at an LLM provider. Providers such as Anthropic will reject an unknown body key (e.g. `tags`) with a 400.
 
-LiteLLM still reads those keys from its own copy of the body, as the table above describes. [Guardrails on the endpoint](./pass_through_guardrails.md) check the forwarded keys too, `metadata` included. When a guardrail or pre-call hook changes a value the client sent, such as masking an email inside `metadata` or adding a tag to the client's `metadata.tags`, the upstream gets the changed value, and guardrails that run after that hook check the changed value. Keys LiteLLM or a hook adds to `metadata`, and tags LiteLLM merges in from an `x-litellm-tags` header, stay inside LiteLLM and are never forwarded. When LiteLLM replaced the client's value before the hook ran, such as a `metadata.tags` string or a `metadata: null` it swaps for header tags, the upstream gets the client's value as sent.
+LiteLLM still reads those keys from its own copy of the body as per the table above. [Guardrails on the endpoint](./pass_through_guardrails.md) will check the forwarded keys too (`metadata` included). If a guardrail or pre-call hook alters a value that the client sent (e.g. masking an email in `metadata` or adding a tag to the client's `metadata.tags`) then the upstream will see the altered value and any guardrails that run after that hook will see the altered value. Keys that LiteLLM or a hook adds to `metadata` and tags that LiteLLM merges in from an `x-litellm-tags` header remain within LiteLLM and are not forwarded. If LiteLLM replaces the client's value prior to the hook running (e.g. a `metadata.tags` string or a `metadata: null` that it swaps for header tags) then the upstream will see the client's value as originally sent.
 
-`strip_litellm_params: false` does not lift the 401 on credential, endpoint, pricing and logging integration keys, since that check runs before the request reaches the endpoint.
+`strip_litellm_params: false` doesn't lift the 401 on credential, endpoint, pricing and logging integration keys as that check occurs prior to the request even reaching the endpoint.
 
-When client-side credentials are allowed and the key or team has `allow_client_pricing_override: true` in its metadata, an endpoint that keeps the default answers `pricing_currency` with a 400, since LiteLLM only converts that currency on `/v1/chat/completions`. With `strip_litellm_params: false`, the endpoint forwards it like any other key.
+When client side creds are allowed and the key or team has `allow_client_pricing_override: true` in its metadata then an endpoint which has the default will return a 400 for `pricing_currency` as LiteLLM only does the currency conversion on `/v1/chat/completions`. With `strip_litellm_params: false` the endpoint just passes it through as with any other key.
 
-The setting also works on endpoints created through `POST /config/pass_through_endpoint`. An update that leaves `strip_litellm_params` out keeps the endpoint's current value. The API answers a value it cannot read as `true` or `false`, such as `flase`, with a 422, while the config file keeps the default for that endpoint and logs one error per worker naming its path, so the proxy's other endpoints still start. Until the value is fixed, that endpoint still serves requests but drops out of `GET /config/pass_through_endpoint`, the endpoint list in the Admin UI, and the public Model Hub, even with `show_in_model_hub: true`.
+The setting also applies to endpoints created via `POST /config/pass_through_endpoint`. An update which omits `strip_litellm_params` will simply preserve the endpoint's current value. If the API is asked for a value it can't read as `true` or `false` (e.g. `flase`) it will return a 422. The config file will retain the default for that endpoint and will log one error per worker indicating the path in question, so the proxy's other endpoints will still start. Until the value is fixed that endpoint will continue to serve requests but will be absent from `GET /config/pass_through_endpoint`, the endpoint list in the Admin UI, and the public Model Hub even with `show_in_model_hub: true`.
 
 ### Restricting Keys and Teams to Routes
 
