@@ -311,7 +311,7 @@ Anthropic needs the container ID while Claude's code waits on your tool. If you 
 
 ### Step 4: Final Response
 
-Once code execution completes, Claude provides the final response. The text is in `message.content`. Each reply's `message.provider_specific_fields["tool_results"]` holds the output of the code runs that ended since the previous request, so the final reply has only the last run's output. To show everything Claude's code printed, collect `tool_results` from every reply in the loop:
+Once code execution completes, Claude provides the final response. The text is in `message.content`. Each reply's `message.provider_specific_fields["tool_results"]` holds the output of the code runs that ended since the previous request. To show everything Claude's code printed, collect `tool_results` from every reply in the loop:
 
 ```python
 {
@@ -510,6 +510,11 @@ The following tools cannot currently be called programmatically:
 
 - Send your tool result within about 4 minutes of Claude's code calling the tool
 - Consider implementing faster tool execution
+
+**Reply ends before Claude answers**
+
+- When Claude's code runs for a long time, Anthropic can pause the turn. LiteLLM returns `finish_reason` `"length"` and sets `message.provider_specific_fields["stop_reason"]` to `"pause_turn"`, so the Step 3 loop stops on the paused reply
+- To let Claude finish, append the paused message and a user message such as `"Continue."`, then send the request again with the same `container`
 
 **`code_execution not supported in your workspace.` on Microsoft Foundry**
 
