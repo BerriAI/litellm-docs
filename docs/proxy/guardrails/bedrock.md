@@ -59,16 +59,16 @@ litellm --config config.yaml --detailed_debug
 <Tabs>
 <TabItem label="Unsuccessful call" value = "not-allowed">
 
-Expect this to fail since since `ishaan@berri.ai` in the request is PII
+Expect this to fail since since `bob@example.com` in the request is PII
 
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-npnwjPQciVRok5yNZgKmFQ" \
+  -H "Authorization: Bearer sk-your-key" \
   -d '{
     "model": "{{openai_small}}",
     "messages": [
-      {"role": "user", "content": "hi my email is ishaan@berri.ai"}
+      {"role": "user", "content": "hi my email is bob@example.com"}
     ],
     "guardrails": ["bedrock-pre-guard"]
   }'
@@ -132,7 +132,7 @@ Expected response on failure
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-npnwjPQciVRok5yNZgKmFQ" \
+  -H "Authorization: Bearer sk-your-key" \
   -d '{
     "model": "{{openai_small}}",
     "messages": [
@@ -462,7 +462,7 @@ When `disable_exception_on_block: false` (default):
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-npnwjPQciVRok5yNZgKmFQ" \
+  -H "Authorization: Bearer sk-your-key" \
   -d '{
     "model": "{{openai_small}}",
     "messages": [
@@ -500,7 +500,7 @@ When `disable_exception_on_block: true`:
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-npnwjPQciVRok5yNZgKmFQ" \
+  -H "Authorization: Bearer sk-your-key" \
   -d '{
     "model": "{{openai_small}}",
     "messages": [

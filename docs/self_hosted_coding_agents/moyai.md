@@ -20,6 +20,12 @@ Moyai is a self-hosted coding agent. Give it a task in the browser or from a con
 
 [Run your first task with Docker](./moyai/setup.md) · [See how Moyai runs a task](./moyai/architecture.md)
 
+## Choose your infrastructure
+
+For a local trial, use the [Docker quickstart](./moyai/setup.md) with Modal. For your first AWS deployment, follow the [EC2 quickstart](./moyai/aws.md). You run Moyai on one EC2 host and agent commands in Lambda MicroVMs.
+
+If you have an EKS cluster, [install Moyai with Helm](./moyai/helm.md). Use Lambda MicroVMs for AWS-managed compute or isolated Kubernetes pods to keep agent commands inside your cluster.
+
 <figure className={styles.figure}>
   <img src="/img/moyai/composer.png" alt="Moyai chat composer with a request to create, run, and save a Python file." width="1100" height="675" />
   <figcaption>A first task in a fresh Moyai workspace. You can try it before connecting a repository.</figcaption>

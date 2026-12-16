@@ -312,8 +312,7 @@ LiteLLM supports customizing the following Datadog environment variables
 | `LITELLM_DD_AGENT_HOST` | Hostname or IP of DataDog agent (e.g., "localhost"). When set, logs are sent to agent instead of direct API | None | ❌ No |
 | `LITELLM_DD_AGENT_PORT` | Port of DataDog agent for log intake | "10518" | ❌ No |
 | `DD_ENV` | Environment tag for your logs (e.g., "production", "staging") | "unknown" | ❌ No |
-| `DD_SERVICE` | Service name for your logs | "litellm-server" | ❌ No |
-| `DD_LLMOBS_ML_APP` | Default ml_app name for LLM Observability (Application column). Can be overridden per-request via `metadata.ml_app`. | Falls back to `DD_SERVICE` | ❌ No |
+| `DD_SERVICE` | Service name for your logs and `ml_app` (Application column) in Datadog LLM Observability | "litellm-server" | ❌ No |
 | `DD_SOURCE` | Source name for your logs | "litellm" | ❌ No |
 | `DD_VERSION` | Version tag for your logs | "unknown" | ❌ No |
 | `DD_TAGS` | Extra `key:value` tags added to every Datadog log and LLM Observability span, separated by commas or by spaces (for example `team:platform,cost_center:engineering`). LiteLLM sends them as written, without the `request_tag:` prefix that per-request tags get. A tag whose key LiteLLM already sets (`env`, `service`, `version`, `HOSTNAME`, `POD_NAME`, and `team` when the request has a team) is skipped, so LiteLLM's value is the only one. On LLM Observability spans the request's own `user`, `key_alias` and `model_group` also replace a `DD_TAGS` value for that key | None | ❌ No |

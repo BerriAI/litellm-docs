@@ -6,6 +6,10 @@ When making public-facing docs, PR descriptions, comments, issues, commit messag
 - don't use bulleted or numbered lists unless it would be nonsensical not to. Instead, prefer prose
 - be information dense, concise, and clear
 
+## Example values
+
+Never put a real email address, phone number or key in an example. Use addresses at `example.com`, such as `alice@example.com` and `bob@example.com`, phone numbers in the fictional 555 range such as `+1 202-555-0123`, and `sk-your-key` or an environment variable for keys. The public support@, security@, sales@, product@ and recruiting@berri.ai inboxes are fine where the page tells readers how to reach us, and the founders' addresses are fine only on the "Our emails" footer line. Older pages use placeholders at `company.com` and `acme.com`, but those are real domains, so move a line you edit to `example.com`. `example-pii` in `scripts/check-docs.py` fails a PR that adds one to a page, a component or a file under `static`, except `blog/authors.yml`, which holds the authors' own contact details. Add `{/* keep-example-pii */}` to the line only when the real value is the point, such as a vendor's support contact, and inside a code block or a code file use a comment in that language instead, such as `# keep-example-pii`, `// keep-example-pii` or `<!-- keep-example-pii -->`.
+
 ## Release notes: breaking changes
 
 Every breaking change in a release note must be surfaced in a dedicated red `:::danger Breaking Changes` admonition placed immediately after the "Deploy this version" block and before "Key Highlights"; do not leave it as a regular Key Highlights bullet. A breaking change is anything that alters existing default behavior, removes or renames a field, tightens who may do something, or otherwise requires action to preserve prior behavior; opt-in additions and pure bug fixes are not breaking. Lead each entry with a bolded one-sentence summary of what changed, then state the upgrade impact and link the PR. Group multiple breaking changes in the same release inside one admonition. Use the following shape:

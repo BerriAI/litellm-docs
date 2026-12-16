@@ -56,6 +56,7 @@ general_settings:
         budget_alert_ttl: 86400        # 24 hours in seconds
         outage_alert_ttl: 60           # 1 minute in seconds
         region_outage_alert_ttl: 60    # 1 minute in seconds
+        model_deprecation_alert_ttl: 86400  # 24 hours in seconds
         minor_outage_alert_threshold: 5 
         major_outage_alert_threshold: 10
         max_outage_alert_list_size: 10
@@ -636,6 +637,7 @@ Management Endpoint Alerts - Virtual Key, Team, Internal User
 | `budget_alert_ttl` | 86400 (24 hours) | Cache TTL for budget alerts to prevent spam when budget is crossed |
 | `outage_alert_ttl` | 60 (1 minute) | Time window for collecting model outage errors in seconds |
 | `region_outage_alert_ttl` | 60 (1 minute) | Time window for collecting region-based outage errors in seconds |
+| `model_deprecation_alert_ttl` | 86400 (24 hours) | How long to wait before repeating the `model_deprecation_warnings` alert, in seconds. Set `604800` for a weekly reminder. The window is shared across pods and survives restarts only when Redis is configured. Shortening the value takes effect after the current window ends. |
 | `minor_outage_alert_threshold` | 5 | Number of errors that trigger a minor outage alert (400 errors not counted) |
 | `major_outage_alert_threshold` | 10 | Number of errors that trigger a major outage alert (400 errors not counted) |
 | `max_outage_alert_list_size` | 10 | Maximum number of errors to store in cache per model/region |

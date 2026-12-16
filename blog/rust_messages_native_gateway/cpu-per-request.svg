@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="540" viewBox="0 0 1040 540" role="img" aria-labelledby="title desc">
+<title id="title">CPU per request, Python proxy and native Rust gateway</title>
+<desc id="desc">Horizontal bar chart of CPU milliseconds per request on one linear scale, comparing the Python proxy with the native Rust gateway. One request at a time, mock Anthropic upstream, 2 cores, process tree total. Unary request: Python 16.1 ms, Rust 0.70 ms, about 23x less CPU. 20-event stream: Python 25.2 ms, Rust 0.80 ms, about 31x less CPU. 200-event stream: Python 34.2 ms, Rust 1.15 ms, about 30x less CPU.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L9 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.4" stroke-linejoin="round"/></marker></defs>
+<rect x="0" y="0" width="1040" height="540" rx="0" fill="#fbfcfe" stroke="#fbfcfe" stroke-width="1.3"/>
+<text x="40" y="40" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#597189">CPU per request, process tree total, mock upstream, 2 cores</text>
+<text x="390" y="512" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#597189">10 ms</text>
+<text x="590" y="512" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#597189">20 ms</text>
+<text x="790" y="512" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#597189">30 ms</text>
+<text x="990" y="512" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#597189">40 ms</text>
+<text x="190" y="512" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#597189">0</text>
+<text x="40" y="92" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="500" text-anchor="start" fill="#18334b">Unary request</text>
+<path d="M390 102V196" fill="none" stroke="#dfe8f3" stroke-width="1.3"/>
+<path d="M590 102V196" fill="none" stroke="#dfe8f3" stroke-width="1.3"/>
+<path d="M790 102V196" fill="none" stroke="#dfe8f3" stroke-width="1.3"/>
+<path d="M990 102V196" fill="none" stroke="#dfe8f3" stroke-width="1.3"/>
+<path d="M190 102V196" fill="none" stroke="#9db2ce" stroke-width="1.3"/>
+<text x="40" y="133" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#597189">Python proxy</text>
+<rect x="190" y="108" width="322.0" height="38" rx="0" fill="#dfe8f3" stroke="#9db2ce" stroke-width="1.3"/>
+<text x="524.0" y="134" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#18334b">16.1 ms</text>
+<text x="40" y="177" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#123ec9">Rust gateway</text>
+<rect x="190" y="152" width="14.0" height="38" rx="0" fill="#123ec9" stroke="#123ec9" stroke-width="1.3"/>
+<text x="216.0" y="178" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#18334b"><tspan fill="#123ec9">0.70 ms</tspan><tspan dx="16" font-size="18" fill="#597189">about 23x less CPU</tspan></text>
+<text x="40" y="234" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="500" text-anchor="start" fill="#18334b">20-event stream</text>
+<path d="M390 244V338" fill="none" stroke="#dfe8f3" stroke-width="1.3"/>
+<path d="M590 244V338" fill="none" stroke="#dfe8f3" stroke-width="1.3"/>
+<path d="M790 244V338" fill="none" stroke="#dfe8f3" stroke-width="1.3"/>
+<path d="M990 244V338" fill="none" stroke="#dfe8f3" stroke-width="1.3"/>
+<path d="M190 244V338" fill="none" stroke="#9db2ce" stroke-width="1.3"/>
+<text x="40" y="275" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#597189">Python proxy</text>
+<rect x="190" y="250" width="504.0" height="38" rx="0" fill="#dfe8f3" stroke="#9db2ce" stroke-width="1.3"/>
+<text x="706.0" y="276" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#18334b">25.2 ms</text>
+<text x="40" y="319" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#123ec9">Rust gateway</text>
+<rect x="190" y="294" width="16.0" height="38" rx="0" fill="#123ec9" stroke="#123ec9" stroke-width="1.3"/>
+<text x="218.0" y="320" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#18334b"><tspan fill="#123ec9">0.80 ms</tspan><tspan dx="16" font-size="18" fill="#597189">about 31x less CPU</tspan></text>
+<text x="40" y="376" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="500" text-anchor="start" fill="#18334b">200-event stream</text>
+<path d="M390 386V480" fill="none" stroke="#dfe8f3" stroke-width="1.3"/>
+<path d="M590 386V480" fill="none" stroke="#dfe8f3" stroke-width="1.3"/>
+<path d="M790 386V480" fill="none" stroke="#dfe8f3" stroke-width="1.3"/>
+<path d="M990 386V480" fill="none" stroke="#dfe8f3" stroke-width="1.3"/>
+<path d="M190 386V480" fill="none" stroke="#9db2ce" stroke-width="1.3"/>
+<text x="40" y="417" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#597189">Python proxy</text>
+<rect x="190" y="392" width="684.0" height="38" rx="0" fill="#dfe8f3" stroke="#9db2ce" stroke-width="1.3"/>
+<text x="886.0" y="418" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#18334b">34.2 ms</text>
+<text x="40" y="461" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#123ec9">Rust gateway</text>
+<rect x="190" y="436" width="23.0" height="38" rx="0" fill="#123ec9" stroke="#123ec9" stroke-width="1.3"/>
+<text x="225.0" y="462" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#18334b"><tspan fill="#123ec9">1.15 ms</tspan><tspan dx="16" font-size="18" fill="#597189">about 30x less CPU</tspan></text>
+</svg>

@@ -238,7 +238,7 @@ ElevenLabs returns transcription responses in OpenAI-compatible format:
 
 <SinceVersion v="1.113.0" />
 
-LiteLLM serves `scribe_v2_realtime` through the proxy's OpenAI-compatible `/v1/realtime` WebSocket. Clients speak the OpenAI Realtime transcription protocol; LiteLLM opens the ElevenLabs realtime speech-to-text socket after the client's first `session.update`, forwards the audio and maps ElevenLabs transcripts back to OpenAI events. The model is realtime only; for file transcription use `scribe_v2` on `/audio/transcriptions`.
+LiteLLM routes `scribe_v2_realtime` and `scribe_v3_live` via the proxy's `/v1/realtime` WebSocket which is OpenAI compatible. The client speaks the OpenAI Realtime transcription protocol and LiteLLM opens up the ElevenLabs Realtime speech-to-text socket on the first `session.update` from the client. The audio is then passed through and the ElevenLabs transcripts are mapped back to OpenAI events. Both models are realtime only and use the same settings and events so every example below will work with `elevenlabs/scribe_v3_live` in place of `elevenlabs/scribe_v2_realtime`. `scribe_v3_live` requires a LiteLLM version that has it in the model cost map. For file transcription use `scribe_v2` on `/audio/transcriptions`.
 
 ### 1. Add the model to your config
 
@@ -307,7 +307,7 @@ Send one `session.update` (or `transcription_session.update`). LiteLLM opens the
 | Field | Rules |
 | --- | --- |
 | `format` | `type` must be `audio/pcm` and `channels` must be `1`. `rate` must be `8000`, `16000`, `22050`, `24000`, `44100` or `48000`; omitted means 24 kHz. |
-| `transcription.model` | Optional. Only `scribe_v2_realtime` or `elevenlabs/scribe_v2_realtime` is accepted. Any other value, the proxy alias included, is rejected, or ignored when [`drop_params`](/docs/completion/drop_params) is set. |
+| `transcription.model` | Optional. Only the model of the deployment itself is accepted (with or without the `elevenlabs/` prefix) e.g. `scribe_v2_realtime` or `elevenlabs/scribe_v2_realtime`. Any other value (the proxy alias included) is rejected or simply ignored if [`drop_params`](/docs/completion/drop_params) is set. |
 | `transcription.language` | Optional ISO 639-1 or ISO 639-3 code. Region suffixes are dropped, so `en-US` becomes `en`. |
 | `turn_detection` | Omitted or `{"type": "server_vad"}` selects ElevenLabs VAD commits; `null` selects manual commits. Any other `type` is rejected, or falls back to server VAD when [`drop_params`](/docs/completion/drop_params) is set. |
 | Beta layout | `input_audio_format: "pcm16"` plus `input_audio_transcription` is accepted at 24 kHz. |
@@ -339,11 +339,11 @@ ElevenLabs keeps revising the last word of each partial transcript, so a delta c
 
 ### Health checks
 
-Health checks for `scribe_v2_realtime` open the ElevenLabs realtime socket with the deployment's settings and wait for `session_started`, without sending audio, so they cost nothing. A rejected key or a socket that closes first marks the deployment unhealthy with the ElevenLabs error, for example `ElevenLabs realtime transcription failed: auth_error`.
+Health checks for `scribe_v2_realtime` and `scribe_v3_live` open the ElevenLabs realtime socket with the deployment's settings and then just wait for `session_started` with no audio being sent at all so they're free. A rejected key or a socket that closes first will mark the deployment as unhealthy with the ElevenLabs error (e.g. `ElevenLabs realtime transcription failed: auth_error`).
 
 ### Pricing and usage
 
-Scribe v2 Realtime is billed per second of input audio (`input_cost_per_second` in the model cost map). `usage.seconds` is the audio LiteLLM sent to ElevenLabs since the previous `completed` event, silence included. Audio after the last `completed` event is billed when the session closes. When the deployment sets `keyterms`, each second is also billed at the keyterm prompting add-on rate, `elevenlabs/scribe_v2_realtime/keyterms` in the model cost map. Deployment custom pricing replaces only the base rate, and the add-on rate always comes from the cost map.
+Scribe v2 Realtime and Scribe v3 Live are priced per second of input audio (`input_cost_per_second` in the model cost map). `usage.seconds` is the audio (including silence) that gets sent to ElevenLabs since the last `completed` event. Audio that comes after the final `completed` event is billed when the session ends. When the deployment sets `keyterms`, each second is also billed at the keyterm prompting add-on rate (`elevenlabs/scribe_v2_realtime/keyterms` or `elevenlabs/scribe_v3_live/keyterms` in the model cost map). Deployment custom pricing only replaces the base rate, the add-on rate is always taken from the cost map.
 
 ### Example Python client
 
