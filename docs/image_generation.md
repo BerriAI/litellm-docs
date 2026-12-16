@@ -127,7 +127,7 @@ Any non-openai params will be treated as provider specific params and will be se
 
 - `quality`: *string (optional)* The quality of the image that will be generated.
   *   `auto` (default) will automatically select the best quality for the given model.
-  *   `high`, `medium` and `low` are supported for OpenAI's `gpt-image` models.
+  *   `high`, `medium` and `low` are supported for OpenAI's `gpt-image` models, and the 2.5 and 2.6 models also take `xhigh` and `max`.
   
 - `response_format`: *string (optional)* The format in which the generated images are returned. Must be either url or b64_json. OpenAI's `gpt-image` models always return `b64_json` and reject this param, so leave it out for them or set `drop_params=True`.
 
@@ -148,15 +148,18 @@ Any non-openai params will be treated as provider specific params and will be se
 ### Output from `litellm.image_generation()`
 
 ```python
-
 {
-    "created": 1703658209,
+    "created": 1797394566,
+    "background": "opaque",
     "data": [{
-        'b64_json': None, 
-        'revised_prompt': 'Adorable baby sea otter with a coat of thick brown fur, playfully swimming in blue ocean waters. Its curious, bright eyes gleam as it is surfaced above water, tiny paws held close to its chest, as it playfully spins in the gentle waves under the soft rays of a setting sun.', 
-        'url': 'https://oaidalleapiprodscus.blob.core.windows.net/private/org-ikDc4ex8NB5ZzfTf8m5WYVB7/user-JpwZsbIXubBZvan3Y3GchiiB/img-dpa3g5LmkTrotY6M93dMYrdE.png?st=2023-12-27T05%3A23%3A29Z&se=2023-12-27T07%3A23%3A29Z&sp=r&sv=2021-08-06&sr=b&rscd=inline&rsct=image/png&skoid=6aaadede-4fb3-4698-a8f6-684d7786b067&sktid=a48cca56-e6da-484e-a814-9c849652bcb3&skt=2023-12-26T13%3A22%3A56Z&ske=2023-12-27T13%3A22%3A56Z&sks=b&skv=2021-08-06&sig=hUuQjYLS%2BvtsDdffEAp2gwewjC8b3ilggvkd9hgY6Uw%3D'
+        "b64_json": "iVBORw0KGgoAAAANSUhEUgAA...",
+        "revised_prompt": None,
+        "url": None
     }],
-    "usage": {'prompt_tokens': 0, 'completion_tokens': 0, 'total_tokens': 0}
+    "output_format": "png",
+    "quality": "high",
+    "size": "1402x1122",
+    "usage": {"input_tokens": 12, "output_tokens": 1674, "total_tokens": 1686}
 }
 ```
 

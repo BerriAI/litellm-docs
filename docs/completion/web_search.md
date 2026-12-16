@@ -479,6 +479,8 @@ model_list:
 Use `litellm.supports_web_search(model="model_name")` -> returns `True` if model can perform web searches
 
 ```python showLineNumbers
+import litellm
+
 # Check OpenAI models
 assert litellm.supports_web_search(model="openai/gpt-5-search-api") == True
 
