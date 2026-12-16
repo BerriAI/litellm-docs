@@ -184,7 +184,7 @@ model_list:
 
 Then give the key `chatgpt-native` next to the other models it should reach, such as `{{anthropic}}`. On the native route, a key that holds a name only in its `chatgpt/` form is checked as that form, so a request for `{{chatgpt}}` is allowed when the key may call `chatgpt/{{chatgpt}}`. On `/v1`, these entries match only requests that ask for a `chatgpt/` name, so a plain `gpt-` or `codex-` request still goes where it went before. Codex on Step 3's `/v1` route asks for plain names, so a key there with only `chatgpt-native` gets a 403 and still needs `gpt-*` and `codex-*`.
 
-A `/v1` request for a `chatgpt/` name that carries no ChatGPT login uses the proxy's own ChatGPT login if it has one, such as one set up with the [ChatGPT provider guide](../providers/chatgpt.md). On a proxy with its own login, any key with `chatgpt-native` can use that shared account, so leave the proxy's ChatGPT login unset when your users bring their own subscriptions.
+A `/v1` request for a ChatGPT model that carries no ChatGPT login uses the proxy's own ChatGPT login if it has one, such as one set up with the [ChatGPT provider guide](../providers/chatgpt.md). On a proxy with its own login, any key that allows ChatGPT models, through `gpt-*` and `codex-*` or through `chatgpt-native`, can use that shared account with only its LiteLLM key, so leave the proxy's ChatGPT login unset when your users bring their own subscriptions.
 
 ## Limits
 
@@ -239,7 +239,7 @@ Codex can use this native route too. On it, ChatGPT models keep their upstream n
 | Model access denied | Allow both `gpt-*` and `codex-*` on the key and choose a model your subscription supports. |
 | OpenAI rejects the login or model | Sign in again with ChatGPT and choose a model your plan supports. |
 | No request appears in LiteLLM | Check `model_provider` and `base_url`, then start a new Codex chat. |
-| Codex says a LiteLLM model "is not supported when using Codex with a ChatGPT account" | The proxy sent it to ChatGPT. Check that the key allows `/v1/responses` and the proxy lists the model by its exact name, then try again after a minute. |
+| Codex says a LiteLLM model "is not supported when using Codex with a ChatGPT account" | The proxy sent it to ChatGPT. Check that the key allows `/v1/responses`, the proxy lists the model by its exact name, and LiteLLM's model cost map does not list that name under `chatgpt/`, then try again after a minute. |
 | A LiteLLM model is missing from `/model` | Check that `base_url` ends in `/backend-api/codex`, the key allows the model and `/v1/responses`, and the proxy lists the model by its exact name. |
 
 For gateway-owned accounts, use the [ChatGPT provider guide](../providers/chatgpt.md).
