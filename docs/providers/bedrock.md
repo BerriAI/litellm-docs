@@ -1212,7 +1212,7 @@ Control the processing tier for your Bedrock requests via `serviceTier`. Bedrock
 - `priority`: Higher priority processing at a premium price
 - `default`: Standard processing tier, which Bedrock also uses when the request names no tier
 - `flex`: Cost-optimized processing for workloads that tolerate longer latency
-- `reserved`: Capacity your AWS account bought ahead of time. Your AWS account team enables it, and traffic over the reservation runs on the standard tier
+- `reserved`: Capacity you've bought in advance for your AWS account. Your AWS account team will enable this and traffic over the reservation will run on the standard tier.
 
 Bedrock sells each tier per model so you'll need to check the model page in the [Bedrock service tiers guide](https://docs.aws.amazon.com/bedrock/latest/userguide/service-tiers-inference.html) prior to pinning one.
 
@@ -1235,11 +1235,11 @@ LiteLLM also supports the OpenAI-style `service_tier` parameter which it maps to
 
 Prior to v1.111.0 (v1.108.2 on the 1.108.x LTS line) LiteLLM would pass `"auto"` through as `{"type": "default"}`, pass `priority`, `default` and `flex` through and drop all others without error (`"reserved"` included). From v1.108.2 through to v1.108.25 `"standard"` and any other name in a different case (e.g. `"Priority"`) would return a 400 or be dropped when `drop_params` is on. Prior to v1.111.0 (v1.108.26 on the LTS line) the `bedrock/invoke/` Nova models had no tier at all and so would run on the default tier.
 
-The table also applies to `bedrock/invoke/` Nova models, where LiteLLM sends the tier as the `X-Amzn-Bedrock-Service-Tier` header. It applies to `bedrock/invoke/` Qwen models and to Ministral 3, Magistral, Devstral 2, Voxtral, and Mistral Large 3 too, where the tier goes in the request body as a string, first in `v1.114.0-rc.1`. <SinceVersion v="1.114.0" /> `bedrock/invoke/` Kimi models send `service_tier` to Bedrock as written, with no table and no 400, and `drop_params` does not drop it up front, though the retry below still applies to them. Other `bedrock/invoke/` models, Claude and older Mistral models such as `mistral.mistral-large-2407-v1:0` included, and `bedrock/mantle/` and `bedrock/claude_platform/` models take no `service_tier` on `/v1/chat/completions`, so it answers the usual unsupported-param 400, or is dropped when `drop_params` is on. On `/v1/messages`, LiteLLM always drops `service_tier` for Claude models on Bedrock Invoke, which is also the route a `bedrock/` Claude model with no route prefix takes there, while `bedrock/mantle/` Claude models pass it to Bedrock as written.
+The table also applies to the `bedrock/invoke/` Nova models (LiteLLM sends the tier in the `X-Amzn-Bedrock-Service-Tier` header). It applies to the `bedrock/invoke/` Qwen models and to the Ministral 3, Magistral, Devstral 2, Voxtral and Mistral Large 3 models too (the tier is in the request body as a string, first in `v1.114.0-rc.1`). <SinceVersion v="1.114.0" /> The `bedrock/invoke/` Kimi models send `service_tier` to Bedrock as is, with no table and no 400, and `drop_params` doesn't drop it up front (though the retry below still applies to them). Other `bedrock/invoke/` models (Claude and the older Mistral models such as `mistral.mistral-large-2407-v1:0` included) and the `bedrock/mantle/` and `bedrock/claude_platform/` models take no `service_tier` on `/v1/chat/completions` so they just get the usual unsupported-param 400 or it's dropped when `drop_params` is on. On `/v1/messages` LiteLLM always drops `service_tier` for Claude models on Bedrock Invoke (this is also the route that a `bedrock/` Claude model with no route prefix takes there) whilst `bedrock/mantle/` Claude models pass it through to Bedrock as is.
 
-`/v1/responses` calls to GPT models on Bedrock's native Responses route send `service_tier` to Bedrock exactly as written, so the table, the 400, and the retry below do not apply there. Models on the `bedrock/openai/` imported-model route get the value as written too, with no table and no 400, though the retry below still applies to them.
+`/v1/responses` calls to GPT models on Bedrock's native Responses route just pass the `service_tier` through to Bedrock as-is, so the table, the 400 and the retry below don't come into play in that case. Models on the `bedrock/openai/` imported model route also get the value as written (no table, no 400) though the retry below still applies to them.
 
-Rows of a batch file uploaded through `/v1/files` are checked at upload <SinceVersion v="1.111.0" />, and in `v1.108.26` on the 1.108.x LTS line. A Nova or Claude row takes no tier, and a row for an OpenAI-format model such as gpt-oss takes `default`, `flex`, or `priority` in any letter case, with `standard` and `standard_only` sent as `default`. `"auto"` passes on every row with no tier sent, and any other tier fails the upload with a 400 naming the file line, unless `drop_params` is on.
+Rows of a batch uploaded via `/v1/files` are checked at upload <SinceVersion v="1.111.0" /> and on the 1.108.x LTS line at `v1.108.26`. A Nova or Claude row takes no tier and a row for an OpenAI format model (e.g. gpt-oss) takes `default`, `flex` or `priority` in any letter case, with `standard` and `standard_only` being sent as `default`. `"auto"` passes on every row, with no tier sent, and any other tier fails the upload with a 400 naming the file line, unless `drop_params` is on.
 
 ```python
 from litellm import completion
@@ -1299,7 +1299,7 @@ No Bedrock model in the LiteLLM cost map has a reserved price so spend is tracke
 
 ### Native Bedrock `serviceTier` parameter
 
-LiteLLM sends a native `serviceTier` to Bedrock exactly as written, so the table above, its letter-case matching, and its 400 do not apply to it.
+LiteLLM just sends a native `serviceTier` to Bedrock as written so the table above (with its letter-case matching and its 400) doesn't apply to it.
 
 <Tabs>
 <TabItem value="sdk" label="SDK">
