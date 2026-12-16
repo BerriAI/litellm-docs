@@ -1,4 +1,4 @@
-import type {ComponentDeclaration, IsoDay, RouteId, TermId} from './shared';
+import type {ComponentDeclaration, IsoDay, RouteId, Target, TermId} from './shared';
 
 // Every piece of work in the move to a Rust gateway, grouped by component, and
 // the goals and plans over it. This is the only file to edit when work ships.
@@ -21,8 +21,8 @@ export const COMPONENTS = [
       {id: 'image', text: 'Gateway binary in the Docker image', size: 2, done: 'v1.110.0-rc.1'},
       {id: 'forward', text: 'Forward unserved requests to Python', size: 1, done: 'v1.110.0-rc.1'},
       {id: 'dispatch', text: 'Dispatch crate and gap table', size: 3, partial: 'v1.109.0-rc.1'},
-      {id: 'plans', text: 'Per model group plans at config load', size: 2},
-      {id: 'layers', text: 'Identify, dispatch and admit layers', size: 2},
+      {id: 'plans', text: 'Per model group plans at config load', size: 2, partial: 'v1.112.0-rc.1'},
+      {id: 'layers', text: 'Identify, dispatch and admit layers', size: 2, partial: 'v1.112.0-rc.1'},
     ],
   },
   {
@@ -45,12 +45,12 @@ export const COMPONENTS = [
     id: 'messages',
     text: 'Messages translation',
     work: [
-      {id: 'anthropic', size: 2, partial: 'v1.104.0-rc.1'},
+      {id: 'anthropic', size: 2, partial: 'v1.104.0-rc.1', done: 'v1.111.0-rc.1'},
       {id: 'deepseek', size: 0.5, partial: 'v1.107.0-rc.1'},
-      {id: 'vertex_ai', size: 0.5, partial: 'v1.107.0-rc.1'},
-      {id: 'bedrock', size: 0.5, partial: 'v1.104.0-rc.1'},
-      {id: 'bedrock_mantle', size: 0.5, partial: 'v1.107.0-rc.1'},
-      {id: 'azure_ai', size: 0.5, partial: 'v1.94.0-rc.1'},
+      {id: 'vertex_ai', size: 0.5, partial: 'v1.107.0-rc.1', done: 'v1.112.0-rc.1'},
+      {id: 'bedrock', size: 0.5, partial: 'v1.104.0-rc.1', done: 'v1.111.0-rc.1'},
+      {id: 'bedrock_mantle', size: 0.5, partial: 'v1.107.0-rc.1', done: 'v1.112.0-rc.1'},
+      {id: 'azure_ai', size: 0.5, partial: 'v1.94.0-rc.1', done: 'v1.111.0-rc.1'},
       {id: 'minimax', size: 0.5, partial: 'v1.107.0-rc.1'},
       {id: 'github_copilot', size: 0.5},
       {id: 'tencent', size: 0.5, partial: 'v1.107.0-rc.1'},
@@ -140,20 +140,20 @@ export const COMPONENTS = [
     id: 'features',
     text: 'Python-only request features',
     work: [
-      {id: 'mock', text: 'Mock responses', size: 0.5},
-      {id: 'mcp-tools', text: 'Proxy MCP tools', size: 3},
-      {id: 'caller-client', text: 'Caller HTTP clients', size: 0.5},
+      {id: 'mock', text: 'Mock responses', size: 0.5, partial: 'v1.111.0-rc.1'},
+      {id: 'mcp-tools', text: 'Proxy MCP tools', size: 3, partial: 'v1.111.0-rc.1'},
+      {id: 'caller-client', text: 'Caller HTTP clients', size: 0.5, partial: 'v1.111.0-rc.1'},
       {id: 'timeouts', text: 'Request, stream and phase timeouts', size: 1},
-      {id: 'agentic-loop', text: 'Agentic loop hooks', size: 2},
-      {id: 'tls', text: 'TLS security level and curves', size: 1},
-      {id: 'modify-params', text: 'modify_params rewrites', size: 1},
-      {id: 'cache-control-injection', text: 'Prompt cache breakpoint injection', size: 1},
-      {id: 'workload-identity', text: 'Anthropic workload identity tokens', size: 1},
-      {id: 'thinking-retry', text: 'Thinking signature retry', size: 1},
-      {id: 'stream-cost', text: 'Cost in streamed usage', size: 0.5},
-      {id: 'websearch', text: 'Web search interception', size: 2},
-      {id: 'interceptors', text: 'Messages interceptors', size: 2},
-      {id: 'safeguards', text: 'Safeguards classifier', size: 2},
+      {id: 'agentic-loop', text: 'Agentic loop hooks', size: 2, partial: 'v1.111.0-rc.1'},
+      {id: 'tls', text: 'TLS security level and curves', size: 1, partial: 'v1.111.0-rc.1'},
+      {id: 'modify-params', text: 'modify_params rewrites', size: 1, partial: 'v1.111.0-rc.1'},
+      {id: 'cache-control-injection', text: 'Prompt cache breakpoint injection', size: 1, partial: 'v1.111.0-rc.1'},
+      {id: 'workload-identity', text: 'Anthropic workload identity tokens', size: 1, partial: 'v1.111.0-rc.1'},
+      {id: 'thinking-retry', text: 'Thinking signature retry', size: 1, partial: 'v1.111.0-rc.1'},
+      {id: 'stream-cost', text: 'Cost in streamed usage', size: 0.5, partial: 'v1.111.0-rc.1'},
+      {id: 'websearch', text: 'Web search interception', size: 2, partial: 'v1.111.0-rc.1'},
+      {id: 'interceptors', text: 'Messages interceptors', size: 2, partial: 'v1.111.0-rc.1'},
+      {id: 'safeguards', text: 'Safeguards classifier', size: 2, partial: 'v1.111.0-rc.1'},
       {id: 'drop-params', text: 'drop_params', size: 1, partial: 'v1.104.0-rc.1'},
       {id: 'extra-body', text: 'Extra body fields', size: 0.5},
       {id: 'prompt-management', text: 'Prompt management', size: 2},
@@ -178,7 +178,7 @@ export const COMPONENTS = [
     text: 'DB access',
     work: [
       {id: 'registry', text: 'Query registry and Python codegen', size: 3, partial: 'v1.109.0-rc.1'},
-      {id: 'executor', text: 'Python runtime and PrismaExecutor', size: 2},
+      {id: 'executor', text: 'Python runtime and PrismaExecutor', size: 2, partial: 'v1.112.0-rc.1'},
       {id: 'ci', text: 'Schema and codegen checks in CI', size: 1},
       {id: 'gateway-queries', text: 'Key, end user and spend queries', size: 2, partial: 'v1.109.0-rc.1'},
     ],
@@ -189,8 +189,8 @@ export const COMPONENTS = [
     id: 'prisma',
     text: 'Python off Prisma',
     work: [
-      {id: 'raw-sql', text: 'Raw SQL sites on shared queries', size: 4},
-      {id: 'orm', text: 'ORM calls on shared queries', size: 6},
+      {id: 'raw-sql', text: 'Raw SQL sites on shared queries', size: 4, partial: 'v1.112.0-rc.1'},
+      {id: 'orm', text: 'ORM calls on shared queries', size: 6, partial: 'v1.112.0-rc.1'},
       {id: 'asyncpg', text: 'asyncpg executor, Prisma client removed', size: 2},
       {id: 'migrations', text: 'Migrations off Prisma', size: 3},
     ],
@@ -203,10 +203,10 @@ export const COMPONENTS = [
       {id: 'azure', text: 'Azure auth', size: 1, done: 'v1.102.0-rc.1'},
       {id: 'gcp', text: 'Google Cloud auth', size: 1, done: 'v1.102.0-rc.1'},
       {id: 'secret-managers', text: 'Secret managers', size: 2, partial: 'v1.106.0-rc.1'},
-      {id: 'key-lookup', text: 'Virtual key lookup and cache', size: 2, partial: 'v1.105.0-rc.1'},
-      {id: 'invalidation', text: 'Key cache invalidation across hosts', size: 1},
+      {id: 'key-lookup', text: 'Virtual key lookup and cache', size: 2, partial: 'v1.105.0-rc.1', done: 'v1.112.0-rc.1'},
+      {id: 'invalidation', text: 'Key cache invalidation across hosts', size: 1, done: 'v1.112.0-rc.1'},
       {id: 'authorization', text: 'Shared authorization crate', size: 3, partial: 'v1.105.0-rc.1'},
-      {id: 'jwt', text: 'JWT auth', size: 2},
+      {id: 'jwt', text: 'JWT auth', size: 2, partial: 'v1.112.0-rc.1'},
     ],
   },
   {
@@ -214,7 +214,7 @@ export const COMPONENTS = [
     text: 'Budgets and rate limits',
     work: [
       {id: 'scripts', text: 'Shared rate limit scripts and key naming', size: 3, partial: 'v1.110.0-rc.1'},
-      {id: 'budgets', text: 'Budget checks', size: 2},
+      {id: 'budgets', text: 'Budget checks', size: 2, partial: 'v1.111.0-rc.1'},
     ],
   },
   {
@@ -232,7 +232,7 @@ export const COMPONENTS = [
       {id: 'strategies', text: 'Shared routing strategy crate', size: 3, done: 'v1.110.0-rc.1'},
       {id: 'health', text: 'Cooldown and health state', size: 2, done: 'v1.110.0-rc.1'},
       {id: 'fallbacks', text: 'Retries and fallbacks', size: 2, done: 'v1.110.0-rc.1'},
-      {id: 'db-models', text: 'Models stored in DB', size: 1},
+      {id: 'db-models', text: 'Models stored in DB', size: 1, partial: 'v1.113.0-rc.1'},
     ],
   },
   {
@@ -240,9 +240,9 @@ export const COMPONENTS = [
     text: 'Logging and callbacks',
     work: [
       {id: 'logging', text: 'Logging callbacks', size: 1, partial: 'v1.104.0-rc.1'},
-      {id: 'payload', text: 'Shared logging payload', size: 4},
-      {id: 'prometheus', text: 'Prometheus', size: 2},
-      {id: 'exporters', text: 'S3 and other exporters', size: 1},
+      {id: 'payload', text: 'Shared logging payload', size: 4, partial: 'v1.111.0-rc.1'},
+      {id: 'prometheus', text: 'Prometheus', size: 2, partial: 'v1.113.0-rc.1'},
+      {id: 'exporters', text: 'S3 and other exporters', size: 1, partial: 'v1.111.0-rc.1'},
       {id: 'hooks', text: 'Hook pipeline contract', size: 3, partial: 'v1.105.0-rc.1'},
       {id: 'custom-callbacks', text: 'Custom Python callbacks forwarded to Python', size: 1},
     ],
@@ -266,7 +266,7 @@ export const COMPONENTS = [
     id: 'config',
     text: 'Config',
     work: [
-      {id: 'db-config', text: 'Config stored in DB', size: 2},
+      {id: 'db-config', text: 'Config stored in DB', size: 2, partial: 'v1.113.0-rc.1'},
     ],
   },
 ] as const satisfies readonly ComponentDeclaration[];
@@ -283,6 +283,8 @@ export interface GoalDeclaration {
   id: string;
   text: string;
   endsOn?: IsoDay;
+  // Targets we announced whose day has passed, drawn against the timeline.
+  targets?: readonly Target[];
   // The components the goal covers, in the order the page lists them.
   components: readonly ComponentId[];
   // Describes the scope in the goal picker instead of listing it.
@@ -315,6 +317,8 @@ export const GOALS: readonly GoalDeclaration[] = [
     text: 'Major APIs',
     summary: 'Messages, Chat completions and Responses on the Rust gateway and SDK',
     components: MAJOR_API_COMPONENTS,
+    // The messages-e2e plan projected about 60% for December 1 (#3153).
+    targets: [{date: '2026-12-01', percent: 60, label: 'Dec 1 target'}],
   },
   {
     // Almost all Python replaced, every route on Rust. Not scoped yet beyond
@@ -330,39 +334,11 @@ export const GOALS: readonly GoalDeclaration[] = [
 // Oldest first, one per day, the first after the latest release. The timeline
 // draws each as a grey dot. When its work ships, record the RCs above and drop
 // or revise the plan.
-export const PLANS: readonly PlanDeclaration[] = [
-  {
-    // Dates and scope from the Rust Migration Depth First Plan's calibration
-    // table. The mapping to catalog items and their percentages is approximate.
-    // Source: https://app.notion.com/p/40343b8acdab80faaa76fce7ab5922b4
-    id: 'auth-spend-callbacks',
-    date: '2026-11-14',
-    label: 'Auth + spend',
-    description: 'Auth and spend logs complete the proxy path, with logging and callbacks ready for the common configuration.',
-    done: {
-      auth: ['key-lookup', 'invalidation', 'authorization'],
-      budgets: '*',
-      spend: '*',
-      logging: ['logging', 'payload', 'hooks', 'custom-callbacks'],
-    },
-  },
-  {
-    id: 'config-db-cache',
-    date: '2026-11-21',
-    label: 'Config + cache',
-    description: 'Config loading, database access for the common Messages path, and caching. Callback migration and testing continue.',
-    done: {db: '*', config: '*', cache: ['backends', 'wiring', 'gaps', 'accounting']},
-    partial: {logging: ['payload', 'exporters']},
-  },
-  {
-    // Keep the public target after the internal work dates. Do not assign
-    // additional catalog work to weeks the Notion plan does not scope.
-    id: 'messages-e2e',
-    date: '2026-12-01',
-    route: 'messages',
-    label: ['e2e', 'simple'],
-    description: 'Common Messages requests end to end in Rust. The projected percentage is a rough estimate of the broader migration, based on the shared infrastructure needed for this path.',
-  },
-];
+// The 11-21 and 12-01 milestones are past. Their work shipped across
+// v1.112.0-rc.1 (Messages providers, key auth, admit) and v1.113.0-rc.1
+// (stored config and models, Prometheus, gateway JWT), recorded above. The Depth First Plan dates
+// nothing after December 1 yet, so there is no plan to draw.
+// Source: https://app.notion.com/p/40343b8acdab80faaa76fce7ab5922b4
+export const PLANS: readonly PlanDeclaration[] = [];
 
 export const CATALOG = {components: COMPONENTS, goals: GOALS, plans: PLANS};

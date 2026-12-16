@@ -3,10 +3,10 @@ import {CATALOG} from './catalog';
 import {buildModel} from './model';
 import {CURRENT_VERSION, RELEASES} from './releases';
 import {LEVELS} from './shared';
-import type {Change, Component, Goal, LevelId, PlanPoint, Point, ReachedLevel, TimelinePoint, Work} from './shared';
+import type {Change, Component, Goal, LevelId, PlanPoint, Point, ReachedLevel, Release, TimelinePoint, Work} from './shared';
 
 export {LEVELS, ROUTES, TERMS} from './shared';
-export type {Change, Component, Goal, IsoDay, LevelId, PlanPoint, Point, Release, TimelinePoint, Work} from './shared';
+export type {Change, Component, Goal, IsoDay, LevelId, PlanPoint, Point, Release, Target, TimelinePoint, Work} from './shared';
 export {CURRENT_VERSION, MAIN_VERSION, RELEASES} from './releases';
 
 export const {components: COMPONENTS, goals: GOALS, plans: PLANS} = buildModel(CATALOG);
@@ -89,4 +89,10 @@ export function timelineFor(goal: Goal, plans: readonly PlanPoint[] = PLANS): Ti
     ...plans,
   ];
   return points.map(point => ({...point, percent: progressAt(goal, point)}));
+}
+
+// The first published release where `goal` reached `percent`, or null. Compared
+// on whole percents, as the page shows them.
+export function reachedAt(goal: Goal, percent: number): Release | null {
+  return RELEASES.find(release => Math.round(progressAt(goal, release.version)) >= percent) ?? null;
 }

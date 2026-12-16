@@ -142,7 +142,7 @@ export PRISMA_QUERY_ENGINE_BINARY=/opt/prisma/binaries/prisma-query-engine-debia
 
 The official images already avoid the condition by baking the Prisma CLI and engines at a fixed, world-readable `/opt/prisma`, so any uid can resolve them. `v1.95.0` is the first stable release carrying that for both image variants. The standard image has had it since `v1.94.0`, but the whole `1.94.x` line lacks it for `litellm-non_root`, so a non-root deployment on `v1.94.1` or earlier still needs the two variables above. Custom images and plain `pip install` deployments are outside both fixes and always need them.
 
-Images are published to `ghcr.io/berriai` and mirrored at `docker.litellm.ai/berriai`; `ghcr.io/berriai/litellm-non_root:v1.95.0` is the non-root variant.
+Images are published to `ghcr.io/berriai` and mirrored at `docker.litellm.ai/berriai`. Before v1.111.0, use the separate non-root variant where available, such as `ghcr.io/berriai/litellm-non_root:v1.95.0`. For v1.111.0 and later, use the [standard image](../proxy/docker_quick_start.md#non-root-docker-image), which runs as non-root by default.
 
 ---
 

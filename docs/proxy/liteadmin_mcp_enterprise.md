@@ -83,7 +83,11 @@ Opting in with an invalid license or enable-flag value fails startup. To disable
 
 ## 2. Connect a client {#connect-a-client}
 
-For native key authentication, use a personal [virtual key](./virtual_keys.md) owned by a [`proxy_admin`](./access_control.md#global-proxy-roles) for reads and writes. Viewer and team-admin roles cannot connect. Keep the master key on the server
+For non-admin access, upgrade to a gateway build containing [LiteLLM #55591](https://github.com/BerriAI/litellm/pull/55591). It bundles the connector. If embedded MCP is already enabled, keep your existing `/admin/mcp` URL. Send your own [virtual key](./virtual_keys.md) or [gateway JWT](./jwt_user_team_auth.md) as the bearer credential. Keep the master key on the server.
+
+Embedded MCP filters tool discovery by the caller's route permissions. Each tool call uses the same credential so the management API can check the specific resource. For example, a team admin can discover `get_team` and read their own team. Requesting another team's details returns a tool error. Non-admin results are returned inline.
+
+If the gateway maps JWTs to virtual keys, create the [JWT mapping](./jwt_key_mapping.md) before connecting. Embedded discovery is read-only and rejects an unmapped JWT. Custom authentication, OAuth2 introspection, and OAuth2 proxy authentication retain the proxy-admin requirement.
 
 <Tabs groupId="liteadmin-enterprise-client">
 <TabItem value="claude-code" label="Claude Code" default>
@@ -91,7 +95,7 @@ For native key authentication, use a personal [virtual key](./virtual_keys.md) o
 ```bash
 claude mcp add --scope user --transport http litellm-admin \
   https://gateway.example.com/admin/mcp \
-  --header 'Authorization: Bearer <your-personal-proxy-admin-key>'
+  --header 'Authorization: Bearer <your-virtual-key-or-jwt>'
 ```
 
 Restart Claude Code and run `/mcp`. The command stores your key in Claude's configuration and may leave it in shell history
@@ -108,7 +112,7 @@ bearer_token_env_var = "LITELLM_API_KEY"
 For Codex CLI:
 
 ```bash
-export LITELLM_API_KEY='<your-personal-proxy-admin-key>'
+export LITELLM_API_KEY='<your-virtual-key-or-jwt>'
 codex
 ```
 
@@ -141,24 +145,24 @@ Configure the proxy to overwrite identity headers with the authenticated user's 
 
 Ask your connected client:
 
-> Use LiteAdmin to list my teams and their current budgets.
+> Use LiteAdmin to get the details for my team with ID `<team-id>`.
 
-Confirm that it calls an admin tool and returns your gateway's data. An empty team list is valid
+Confirm that it calls an admin tool and returns your gateway's data. Use a team ID your credential can read
 
 <details>
 <summary>Check with curl</summary>
 
-For native key authentication, set `ADMIN_KEY` to your personal proxy-admin key:
+Set `LITELLM_API_KEY` to your virtual key or current JWT, then request the tool catalog:
 
 ```bash
 curl --fail-with-body https://gateway.example.com/admin/mcp \
-  -H "Authorization: Bearer $ADMIN_KEY" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
   -H 'Content-Type: application/json' \
   -H 'Accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
-Expect a tool catalog with an admin key, `401` without a credential, and `403` without the `proxy_admin` role. A disabled endpoint or a request to the gateway component returns `404`
+Expect a filtered tool catalog with a valid credential and `401` with a missing or invalid bearer. A disabled endpoint or a request to the gateway component returns `404`
 
 </details>
 
@@ -171,12 +175,12 @@ Set these variables on the LiteLLM or backend container, then restart it
 
 | Variable | Default | Options |
 | --- | --- | --- |
-| `LITELLM_ADMIN_READ_ONLY` | `false` | `true` restricts discovery and execution to reviewed read operations; `proxy_admin` required |
-| `LITELLM_ADMIN_TOOLS` | All available reviewed operations | Comma-separated [tool names](https://github.com/BerriAI/litellm-admin-mcp/blob/main/src/litellm_admin_mcp/operations.json), such as `list_keys,list_teams`; combines with read-only restrictions |
+| `LITELLM_ADMIN_READ_ONLY` | `false` | `true` restricts discovery and execution to reviewed read operations |
+| `LITELLM_ADMIN_TOOLS` | All available reviewed operations | Comma-separated [tool names](https://github.com/BerriAI/liteadmin-mcp/blob/main/src/litellm_admin_mcp/operations.json), such as `list_keys,list_teams`; combines with read-only restrictions |
 | `LITELLM_ADMIN_RESPONSE_VIEW` | `full` | `full` returns results inline; `compact` can return saved-result references |
 | `LITELLM_ADMIN_SCHEMA_MODE` | `full` | `discovery` defers parameter details to `describe_admin_tool`; execution validates the full schema |
 
-Keep `full` responses for multiple workers or replicas. With `compact`, send `read_admin_result` calls to the same worker process; pod affinity alone is insufficient. Results expire and disappear on worker restart. Inspect gateway state before retrying a write
+Saved results are available only to proxy admins. Keep `full` responses for multiple workers or replicas. With `compact`, send `read_admin_result` calls to the same worker process; pod affinity alone is insufficient. Results expire and disappear on worker restart. Inspect gateway state before retrying a write
 
 </details>
 
@@ -187,7 +191,7 @@ Keep `full` responses for multiple workers or replicas. With `compact`, send `re
 | Startup fails | Check the license, enable flag, and conflicting header names in the startup error |
 | Missing MCP dependency | Use a compatible LiteLLM image containing the MCP dependency <SinceVersion v="1.106.0" /> |
 | `404` | Check the image version, enable flag, and container restart. Route `/admin/mcp` unchanged to the proxy or backend |
-| `401` or `403` in key mode | Use an active personal `proxy_admin` key |
+| `401` or `403` in key mode | Check the bearer credential and its route permissions. For mapped JWTs, verify that the mapping exists |
 | OAuth2 proxy authentication fails | Check the trusted direct peer, mapped identity headers, and stored user role |
 | Host or Origin rejected | Match `PROXY_BASE_URL` or `LITELLM_MCP_PUBLIC_URL` to your public HTTPS origin |
 | Missing tools | Check tool restrictions and the underlying management API's availability |

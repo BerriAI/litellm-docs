@@ -343,11 +343,17 @@ When `allow_requests_on_db_unavailable` is set to `true`, LiteLLM will handle er
 | Prisma connection errors | Request will be allowed | The database engine cannot be reached (connection refused or reset, `EngineConnectionError`). Requests proceed with a restricted `INTERNAL_USER` fallback identity, never admin. |
 | Prisma query errors (P2xxx, e.g. P2010) | Request will be blocked | The database answered but the query failed, so the key cannot be verified and the request gets a 401. Treated as fail-closed because the database is reachable. |
 | Httpx Errors | Request will be allowed | Occurs when the database is unreachable, allowing the request to proceed despite the DB outage. |
-| Pod Startup Behavior | Pods start regardless | LiteLLM Pods will start even if the database is down or unreachable, ensuring higher uptime guarantees for deployments. |
+| Pod Startup Behavior | Pods start through a connection outage | LiteLLM Pods will start even if the database is down or unreachable, ensuring higher uptime guarantees for deployments. <SinceVersion v="1.112.7" /> A failed TLS handshake on the native (Rust) database pool still stops the boot, because it does not clear on its own. |
 | Health/Readiness Check | Always returns 200 OK | The /health/readiness endpoint returns a 200 OK status to ensure that pods remain operational even when the database is unavailable. |
 | LiteLLM Budget Errors or Model Errors | Request will be blocked | Triggered when the DB is reachable but the authentication token is invalid, lacks access, or exceeds budget limits. |
 
 During a database outage, virtual keys already in the in-memory auth cache keep authenticating until `user_api_key_cache_ttl` expires, which defaults to 60 seconds and can be longer with `enable_redis_auth_cache`; see [caching_redis](./caching_redis.md#virtual-key-authentication-cache-redis). The master key and models defined in the config file keep working. Uncached virtual key lookups, key/team/user management endpoints, and spend log writes fail or are deferred until the database is back
+
+#### Startup database check
+
+<SinceVersion v="1.112.7" />
+
+At startup the proxy pings the database through both of its connections, Prisma and the native (Rust) pool that serves virtual key reads, and refuses to boot when either one cannot reach it. The log names the pool that failed and the cause. Before this check, a proxy whose native pool could not connect booted with one warning and then failed key lookups. `allow_requests_on_db_unavailable: true` keeps the proxy booting through a connection outage. A failed TLS handshake still stops the boot, since it never clears on its own. When the server certificate names the host with a trailing dot (`db.example.com.`), the error tells you to reissue the certificate with the host name the database URL dials, without the dot. Set `DISABLE_PRISMA_HEALTH_CHECK_ON_STARTUP=true` to skip the check. A ping that never returns fails the check after 120 seconds.
 
 [More information about what the Database is used for here](db_info)
 

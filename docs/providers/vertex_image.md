@@ -1,19 +1,16 @@
 ---
 title: "Vertex AI Image Generation with LiteLLM"
 sidebar_label: "Vertex AI Image Generation"
-description: "Generate images with Gemini image models and Imagen on Gemini Enterprise Agent Platform (formerly Vertex AI) via LiteLLM from the Python SDK or AI Gateway."
+description: "Generate images with Gemini image models on Gemini Enterprise Agent Platform (formerly Vertex AI) via LiteLLM from the Python SDK or AI Gateway."
 ---
 
 # Vertex AI Image Generation
 
-Vertex AI supports two types of image generation:
-
-1. **Gemini Image Generation Models** (Nano Banana) - Conversational image generation using `generateContent` API
-2. **Imagen Models** - Traditional image generation using `predict` API
+Vertex AI produces images via the Gemini image generation models (Nano Banana) using the `generateContent` API. The Imagen models were retired from Vertex AI on June 30th 2026 and as such LiteLLM no longer supports them via that route.
 
 | Property | Details |
 |----------|---------|
-| Description | Vertex AI Image Generation supports both Gemini image generation models |
+| Description | Vertex AI Image Generation supports Gemini image generation models |
 | Provider Route on LiteLLM | `vertex_ai/` |
 | Provider Doc | [Google Cloud Vertex AI Image Generation ↗](https://cloud.google.com/vertex-ai/docs/generative-ai/image/generate-images) |
 | Gemini Image Generation Docs | [Gemini Image Generation ↗](https://ai.google.dev/gemini-api/docs/image-generation) |
@@ -65,7 +62,7 @@ print(response.data[0].b64_json)
 
 ### Google Search Grounding
 
-Gemini image models (e.g. `gemini-3.1-flash-image-preview`, `gemini-3-pro-image-preview`) support Google Search on `/v1/images/generations`. LiteLLM maps `web_search_options` or OpenAI-style `web_search` tools to Gemini's `googleSearch` tool on the underlying `generateContent` request.
+Gemini image models (e.g. `gemini-3.1-flash-image-preview`, `gemini-3-pro-image-preview`) support Google Search on `/v1/images/generations`. LiteLLM maps `web_search_options` or OpenAI-style `web_search` tools to the Gemini `googleSearch` tool on the underlying `generateContent` request.
 
 ```python showLineNumbers title="Image generation with Google Search"
 import litellm
@@ -108,7 +105,7 @@ curl -X POST 'http://localhost:4000/v1/images/generations' \
 
 ### Passing imageConfig (Gemini models)
 
-Gemini image generation models support the full [`ImageConfig`](https://cloud.google.com/vertex-ai/docs/reference/rpc/google.cloud.aiplatform.v1#imageconfig) object. Pass it as `imageConfig` on any `/v1/images/generations` request and LiteLLM will forward all fields verbatim to `generationConfig.imageConfig`.
+Gemini image generation models support the full [`ImageConfig`](https://cloud.google.com/vertex-ai/docs/reference/rpc/google.cloud.aiplatform.v1#imageconfig) object. Just pass it in as `imageConfig` on any `/v1/images/generations` request and LiteLLM will pass all the fields straight through to `generationConfig.imageConfig`.
 
 | Field | Type | Description |
 |---|---|---|
@@ -169,25 +166,7 @@ response = await litellm.aimage_generation(
 )
 ```
 
-Flat params (`aspect_ratio`, `image_size`, `aspectRatio`, `imageSize`) override the same key inside `imageConfig` when both are present.
-
-### Imagen Models
-
-```python showLineNumbers title="Imagen Image Generation"
-import litellm
-
-# Generate a single image
-response = await litellm.aimage_generation(
-    prompt="An olympic size swimming pool with crystal clear water and modern architecture",
-    model="vertex_ai/imagen-4.0-generate-001",
-    vertex_ai_project="your-project-id",
-    vertex_ai_location="us-central1",
-    n=1,
-    size="1024x1024",
-)
-
-print(response.data[0].b64_json)  # Imagen also returns base64 images
-```
+Flat params (`aspect_ratio`, `image_size`, `aspectRatio`, `imageSize`) will override the same key in `imageConfig` if both are present.
 
 ### LiteLLM Proxy
 
@@ -195,11 +174,11 @@ print(response.data[0].b64_json)  # Imagen also returns base64 images
 
 ```yaml showLineNumbers title="Vertex AI Image Generation Configuration"
 model_list:
-  - model_name: vertex-imagen
+  - model_name: vertex-gemini-image
     litellm_params:
-      model: vertex_ai/imagen-4.0-generate-001
+      model: vertex_ai/gemini-3.1-flash-image
       vertex_ai_project: "your-project-id"
-      vertex_ai_location: "us-central1"
+      vertex_ai_location: "global"
       vertex_ai_credentials: "path/to/service-account.json"  # Optional if using environment auth
 ```
 
@@ -224,11 +203,11 @@ client = OpenAI(
 
 # Generate image
 response = client.images.generate(
-    model="vertex-imagen",
+    model="vertex-gemini-image",
     prompt="An olympic size swimming pool with crystal clear water and modern architecture",
 )
 
-print(response.data[0].url)
+print(response.data[0].b64_json)
 ```
 
 ## Supported Models
@@ -240,12 +219,6 @@ print(response.data[0].url)
 - `vertex_ai/gemini-3-pro-image-preview` - Advanced model with 4K output, Google Search grounding, and thinking mode
 - `vertex_ai/gemini-2.0-flash-preview-image` - Preview model
 - `vertex_ai/gemini-2.5-flash-image-preview` - Preview model
-
-### Imagen Models
-
-- `vertex_ai/imagegeneration@006` - Legacy Imagen model
-- `vertex_ai/imagen-4.0-generate-001` - Latest Imagen model
-- `vertex_ai/imagen-3.0-generate-001` - Imagen 3.0 model
 
 :::tip
 
