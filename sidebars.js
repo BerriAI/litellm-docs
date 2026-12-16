@@ -1846,6 +1846,7 @@ const sidebars = {
         "troubleshoot/ui_issues",
         "troubleshoot/cost_discrepancy",
         "troubleshoot/missing_model",
+        "troubleshoot/config_changes",
         {
           type: "category",
           label: "Performance / Latency",
