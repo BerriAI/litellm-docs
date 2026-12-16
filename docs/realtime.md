@@ -315,7 +315,7 @@ When a guardrail blocks a message or a spoken turn, the proxy sends an `error` e
 }
 ```
 
-On OpenAI the session stays open unless the guardrail is set to end it. See [Realtime API Guardrails](/docs/proxy/guardrails/realtime_guardrails) for what a block does on Bedrock Nova Sonic and what happens when a guardrail itself fails.
+On OpenAI the session will stay open unless the guardrail is set to close it. See [Realtime API Guardrails](/docs/proxy/guardrails/realtime_guardrails) for what a block does on Bedrock Nova Sonic and what occurs when a guardrail itself fails.
 
 ## Logging
 
