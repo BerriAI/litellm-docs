@@ -127,7 +127,7 @@ Luna falls back to API Luna; Astra falls back to API Astra. The model must be av
 
 ## Pick other LiteLLM models in Codex (optional) {#native-mixed-models}
 
-On LiteLLM's native Codex route, Codex's `/model` picker lists the other LiteLLM models your key can use next to ChatGPT's <SinceVersion v="1.110.0" />. In the `[model_providers.litellm_subscription]` block from Step 3, change `base_url` to the native route and keep the rest of the block as it is. `lite codex --subscription` always points Codex at `/v1`, so use this `config.toml` block to get the picker:
+On LiteLLM's native Codex route, the Codex CLI's `/model` picker lists the other LiteLLM models your key can use next to ChatGPT's <SinceVersion v="1.110.0" />. In the `[model_providers.litellm_subscription]` block from Step 3, change `base_url` to the native route and keep the rest of the block as it is. `lite codex --subscription` always points Codex at `/v1`, so use this `config.toml` block to get the picker, with your key saved in `~/.codex/.env` as in [Step 2](#step-2-create-and-save-a-virtual-key):
 
 ```toml title="~/.codex/config.toml"
 model_provider = "litellm_subscription"
@@ -153,11 +153,11 @@ model_list:
 
 Set `ANTHROPIC_API_KEY` in the **proxy's environment** and restart the proxy. Then allow `{{anthropic}}` on your virtual key next to `gpt-*` and `codex-*`.
 
-Restart Codex. `/model` lists ChatGPT's models first, then the other chat models your key can use, such as `{{anthropic}}`. A ChatGPT model still runs on your subscription, but on this route it skips router aliases and fallbacks, so Step 5's paid fallback does not apply to it. A LiteLLM model answers through LiteLLM's `/v1/responses` on your LiteLLM key, so the key's routing, budgets, guardrails, and logs apply. The proxy removes your ChatGPT login and account header before the request reaches the other provider.
+Restart the Codex CLI. `/model` lists ChatGPT's models first, then the other chat models your key can use, such as `{{anthropic}}`. A ChatGPT model still runs on your subscription, but on this route it skips router aliases and fallbacks, so Step 5's paid fallback does not apply to it. A LiteLLM model answers through LiteLLM's `/v1/responses` on your LiteLLM key, so the key's routing, budgets, guardrails, and logs apply. The proxy removes your ChatGPT login and account header before the request reaches the other provider.
 
 A name goes to LiteLLM only when a non-ChatGPT deployment serves it under that exact `model_name` and your ChatGPT account does not list it. A `model_group_alias` or a team's public model name that points at such a deployment also counts. A name Codex ships in its own catalog, a name LiteLLM's model cost map lists under `chatgpt/`, a name that only a wildcard such as `gpt-*` matches, and a name ChatGPT lists for your account stay on the subscription, so a model OpenAI adds later still uses your subscription. The proxy learns your account's list from the catalog Codex fetches, or asks OpenAI with your login, at most 5 times a minute per key. Each proxy worker counts those reads on its own unless the proxy uses a Redis cache. When it cannot get the list because OpenAI is down, the client is not Codex, or the key used up those 5 reads, the request stays on the subscription. The proxy remembers a failed read for 60 seconds.
 
-Keep the [Auto Router](./codex_chatgpt_auto_router.md) on `/v1`. On this route its model shows in `/model`, but LiteLLM serves it without your ChatGPT login, so it fails with a 400 that asks for a login, or runs on the proxy's own ChatGPT login if the proxy has one.
+Keep the [Auto Router](./codex_chatgpt_auto_router.md), and any LiteLLM model whose router fallback is a ChatGPT model, on `/v1`. On this route they show in `/model`, but LiteLLM serves them without your ChatGPT login, so a ChatGPT tier or fallback fails with a 400 that asks for a login, or runs on the proxy's own ChatGPT login if the proxy has one.
 
 Only a key that may call `/v1/responses` gets LiteLLM models. If the key's `allowed_routes` covers only the native routes, or the proxy's `general_settings.allowed_routes` or `admin_only_routes` keeps `/v1/responses` from the key, Codex sees ChatGPT's catalog unchanged and every request uses the subscription. A caller that signs in with a JWT instead of a virtual key also needs JWT permissions that allow `/v1/responses` for the model.
 
@@ -165,7 +165,7 @@ When a session switches from a LiteLLM model back to a ChatGPT model, the proxy 
 
 When you pick a model whose catalog entry lists no reasoning effort levels in Codex's `/model` picker, Codex sends a `none` reasoning effort. With `drop_params: true` under `litellm_settings`, or on every deployment of that model, the proxy drops it for a model that does not support `none`, and the provider applies its own default. A model whose cost map entry or `model_info` sets `supports_none_reasoning_effort: true` keeps it. Without `drop_params`, the effort reaches the provider unchanged, so a provider that does not support `none` rejects the request.
 
-Codex also sends its ChatGPT app tools with every turn. On a LiteLLM model they add to every turn's prompt tokens, and some providers reject them or return an empty reply, such as Fireworks, which can fail with a `Grammar verification failed` error. To turn them off, add this to `config.toml`, which also turns off ChatGPT apps on GPT models:
+Codex also sends its ChatGPT app tools with every turn. On a LiteLLM model they add to every turn's prompt tokens, and some providers reject them or return an empty reply, such as Fireworks, which can fail with a `Grammar verification failed` error. To turn them off, add `apps = false` to the `[features]` table in `config.toml`, or add the table if you do not have one yet. This also turns off ChatGPT apps on GPT models:
 
 ```toml title="~/.codex/config.toml"
 [features]
@@ -195,7 +195,7 @@ model_list:
       access_groups: ["chatgpt-native"]
 ```
 
-Then give the key `chatgpt-native` next to the other models it should reach, such as `{{anthropic}}`. On the native route, a key that holds a name only in its `chatgpt/` form is checked as that form, so a request for `{{chatgpt}}` is allowed when the key may call `chatgpt/{{chatgpt}}`. On `/v1`, these entries match only requests that ask for a `chatgpt/` name, so a plain `gpt-` or `codex-` request still goes where it went before. Codex on Step 3's `/v1` route asks for plain names, so a key there with only `chatgpt-native` gets a 403 and still needs `gpt-*` and `codex-*`.
+Then give the key `chatgpt-native` next to the other models it should reach, such as `{{anthropic}}`. A key can hold an access group of wildcard models only on a proxy with a [LiteLLM Enterprise](../enterprise.md) license, so without one, creating the key fails with a 403. Without a license, give the key the two `chatgpt/` wildcard names above instead of `chatgpt-native`. If the key belongs to a team with its own model list, give the team the same group or wildcards, since the native route checks the `chatgpt/` name against the team too. On the native route, a key that holds a name only in its `chatgpt/` form is checked as that form, so a request for `{{chatgpt}}` is allowed when the key may call `chatgpt/{{chatgpt}}`. On `/v1`, these entries match only requests that ask for a `chatgpt/` name, so a plain `gpt-` or `codex-` request still goes where it went before. Codex on Step 3's `/v1` route asks for plain names, so a key there with only `chatgpt-native` gets a 403 and still needs `gpt-*` and `codex-*`.
 
 ## Limits
 
