@@ -52,7 +52,7 @@ Every `supports_*` field is a boolean and the bulk of them have three states: `t
 | `source` | URL or text | Where the entry's prices and limits come from. |
 | `comment`, `metadata` | text, object | Notes for anyone looking at the map. Not read when a request is being served. |
 
-## Reasoning
+## Reasoning fields
 
 `supports_reasoning` answers the question of whether the model actually reasons at all. The per-level flags and `reasoning_effort_levels` tell you which `reasoning_effort` values it will accept. That's what drives the list of supported reasoning efforts below and the `reasoning_effort` checks on each route (though of course only some of the routes actually enforce the flags as each row makes clear). If LiteLLM is taking a `/v1/messages` request and converting it into a chat completions or the Responses API call for a provider that doesn't have a native Messages route then it will substitute in a level from the model's supported list in place of `minimal`, `xhigh` and `max` where the list has omitted those. If there is no list then `minimal` becomes `low` and `xhigh` and `max` become `high`.
 
