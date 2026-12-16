@@ -3,7 +3,7 @@ import TabItem from '@theme/TabItem';
 
 # Timeouts
 
-The timeout set in router is for the entire length of the call, and is passed down to the completion() call level as well. 
+The timeout set in the router is for the duration of the call and that is also passed down to the completion() call level. 
 
 ### Global Timeouts
 
@@ -38,21 +38,21 @@ $ litellm --config /path/to/config.yaml
 </TabItem>
 </Tabs>
 
-`litellm_settings.request_timeout` (or the `REQUEST_TIMEOUT` env var) is the proxy-wide default when no router or deployment timeout is set. It applies to the native `/v1/responses` and `/v1/messages` streams as well, where it bounds each wait for the next chunk, so a stalled upstream ends the stream with an error instead of hanging. See [request timeouts on pass-through routes](./pass_through#request-timeouts) for the full precedence
+`litellm_settings.request_timeout` (or the `REQUEST_TIMEOUT` env var) is the proxy wide default if neither a router nor a deployment timeout is specified. It applies to the native `/v1/responses` and `/v1/messages` streams as well where it caps each wait for the next chunk. A stalled upstream will therefore result in the stream being ended with an error rather than just hanging. See [request timeouts on pass-through routes](./pass_through#request-timeouts) for the full precedence.
 
 ### Custom Timeouts & Stream Timeouts (Per Model)
 
 For each model, you can set `timeout` and `stream_timeout` under `litellm_params`:
 
 - **`timeout`** → maximum time for the *complete response*.  
-  Use this to cap long-running completions.
+  Use this to cap long running completions.
 
-- **`stream_timeout`** → maximum time to wait for the *first chunk* (i.e., first token) in a streaming response.  
-  Use this to abort “hanging” providers (e.g., Bedrock slow start) and retry another model.
+- **`stream_timeout`** is the maximum time to wait for each chunk of a streaming response (the first chunk being included). To cap the time to the first model output see [Time to First Output on Streams](#time-to-first-output-on-streams).  
+  Use this to abort 'hanging' providers (e.g. Bedrock slow start) and retry with another model.
 
-Some requests can't be streamed by the provider, for example a `json_schema` response format on a Bedrock model without native structured output. LiteLLM then makes one non-streaming call and sends the answer back as chunks once it is complete, so no chunk arrives until the whole answer is written. These requests use the longer of `timeout` and `stream_timeout`, so a short `stream_timeout` meant for stalled streams does not cut off a slow structured answer.
+Some requests simply can't be streamed by the provider (e.g. a `json_schema` response format on a Bedrock model that doesn't have native structured output). LiteLLM will then make a single non-streaming call and send the response back in chunks once it's complete (so no chunks are returned until the full response has been written). These requests use the longer of the `timeout` and `stream_timeout` so a short `stream_timeout` (which is for use when a stream has stalled) will not terminate a slow structured response.
 
-The same rules apply when you call `litellm.completion()`, `litellm.acompletion()`, or `litellm.aresponses()` directly without a Router. Pass `stream_timeout` next to `timeout`, and a live stream is bounded by `stream_timeout`, a call that is not streamed by `timeout`, and a faked stream by the longer of the two. Earlier versions ignored `stream_timeout` on direct SDK calls, so a short value you set there now cuts off a live stream that takes longer than it to send a chunk.
+Same rules apply if you call `litellm.completion()`, `litellm.acompletion()` or `litellm.aresponses()` directly via the SDK without going through a Router. Pass `stream_timeout` next to `timeout` and you have a live stream bounded by `stream_timeout`, a call that is not streamed by `timeout` and a faked stream by the longer of the two. The earlier versions of the SDK would ignore `stream_timeout` on direct SDK calls so a short value you set there will now cut off a live stream which takes longer than it to send a chunk.
 
 <Tabs>
 <TabItem value="sdk" label="SDK">
@@ -123,7 +123,7 @@ $ litellm --config /path/to/config.yaml
 
 ### Per Service Tier Timeouts
 
-A deployment can give requests that ask for a specific `service_tier` their own timeout. OpenAI's `flex` tier, for example, is slower than the default tier, so a `timeout` sized for standard traffic cuts flex requests off too early. Set `timeout_by_service_tier` and `stream_timeout_by_service_tier` under `litellm_params`, keyed by tier name:
+A deployment can give requests that are asking for a specific `service_tier` their own timeout. OpenAI's `flex` tier is slower than the default tier so a `timeout` sized for standard traffic will cut flex requests off too early. Set `timeout_by_service_tier` and `stream_timeout_by_service_tier` under `litellm_params`, keyed by tier name:
 
 ```yaml
 model_list:
@@ -139,15 +139,51 @@ model_list:
         flex: 900
 ```
 
-A request with `"service_tier": "flex"` in its body now waits up to 900 seconds on `/v1/chat/completions`, `/v1/responses` and every other route that accepts `service_tier`. A request without `service_tier`, or with a tier that has no entry in the map, keeps the deployment's `timeout` and `stream_timeout`, so adding the maps changes nothing for existing traffic.
+A request with `"service_tier": "flex"` in its body will now wait up to 900 seconds on `/v1/chat/completions`, `/v1/responses` and all the other routes that will accept `service_tier`. A request without `service_tier` (or with a tier that has no entry in the map) will still have the deployment's `timeout` and `stream_timeout` so adding the maps makes no difference to existing traffic.
 
-Per attempt, LiteLLM picks the first value that is set: a timeout sent with the request (the `timeout` parameter or the `x-litellm-timeout` header), then `timeout_by_service_tier` for the request's tier, then the deployment's `timeout`, then the router and global defaults described above. Streaming requests go through the same order with `stream_timeout_by_service_tier` and `stream_timeout`; a tier that is only listed in `timeout_by_service_tier` keeps the deployment's `stream_timeout` for its streams. Values must be numbers of seconds; the proxy refuses to start on anything else. Tier names are not checked against the provider, so a misspelled key is simply never matched.
+Per attempt LiteLLM will pick the first value that is set: the timeout sent with the request (the `timeout` parameter or the `x-litellm-timeout` header), then `timeout_by_service_tier` for the request's tier, then the deployment's `timeout`, then the router and global defaults as described above. Streaming requests go through the same order with `stream_timeout_by_service_tier` and `stream_timeout`; a tier that is only present in `timeout_by_service_tier` will use the deployment's `stream_timeout` for its streams. Values must be numbers of seconds (the proxy will not even start if anything else is provided). Tier names are not validated against the provider so a misspelled key will simply not match.
+
+### Time to First Output on Streams
+
+<SinceVersion v="1.114.0" />
+
+`stream_timeout` caps the wait for each piece of a stream so a provider that's sending keepalive pings or empty events keeps it from firing even if no answer comes. A model that's reasoning with its reasoning hidden can keep a stream open this way for minutes and the fallback will never get invoked. Set `stream_ttft_timeout` on a deployment to cap the time to its first model output instead:
+
+```yaml
+model_list:
+  - model_name: claude-thinker
+    litellm_params:
+      model: anthropic/claude-sonnet-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+      stream_ttft_timeout: 10 # seconds until the first text, tool call or visible thinking
+  - model_name: claude-quick
+    litellm_params:
+      model: anthropic/claude-haiku-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+
+router_settings:
+  fallbacks:
+    - claude-thinker: ["claude-quick"]
+```
+
+```shell
+curl -N http://localhost:4000/v1/messages \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "claude-thinker", "max_tokens": 32000, "stream": true, "messages": [{"role": "user", "content": "Plan a three-day trip to Rome"}]}'
+```
+
+If `claude-thinker` sends no text, no tool call and no visible thinking within 10 seconds then LiteLLM will simply abort that attempt and stream the response from `claude-quick`.
+
+The timer kicks off with the attempt and so also includes LiteLLM's own setup time (e.g. fetching a Vertex or Bedrock credential), plus the time the provider takes to return its response headers. It stops at the first model output (so it won't cut a long answer off mid-stream). A tool call that the provider runs itself (e.g. Anthropic web search) is considered output and so a slow search will not trip it. Pings, keepalives, empty opening chunks, empty `/v1/responses` item announcements and any hidden reasoning items are not counted as output. A miss results in a `litellm.Timeout` (408) which goes through the normal retries and fallbacks and each retry will start its own timer. With `num_retries: 2` a deployment that is stalled can therefore take up to 3x the deadline before the fallback is triggered. A deployment that LiteLLM streams by making one normal call and then replaying the response (e.g. one with `fake_stream: true`) will not send any output until the entire response is ready and so its deadline will cover the full answer. The setting applies to async streams via the Router and the proxy on `/v1/chat/completions`, `/v1/messages` and `/v1/responses` and LiteLLM will never send that to the provider.
+
+A request can send its own `"stream_ttft_timeout": <seconds>` in the body. The only thing that will replace the deployment's value is a positive number. If the deployment value is not a positive number of seconds (e.g. `"10s"`) then its streams will be left without a deadline and LiteLLM will log a warning once about that. On the proxy a miss of the deployment's own value counts towards that deployment's cooldown (like a miss of its `timeout`) whereas a miss of a value that the request set will not. Every miss also triggers the proxy's failure logging for that attempt so it will show up in your logging callbacks and in Prometheus as `litellm_deployment_failure_responses`.
 
 ### Keepalive Pings for Idle Streaming Connections
 
-`timeout` and `stream_timeout` cap how long a request is allowed to run. A separate problem is that load balancers and reverse proxies in front of the proxy often close connections that look idle, even when the client is legitimately waiting on a response. Streaming requests to models with long silent gaps before the first token, such as extended or adaptive thinking models, or otherwise slow providers, can trip these idle-connection timeouts before any content arrives.
+`timeout` and `stream_timeout` cap how long a request is allowed to run. There's another issue in that load balancers and reverse proxies in front of the proxy will often close connections that appear to be idle even when the client is in fact still waiting for a response. Streaming requests to models which have very long silent gaps before the first token (e.g. extended or adaptive thinking models) or otherwise slow providers can quite easily hit these idle connection timeouts before any content has even been returned.
 
-Set `keepalive_seconds` under a deployment's `litellm_params` to keep the connection alive during these gaps. Once a stream goes silent for longer than `keepalive_seconds`, the proxy sends an SSE comment frame (`: ping`) down the connection, repeating every `keepalive_seconds` until real content resumes. Comment frames are part of the SSE spec, and clients and intermediate proxies are expected to ignore them, so they don't change the content your application sees. They do change how a failure arrives. Once a ping has gone out, the response has already started with status 200, so an error after that point comes as an SSE frame instead of an HTTP error status. See [Streaming errors](/docs/proxy/error_reference#streaming-errors) for the frames each route sends.
+Put `keepalive_seconds` under a deployment's `litellm_params` to keep the connection alive during those gaps. If a stream goes silent for longer than `keepalive_seconds` the proxy will send down an SSE comment frame (`: ping`) over the connection, repeating every `keepalive_seconds` until the stream actually comes back. Comment frames are part of the SSE spec and clients and intermediate proxies are expected to just ignore them so they don't in any way affect the content your application sees. They do affect the way a failure is presented. Once a ping has been sent out the response has already started with a 200 status so an error that occurs at that point will be an SSE frame rather than an HTTP error status. See [Streaming errors](/docs/proxy/error_reference#streaming-errors) for the frames each route sends.
 
 ```yaml
 model_list:
@@ -169,7 +205,7 @@ curl http://0.0.0.0:4000/v1/chat/completions \
   }'
 ```
 
-`keepalive_seconds` is operator-only by default. A client's request-level `keepalive_seconds` has no effect unless the deployment also sets `allow_client_keepalive_override: true`, since letting any client enable heartbeats at will would let it keep an idle-looking stream alive past a load balancer's timeout indefinitely, tying up a `max_parallel_requests` slot for longer than intended.
+`keepalive_seconds` is operator only by default. A client's request level `keepalive_seconds` has no effect unless the deployment also sets `allow_client_keepalive_override: true` as otherwise allowing any client to enable heartbeats at will would allow it to keep an idle looking stream alive past the load balancer's timeout indefinitely and thus tie up a `max_parallel_requests` slot for longer than it should.
 
 ```yaml
 model_list:
@@ -195,9 +231,9 @@ curl http://0.0.0.0:4000/v1/chat/completions \
   }'
 ```
 
-If `allow_client_keepalive_override` isn't set, that same request body is silently ignored and the deployment's own configured value applies instead. A deployment-level `keepalive_seconds: 0` is a hard disable that takes priority over everything, including a grant of override permission: it can't be re-enabled by a request no matter what. The effective value is clamped to the range 1-300 seconds.
+If `allow_client_keepalive_override` isn't set then that very same request body is silently ignored and the deployment's own configured value is used instead. A deployment level `keepalive_seconds: 0` is a hard disable which takes precedence over everything including a grant of override permission (it cannot be re-enabled by a request regardless of what). The effective value is clamped to the range 1-300 seconds.
 
-`keepalive_seconds` can also be set with an `x-litellm-keepalive-seconds` header instead of a request body field, for clients that can set custom headers more easily than extra body fields:
+`keepalive_seconds` can also be set with an `x-litellm-keepalive-seconds` header rather than a request body field for clients that can set custom headers more easily than extra body fields:
 
 ```shell
 curl http://0.0.0.0:4000/v1/chat/completions \
@@ -211,36 +247,36 @@ curl http://0.0.0.0:4000/v1/chat/completions \
   }'
 ```
 
-The header goes through the same `allow_client_keepalive_override` gate as the body field, so it has no effect on a deployment that hasn't opted in either.
+The header goes through the same `allow_client_keepalive_override` gate as the body field so has no impact on a deployment that hasn't opted in to either.
 
 #### A proxy-wide default
 
-`keepalive_seconds` is per deployment. To apply one interval across every deployment, and to every pass-through route, set `sse_keepalive_ping_interval_seconds` under `litellm_settings`:
+`keepalive_seconds` is per deployment. To apply one interval to every deployment and to every pass through route, set `sse_keepalive_ping_interval_seconds` under `litellm_settings`:
 
 ```yaml
 litellm_settings:
   sse_keepalive_ping_interval_seconds: 15
 ```
 
-A deployment's own `keepalive_seconds` still wins where it is set, and a deployment-level `0` still hard-disables. The global value only applies where nothing more specific does.
+A deployment's own `keepalive_seconds` still wins in that deployment and a deployment level `0` still hard disables. The global value only applies where nothing more specific does.
 
-One nuance applies before the upstream has answered, since no deployment has served the request yet: a per-deployment value is only used when every deployment behind the requested model name carries the same one. Where they disagree, the global value applies until the serving deployment is known, after which its own setting takes over for the rest of the stream.
+One caveat before the upstream has got back to us (as no deployment has actually served the request yet): a per-deployment value is only used if every deployment behind that model name has the same value. If they differ then the global value is used until the serving deployment is known, at which point its own value will take over for the remainder of the stream.
 
 #### Silence before the upstream answers at all
 
-Some providers withhold their response headers until the first token, so on those the model's whole thinking time passes before the proxy has anything to relay. `sse_keepalive_ping_interval_seconds` covers that window too: when the upstream call has not come back within one interval, the proxy opens the SSE response and starts sending `: ping` comments, then replays the real response onto the same connection once it arrives.
+Some providers will hold off on sending their response headers until the very first token so in those cases the model's entire thinking time will pass before the proxy has anything to send back. `sse_keepalive_ping_interval_seconds` covers that window as well: if the upstream call hasn't come back in one interval the proxy will open the SSE response and start sending out `: ping` comments, then once the real response comes in it will just replay that over the same connection.
 
-Two things follow from opening the response that early, and both are why this stays off until you set an interval:
+Two things follow from opening the response that early and both are the reasons why this remains off until you've set an interval:
 
-- The status line is committed before the outcome is known, so a request that fails after the first ping arrives as an SSE error frame under a `200` rather than as an HTTP error status. Any error transformation your callbacks apply still applies to that frame
+- The status line is committed prior to the outcome being known. A request which fails after the first ping will arrive as an SSE error frame under a `200` rather than as an HTTP error status. Your callbacks' error transformation logic will still be applied to that frame.
 - LiteLLM's `x-litellm-*` response headers are not known yet, so they are absent on a stream that pinged
 
 
 ### Upstream Connection Keep-Alive Timeout
 
-`AIOHTTP_KEEPALIVE_TIMEOUT` (default `15` seconds) sets how long LiteLLM keeps idle pooled TCP connections open to upstream LLM providers across the entire proxy. When one provider or self-hosted gateway closes idle connections more aggressively than others, lowering the global variable penalizes every other provider with extra TCP and TLS handshakes, while raising it can trigger stale-connection errors against the stricter upstream.
+`AIOHTTP_KEEPALIVE_TIMEOUT` (default `15` seconds) is how long LiteLLM will keep idle pooled TCP connections open to upstream LLM providers across the whole proxy. If one provider or self-hosted gateway is closing its idle connections more aggressively than the others then lowering the global variable will penalize all the others with an excess of TCP and TLS handshakes, whereas raising it can cause stale connection errors against the more aggressive upstream.
 
-Set `keepalive_timeout` under a deployment's `litellm_params` to override the upstream idle keep-alive timeout for that deployment alone. Deployments that omit `keepalive_timeout` continue using `AIOHTTP_KEEPALIVE_TIMEOUT`. This setting controls outbound connection pooling to the upstream provider and is separate from `keepalive_seconds`, which sends downstream SSE `: ping` comments to clients during silent streaming gaps.
+Set `keepalive_timeout` under a deployment's `litellm_params` to override the upstream idle keep-alive timeout for that deployment only. Deployments that don't have `keepalive_timeout` will continue to use `AIOHTTP_KEEPALIVE_TIMEOUT`. This setting governs outbound connection pooling to the upstream provider and is distinct from `keepalive_seconds` which sends the downstream SSE `: ping` comments to the clients during silent streaming gaps.
 
 ```yaml
 model_list:
@@ -256,9 +292,9 @@ model_list:
       api_key: os.environ/OPENAI_API_KEY
 ```
 
-`keepalive_timeout` accepts any non-negative number of seconds (for example `5` or `0` to disable idle connection reuse for that deployment). It is operator-only; request-level `keepalive_timeout` values sent by API callers are stripped and ignored. On the proxy, LiteLLM maintains separate shared `aiohttp` connection pools per effective timeout and also propagates `keepalive_expiry` to native `httpx` clients (including OpenAI and Azure async clients) when `DISABLE_AIOHTTP_TRANSPORT=True` or `http2` is enabled.
+`keepalive_timeout` accepts any non-negative number of seconds (e.g. `5` or `0` to disable idle connection reuse for that deployment). It's operator only; request level `keepalive_timeout` values sent by API callers are stripped and ignored. On the proxy LiteLLM maintains separate shared `aiohttp` connection pools per effective timeout and also propagates `keepalive_expiry` to native `httpx` clients (including the OpenAI and Azure async clients) when `DISABLE_AIOHTTP_TRANSPORT=True` or `http2` is enabled.
 
-You can also set or clear `keepalive_timeout` in the Admin UI under **Models + Endpoints**, select the model, click **Edit Settings**, and update **Keep-Alive Timeout (seconds)**. Clearing the field removes the override so the deployment falls back to `AIOHTTP_KEEPALIVE_TIMEOUT`.
+You can also set or clear `keepalive_timeout` in the Admin UI under **Models + Endpoints**, select the model, click **Edit Settings** and update **Keep-Alive Timeout (seconds)**. Clearing the field will remove the override and the deployment will fall back to `AIOHTTP_KEEPALIVE_TIMEOUT`.
 
 ### Setting Dynamic Timeouts - Per Request
 
@@ -340,7 +376,7 @@ curl -L -X POST 'http://0.0.0.0:4000/v1/chat/completions' \
     --data-raw '{
         "model": "gemini/{{gemini_flash}}",
         "messages": [
-        {"role": "user", "content": "hi my email is ishaan@berri.ai"}
+        {"role": "user", "content": "hi my email is bob@example.com"}
         ],
         "mock_timeout": true # KEY CHANGE
     }'
