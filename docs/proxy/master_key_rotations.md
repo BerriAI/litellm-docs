@@ -18,7 +18,63 @@ When `LITELLM_SALT_KEY` is set, the salt key encrypts and decrypts your stored c
 
 Generate a new master key value, update wherever the secret lives (the `LITELLM_MASTER_KEY` environment variable, or `general_settings.master_key` in your config), and restart every proxy instance so they pick up the new value. You do not need `POST /key/regenerate` with `new_master_key` here. Before v1.112.0, do not call it; it re-encrypts your credentials under the new master key, a key the proxy never uses to decrypt them.
 
-Do not rotate or remove `LITELLM_SALT_KEY` itself. It must not change after you have added a model, including at the restart that follows a master key rotation; there is no in-place migration for salt-key rotation, so every stored credential would need to be re-registered.
+Do not change or remove `LITELLM_SALT_KEY` as part of a master key rotation. Changing it on its own makes every stored credential unreadable. To rotate the salt key, follow [Rotating the salt key](#rotating-the-salt-key).
+
+## Rotating the salt key {#rotating-the-salt-key}
+
+You rotate `LITELLM_SALT_KEY` at boot with `LITELLM_MIGRATE_FROM_SALT_KEY`. The proxy re-encrypts every stored value from the previous salt key to the new one before it serves traffic, so nothing has to be re-registered and the database is not rebuilt.
+
+This needs a maintenance window. A proxy instance reads stored values with one key only, so an instance still running with the previous salt key cannot read values that another instance has already re-encrypted. Stop every instance before you start the first one with the new key; a rolling restart is not supported for this rotation.
+
+1. Back up your database.
+
+2. Stop every proxy instance.
+
+3. Set `LITELLM_MIGRATE_FROM_SALT_KEY` to the current salt key and `LITELLM_SALT_KEY` to a new value, in the same place `LITELLM_SALT_KEY` is set today.
+
+   ```bash
+   export LITELLM_MIGRATE_FROM_SALT_KEY="$LITELLM_SALT_KEY"
+   export LITELLM_SALT_KEY="$(openssl rand -hex 32)"
+   ```
+
+4. Start the proxy. Right after the database connects, it logs the migration at WARNING:
+
+   ```text
+   Re-encrypting 6 stored value(s) from the LITELLM_MIGRATE_FROM_SALT_KEY key to the new salt key.
+   Done re-encrypting 6 stored value(s) with the new salt key. You may now delete the LITELLM_MIGRATE_FROM_SALT_KEY environment variable.
+   ```
+
+5. Once you see the "Done" line, delete `LITELLM_MIGRATE_FROM_SALT_KEY` and verify as described in [After rotating](#after-rotating). Leaving the variable set does no harm; each boot then logs that nothing is left to migrate from that key.
+
+If the log says some values "are still encrypted with the previous key because they changed during the migration", keep both variables set and restart once more. If the migration fails with a database error, the boot stops with "Could not migrate stored values from the LITELLM_MIGRATE_FROM_SALT_KEY key". Fix the database problem and start again with the same two variables; the next boot continues where the failed one stopped. The migration is idempotent and safe when several workers or replicas boot at once, and it covers the same stored values as the [master key boot-time migration](#boot-time-migration).
+
+The boot stops without migrating anything if `LITELLM_SALT_KEY` is itself saved in the database's stored environment variables, because the proxy applies stored environment variables after it boots and the stored value would replace the new salt key. The error names the fix: delete that entry in any letter case, then start again with the same two variables.
+
+```sql
+UPDATE "LiteLLM_Config"
+SET param_value = (
+  SELECT COALESCE(jsonb_object_agg(key, value), '{}'::jsonb)
+  FROM jsonb_each(param_value)
+  WHERE upper(key) <> 'LITELLM_SALT_KEY'
+)
+WHERE param_name = 'environment_variables';
+```
+
+The same variable handles the two neighbouring cases. If stored values are encrypted with the master key because no salt key was ever set, and you want to move to a dedicated salt key with a different value, set `LITELLM_MIGRATE_FROM_SALT_KEY` to the master key and `LITELLM_SALT_KEY` to the new salt key. If you remove `LITELLM_SALT_KEY` and keep `LITELLM_MIGRATE_FROM_SALT_KEY` set to its last value, the values move to the master key.
+
+A few things are outside this migration. Virtual keys are stored hashed and keep working. Short-lived values derived from the salt key, such as in-flight MCP OAuth state and cached MCP tokens in Redis, are not migrated and are issued again on next use. The control plane keeps its own store; if it runs with `LITELLM_SALT_KEY` instead of `CONTROL_PLANE_SALT_KEY`, its stored secrets are not re-encrypted by this migration. In FIPS mode the proxy requires a salt key, so `LITELLM_SALT_KEY` must stay set.
+
+If you are rotating because the salt key or the database may have been exposed, rotating the salt key is not enough on its own. Anyone holding the old key and a copy of the database can still read the provider credentials that were stored at that time, so also rotate those credentials with each provider, and rotate the master key and any virtual keys that may have been exposed.
+
+### Revoking Admin UI sessions and virtual keys {#revoking-ui-sessions-and-virtual-keys}
+
+Rotating the salt key and the master key does not end an Admin UI session that was already open. Each UI login creates a virtual key in the `litellm-dashboard` team that expires after 24 hours, and the proxy checks it like any other virtual key, so it keeps its access after both keys change. `GET /key/list` may not return these keys, so a pass that deletes every key it lists can leave them in place. Delete them in the database while every proxy instance is stopped, between steps 2 and 4 above. They are then rejected from the first boot, and everyone logs into the Admin UI again. The exception is a deployment with [`litellm_settings.enable_redis_auth_cache: true`](./caching_redis#virtual-key-authentication-cache-redis): cached keys are then also held in Redis, which a proxy restart does not clear, so a deleted key can be accepted until its entry expires. Keep the instances stopped for at least the cache period described below.
+
+```sql
+DELETE FROM "LiteLLM_VerificationToken" WHERE team_id = 'litellm-dashboard';
+```
+
+A running proxy instance caches each virtual key it has checked for 60 seconds by default (`general_settings.user_api_key_cache_ttl`). `POST /key/delete` takes effect at once on the instance that handles the call, and every other instance can keep accepting the deleted key until its cached entry expires. A row deleted directly in the database is accepted by every running instance for the same period. When you revoke keys on running instances, wait for that period to pass before you treat them as dead, or do the deletion while the instances are stopped. With `enable_redis_auth_cache` on, the period applies to the Redis entries as well.
 
 ## If the master key is your encryption key
 

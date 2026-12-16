@@ -1,12 +1,16 @@
+---
+keywords: [gateway permissions, gateway rbac]
+---
+
 # Role-based Access Controls (RBAC)
 
 Role-based access control (RBAC) is based on Organizations, Teams and Internal User Roles
 
+Roles apply to the organizations, teams, internal users and keys described in [Identities and tenancy](./multi_tenant_architecture.md#identities), which also explains which kind of key to use.
+
 ### Video Walkthrough
 
 <iframe width="100%" height="415" src="https://www.loom.com/embed/a980e25027ad4ecc9e8db1af2777b2a2" frameBorder="0" allowFullScreen></iframe>
-
-Roles apply to the organizations, teams, internal users and virtual keys described in [Identities](./multi_tenant_architecture.md#identities), which also covers which kind of key to use. [Access inheritance](./access_management/inheritance.md) explains how team, user and key permissions combine. Removing a user from a team deletes the keys they hold in that team, and those keys appear in [Deleted Keys](./deleted_keys_teams.md). Deleting a user deletes all of their keys. [Service account keys](./service_accounts.md) belong to the team and survive both.
 
 ---
 
@@ -172,11 +176,11 @@ A team admin manages a specific team. They're like a team lead who can add peopl
 
 **What they cannot do:**
 - Create new teams
-- Raise the team's `max_budget` unless a proxy admin enabled `raise_max_budget`, or remove the budget cap (`max_budget: null`), which only a proxy admin, or an org admin for a team in their organization, can do
+- Raise the team's `max_budget` unless a proxy admin enabled `raise_max_budget`, or remove the budget cap (`max_budget: null`), which only a proxy admin can do
 - Add/remove global proxy models to their team
 
 :::info[Team budget raises]
-On `/team/update`, a team admin can only change the fields a proxy admin enabled under [team admin editable fields](#choosing-what-team-admins-can-edit). With `max_budget` enabled they may keep or lower it; raising it also needs the `raise_max_budget` entry and is capped by the organization's `max_budget` on org-scoped teams. Clearing the cap stays with proxy admins, and with org admins for teams in their organization.
+On `/team/update`, a team admin can only change the fields a proxy admin enabled under [team admin editable fields](#choosing-what-team-admins-can-edit). With `max_budget` enabled they may keep or lower it; raising it also needs the `raise_max_budget` entry and is capped by the organization's `max_budget` on org-scoped teams. Clearing the cap stays with proxy admins.
 :::
 
 **Who should be a team admin:** Team leads who need to manage their team's API access without bothering IT.
@@ -212,7 +216,7 @@ Read the current value back with `GET /get/ui_settings`.
 | `tpm_limit` | Change the team's tokens-per-minute limit on `/team/update` |
 | `rpm_limit` | Change the team's requests-per-minute limit on `/team/update` |
 | `max_budget` | Keep or lower the team's `max_budget` on `/team/update`. Raising or removing it still returns 403 |
-| `raise_max_budget` | Also raise `max_budget`. Only valid together with `max_budget`: the API returns 400 if it is enabled alone, and the UI checkbox sits under Max Budget and stays disabled until Max Budget is checked. Removing the budget (`max_budget: null`) always stays with proxy admins, and with org admins for teams in their organization |
+| `raise_max_budget` | Also raise `max_budget`. Only valid together with `max_budget`: the API returns 400 if it is enabled alone, and the UI checkbox sits under Max Budget and stays disabled until Max Budget is checked. Removing the budget (`max_budget: null`) always stays with proxy admins |
 | `soft_budget` | Change or clear the team's `soft_budget` on `/team/update`. It must stay below the team's `max_budget`, the same rule proxy admins follow |
 | `projects` | Create and update projects for those teams (`/project/new`, `/project/update`) |
 | `member_key_budgets` | Update budget fields on keys owned by other members of those teams (`/key/update`) |
@@ -335,16 +339,16 @@ Here's the quick version:
 
 | Action | Proxy Admin | Proxy Admin Viewer | Internal User | Internal User Viewer (Deprecated) |
 |--------|-------------|-------------------|---------------|-------------------------------------|
-| Create organizations | Yes | No | No | No |
-| Create teams | Yes | No | No | No |
-| Manage all teams | Yes | No | No | No |
-| Create/delete any keys | Yes | No | No | No |
-| Create/delete own keys | Yes | No | Yes | No |
-| View all platform spend | Yes | Yes | No | No |
-| View own spend | Yes | Yes | Yes | Yes |
-| View all keys | Yes | Yes | No | No |
-| View own keys | Yes | Yes | Yes | Yes |
-| Add/remove users | Yes | No | No | No |
+| Create organizations | ✅ | ❌ | ❌ | ❌ |
+| Create teams | ✅ | ❌ | ❌ | ❌ |
+| Manage all teams | ✅ | ❌ | ❌ | ❌ |
+| Create/delete any keys | ✅ | ❌ | ❌ | ❌ |
+| Create/delete own keys | ✅ | ❌ | ✅ | ❌ |
+| View all platform spend | ✅ | ✅ | ❌ | ❌ |
+| View own spend | ✅ | ✅ | ✅ | ✅ |
+| View all keys | ✅ | ✅ | ❌ | ❌ |
+| View own keys | ✅ | ✅ | ✅ | ✅ |
+| Add/remove users | ✅ | ❌ | ❌ | ❌ |
 
 > **Note:** The `internal_user_viewer` role is deprecated. Use team/org specific roles for better granular access control.
 
@@ -352,18 +356,18 @@ Here's the quick version:
 
 | Action | Org Admin | Team Admin |
 |--------|-----------|------------|
-| Create teams (in their org) | Yes | No |
-| Manage teams in their org | Yes | No |
-| Manage their specific team | Yes | Yes |
-| Add/remove team members | Yes (in their org) | Yes (their team only) |
-| Keep / lower team `max_budget` | Yes (in their org) | Yes (their team only, when `max_budget` is [enabled](#choosing-what-team-admins-can-edit)) |
-| Raise team `max_budget` | Yes, within org limits (org-scoped); proxy admin for standalone | Yes (their team only, when `raise_max_budget` is enabled; capped by the org budget) |
-| Update team rate limits | Yes (in their org) | Yes (their team only, when `tpm_limit` / `rpm_limit` are enabled) |
-| Create keys for team members | Yes (in their org) | Yes (their team only) |
-| View organization spend | Yes (their org) | No |
-| View team spend | Yes (in their org) | Yes (their team) |
-| Create organizations | No | No |
-| View all platform spend | No | No |
+| Create teams (in their org) | ✅ | ❌ |
+| Manage teams in their org | ✅ | ❌ |
+| Manage their specific team | ✅ | ✅ |
+| Add/remove team members | ✅ (in their org) | ✅ (their team only) |
+| Keep / lower team `max_budget` | ✅ (in their org) | ✅ (their team only, when `max_budget` is [enabled](#choosing-what-team-admins-can-edit)) |
+| Raise team `max_budget` | ✅ within org limits (org-scoped); proxy admin for standalone | ✅ (their team only, when `raise_max_budget` is enabled; capped by the org budget) |
+| Update team rate limits | ✅ (in their org) | ✅ (their team only, when `tpm_limit` / `rpm_limit` are enabled) |
+| Create keys for team members | ✅ (in their org) | ✅ (their team only) |
+| View organization spend | ✅ (their org) | ❌ |
+| View team spend | ✅ (in their org) | ✅ (their team) |
+| Create organizations | ❌ | ❌ |
+| View all platform spend | ❌ | ❌ |
 
 ## Onboarding Organizations 
 
@@ -409,7 +413,7 @@ Expected Response
 
 ### 2. Adding an `org_admin` to an Organization
 
-Create a user (ishaan@berri.ai) as an `org_admin` for the `marketing_department` Organization (from [step 1](#1-creating-a-new-organization))
+Create a user (bob@example.com) as an `org_admin` for the `marketing_department` Organization (from [step 1](#1-creating-a-new-organization))
 
 Users with the following roles can call `/organization/member_add`
 - `proxy_admin`
@@ -419,19 +423,19 @@ Users with the following roles can call `/organization/member_add`
 curl -X POST 'http://0.0.0.0:4000/organization/member_add' \
     -H "Authorization: Bearer $LITELLM_API_KEY" \
     -H 'Content-Type: application/json' \
-    -d '{"organization_id": "ad15e8ca-12ae-46f4-8659-d02debef1b23", "member": {"role": "org_admin", "user_id": "ishaan@berri.ai"}}'
+    -d '{"organization_id": "ad15e8ca-12ae-46f4-8659-d02debef1b23", "member": {"role": "org_admin", "user_id": "bob@example.com"}}'
 ```
 
-Now a user with user_id = `ishaan@berri.ai` and role = `org_admin` has been created in the `marketing_department` Organization
+Now a user with user_id = `bob@example.com` and role = `org_admin` has been created in the `marketing_department` Organization
 
-Create a Virtual Key for user_id = `ishaan@berri.ai`. The User can then use the Virtual key for their Organization Admin Operations
+Create a Virtual Key for user_id = `bob@example.com`. The User can then use the Virtual key for their Organization Admin Operations
 
 ```shell
 curl --location 'http://0.0.0.0:4000/key/generate' \
         --header "Authorization: Bearer $LITELLM_API_KEY" \
         --header 'Content-Type: application/json' \
         --data '{
-            "user_id": "ishaan@berri.ai"
+            "user_id": "bob@example.com"
     }'
 ```
 
@@ -440,8 +444,8 @@ Expected Response
 ```json
 {
   "models": [],
-  "user_id": "ishaan@berri.ai",
-  "key": "sk-7shH8TGMAofR4zQpAAo6kQ",
+  "user_id": "bob@example.com",
+  "key": "sk-your-key",
   "key_name": "sk-...o6kQ"
 }
 ```
@@ -452,7 +456,7 @@ The organization admin will use the virtual key created in [step 2](#2-adding-an
 
 ```shell
 curl --location 'http://0.0.0.0:4000/team/new' \
-    --header 'Authorization: Bearer sk-7shH8TGMAofR4zQpAAo6kQ' \
+    --header 'Authorization: Bearer sk-your-key' \
     --header 'Content-Type: application/json' \
     --data '{
         "team_alias": "engineering_team",
@@ -484,7 +488,7 @@ The organization admin can now add a team admin who will manage the `engineering
 
 ```shell
 curl -X POST 'http://0.0.0.0:4000/team/member_add' \
-    -H 'Authorization: Bearer sk-7shH8TGMAofR4zQpAAo6kQ' \
+    -H 'Authorization: Bearer sk-your-key' \
     -H 'Content-Type: application/json' \
     -d '{"team_id": "01044ee8-441b-45f4-be7d-c70e002722d8", "member": {"role": "admin", "user_id": "john@company.com"}}'
 ```
@@ -495,7 +499,7 @@ Create a Virtual Key for the team admin:
 
 ```shell
 curl --location 'http://0.0.0.0:4000/key/generate' \
-    --header 'Authorization: Bearer sk-7shH8TGMAofR4zQpAAo6kQ' \
+    --header 'Authorization: Bearer sk-your-key' \
     --header 'Content-Type: application/json' \
     --data '{"user_id": "john@company.com"}'
 ```
@@ -519,7 +523,7 @@ Now the team admin can use their key to add team members without needing to ask 
 curl -X POST 'http://0.0.0.0:4000/team/member_add' \
     -H 'Authorization: Bearer sk-TeamAdminKey123' \
     -H 'Content-Type: application/json' \
-    -d '{"team_id": "01044ee8-441b-45f4-be7d-c70e002722d8", "member": {"role": "user", "user_id": "krrish@berri.ai"}}'
+    -d '{"team_id": "01044ee8-441b-45f4-be7d-c70e002722d8", "member": {"role": "user", "user_id": "alice@example.com"}}'
 ```
 
 The team admin can also create keys for their team members:
@@ -529,7 +533,7 @@ curl --location 'http://0.0.0.0:4000/key/generate' \
     --header 'Authorization: Bearer sk-TeamAdminKey123' \
     --header 'Content-Type: application/json' \
     --data '{
-        "user_id": "krrish@berri.ai",
+        "user_id": "alice@example.com",
         "team_id": "01044ee8-441b-45f4-be7d-c70e002722d8"
     }'
 ```

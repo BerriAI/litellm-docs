@@ -6,12 +6,12 @@ slug: "/proxy/lens/deployment/server"
 
 # Docker Compose on a server
 
-Install Docker with Compose v2, then run the [v0.8.0 release bundle](https://github.com/BerriAI/lens/releases/tag/v0.8.0) on your server. It needs no Git, pulls the published image by digest, and can be [verified](./releases.md#verify-a-release) before you run it:
+Install Docker with Docker Compose 2.24 or newer, then run the [v0.13.0 release bundle](https://github.com/BerriAI/lens/releases/tag/v0.13.0) on your server. It needs no Git, pulls the published image by digest, and can be [verified](./releases.md#verify-a-release) before you run it:
 
 ```sh
-curl -fLO https://github.com/BerriAI/lens/releases/download/v0.8.0/lens-install-0.8.0.tar.gz
-tar xzf lens-install-0.8.0.tar.gz
-cd lens-0.8.0
+curl -fLO https://github.com/BerriAI/lens/releases/download/v0.13.0/lens-install-0.13.0.tar.gz
+tar xzf lens-install-0.13.0.tar.gz
+cd lens-0.13.0
 ./start
 ```
 
@@ -31,7 +31,7 @@ Replace the hostname with yours. This controls the browser origin, generated tra
 
 ## Apply the configuration {#2-start-the-services}
 
-From the extracted `lens-0.8.0` directory:
+From the extracted `lens-0.13.0` directory:
 
 ```sh
 docker compose -f deploy/lens/compose.yaml up -d --wait
@@ -82,6 +82,6 @@ Allow inbound HTTPS on port 443. Keep the database private and preserve the cont
 
 ## Check the installation {#4-check-the-installation}
 
-Open `https://lens.example.com/ui/` using your hostname then open **Admin token** and paste the generated admin token. Complete the [first-trace check](../deployment.md#check-the-installation) from the agent's actual network. If you enabled investigations, verify one bounded investigation as well
+Open `https://lens.example.com/ui/` using your hostname then open **Admin token** and paste the generated admin token. Complete the [first-trace check](../deployment.md#check-the-installation) from the agent's actual network. If you configured an analysis model, select **Developer** in the top bar, open **Settings > Models & analysis**, and select **Check configuration**. Lens shows **Analysis is configured** when the model and the analysis worker are ready
 
-Use [Back up and restore Lens](https://github.com/BerriAI/lens/blob/main/docs/backup.md) to retain the data, Keeper state, credentials and exact image together. Store backups outside this server and rehearse a restore. The supported database topology is one ClickHouse server; moving to external storage does not itself provide replication or automatic failover
+Use [Back up and restore Lens](https://github.com/BerriAI/lens/blob/main/docs/backup.md) to retain the data, Keeper state, credentials and exact image together. Store backups outside this server and rehearse a restore. The supported self-managed database topology is one ClickHouse server; moving to external storage you operate does not itself provide replication or automatic failover. [ClickHouse Cloud](./managed-clickhouse.md) is the supported managed option

@@ -1,3 +1,7 @@
+---
+keywords: [invoke agents, a2a quickstart]
+---
+
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 

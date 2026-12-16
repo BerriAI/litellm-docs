@@ -1,6 +1,6 @@
 ---
 slug: december-townhall-updates
-title: "December Townhall Updates: 87 Releases, Messages End to End on Rust, and Per-Tool Budgets"
+title: "December Townhall Updates: the 1.108 LTS Line, Messages End to End on Rust, and Per-Tool Budgets"
 date: 2026-12-03T12:00:00
 authors:
   - misbah
@@ -15,7 +15,6 @@ Thank you to everyone who joined our December town hall. We covered security, st
 
 | Since the October town hall | 22 October to 3 December                |
 | --------------------------- | --------------------------------------- |
-| Releases                    | 87: 62 stable, 25 rc and dev            |
 | New stable lines            | 1.108 (LTS), 1.109, 1.110, 1.111, 1.112 |
 | New model entries           | 3,000+ across 69 providers              |
 
