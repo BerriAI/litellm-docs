@@ -84,9 +84,10 @@ LDAP sync dry_run team_id=project-alpha create_team=True add=['alice'] remove=[]
 
 Confirm the roster before changing `dry_run` to `false` and restarting every replica. Only one replica syncs per interval, because the job lock lasts until one second before the interval ends. A restart soon after a run therefore applies the change at the next interval rather than immediately.
 
-After the next successful run, check the team in the Admin UI or through the API:
+After the next successful run, check the team in the Admin UI or through the API. Set `LITELLM_PROXY_URL` to your proxy base URL without a trailing slash. For a local proxy on the default port, run the following command in a second terminal with `LITELLM_MASTER_KEY` set.
 
 ```bash
+export LITELLM_PROXY_URL=http://localhost:4000
 curl "$LITELLM_PROXY_URL/team/info?team_id=project-alpha" \
   -H "Authorization: Bearer $LITELLM_MASTER_KEY"
 ```
@@ -131,9 +132,9 @@ Membership changes are transactional per team, not across the whole run. A later
 | User leaves a successfully read group | Remove membership and delete that user's keys for the team. Keep the user account and other memberships. |
 | Group resolves to no LiteLLM users while its team has members | Skip the team and log a warning. Set `allow_empty_groups: true` to remove every member and their team keys instead. |
 | Group disappears from the search results | Keep the existing team and memberships unchanged. |
-| Member DN no longer exists | Skip that group and preserve its roster. Healthy groups continue. |
+| Member DN no longer exists or a successful member search contains a referral | Skip each affected group and preserve its roster. Healthy groups continue. |
 | Missing, blank or multivalued group ID; ambiguous user; non-user member (including a nested group); ranged membership | Skip the affected group. Healthy groups continue. |
-| Directory outage, partial search, referral, duplicate group IDs or unreadable member | Abort the snapshot without applying its memberships. |
+| Directory outage, incomplete group search, group search referral, duplicate group IDs or an exception while reading the directory | Abort the snapshot without applying its memberships. |
 | A team's membership write fails | Preserve that transaction's prior state and continue with other valid groups. A separately created team can remain. |
 
 Only direct user memberships are supported. Active Directory ranged membership responses and groups containing nested groups or other non-user members are skipped rather than expanded.
