@@ -289,7 +289,7 @@ response = client.chat.completions.create(
 Use the `web_search_preview` tool with the `{{openai_large}}`, `{{openai_small}}` etc. models.
 
 :::info
-Search dedicated models such as the `gpt-5-search-api` do **not** support the `/responses` endpoint. Use them with `/chat/completions` + `web_search_options` instead (see above).
+Search-dedicated models such as the `gpt-5-search-api` do **not** support the `/responses` endpoint. Use them with `/chat/completions` + `web_search_options` instead (see above).
 :::
 
 ### Quick Start
