@@ -472,7 +472,7 @@ curl -X POST 'http://0.0.0.0:4000/v1/systemone' \
 -d @request.json
 ```
 
-LiteLLM reads the cost map to decide which models take clips, and the cost map marks `gemini/gemini-decision-1`, `gemini/gemini-decision-2` and `cloudflare/clef-omni`. Clips sent to another model get a 400 that names `audio` or `videos` before the provider is called. With `drop_params` on, LiteLLM drops them instead, malformed or not, and sends the rest of the request. Deployments on `openai/` and `azure/` refuse clips whatever their flags say.
+LiteLLM reads the cost map to decide which models take clips, and the cost map marks `gemini/gemini-decision-1`, `gemini/gemini-decision-2` and `cloudflare/clef-omni`. The map bundled in releases before `v1.116.0-rc.1` lacks `gemini/gemini-decision-2`, so a proxy using it needs [the deployment flags on the Gemini page](./providers/gemini.md#decisions). Clips sent to another model get a 400 that names `audio` or `videos` before the provider is called. With `drop_params` on, LiteLLM drops them instead, malformed or not, and sends the rest of the request. Deployments on `openai/` and `azure/` refuse clips whatever their flags say.
 
 ### Audio and video on other deployments
 
