@@ -46,7 +46,7 @@ Once saved, the credential is available wherever you add or edit a model. In the
 
 ### Read a credential value from an environment variable or secret manager
 
-A credential field can hold a reference in place of the secret. Enter `os.environ/<NAME>` as the value and the gateway looks the name up when it loads the credential: first in your [secret manager](../secret_managers/overview.md) when one is configured and allowed to read that name, then in the gateway's own environment. This is the same lookup a model uses when its own fields hold an `os.environ/` reference.
+A credential field can hold a reference in place of the secret. Enter `os.environ/<NAME>` as the value and the gateway looks the name up when it loads the credential: first in your [secret manager](../secret_managers/overview.md) when one is configured and allowed to read that name, then in the gateway's own environment. This is the same lookup a model uses when its own fields hold an `os.environ/` reference. An `os.environ/oidc/...` value is kept as written; for a token, use the `oidc/...` form in [Workload identity credentials](#workload-identity-credentials).
 
 ```bash
 curl -X POST 'http://0.0.0.0:4000/credentials' \
