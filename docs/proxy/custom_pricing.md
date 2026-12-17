@@ -88,13 +88,18 @@ A deployment price can be set in `litellm_params` or in `model_info`. The two ar
 | Both, with different values | `litellm_params` |
 | Input price in `litellm_params`, output price in `model_info` | Input at the `litellm_params` rate, output at the `model_info` rate |
 
-The model management endpoints store every price on `litellm_params`. `POST /model/new`, `PATCH /model/{id}/update` and `POST /model/update` accept a price in either object: a price sent in `model_info` is written to `litellm_params` and billed from there. They do not merge the two objects per field the way `config.yaml` does. When the request has any price in `litellm_params`, every price in its `model_info` is ignored.
+The model management endpoints store every price on `litellm_params`. `POST /model/new`, `PATCH /model/{id}/update` and `POST /model/update` accept a price in either object: a price sent in `model_info` is written to `litellm_params` and billed from there. The same per field rule applies to them: `litellm_params` wins only a field that both objects set.
+
+:::note
+
+One known gap in the model management endpoints: a request that has any price in `litellm_params` stores none of the prices in its `model_info`, so an input price in `litellm_params` with an output price in `model_info` stores only the input price and bills output at $0. A fix is in progress. Until your version has it, send all the prices of one request in the same object.
+
+:::
 
 | Endpoint request | Stored on `litellm_params` | Billed at |
 |---|---|---|
 | Price in `model_info` only | The `model_info` price | The `model_info` price |
 | Price in both, with different values | The `litellm_params` price | `litellm_params` |
-| Input price in `litellm_params`, output price in `model_info` | Input price only | Input at the price, output at $0 |
 | Input price in `model_info` only | Input price only | Input at the price, output at $0 |
 | `model_info` price equal to the cost map rate | Nothing | Cost map |
 | `model_info` with a `key` field and prices (a copy of a `/model/info` response) | Nothing | Cost map |
