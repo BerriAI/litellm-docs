@@ -78,6 +78,7 @@ The transparent path fires only when every target resolves to `true_passthrough`
 - The server's `auth_type` is anything else.
 - The request targets multiple servers (`x-mcp-servers: a,b`) and any one is not `true_passthrough`.
 - The target server cannot be resolved from the URL path or the `x-mcp-servers` header.
+- The server uses the `stdio` transport, unless `general_settings.mcp_stdio_true_passthrough_key_sign_in` is set to `false` <SinceVersion v="1.114.0" />. Local stdio processes have no upstream HTTP auth boundary, so they stay on normal LiteLLM key sign-in by default.
 
 ### Security Trade-offs
 
