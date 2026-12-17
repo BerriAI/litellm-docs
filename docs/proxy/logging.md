@@ -209,7 +209,9 @@ litellm_settings:
   strip_base64_files_from_logs: true
 ```
 
-You can also turn it on from the Admin UI under **Settings > Router Settings > General**.
+Write `true` without quotes, since a quoted `"true"` leaves the setting off. A value in config.yaml takes precedence over the Admin UI.
+
+You can also turn it on from the Admin UI under **Settings > Router Settings > General**. Other workers follow on their next config reload. To turn it off everywhere, switch it off instead of resetting it, because a reset only reaches the worker that handles it until the others restart.
 
 A message logged as
 
@@ -230,22 +232,34 @@ becomes
 What it covers:
 
 - Chat Completions parts (`image_url`, `file`, `input_audio`, `video_url`), Responses API parts (`input_image`, `input_file`), and Anthropic `/v1/messages` blocks (`image`, `document`, `container_upload`), including those inside a `tool_result` block, a replayed web fetch result, or a Responses API `function_call_output`
-- Responses API computer use screenshots and replayed `image_generation_call` items
-- Images replayed in an assistant message's `images` field
+- Responses API computer use screenshots, replayed `image_generation_call` items, and the images in a replayed `code_interpreter_call`
+- Images replayed in an assistant message's `images` field, and the audio data of a replayed `audio` reply, whose transcript is kept
 - Parts that point at a URL or a file id, as well as inline base64
 - Success and failure logs
 - Tool calls, tool results, and thinking blocks are kept
 - A message that holds only attachments is logged with an empty `content` list
+- An Anthropic `document` block is dropped even when its source is plain text
 
-It applies to the `messages` field of the [StandardLoggingPayload](./logging_spec), which is what most logging callbacks send, for example S3, SQS, Datadog, GCS, Azure Blob Storage, LangSmith, ClickHouse, the generic API callback, and custom callbacks that read `standard_logging_object`. It also applies to the callbacks that build their input from the request messages: Langfuse, Langfuse OTel, OpenTelemetry (`callbacks: ["otel"]`), Arize, Weave, Logfire, Langtrace, MLflow, DeepEval, Braintrust, DynamoDB, PromptLayer, New Relic, Rubrik's record of a blocked request, Athina's `prompt` and `request` fields, and the `datadog_use_v1` and `generic_api_use_v1` paths.
+It applies to the `messages` field of the [StandardLoggingPayload](./logging_spec), which is what most logging callbacks send, for example S3, SQS, Datadog, GCS, Azure Blob Storage, LangSmith, ClickHouse, the generic API callback, and custom callbacks that read `standard_logging_object`. It also applies to the callbacks that build their input from the request messages: Langfuse, Langfuse OTel, OpenTelemetry (`callbacks: ["otel"]`), Arize, Weave, Logfire, Langtrace, Galileo, Lunary, Helicone, Weights & Biases, MLflow, DeepEval, Braintrust, DynamoDB, PromptLayer, New Relic, Rubrik's record of a blocked request, Athina's `prompt` and `request` fields, Sentry breadcrumbs, and the `datadog_use_v1` and `generic_api_use_v1` paths.
+
+The built-in callbacks also stop recording the copy of the request in the provider's own format, for every request while the setting is on. The OpenTelemetry raw request span keeps its response attributes and leaves out the request body, the `raw_request` metadata from `log_raw_request_response` is redacted, and Athina, Weights & Biases, and Sentry breadcrumbs leave that copy out.
+
+When an auto-router uses an LLM classifier, the classifier call's own record drops the attachments from its copy of the caller's request and leaves out the classifier input, so the Logs page shows no classifier input for those rows.
 
 It does not apply to:
 
-- the provider request body that the OpenTelemetry raw request span exports as `llm.<provider>.*` attributes
+- base64 data written inside a text part or an embedding input
+- attachments passed outside `messages` and `input`, such as `input_image_mask` in a tool, prompt variables, and Gemini-native `contents`
+- error messages that quote the request
+- content parts with a type LiteLLM does not know, which are logged whole
+- the request lines that `batch_line_item_callbacks` writes
 - model responses, such as audio a model returns
-- realtime audio events sent to Langfuse
+- realtime audio events sent to Langfuse or Galileo
+- `kwargs["messages"]` in a custom callback, which keeps the original request
 - pass-through endpoints
-- the request stored for the Admin UI Logs page when `store_prompts_in_spend_logs` is on
+- the request stored for the Admin UI Logs page when `store_prompts_in_spend_logs` is on, which `gcs_pub_sub_use_v1` also sends
+
+With `cold_storage_custom_logger`, a Responses API call that sends `previous_response_id` rebuilds the earlier turns from the stored log. Attachments dropped from that log are missing from the rebuilt turns, so the model no longer sees them. `s3_strip_base64_files` has the same effect on `s3_v2` cold storage.
 
 Without this setting, `MAX_BASE64_LENGTH_FOR_LOGGING` (default `64`) already shortens base64 data in these parts to a size placeholder and keeps the part. `sqs_strip_base64_files` and `s3_strip_base64_files` remain available to strip for those callbacks.
 
