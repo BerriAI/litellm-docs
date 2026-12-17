@@ -17,6 +17,7 @@ You need a Coralogix [Send-Your-Data API key](https://coralogix.com/docs/user-gu
 
 ```shell title=".env"
 LITELLM_OTEL_V2=true
+LITELLM_OTEL_EMIT_BACKGROUND_SERVICE_SPANS=false
 
 OTEL_EXPORTER="otlp_http"
 OTEL_ENDPOINT="https://ingress.<coralogix-domain>"
@@ -38,9 +39,9 @@ litellm_settings:
   callbacks: ["otel"]
 ```
 
-LiteLLM appends `/v1/traces` to `OTEL_ENDPOINT` itself. `OTEL_HEADERS` encodes the space after `Bearer` as `%20`, the W3C Baggage form the OTLP spec uses. `cx.application.name` and `cx.subsystem.name` decide where the traces land in Coralogix, and AI Center names the application after them.
+LiteLLM appends `/v1/traces` to `OTEL_ENDPOINT` itself. `OTEL_HEADERS` encodes the space after `Bearer` as `%20`, the W3C Baggage form the OTLP spec uses. `cx.application.name` and `cx.subsystem.name` decide where the traces land in Coralogix, and AI Center lists the application as `<application> - <subsystem>`. `LITELLM_OTEL_EMIT_BACKGROUND_SERVICE_SPANS=false` stops the standalone job traces a proxy with a database exports by default, such as spend flushes and their Postgres calls, from landing in your archive; see [Keeping Redis/Postgres spans out of traces](./opentelemetry_v2#keeping-redis-postgres-spans-out-of-traces).
 
-The opt-in is what makes conversations readable in AI Center. With `OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental` <SinceVersion v="1.115.0" />, v2 writes `gen_ai.input.messages` and `gen_ai.output.messages` in the GenAI semantic-convention shape of a role and a list of parts, and tool calls become `tool_call` parts. Without it, v2 writes the OpenAI chat format, and AI Center shows the prompt, tokens and cost of each call but no AI response. Content capture is off by default in v2; `span_only` writes prompts and responses to the spans, so leave it unset if message text must stay inside your environment. See [Capturing prompts & responses](./opentelemetry_v2#capturing-prompts--responses).
+The opt-in is what makes conversations readable in AI Center. With `OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental`, v2 writes `gen_ai.input.messages` and `gen_ai.output.messages` in the GenAI semantic-convention shape of a role and a list of parts, and tool calls become `tool_call` parts. Without it, v2 writes the OpenAI chat format, and AI Center shows the prompt and cost of each call but neither the AI response nor tool calls. Content capture is off by default in v2; `span_only` writes prompts and responses to the spans, so leave it unset if message text must stay inside your environment. See [Capturing prompts & responses](./opentelemetry_v2#capturing-prompts--responses).
 
 AI Center prices a call by its model name, so expose models under their provider model names, as above, rather than a custom alias.
 
@@ -54,7 +55,7 @@ curl -X POST 'http://localhost:4000/v1/chat/completions' \
 
 ## Traces
 
-Each request is one trace: the server span for the route, an `auth` span, a `route <model>` span, and a `chat <model>` span carrying the canonical [OpenTelemetry GenAI](https://opentelemetry.io/docs/specs/semconv/gen-ai/) attributes, including `gen_ai.provider.name`, which AI Center needs. In AI Center the application lists every call with its input, output, tokens, cost and model.
+Each request is one trace: the `POST /v1/chat/completions` server span, an `auth /v1/chat/completions` span, a `route <model>` span, and a `chat <model>` span carrying the canonical [OpenTelemetry GenAI](https://opentelemetry.io/docs/specs/semconv/gen-ai/) attributes, including `gen_ai.provider.name`, which AI Center needs. In AI Center the application lists every call with its input, output, tokens, cost and model.
 
 ![LiteLLM calls in the Coralogix AI Center explorer](/img/observability/coralogix_ai_explorer.png)
 
@@ -62,4 +63,4 @@ The trace conversation shows the prompt and the AI response. Select the `chat <m
 
 ![A chat span in Coralogix AI Center showing the user message, tool call, tool response and AI response](/img/observability/coralogix_chat_span.png)
 
-On the proxy, v2 also stamps `litellm.team.alias`, `litellm.metadata.user_api_key_alias` and the other identity attributes in [Request identity on every span](./opentelemetry_v2#request-identity-on-every-span) onto the request's spans, so you can break usage and cost down by team and virtual key in Coralogix.
+On a proxy with a database and virtual keys, v2 also stamps `litellm.team.alias`, `litellm.metadata.user_api_key_alias` and the other identity attributes in [Request identity on every span](./opentelemetry_v2#request-identity-on-every-span) onto the request's server, `route` and `chat` spans, so you can break usage and cost down by team and virtual key in Coralogix.
