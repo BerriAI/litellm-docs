@@ -89,8 +89,6 @@
 .log dd { color: var(--ink); font-family: 'Geist Mono', ui-monospace, monospace; font-size: 13.5px; }
 .log dt:nth-last-of-type(1), .log dd:last-of-type { border-bottom: 0; }
 
-.video { display: block; width: 100%; border: 1px solid var(--line); border-radius: 8px; background: #000; }
-.root .credit { margin-top: 10px; font-size: 13px; color: var(--muted); }
 
 /* Set it up: wider */
 .setup { width: calc(100% - 48px); max-width: 1100px; margin: 72px auto 0; padding: 56px 0 24px; border-top: 1px solid var(--line); }

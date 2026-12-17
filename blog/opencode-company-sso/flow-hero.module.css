@@ -11,7 +11,7 @@
 .request { fill: none; stroke: var(--accent); stroke-width: 2.5; }
 .arrowHead { fill: var(--accent); }
 .dashed { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 6 5; }
-.dotted { fill: none; stroke: var(--line-strong); stroke-width: 1.5; stroke-dasharray: 2 4; }
+.dotted { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 0.5 5; }
 .thin { fill: none; stroke: var(--line-strong); stroke-width: 1.25; }
 .dot { fill: var(--accent); }
 

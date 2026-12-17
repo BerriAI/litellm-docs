@@ -48,7 +48,8 @@ const litellmConfig = `general_settings:
 const teamCmd = `curl https://ai.company.example/team/new \\
   -H "Authorization: Bearer $LITELLM_MASTER_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{"team_id": "platform", "models": ["platform-coder", "platform-vision"]}'`;
+  -d '{"team_id": "platform",
+       "models": ["claude-sonnet-5-5", "gpt-6.3-astra"]}'`;
 
 /* Step 4: the full opencode.json, with the three parts that matter outlined. */
 function ConfigPanel() {
@@ -156,7 +157,6 @@ function SetupStep({n, title, children, code}) {
 }
 
 export default function OpenCodeSSO() {
-  const video = useBaseUrl(`${IMG}/demo.mp4`);
   return (
     <div className={styles.root} data-full-width>
       <Head>
@@ -202,7 +202,7 @@ export default function OpenCodeSSO() {
         <ol className={styles.steps}>
           <li>
             <h3>Select LiteLLM in <code>/connect</code></h3>
-            <p>Type <code>/connect</code> in OpenCode and select LiteLLM. Then select <strong>Sign in with Acme SSO</strong>.</p>
+            <p>Type <code>/connect</code> in OpenCode and select LiteLLM. Select <strong>Sign in with Acme SSO</strong> and press Enter to open the Okta sign-in page.</p>
             <Figure caption="The sign-in option shows the identity name from the config.">
               <Terminal label="OpenCode connect dialog showing Sign in with Acme SSO">
                 <div className={styles.row}><b>Connect LiteLLM</b><em>esc</em></div>
@@ -212,7 +212,7 @@ export default function OpenCodeSSO() {
           </li>
           <li>
             <h3>Sign in with Okta</h3>
-            <p>OpenCode opens the Okta sign-in page in the browser. After the sign-in, OpenCode keeps the token and renews it.</p>
+            <p>Sign in on the Okta page in the browser. After the sign-in, OpenCode keeps the token and renews it.</p>
             <Figure caption="Okta lets in only the people that you assign to the app.">
               <img className={styles.shot} src={useBaseUrl(`${IMG}/okta-sign-in.png`)} alt="Okta sign-in page" width="520" height="470" loading="lazy" />
             </Figure>
@@ -221,13 +221,13 @@ export default function OpenCodeSSO() {
             <h3>Use the team models</h3>
             <p>OpenCode shows the models of the developer's LiteLLM team. If a developer is in more than one team, the list shows the models of one team. Requests can still use the models of all their teams.</p>
             <Figure caption="Alice is in the platform group. She sees the models of the platform team.">
-              <Terminal label="OpenCode model list with platform-coder and platform-vision">
-                <div className={styles.row}><span className={styles.dim}>Connected</span>alice@acme.com · Acme SSO</div>
+              <Terminal label="OpenCode model list with claude-sonnet-5-5 and gpt-6.3-astra">
+                <div className={styles.row}><span className={styles.dim}>Connected</span>alice@example.com · Acme SSO</div>
                 <div className={styles.gapRow} />
                 <div className={styles.row}><b>Select model</b><em>esc</em></div>
                 <div className={`${styles.row} ${styles.dim}`}>LiteLLM</div>
-                <div className={`${styles.row} ${styles.sel}`}>platform-coder</div>
-                <div className={styles.row}>platform-vision</div>
+                <div className={`${styles.row} ${styles.sel}`}>claude-sonnet-5-5</div>
+                <div className={styles.row}>gpt-6.3-astra</div>
               </Terminal>
             </Figure>
           </li>
@@ -236,19 +236,14 @@ export default function OpenCodeSSO() {
             <p>Each request goes to LiteLLM with the developer's identity. Logs and spend show the person and the team.</p>
             <Figure caption="The data that LiteLLM records for each request.">
               <dl className={styles.log}>
-                <dt>User</dt><dd>alice@acme.com</dd>
+                <dt>User</dt><dd>alice@example.com</dd>
                 <dt>Team</dt><dd>platform</dd>
-                <dt>Model</dt><dd>platform-coder</dd>
+                <dt>Model</dt><dd>claude-sonnet-5-5</dd>
               </dl>
             </Figure>
           </li>
         </ol>
 
-        <h2>Watch the flow</h2>
-        <video className={styles.video} controls playsInline preload="metadata" poster={useBaseUrl(`${IMG}/video-poster.jpg`)}>
-          <source src={video} type="video/mp4" />
-        </video>
-        <p className={styles.credit}>Demo by the OpenCode team, with Okta and LiteLLM Enterprise.</p>
       </article>
 
       <section className={styles.setup} aria-labelledby="setup-title">

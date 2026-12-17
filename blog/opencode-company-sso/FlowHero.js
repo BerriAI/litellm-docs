@@ -18,7 +18,7 @@ const requestPath = `M ${OC.x + OC.w} ${Y} L ${GW.x - 6} ${Y}`;
 const signInPath = `M 170 ${OC.y} C 170 96, 236 54, ${OKTA.x} 54`;
 const jwksPath = `M 600 ${GW.y} C 600 92, 560 54, ${OKTA.x + OKTA.w} 54`;
 
-const ROWS = ['✓ token verified · alice@acme.com', 'group platform → team → models', 'spend · per user, per team'];
+const ROWS = ['✓ verified · alice@example.com', 'group platform → team → models', 'spend · per user, per team'];
 
 function Dot({path, dur, begin, className}) {
   return (
@@ -68,7 +68,7 @@ export default function FlowHero() {
           <circle cx="44" cy="17" r="4" className={styles.dim} />
           <text x="58" y="21" className={styles.labelMuted}>terminal</text>
           <text x="22" y="92" className={styles.wordmark}>opencode</text>
-          <text x="22" y="120" className={styles.labelMuted}>alice@acme.com</text>
+          <text x="22" y="120" className={styles.labelMuted}>alice@example.com</text>
           <g transform="translate(22 148)">
             <rect width="216" height="28" rx="6" className={styles.chip} />
             <text x="12" y="19" className={styles.label}>opencode.json · set by IT</text>
