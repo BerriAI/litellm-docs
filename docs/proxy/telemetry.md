@@ -1,8 +1,10 @@
 # Telemetry
 
-LiteLLM has two separate telemetry systems. Open-source telemetry is on by default for open-source Gateway and CLI deployments (`lite` and `litellm-proxy`) and sends coarse deployment, configuration, and activity signals with opt-out controls. Usage telemetry (`LITELLM_TELEMETRY_GROUPS`) is strictly opt-in and records detailed request, token, and latency aggregates to your own database or HTTP endpoint.
+LiteLLM has two separate telemetry systems. Starting in v1.115.0, LiteLLM added default-on open-source telemetry for open-source Gateway and CLI deployments (`lite` and `litellm-proxy`), which sends coarse deployment, configuration, and activity signals with opt-out controls. The existing Usage Telemetry system (`LITELLM_TELEMETRY_GROUPS`) remains strictly opt-in and records detailed request, token, and latency aggregates only to your own database or HTTP endpoint.
 
 ## Open-source telemetry
+
+<SinceVersion v="1.115.0" />
 
 Open-source deployments of the LiteLLM Gateway and the `lite` / `litellm-proxy` CLIs send anonymous telemetry to `https://events.litellm.ai/v1/events`. Importing or using the `litellm` Python SDK never sends open-source telemetry.
 
@@ -29,7 +31,58 @@ The Gateway sends a `deployment_heartbeat` event on startup and once every 24 ho
 
 `volume_bucket` reports only a coarse order-of-magnitude range for the prior 24 hours: `0`, `1-100`, `100-10k`, `10k-1M`, or `1M+`. `used_in_last_24h` contains booleans (`requests`, `rust`, `cache`, `mcp`) and bounded lists (`endpoints`, `providers`, `models`, `guardrails`, `callbacks`) showing which features saw activity in the prior 24 hours. Any model name, provider prefix, guardrail, or callback not in LiteLLM's built-in public allowlists is replaced with `"custom"` before leaving the process.
 
-Open-source telemetry never collects prompts, completions, API keys, user IDs, team IDs, hostnames, IP addresses, exact request counts, token counts, dollar spend, per-request events, MCP server URLs, or raw custom model and guardrail names. Every outgoing event is validated before serialization against the strict `extra="forbid"` Pydantic schema in `litellm/telemetry/oss_schema.py`, which is CODEOWNERS-protected so undeclared fields cannot be exported.
+Example `deployment_heartbeat` payload:
+
+```json
+{
+  "schema_version": 1,
+  "event": "deployment_heartbeat",
+  "surface": "gateway",
+  "distinct_id": "9f2c8b7e-4b1a-4d3a-9c5e-1a2b3c4d5e6f",
+  "properties": {
+    "litellm_version": "1.115.0",
+    "python_version": "3.12",
+    "os": "linux",
+    "arch": "x86_64",
+    "is_ci": false,
+    "is_docker": true,
+    "is_k8s": true,
+    "ephemeral": false,
+    "has_db": true,
+    "has_redis": true,
+    "rust_router_enabled": false,
+    "store_model_in_db": true,
+    "routing_strategy": "simple-shuffle",
+    "cache_backend": "redis",
+    "configured_providers": ["openai", "anthropic", "custom"],
+    "configured_models": ["openai/gpt-4o", "anthropic/claude-3-5-sonnet", "custom"],
+    "guardrail_types": ["presidio", "custom"],
+    "callback_types": ["otel_v2", "prometheus"],
+    "mcp_server_count": 2,
+    "mcp_transports": ["http"],
+    "has_a2a_agents": false,
+    "has_virtual_keys": true,
+    "has_teams": true,
+    "has_budgets": true,
+    "has_jwt_auth": false,
+    "has_sso": false,
+    "volume_bucket": "100-10k",
+    "used_in_last_24h": {
+      "requests": true,
+      "rust": false,
+      "cache": true,
+      "mcp": true,
+      "endpoints": ["/chat/completions", "/mcp"],
+      "providers": ["openai", "anthropic"],
+      "models": ["openai/gpt-4o", "anthropic/claude-3-5-sonnet", "custom"],
+      "guardrails": ["presidio"],
+      "callbacks": ["otel_v2", "prometheus"]
+    }
+  }
+}
+```
+
+Open-source telemetry never collects prompts, completions, API keys, user IDs, team IDs, hostnames, IP addresses, exact request counts, token counts, dollar spend, per-request events, MCP server URLs, or raw custom model and guardrail names. Every outgoing event is validated before serialization against the strict `extra="forbid"` Pydantic schema in [`litellm/telemetry/oss_schema.py`](https://github.com/BerriAI/litellm/blob/main/litellm/telemetry/oss_schema.py), which is CODEOWNERS-protected so undeclared fields cannot be exported.
 
 ### Anonymous deployment ID and database load
 

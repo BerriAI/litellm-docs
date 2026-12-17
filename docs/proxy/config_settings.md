@@ -1446,8 +1446,9 @@ Size for the total number of waiting requests across deployments and workers. Te
 | LITELLM_SSL_CIPHERS | SSL/TLS cipher configuration for faster handshakes. Controls cipher suite preferences for OpenSSL connections.
 | LITELLM_SUPPRESS_STARTUP_OUTPUT | <SinceVersion v="1.109.0" /> Set to `true` to stop the proxy from printing its routine startup messages, such as the banner, the model list and the Search Tools list. A few startup warnings that need action still print. Same as `litellm_settings.suppress_startup_output`. [Further docs](./debugging#suppress-startup-output)
 | LITELLM_SECRET_AWS_KMS_LITELLM_LICENSE | AWS KMS encrypted license for LiteLLM
+| LITELLM_TELEMETRY | <SinceVersion v="1.115.0" /> Set to `false` to disable default-on open-source Gateway and CLI telemetry (`DO_NOT_TRACK=1` and `LITELLM_TELEMETRY_DISABLED=true` also disable it). See [Telemetry](./telemetry)
 | LITELLM_TELEMETRY_DESTINATION | Where usage telemetry reports go: `local_table` or `http`. Overrides the destination saved in the Admin UI. Nothing is recorded until a destination is chosen. See [Usage telemetry](./telemetry)
-| LITELLM_TELEMETRY_DISABLED | Set to `true` to force usage telemetry off, overriding `LITELLM_TELEMETRY_GROUPS` and the Admin UI settings. See [Usage telemetry](./telemetry)
+| LITELLM_TELEMETRY_DISABLED | Set to `true` to disable both default-on open-source telemetry and opt-in usage telemetry, overriding `LITELLM_TELEMETRY_GROUPS` and the Admin UI settings. See [Telemetry](./telemetry)
 | LITELLM_TELEMETRY_ENDPOINT | HTTP or HTTPS URL that receives one JSON usage telemetry report per window when `LITELLM_TELEMETRY_DESTINATION` is `http`. See [Usage telemetry](./telemetry)
 | LITELLM_TELEMETRY_GROUPS | Comma-separated usage telemetry groups to turn on, such as `heartbeat,request_success`. Overrides the Admin UI settings when set. See [Usage telemetry](./telemetry)
 | LITELLM_TELEMETRY_RETENTION_DAYS | Days to keep usage telemetry reports stored in the proxy database. Default is `30`
