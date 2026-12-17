@@ -39,7 +39,7 @@ LiteLLM uses the first source in this table that applies to the request.
 | 1 | Cache hit | The response came from the LiteLLM cache. The cost is 0. (from code) |
 | 2 | Price in the request body | The caller sent `input_cost_per_token` or `output_cost_per_token` and the proxy let them through. See [Prices sent in the request](#prices-sent-in-the-request). |
 | 3 | Cost returned by the provider | The upstream states the cost of the call, and no price from row 2 exists. |
-| 4 | Price on the deployment | The deployment has a price in `litellm_params` or `model_info`, including a price of 0. With `custom_pricing_overrides_provider_cost: true` this row comes before row 3. |
+| 4 | Price on the deployment | The deployment has a price in `litellm_params` or `model_info`, including a price of 0. With `custom_pricing_overrides_provider_returned_cost: true` this row comes before row 3. |
 | 5 | Model cost map | The row for the model, or for `base_model` and `pricing_provider` when they are set. |
 
 Within a cost map row, tiered rates (context window tiers, service tiers) take the place of the flat rate, and [provider discounts](./provider_discounts.md) and [provider margins](./provider_margins.md) are applied to the result (from code).
@@ -50,14 +50,14 @@ A cost the provider returns also beats `base_model` and `pricing_provider`. The 
 
 ### Making a deployment price beat the provider's cost
 
-Set `custom_pricing_overrides_provider_cost` to make a price on the deployment win over a cost the provider returns. It is off by default.
+Set `custom_pricing_overrides_provider_returned_cost` to make a price on the deployment win over a cost the provider returns. It is off by default.
 
 ```yaml
 litellm_settings:
-  custom_pricing_overrides_provider_cost: true
+  custom_pricing_overrides_provider_returned_cost: true
 ```
 
-In the SDK, set `litellm.custom_pricing_overrides_provider_cost = True`.
+In the SDK, set `litellm.custom_pricing_overrides_provider_returned_cost = True`.
 
 With the setting on, the OpenRouter deployment above billed $0.023 (13 tokens at 0.001 plus 5 at 0.002), the deployment priced at 0 billed $0, and [one-sided prices](#one-sided-prices) applied. The setting does not change the other rows: a price in the request beats the provider's cost either way, and a deployment with only `base_model` or `pricing_provider` is billed the provider's cost either way. Image and video requests keep their own rule, where the deployment price beats the cost the provider reports with or without the setting, and were not run (from code).
 
@@ -110,7 +110,7 @@ A later `PATCH` of an unrelated `model_info` field leaves the price on a row wit
 
 ### One-sided prices
 
-A deployment that sets only one of `input_cost_per_token` and `output_cost_per_token` bills the other side at $0. It does not fall back to the cost map rate for that side. This holds for `litellm_params`, for `model_info`, and for prices written through the model management endpoints. On an upstream that returns a cost, the provider's cost bills by default and the one-sided price is not used; with `custom_pricing_overrides_provider_cost: true`, an OpenRouter deployment with only an input price billed input at that price and output at $0.
+A deployment that sets only one of `input_cost_per_token` and `output_cost_per_token` bills the other side at $0. It does not fall back to the cost map rate for that side. This holds for `litellm_params`, for `model_info`, and for prices written through the model management endpoints. On an upstream that returns a cost, the provider's cost bills by default and the one-sided price is not used; with `custom_pricing_overrides_provider_returned_cost: true`, an OpenRouter deployment with only an input price billed input at that price and output at $0.
 
 | Price set on the deployment | Result |
 |---|---|
