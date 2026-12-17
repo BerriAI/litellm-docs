@@ -112,6 +112,7 @@ Changes from [`v1.113.0`](/release_notes/v1.113.0/v1-113-0), the previous stable
 - **Keys, teams and auth:** Fixed `/token` accepting gateway authorization codes that were minted for another purpose - [PR #57187](https://github.com/BerriAI/litellm/pull/57187)
 - **Keys, teams and auth:** Fixed `/user/info` returning stored team callback settings in its team rows - [PR #57445](https://github.com/BerriAI/litellm/pull/57445)
 - **Keys, teams and auth:** Fixed personal keys with no model list showing the whole model catalog instead of the owner's models - [PR #57447](https://github.com/BerriAI/litellm/pull/57447)
+- **Keys, teams and auth:** Fixed key and team access settings applying unevenly to MCP tool selection, pass-through and team guardrails - [PR #58930](https://github.com/BerriAI/litellm/pull/58930)
 - **Keys, teams and auth:** Changed `/audit` endpoints to require the proxy admin or proxy admin viewer role - [PR #57202](https://github.com/BerriAI/litellm/pull/57202)
 - **Deployment:** Fixed the FIPS image decrypting the Redis TLS client key outside the AWS-LC FIPS module - [PR #55972](https://github.com/BerriAI/litellm/pull/55972)
 - **Deployment:** Fixed the native database pool ignoring `connect_timeout` and `database_connect_timeout` - [PR #56443](https://github.com/BerriAI/litellm/pull/56443)

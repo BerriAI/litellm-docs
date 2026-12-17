@@ -1,6 +1,18 @@
 [
   {
     "folders": [
+      "v1.113.6",
+      "v1.112.8"
+    ],
+    "title": "LiteLLM v1.113.6 and v1.112.8 fix access checks and add scheduled pricing",
+    "points": [
+      "Key, team and access checks now apply the same way across models, MCP tools, guardrails and vector stores, and cached replies are kept per caller.",
+      "Cost map prices can switch on a set date with `scheduled_pricing`, and spend is logged again when `model_map_information` is excluded.",
+      "`v1.112.8` also stops MCP gateways set up in `config.yaml` from reloading the catalog on every request, and adds team and key folders for Azure Data Lake logs."
+    ]
+  },
+  {
+    "folders": [
       "v1.115.0rc1"
     ],
     "title": "LiteLLM v1.115.0rc1 adds Gateway Chat, artifacts and per-key IP limits",
@@ -212,17 +224,6 @@
       "`reasoning_effort: \"none\"` on Claude 5 now turns thinking off, so set `drop_params: true` on Opus 5.5, Fable and Mythos deployments that receive it to avoid a 400.",
       "Bedrock Converse keeps `null` in tool schemas again, a regression since v1.80.10.",
       "Zoom Scribe speech to text and ElevenLabs `scribe_v3_live` realtime transcription are added."
-    ]
-  },
-  {
-    "folders": [
-      "v1.108.23"
-    ],
-    "title": "LiteLLM v1.108.23 (LTS) fixes slow first byte on /v1/messages and stuck MCP OAuth tokens",
-    "points": [
-      "Streamed `/v1/messages` with retries on sends `message_start` while the model thinks again, a regression since v1.106.0.",
-      "MCP OAuth users no longer get stuck after concurrent token refreshes, provider outages or a dead refresh grant.",
-      "Adaptive thinking with no effort now runs at `high` on non-Claude models, so set a default `reasoning_effort` to keep `medium`."
     ]
   }
 ]
