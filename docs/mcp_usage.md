@@ -30,6 +30,8 @@ You don't need one client entry per MCP server. Point any MCP client at `/mcp` w
 
 Which servers and tools the key sees is decided on the proxy by the key's, team's and organization's MCP permissions (see [MCP Permission Management](./mcp_control)). When you grant the key another server, or add a server to an access group the key already has, the client picks it up on its next tool listing with no client config change. A per-server URL such as `/github_mcp/mcp` or the `x-mcp-servers` header only narrows that set and never grants access the key doesn't already have.
 
+If your client expects the original tool names, ask your proxy admin to [enable upstream tool names](./mcp_config_reference#use-upstream-tool-names). Then select one server in the URL or with `x-mcp-servers`. The shared `/mcp` listing keeps its prefixes.
+
 ### Use on LiteLLM UI 
 
 Follow this walkthrough to use your MCP on LiteLLM UI

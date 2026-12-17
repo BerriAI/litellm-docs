@@ -23,8 +23,8 @@ If you see your LiteLLM key arriving at the upstream MCP server (the debug heade
 
 | Endpoint | Protocol | Use when | Required headers | Server scope | Expected response |
 |----------|----------|----------|------------------|--------------|-------------------|
-| `/mcp` | MCP JSON-RPC (streamable HTTP) | A direct MCP client (Claude Desktop/Code, Cursor, MCP Inspector, FastMCP) should see every server the key can access | `x-litellm-api-key: Bearer sk-...`; optionally `x-mcp-servers: <name1>,<group1>` to narrow the set | All servers the key/team is permitted to use, optionally narrowed by `x-mcp-servers` | MCP `initialize` / `tools/list` / `tools/call` JSON-RPC responses; tool names are prefixed with the server alias (e.g. `github_mcp-search_issues`) |
-| `/{server_name}/mcp` or `/mcp/{server_name}` | MCP JSON-RPC (streamable HTTP) | A direct MCP client should see exactly one server (or a comma-separated list `/{name1,name2}/mcp`). Both URL forms behave the same | `x-litellm-api-key: Bearer sk-...` | The named server(s), toolset, or access group only | Same JSON-RPC responses, scoped to that server |
+| `/mcp` | MCP JSON-RPC (streamable HTTP) | A direct MCP client should see every server the key can access | `x-litellm-api-key: Bearer $LITELLM_API_KEY` | All permitted servers, optionally narrowed by `x-mcp-servers` | LiteLLM prefixes tool names with the server alias by default. See [upstream tool names](#use-upstream-tool-names) for single-server requests. |
+| `/{server_name}/mcp` or `/mcp/{server_name}` | MCP JSON-RPC (streamable HTTP) | A direct MCP client should see one server or a comma-separated list such as `/{name1,name2}/mcp` | `x-litellm-api-key: Bearer $LITELLM_API_KEY` | The named servers, toolset, or access group only | Both URL forms support [upstream tool names](#use-upstream-tool-names) for one server. |
 | `/toolset/{toolset_name}/mcp` | MCP JSON-RPC (streamable HTTP) | A direct MCP client should see exactly the tools in a [toolset](./mcp_toolsets) | `x-litellm-api-key: Bearer sk-...` | The named toolset | Same JSON-RPC responses, scoped to the toolset |
 | `server_url: "litellm_proxy"` inside `tools` | LLM API (`/v1/responses` or `/v1/chat/completions`) | The LLM should discover and execute MCP tools during a completion. `litellm_proxy` is a literal sentinel, never a URL | `Authorization: Bearer sk-...` on the LLM request; per-server upstream creds via `x-mcp-...` headers or the tool's `headers` object | All permitted servers, or use `litellm_proxy/mcp/<server_alias>` for a server or toolset | Responses / Chat Completions output; `require_approval: "never"` enables execution of model-selected tools |
 | `GET /v1/mcp/server` | REST | List configured servers and fetch a real `server_id` / `server_name` | `Authorization: Bearer sk-...` or `x-litellm-api-key: sk-...` | All servers visible to the key | JSON array of server objects |
@@ -46,6 +46,54 @@ curl -s -X POST http://localhost:4000/mcp \
 ```
 
 Expected: a JSON-RPC `result` whose `tools` array contains prefixed tool names from reachable servers the key can access. Inspect per-server outcomes in `result._meta` when an upstream returns no tools. A `401` means the gateway credential is wrong; a `404` on `/{server_name}/mcp` means the server name, toolset, or access group does not exist
+
+## Use upstream tool names
+
+<SinceVersion v="1.116.0" />
+
+If your client already adds the server name or looks up tools by their original names, enable this proxy-wide setting. It applies only when the URL or header identifies one server. Shared catalogs keep their prefixes.
+
+Add the following to `config.yaml`:
+
+```yaml
+general_settings:
+  mcp_unprefixed_single_server_tools: true
+```
+
+The default is `false`. Restart all proxy instances after you edit `config.yaml`. You don't need to change individual server configurations or permissions.
+
+If you manage settings in the database instead, leave the option out of `config.yaml`. Values set in that file are read-only in the Admin UI. Open **Settings** > **Router Settings** > **General**. Turn on `mcp_unprefixed_single_server_tools` and select **Update**.
+
+After all instances pick up the change, start a fresh `tools/list` request without a cursor.
+
+For example, suppose the server `wiki` provides `read_wiki_structure`. The client sees these names:
+
+| Client request | Default | Setting enabled |
+| --- | --- | --- |
+| `/mcp/wiki` or `/wiki/mcp` | `wiki-read_wiki_structure` | `read_wiki_structure` |
+| `/mcp` with `x-mcp-servers: wiki` | `wiki-read_wiki_structure` | `read_wiki_structure` |
+| `/mcp` without a selector | `wiki-read_wiki_structure` | `wiki-read_wiki_structure` |
+
+To verify the change, send a `tools/list` request:
+
+```bash
+curl -sS http://localhost:4000/mcp/wiki \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2025-11-25" \
+  -H "x-litellm-api-key: Bearer $LITELLM_API_KEY" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
+```
+
+Replace `http://localhost:4000` with your proxy URL and `wiki` with your server alias. Set `LITELLM_API_KEY` to a key with access to that server. Use a protocol version your proxy supports.
+
+Look for `"name":"read_wiki_structure"` in `result.tools` for the example server. Use the returned name in `tools/call` with the same URL or header. Existing calls to `wiki-read_wiki_structure` still work.
+
+If a name still has a prefix, check for a conflict with a gateway tool or a server prefix. For example, suppose `wiki` also provides `wiki-read_wiki_structure`. LiteLLM lists that second tool as `wiki-wiki-read_wiki_structure` so existing calls still reach the first tool.
+
+Explicit `tool_name_to_display_name` overrides take precedence. Toolsets, access groups, and requests that name multiple servers keep their existing names, even when only one server matches. If one server's alias matches another server's name, use a unique alias to get upstream names.
+
+To restore prefixed names, turn off the switch and select **Update**, or set the option to `false` in `config.yaml` and restart all proxy instances. Refresh the client's tool list.
 
 ## Transport matrix
 
