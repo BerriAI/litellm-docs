@@ -81,8 +81,20 @@ response = search(
     include={"aioverview": True},           # Adds the Google AI Overview (+2 credits)
     device="mobile",                        # desktop (default), mobile, ios or android
     location="London,England,United Kingdom",  # City-level targeting
-    pages=2,                                # Google results pages, 1 to 10 (+2 credits for each extra page)
+    pages=2,                                # Google results pages, 1 to 3 (+2 credits for each extra page)
 )
 
 overview = response.provider_metadata.get("aioverview")
+```
+
+Google asks for sign-in on result pages 4 and later, so `pages` above 3 returns a 400 on every device. To get results past page 3, send `infiniteScroll=True` with `device` `mobile`, `ios` or `android` and `pages` up to 10. cloro loads pages 2 to `pages` below page 1, as Google's phone page does when you press "More search results", and returns them as one page: every result has `page` 1 and `position` counts on from 1. It costs the same as the same number of `pages`. With `device="desktop"`, `infiniteScroll` returns a 400.
+
+```python showLineNumbers title="cloro Search past page 3"
+response = search(
+    query="best rank tracker",
+    search_provider="cloro",
+    device="mobile",
+    pages=6,
+    infiniteScroll=True,
+)
 ```
