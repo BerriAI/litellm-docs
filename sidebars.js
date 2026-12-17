@@ -2263,6 +2263,7 @@ const providersSidebar = {
     "providers/cohere",
     "providers/compactifai",
     "providers/coralbricks",
+    "providers/coreweave",
     "providers/crusoe",
     "providers/dashscope",
     "providers/databricks",

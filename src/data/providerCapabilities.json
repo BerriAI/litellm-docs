@@ -424,6 +424,12 @@
       "chat"
     ]
   },
+  "providers/coreweave": {
+    "prefix": "coreweave",
+    "capabilities": [
+      "chat"
+    ]
+  },
   "providers/crusoe": {
     "prefix": "crusoe",
     "capabilities": [
