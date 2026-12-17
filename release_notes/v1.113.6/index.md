@@ -2,7 +2,7 @@
 title: "LiteLLM v1.113.6 fixes stored model edits and key and team access checks"
 description: "Stored models with provider_affinity_header or daily_reset_time can be edited and deleted again, and cost map prices can switch on a set date."
 slug: "v1-113-6"
-date: 2026-12-17T04:00:00
+date: 2026-12-17T04:32:51
 authors:
   - name: Krrish Dholakia
     title: CEO, LiteLLM
