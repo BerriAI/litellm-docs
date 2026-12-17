@@ -167,7 +167,7 @@ Pricing is based on usage. [Contact us](https://enterprise.litellm.ai/demo) for 
 
 </summary>
 
-Use [Auto Sync New Models](./proxy/sync_models_github.md) to pull the latest pricing and context-window data from GitHub on demand or on a schedule, with no restart required. Trigger a manual sync with `POST /reload/model_cost_map`, or schedule periodic syncs with `POST /schedule/model_cost_map_reload?hours=6`.
+Use [scheduled price reloads](./proxy/keep_prices_up_to_date.md) to pull the latest pricing and context-window data from GitHub on demand or on a schedule, with no restart required. Trigger a manual sync with `POST /reload/model_cost_map`, or schedule periodic syncs with `POST /schedule/model_cost_map_reload?hours=6`.
 
 </details>
 

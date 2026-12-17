@@ -205,5 +205,5 @@ If Path A and Path B do not close the case after triage, **you** should reach ou
 
 - [Spend tracking](../proxy/cost_tracking)
 - [Provider cost reconciliation](../proxy/spend_capture_rate)
-- [Sync model pricing from GitHub](../proxy/sync_models_github)
+- [Keep Model Prices Up to Date](../proxy/keep_prices_up_to_date)
 - [Model missing after Reload Price Data](./missing_model)
