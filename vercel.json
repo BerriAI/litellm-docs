@@ -85,6 +85,11 @@
       "permanent": true
     },
     {
+      "source": "/docs/assistants.md",
+      "destination": "/docs/response_api.md",
+      "permanent": true
+    },
+    {
       "source": "/docs/proxy/fips_mode",
       "destination": "/docs/proxy/fips_image",
       "permanent": true

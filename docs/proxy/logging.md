@@ -1631,6 +1631,29 @@ Things to know
 - When `store_prompts_in_spend_logs: true` is also set, the Logs page shows the content from the database and does not read the file
 - Without the setting the callback keeps its previous file names and the Logs page reads nothing from Azure
 
+### Team and key folders
+
+<SinceVersion v="1.116.0" />
+
+To keep each team's or key's logs in their own folder, as `s3_use_team_prefix` and `s3_use_key_prefix` do for [S3](#team-alias-prefix-in-object-key), set either or both of these on the proxy
+
+```shell
+AZURE_STORAGE_USE_TEAM_PREFIX="true" # a folder named after the key's team alias
+AZURE_STORAGE_USE_KEY_PREFIX="true"  # a folder named after the key alias
+```
+
+With either one set, each log is written to `<team alias>/<key alias>/<date>/<request id>.json`, for example `analytics/svc-prod/2026-12-14/chatcmpl-abc.json`, whether the proxy authenticates with the account key or with Entra ID
+
+- A folder is left out when its setting is off, or when the key has no team alias or no key alias, so a key with neither is written to `<date>/<request id>.json`
+- In a folder name `=` is dropped, `/`, `\`, and control characters become `_`, the name is cut to 255 bytes, and trailing dots are dropped, so `svc/prod` is written as `svc_prod` and `Eng.` as `Eng`
+- An alias that is only spaces or dots names no folder, the same as a missing one
+- Success and failure logs both go in the folders. Audit logs stay under `audit_logs/`
+- With `cold_storage_custom_logger: azure_storage`, the file and the path saved on the spend log row are both inside the folders, so the Logs page reads the file from there
+- The folder names are part of that saved path, so the team and key aliases appear in it even when `spend_logs_metadata_fields` leaves them out of the row
+- Without either setting, nothing moves: account key logs stay at `<date>/<request id>.json` and Entra ID logs stay at the top of the file system, so turning a setting on for Entra ID also starts the date folders
+- With `standard_logging_payload_excluded_fields` dropping `metadata`, the logger has no aliases to read, so logs skip the folders, as S3 logging does
+- Logs written before the setting was turned on stay where they are
+
 
 ## [Datadog](../observability/datadog)
 

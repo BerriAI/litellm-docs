@@ -8,7 +8,7 @@ import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
 # Anthropic
-LiteLLM supports all anthropic models.
+LiteLLM supports all the anthropic models.
 
 - `claude-haiku-5-5`
 - `claude-sonnet-5`
@@ -29,8 +29,8 @@ LiteLLM supports all anthropic models.
 
 | Property | Details |
 |-------|-------|
-| Description | Claude is a highly performant, trustworthy, and intelligent AI platform built by Anthropic. Claude excels at tasks involving language, reasoning, analysis, coding, and more. Also available via Azure Foundry. |
-| Provider Route on LiteLLM | `anthropic/` (add this prefix to the model name, to route any requests to Anthropic - e.g. `anthropic/claude-3-5-sonnet-20240620`). For Azure Foundry deployments, use `azure_ai/claude-*` (see [Azure Anthropic documentation](../providers/azure/azure_anthropic)). For Claude run by Anthropic and billed through Google Cloud, use `anthropic_google_cloud/` (see [Claude on Google Cloud](../providers/anthropic_google_cloud)) |
+| Description | Claude is a high performance, trustworthy and intelligent AI platform from Anthropic. It's very good at language, reasoning, analysis, coding and so on. Also available via Azure Foundry. |
+| Provider Route on LiteLLM | `anthropic/` (add this prefix to the model name to route requests to Anthropic - e.g. `anthropic/claude-3-5-sonnet-20240620`). For Azure Foundry deployments use `azure_ai/claude-*` (see [Azure Anthropic documentation](../providers/azure/azure_anthropic)). For Claude run by Anthropic and billed through Google Cloud, use `anthropic_google_cloud/` (see [Claude on Google Cloud](../providers/anthropic_google_cloud)) |
 | Provider Doc | [Anthropic ↗](https://docs.anthropic.com/en/docs/build-with-claude/overview), [Azure Foundry Claude ↗](https://learn.microsoft.com/en-us/azure/ai-services/foundry-models/claude) |
 | API Endpoint for Provider | https://api.anthropic.com (or Azure Foundry endpoint: `https://<resource-name>.services.ai.azure.com/anthropic`) |
 | Supported Endpoints | `/chat/completions`, `/v1/messages` (passthrough) |
@@ -59,15 +59,15 @@ Check this in code, [here](../completion/input.md#translated-openai-params)
 :::info
 
 **Notes:**
-- Anthropic API fails requests when `max_tokens` are not passed. Due to this litellm passes `max_tokens=4096` when no `max_tokens` are passed.
-- `response_format` uses Anthropic native structured outputs on Claude Sonnet 4.5+, Opus 4.5+ and Haiku 4.5. Older models such as Opus 4.1 fall back to a forced tool call (see [Structured Outputs](#structured-outputs) section)
+- The Anthropic API will fail the request if `max_tokens` aren't passed. As such litellm will pass `max_tokens=4096` when there's no `max_tokens`.
+- `response_format` makes use of Anthropic's native structured outputs on Claude Sonnet 4.5+, Opus 4.5+ and Haiku 4.5. Older models (e.g. Opus 4.1) fall back to a forced tool call (see [Structured Outputs](#structured-outputs) section).
 - `reasoning_effort` is automatically mapped to `output_config={"effort": ...}` for Claude 4.6 and Opus 4.5 models (see [Effort Parameter](./anthropic_effort.md))
 
 :::
 
 ## **Structured Outputs**
 
-LiteLLM supports Anthropic's [structured outputs feature](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) for Claude Sonnet 4.5 and later, Opus 4.5 and later, and Haiku 4.5. When you use `response_format` with these models, LiteLLM automatically:
+LiteLLM supports Anthropic's [structured outputs feature](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) for Claude Sonnet 4.5 and later, Opus 4.5 and later and Haiku 4.5. When you use `response_format` with those models LiteLLM will automatically:
 - Adds the required `structured-outputs-2025-11-13` beta header
 - Transforms OpenAI's `response_format` to Anthropic's `output_format` format
 
@@ -77,7 +77,7 @@ Native structured outputs are used when the model has `supports_native_structure
 - Opus 4.5 and later (`claude-opus-4-5`, `claude-opus-4-6`, `claude-opus-4-7`, `claude-opus-4-8`, `claude-opus-5`, `claude-opus-5-5`)
 - Haiku 4.5 and 5.5 (`claude-haiku-4-5`, `claude-haiku-5-5`)
 
-Claude Opus 4.1 and older models do not have this flag, so LiteLLM never sends `output_format` for them. It instead adds a `json_tool_call` tool built from your schema and forces the model to call it
+Claude Opus 4.1 and all older models don't have this flag so LiteLLM will never actually send `output_format` for them. Instead it will add a `json_tool_call` tool constructed from your schema and force the model to call that.
 
 ### Example Usage
 
@@ -167,7 +167,7 @@ When using structured outputs with supported models, LiteLLM automatically:
 - Converts OpenAI's `response_format` to Anthropic's `output_format`
 - Adds the `anthropic-beta: structured-outputs-2025-11-13` header
 
-For models without native support, LiteLLM instead creates a `json_tool_call` tool with the schema and forces the model to use it
+For models without native support LiteLLM instead creates a `json_tool_call` tool with the schema and forces the model to use it.
 :::
 
 ## API Keys
@@ -182,7 +182,7 @@ os.environ["ANTHROPIC_API_KEY"] = "your-api-key"
 
 :::tip[Azure Foundry Support]
 
-Claude models are also available via Microsoft Azure Foundry. Use the `azure_ai/` prefix instead of `anthropic/` and configure Azure authentication. See the [Azure Anthropic documentation](../providers/azure/azure_anthropic) for details.
+Claude models are also available via Microsoft Azure Foundry. Use the `azure_ai/` prefix rather than `anthropic/` and set up Azure authentication. See [Azure Anthropic documentation](../providers/azure/azure_anthropic) for details.
 
 Example:
 ```python
@@ -198,9 +198,9 @@ response = completion(
 
 ### Custom API Base
 
-When using a custom API base for Anthropic (e.g., a proxy or custom endpoint), LiteLLM automatically appends the appropriate suffix (`/v1/messages` or `/v1/complete`) to your base URL.
+If you're using a custom API base for Anthropic (for example a proxy or custom endpoint) LiteLLM will automatically tack on the correct suffix (`/v1/messages` or `/v1/complete`) to your base URL.
 
-If your custom endpoint already includes the full path or doesn't follow Anthropic's standard URL structure, you can disable this automatic suffix appending:
+If your custom endpoint already has the full path in it or doesn't conform to Anthropic's standard URL format then you can turn off the automatic appending of the suffix:
 
 ```python
 import os
@@ -219,10 +219,10 @@ With `LITELLM_ANTHROPIC_DISABLE_URL_SUFFIX=true`:
 ### Azure AI Foundry (Alternative Method)
 
 :::tip[Recommended Method]
-For full Azure support including Azure AD authentication, use the dedicated [Azure Anthropic provider](./azure/azure_anthropic) with `azure_ai/` prefix.
+For full Azure support (including Azure AD auth) use the [Azure Anthropic provider](./azure/azure_anthropic) with `azure_ai/` prefix.
 :::
 
-As an alternative, you can use the `anthropic/` provider directly with your Azure endpoint since Azure exposes Claude using Anthropic's native API.
+Alternative option is to use the `anthropic/` provider directly against your Azure endpoint as Azure makes Claude available via Anthropic's native API.
 
 ```python
 from litellm import completion
@@ -242,13 +242,13 @@ print(response)
 
 ## Workload Identity Federation
 
-Anthropic supports workload identity federation, so a proxy can exchange an OIDC identity token it already holds for a short-lived `sk-ant-oat01` access token instead of storing a long-lived `sk-ant-` key. This is the Anthropic equivalent of what Vertex AI and Azure already do, and it suits deployments with a no-static-secrets policy.
+Anthropic supports workload identity federation so a proxy can swap an OIDC identity token it already has for a short-lived `sk-ant-oat01` access token rather than store a long-lived `sk-ant-` key. That's the Anthropic equivalent of what Vertex AI and Azure already do and is the ideal fit for a no static secrets deployment.
 
-LiteLLM mints and caches the access token for you. Configure the federation identifiers plus one identity source, and every route that reaches Anthropic uses the minted token: chat completions, `/v1/messages`, files, batches, skills, passthrough, token counting and model discovery.
+LiteLLM mints and caches the access token for you. You configure the federation identifiers and one identity source and then every route that hits Anthropic (chat completions, `/v1/messages`, files, batches, skills, passthrough, token counting, model discovery) will use the minted token.
 
 ### Federation identifiers
 
-These come from the federation rule you create in the Anthropic Console, and they are the same whichever identity source you pick:
+These are the ones from the Federation rule that you create in the Anthropic Console and they will be the same regardless of which identity source you select:
 
 | Field | Description |
 | --- | --- |
@@ -257,18 +257,18 @@ These come from the federation rule you create in the Anthropic Console, and the
 | `anthropic_service_account_id` | The `svac_...` service account the rule maps to |
 | `anthropic_federation_workspace_id` | Required when the rule is enabled in more than one workspace; scopes the minted token to that workspace |
 
-Anthropic's own reference calls the last one `workspace_id`, but federation reads it from `ANTHROPIC_FEDERATION_WORKSPACE_ID`, not `ANTHROPIC_WORKSPACE_ID`. The shorter name already belongs to the Bedrock Claude platform provider, where it picks the workspace a Bedrock call is billed to, so federation takes the longer one and leaves that behavior alone. Setting `ANTHROPIC_WORKSPACE_ID` does nothing for federation
+Anthropic's own reference calls the last one `workspace_id`, federation reads it from `ANTHROPIC_FEDERATION_WORKSPACE_ID` rather than `ANTHROPIC_WORKSPACE_ID`. The shorter name is already taken by the Bedrock Claude platform provider (where it's used to pick the workspace that a Bedrock call is billed to), so federation takes the longer name and leaves that behavior alone. Setting `ANTHROPIC_WORKSPACE_ID` has no effect for federation.
 
 ### Static keys take precedence
 
-A static credential outranks federation everywhere in the Anthropic provider. If `ANTHROPIC_API_KEY` is set, every Anthropic route uses it and nothing is federated; `ANTHROPIC_AUTH_TOKEN` comes next, and federation is the last tier. This matches the Anthropic SDK's own ordering, and it applies to files, batches and model discovery as well as to chat.
+A static credential beats federation in every case in the Anthropic provider. If `ANTHROPIC_API_KEY` is set then every Anthropic route goes via that and nothing is federated. `ANTHROPIC_AUTH_TOKEN` is next and federation is the final tier. That's the order that the Anthropic SDK itself uses and it applies to files, batches and model discovery as well as to chat.
 
-So a deployment that is meant to be federated must not carry a static key. If one is set anyway, LiteLLM logs a warning naming the model whose federation is being shadowed. A blank or whitespace-only value counts as unset and falls through to federation
+A deployment that is supposed to be federated must not have a static key. If one is set then LiteLLM will issue a warning stating which model's federation is being shadowed. A blank or whitespace only value is considered unset and will therefore fall through to federation.
 
 ### Configuring by environment instead
 
 Every field below can come from the environment rather than the deployment, which is what you want
-when the same values apply proxy-wide. A value set on the deployment wins over the environment.
+when the same values apply proxy wide. A value set at the deployment level wins over the environment.
 
 | Field | Environment variable |
 | --- | --- |
@@ -282,11 +282,11 @@ when the same values apply proxy-wide. A value set on the deployment wins over t
 
 ### Identity sources
 
-There are four ways to supply the OIDC assertion. Two need no `anthropic_identity_source` at all, and two are selected with it.
+There are four ways of supplying the OIDC assertion. Two of them require absolutely no `anthropic_identity_source` and two of them are selected using `anthropic_identity_source`.
 
 #### Token file (default)
 
-Reads an assertion a platform already projects onto disk, which is how Kubernetes service account tokens and most CI runners work. Set `anthropic_identity_token_file` and leave `anthropic_identity_source` unset. The path must sit under LiteLLM's OIDC file allowlist, which you extend with `LITELLM_OIDC_ALLOWED_CREDENTIAL_DIRS`. The file is re-read on each mint, so a rotated token is picked up without a restart.
+Reads an assertion which is a platform projection onto disk (that's how Kubernetes service account tokens and most CI runners work). Set `anthropic_identity_token_file` and leave `anthropic_identity_source` unset. The path must be under LiteLLM's OIDC file allowlist which you then extend with `LITELLM_OIDC_ALLOWED_CREDENTIAL_DIRS`. The file is re-read on each mint so a rotated token will be picked up without any restart required.
 
 ```yaml
 model_list:
@@ -301,7 +301,7 @@ model_list:
 
 #### Secret reference (default)
 
-`anthropic_identity_token` takes an `oidc/` reference, not a raw token. Accepted forms are `oidc/env/VAR_NAME`, `oidc/file//absolute/path`, `oidc/github/<audience>`, and `oidc/google/<audience>`. Pasting a bare JWT is rejected, so export it and reference the variable instead.
+`anthropic_identity_token` takes an `oidc/` reference rather than a raw token. The accepted forms are `oidc/env/VAR_NAME`, `oidc/file//absolute/path`, `oidc/github/<audience>` and `oidc/google/<audience>`. A bare JWT cannot be pasted in so you have to export it and reference the variable.
 
 ```yaml
       anthropic_identity_token: oidc/env/MY_WORKLOAD_TOKEN
@@ -309,7 +309,7 @@ model_list:
 
 #### LiteLLM as the issuer
 
-For deployments with no external IdP, LiteLLM signs the assertion itself with an ES256 (P-256) key. Set `anthropic_identity_source: internal_issuer` and point `anthropic_issuer_signing_key_ref` at the key rather than pasting it inline, so custody stays with your secret manager. `anthropic_issuer_ttl_seconds` defaults to 300 and cannot exceed 3600.
+For deployments with no external IdP LiteLLM will sign the assertion itself with an ES256 (P-256) key. Set `anthropic_identity_source: internal_issuer` and point `anthropic_issuer_signing_key_ref` at the key rather than paste it in inline so custody remains with your secret manager. `anthropic_issuer_ttl_seconds` defaults to 300 and cannot be more than 3600.
 
 ```yaml
 credential_list:
@@ -334,18 +334,18 @@ model_list:
       litellm_credential_name: anthropic_wif
 ```
 
-Anthropic needs the matching public key to verify what LiteLLM signs. Export it from the proxy and register it as the **inline** issuer JWKS on your federation rule:
+Anthropic need the matching public key to verify what LiteLLM signs. Export it from the proxy and register it as the **inline** issuer JWKS on your federation rule:
 
 ```shell
 curl -s http://localhost:4000/credentials/anthropic_wif/jwks \
   -H "Authorization: Bearer $LITELLM_MASTER_KEY"
 ```
 
-The endpoint is proxy-admin only and never exposes the private key, so paste the JSON it returns into the Anthropic Console rather than pointing Anthropic at the URL. A freshly registered JWKS takes about a minute before Anthropic accepts assertions signed by it.
+The endpoint is proxy-admin only and will never expose the private key. So you just paste the JSON that it returns into the Anthropic Console rather than having Anthropic point at the URL. A freshly registered JWKS takes about a minute before Anthropic will accept assertions signed by it.
 
 #### Keycloak
 
-For shops that already run Keycloak as the workload IdP, LiteLLM fetches the assertion with an OAuth client credentials grant. Set `anthropic_identity_source: keycloak` plus:
+For shops that already have Keycloak in place as their workload IdP, LiteLLM will make use of an OAuth client credentials grant to retrieve the assertion. Set `anthropic_identity_source: keycloak` plus:
 
 ```yaml
       anthropic_keycloak_token_url: https://keycloak.example.com/realms/prod/protocol/openid-connect/token
@@ -355,47 +355,47 @@ For shops that already run Keycloak as the workload IdP, LiteLLM fetches the ass
       anthropic_keycloak_scope: anthropic-federation
 ```
 
-Mixing fields across variants is rejected rather than silently ignored, so a config that names `internal_issuer` while carrying Keycloak fields fails at startup instead of quietly falling back.
+Mixing fields across variants is rejected rather than silently ignored so a config that names `internal_issuer` and contains Keycloak fields will fail at startup rather than just silently falling back.
 
 ### Setting it up in the UI
 
-The Admin UI does not offer these fields yet, so configure federation through the proxy config or the environment as shown above. A follow-up adds them to the LLM Credentials flow.
+The Admin UI doesn't have these fields at the moment so you'll need to configure federation via the proxy config or the environment as per the above. A follow-up will add them to the LLM Credentials flow.
 
 ### Token lifetime and refresh
 
-LiteLLM caches the minted access token per deployment and refreshes it in the background before it expires, so a request rarely waits on an exchange. Refresh is two-tier: an advisory refresh at half the token's lifetime that happens in the background while the old token keeps serving, and a mandatory one at an eighth of the lifetime that blocks. Concurrent requests for the same deployment share a single in-flight exchange rather than each minting their own, so the number of exchanges does not scale with traffic.
+LiteLLM caches the minted access token per deployment and refreshes it in the background prior to expiry so a request very rarely has to wait on an exchange. The refresh is two pronged: there's an advisory refresh at half the lifetime which occurs in the background whilst the old token continues to serve, and a mandatory refresh at 1/8th of the lifetime which will block. Multiple concurrent requests for the same deployment all share a single in-flight exchange rather than each one minting its own so the number of exchanges doesn't scale with traffic.
 
-Workers on the same host share the minted token through a small on-disk cache under the temp directory, readable only by the proxy's user, so a proxy running several uvicorn workers exchanges each assertion once rather than once per worker. `LITELLM_TOKEN_EXCHANGE_CACHE_DIR` moves that cache, and setting it to an empty string turns it off so every process mints on its own. Replicas on different hosts always mint their own token.
+Workers on the same host share the minted token via a small on-disk cache in the temp directory (accessible only to the proxy user). So a proxy with multiple uvicorn workers will only have to exchange each assertion once rather than once per worker. `LITELLM_TOKEN_EXCHANGE_CACHE_DIR` moves that cache and setting it to an empty string will turn it off so that each process mints its own. Replicas on different hosts will always mint their own token.
 
-Anthropic accepts each assertion once: a second exchange of the same JWT is denied with the opaque 401 and shows up as `jti_reused` in the rule's authentication history. That is fine for the internal issuer and Keycloak sources, which mint a fresh assertion for every exchange, but a token file or `oidc/env/` value has to rotate faster than the rule's `token_lifetime_seconds`, or the first refresh after the minted token expires fails until a new assertion shows up. Kubernetes rotates a projected service account token once 80% of its `expirationSeconds` has passed, so keep the rule's token lifetime at or above that rotation period; the defaults (a one hour projected token and a one hour rule lifetime) line up.
+Anthropic will accept each assertion once: a second exchange of the same JWT will be rejected with the opaque 401 and will be recorded in the rule's auth history as `jti_reused`. That's perfectly fine for the internal issuer and Keycloak sources which will simply generate a new assertion for each exchange. A token file or `oidc/env/` value however will need to rotate faster than the rule's `token_lifetime_seconds` or the first refresh following the expiry of the minted token will fail until a new assertion is available. Kubernetes will rotate a projected service account token when 80% of its `expirationSeconds` has elapsed so the rule's token lifetime should be at or above that rotation period. The defaults (one hour projected token, one hour rule lifetime) are appropriate.
 
 ### Who can configure it
 
-Only a proxy admin can create or change a deployment that uses workload identity federation. A team admin who otherwise manages a team-scoped deployment gets a 403, and that holds however the change is expressed: setting a federation field directly, attaching a credential that carries one by name, or changing `api_base` on a deployment that is already federated. The last one matters because `api_base` decides where the signed assertion is sent and where the minted token is presented, so it is part of the federation configuration even though it is not a federation field.
+Only a proxy admin can create or modify a deployment that uses workload identity federation. A team admin who otherwise has management rights over a team-scoped deployment will get a 403 regardless of how the change is made: whether you set the federation field directly, attach a credential that has one by name or change `api_base` on a deployment that is already federated. The last one is important because `api_base` determines where the signed assertion is sent and where the minted token is presented and so is part of the federation configuration even though it's not a federation field.
 
-The same rule covers the stored fallback lists on a key or team. A fallback target cannot carry a federation field, since those are merged over the deployment's own configuration when a failover happens.
+The same applies to the stored fallback lists on a key or team. A fallback target can't have a federation field as those would be merged in over the deployment's own configuration when the failover occurs.
 
-Teams keep normal access to a federated deployment. Only editing it moves to the proxy admin.
+Teams maintain normal access to a federated deployment. Only editing it moves to the proxy admin.
 
 ### Restricting where assertions are sent
 
-The exchange only talks to `api.anthropic.com`. If you front Anthropic with a gateway, list its hostname in `LITELLM_ANTHROPIC_WIF_ALLOWED_HOSTS` (comma separated) so the signed assertion is allowed to reach it.
+The exchange only talks to `api.anthropic.com`. If you're fronting Anthropic via a gateway then list the gateway hostname in `LITELLM_ANTHROPIC_WIF_ALLOWED_HOSTS` (comma separated) so the signed assertion is permitted to get to it.
 
 ```shell
 export LITELLM_ANTHROPIC_WIF_ALLOWED_HOSTS="anthropic.gateway.internal"
 ```
 
-An entry may name a port, in which case only that port is trusted and another process on the same host is not. An entry without a port trusts every port on that host.
+An entry may specify a port in which case only that port is trusted and a process on the same host on a different port would not be. An entry without a port trusts all ports on that host.
 
 ```shell
 export LITELLM_ANTHROPIC_WIF_ALLOWED_HOSTS="anthropic.gateway.internal:8443"
 ```
 
-The list is read from the environment only. It is never taken from a model or credential API, because `api_base` decides both where the assertion is sent and where the minted token is presented
+The list is read from the environment only. It's never pulled from a model or a credential API as `api_base` is the one that decides both where the assertion is sent and where the minted token is presented.
 
 ### Monitoring
 
-Token health is emitted through the standard service-logging path: `prometheus_system` sends it to Prometheus and `otel` sends it to OpenTelemetry, using the exporter settings from the [OpenTelemetry docs](../observability/opentelemetry_integration). The services are `anthropic_wif` for the exchange itself and `anthropic_wif_cache` for cache hits and misses, giving you mint counts, mint latency, and failures broken out by cause. Enable them with:
+Token health is emitted via the standard service logging path (`prometheus_system` to Prometheus, `otel` to OpenTelemetry via the [OpenTelemetry docs](../observability/opentelemetry_integration) exporter settings). The services in question are `anthropic_wif` (the exchange) and `anthropic_wif_cache` (cache hits and misses), which give you the mint counts, mint latency and failures broken down by cause. Enable them with:
 
 ```yaml
 litellm_settings:
@@ -588,7 +588,7 @@ print(response)
 ## Supported Models
 
 `Model Name` Human-friendly name.  
-`Function Call` How to call the model in LiteLLM.
+`Function Call` How do you call the model in LiteLLM?
 
 | Model Name       | Function Call                              |
 |------------------|--------------------------------------------|
@@ -613,7 +613,7 @@ print(response)
 
 <SinceVersion v="1.109.0" />
 
-`anthropic/<family>-latest` names follow a model family as LiteLLM moves them to newer models, so your application keeps one model string. Use them like any other Anthropic model name. LiteLLM sends Anthropic the current target model and bills at that model's price. See [Latest model aliases](../model_latest_aliases.md) for how aliases work and the full list across providers.
+`anthropic/<family>-latest` names follow a model family as LiteLLM moves them over to newer models. Your app will therefore have one model name. You use them exactly the same as you would any other Anthropic model name. LiteLLM will pass the current target model to Anthropic and will bill at that model's rate. See [Latest model aliases](../model_latest_aliases.md) for details on how aliases work and the full list across providers.
 
 | Alias | Model family |
 | --- | --- |
@@ -666,13 +666,13 @@ https://api.anthropic.com/v1/messages \
 }'
 ```
 
-**Note:** Anthropic no longer requires the `anthropic-beta: prompt-caching-2024-07-31` header. Prompt caching now works automatically when you use `cache_control` in your messages.
+**Note:**: Anthropic no longer needs the `anthropic-beta: prompt-caching-2024-07-31` header. Prompt caching will now work automatically when you use `cache_control` in your messages.
 ::: 
 
 ### Caching - Large Context Caching 
 
 
-This example demonstrates basic Prompt Caching usage, caching the full text of the legal agreement as a prefix while keeping the user instruction uncached.
+This is a simple example of Prompt Caching in action, where the full text of the legal agreement is cached as a prefix and the user instruction is left uncached.
 
 
 <Tabs>
@@ -756,7 +756,7 @@ response = await client.chat.completions.create(
 
 ### Caching - Tools definitions
 
-In this example, we demonstrate caching tool definitions.
+In this example we show off caching of tool definitions.
 
 The cache_control parameter is placed on the final tool
 
@@ -845,11 +845,11 @@ response = await client.chat.completions.create(
 
 ### Caching - Continuing Multi-Turn Convo
 
-In this example, we demonstrate how to use Prompt Caching in a multi-turn conversation.
+In this example we show how to use Prompt Caching in a multi-turn conversation.
 
-The cache_control parameter is placed on the system message to designate it as part of the static prefix.
+The cache_control parameter is on the system message to indicate that it's part of the static prefix.
 
-The conversation history (previous messages) is included in the messages array. The final turn is marked with cache-control, for continuing in followups. The second-to-last user message is marked for caching with the cache_control parameter, so that this checkpoint can read from the previous cache.
+The conversation history (the prior messages) is in the messages array. The final turn is marked with cache-control in order to allow for continuation in follow-ups. The second to last user message is marked with cache_control so that this checkpoint can read from the previous cache.
 
 <Tabs>
 <TabItem value="sdk" label="LiteLLM SDK">
@@ -1031,7 +1031,7 @@ response = completion(
 
 ### Disable Tool Calling
 
-You can disable tool calling by setting the `tool_choice` to `"none"`.
+You can turn off tool calling by setting `tool_choice` to `"none"`.
 
 <Tabs>
 <TabItem value="sdk" label="SDK">
@@ -1068,7 +1068,7 @@ litellm --config /path/to/config.yaml
 
 3. Test it! 
 
-Replace `anything` with your LiteLLM Proxy Virtual Key, if [setup](../proxy/virtual_keys).
+Replace `anything` with your LiteLLM Proxy Virtual Key (if [setup](../proxy/virtual_keys)).
 
 ```bash
 curl http://0.0.0.0:4000/v1/chat/completions \
@@ -1093,7 +1093,7 @@ Here's how to use MCP tool calling with Anthropic:
 <Tabs>
 <TabItem value="sdk" label="LiteLLM SDK">
 
-LiteLLM supports MCP tool calling with Anthropic in the OpenAI Responses API format.
+LiteLLM supports MCP tool calling with Anthropic via the OpenAI Responses API format.
 
 <Tabs>
 <TabItem value="openai_format" label="OpenAI Format">
@@ -1292,11 +1292,11 @@ except Exception as e:
     print(f"An error occurred - {str(e)}")
 ```
 
-s/o @[Shekhar Patnaik](https://www.linkedin.com/in/patnaikshekhar) for requesting this!
+s/o @[Shekhar Patnaik](https://www.linkedin.com/in/patnaikshekhar) for asking for this!
 
 ### Context Management (Beta)
 
-Anthropic’s [context editing](https://docs.claude.com/en/docs/build-with-claude/context-editing) API lets you automatically clear older tool results or thinking blocks. LiteLLM now forwards the native `context_management` payload when you call Anthropic models, and automatically attaches the required `context-management-2025-06-27` beta header.
+Anthropic's [context editing](https://docs.claude.com/en/docs/build-with-claude/context-editing) API allows you to automatically clear out older tool results or thinking blocks. LiteLLM will now pass through the native `context_management` payload when you call an Anthropic model and will automatically attach the required `context-management-2025-06-27` beta header. LiteLLM will remove a `clear_thinking_20251015` edit from a request that is going out without thinking in [some cases](../claude_code_context_management.md#clear_thinking_20251015-without-thinking) as Claude just returns a 400 there.
 
 ```python
 from litellm import completion
@@ -1665,7 +1665,7 @@ LiteLLM translates OpenAI's `reasoning_effort` to Anthropic's `thinking` paramet
 | "high"           | "budget_tokens": 4096 |
 
 :::note
-`reasoning_effort` maps to Anthropic's [adaptive thinking](https: //docs.claude.com/en/docs/build-with-claude/extended-thinking/adaptive-thinking) plus the `output_config.effort` parameter on Claude 4.6 and 4.7 models (including `claude-opus-4-6`, `claude-opus-4-7`, `claude-sonnet-4-6`, etc. ), **not** `budget_tokens`. In particular, LiteLLM will inject the following into the underlying Anthropic request on the OpenAI-compatible `/chat/completions` route:
+`reasoning_effort` maps to Anthropic's [adaptive thinking](https: //docs.claude.com/en/docs/build-with-claude/extended-thinking/adaptive-thinking) plus the `output_config.effort` parameter on the Claude 4.6 and 4.7 models (including the `claude-opus-4-6`, `claude-opus-4-7`, `claude-sonnet-4-6` etc. ) **not** `budget_tokens`. Specifically LiteLLM will inject the following into the underlying Anthropic request on the OpenAI compatible `/chat/completions` path:
 
 ```json
 {
@@ -1674,9 +1674,9 @@ LiteLLM translates OpenAI's `reasoning_effort` to Anthropic's `thinking` paramet
 }
 ```
 
-This means **any value other than `"none"` for `reasoning_effort` will automatically turn thinking on for these models**, even though the OpenAI-compatible request body does not have a separate `thinking` field. This is intended to match Anthropic's own recommended usage: budget_tokens has been deprecated on 4.6 models and rejected entirely on Opus 4.7, where only adaptive is a supported thinking mode.
+This means **any value other than `"none"` for `reasoning_effort` will automatically turn thinking on for these models** (even though the OpenAI-compatible request body doesn't have a separate `thinking` field). That's in keeping with Anthropic's own recommended usage where budget_tokens has been deprecated on the 4.6 models and is outright rejected on Opus 4.7 where only adaptive is a supported thinking mode.
 
-You can disable thinking either by omitting `reasoning_effort` entirely or setting it to `"none"`. LiteLLM will not send a `thinking` field in that case. You can still pass the native `thinking` parameter directly if you wish to explicitly control thinking with a fixed budget on prior models:
+You can disable thinking either by just omitting `reasoning_effort` or by setting it to `"none"`. LiteLLM won't send a `thinking` field in that scenario. You can still pass the native `thinking` parameter in if you want to explicitly control thinking with a fixed budget on the prior models:
 
 ```python keep-model-ids
 from litellm import completion
@@ -1807,10 +1807,10 @@ ModelResponse(
 
 ### Pass `thinking` to Anthropic models
 
-You can also pass the `thinking` parameter to Anthropic models.
+You can also pass the `thinking` parameter to the Anthropic models.
 
 
-You can also pass the `thinking` parameter to Anthropic models.
+You can also pass the `thinking` parameter to the Anthropic models.
 
 <Tabs>
 <TabItem value="sdk" label="SDK">
@@ -1916,11 +1916,11 @@ response = completion(
 
 ## Usage - "Assistant Pre-fill"
 
-You can "put words in Claude's mouth" by including an `assistant` role message as the last item in the `messages` array.
+You can "put words in Claude's mouth" by including an `assistant` role message as the final element in the `messages` array.
 
 :::info
 
-The returned completion will _not_ include your "pre-fill" text, since it is part of the prompt itself. Make sure to prefix Claude's completion with your pre-fill.
+The returned completion will NOT contain your pre-fill text (as that's part of the prompt). Be sure to prepend Claude's completion with your pre-fill.
 
 :::
 
@@ -1951,7 +1951,7 @@ Assistant: {
 ```
 
 ## Usage - "System" messages
-If you're using Anthropic's Claude 2.1, `system` role messages are properly formatted for you.
+If you're using Anthropic's Claude 2.1 then `system` role messages are correctly formatted for you.
 
 ```python keep-model-ids
 import os
@@ -1977,11 +1977,11 @@ Human: How do I boil water?
 Assistant:
 ```
 
-Mid-conversation `system` messages, and how LiteLLM places them on each provider so preserved thinking blocks keep their binding, are covered in [Preserved Thinking Prefix Stability](./anthropic_preserved_thinking)
+Mid-conversation `system` messages and how LiteLLM places them on the various providers, with the thinking blocks still bound, are all covered in [Preserved Thinking Prefix Stability](./anthropic_preserved_thinking).
 
 ## Usage - PDF
 
-Pass base64 encoded PDF files to Anthropic models using the `file` content type with a `file_data` field.
+Pass base64 encoded PDF files to the Anthropic models using content type `file` and a `file_data` field.
 
 <Tabs>
 <TabItem value="sdk" label="SDK">
@@ -2078,7 +2078,7 @@ curl http://0.0.0.0:4000/v1/chat/completions \
 
 ## [BETA] Citations API 
 
-Pass `citations: {"enabled": true}` to Anthropic, to get citations on your document responses. 
+Pass `citations: {"enabled": true}` over to Anthropic to get the citations on your document responses. 
 
 Note: This interface is in BETA. If you have feedback on how citations should be returned, please [tell us here](https://github.com/BerriAI/litellm/issues/7970#issuecomment-2644437943)
 
@@ -2178,14 +2178,14 @@ curl -L -X POST 'http://0.0.0.0:4000/v1/chat/completions' \
 
 ## Files API
 
-Upload files once and reference them by `file_id` in multiple requests, with no need to re-upload content each time.
+Upload the files once and then reference them by `file_id` in all your subsequent requests. No need to re-upload the files each time.
 
 :::info
-The `file_id` obtained from Anthropic only works with Anthropic Claude models. You cannot use it with other providers (OpenAI, Bedrock, etc.).
+The `file_id` that we got from Anthropic only works with Anthropic Claude models. You can't use it with any of the other providers (OpenAI, Bedrock etc).
 :::
 
 - **Max file size:** 500 MB | **Total storage:** 100 GB per org
-- **Pricing:** File API operations are free. File content used in Messages requests is priced as input tokens.
+- **Pricing:** File API operations are free. The file content used in Messages requests is charged as input tokens.
 
 **Supported models by file type:**
 - **Images:** All Claude 3+ models
@@ -2231,7 +2231,7 @@ response = litellm.completion(
 | Download | `litellm.file_content(file_id, custom_llm_provider="anthropic")` |
 
 :::note
-Download only works for files created by the [code execution tool](https://docs.anthropic.com/en/docs/agents-and-tools/tool-use/code-execution-tool), not uploaded files.
+Download only works for files created by the [code execution tool](https://docs.anthropic.com/en/docs/agents-and-tools/tool-use/code-execution-tool), not for files that have been uploaded.
 :::
 
 ### Supported Formats
@@ -2270,7 +2270,7 @@ response = litellm.completion(
 
 ## Usage - passing 'user_id' to Anthropic
 
-LiteLLM translates the OpenAI `user` param to Anthropic's `metadata[user_id]` param.
+LiteLLM does the conversion from the OpenAI `user` param to the Anthropic `metadata[user_id]` param.
 
 <Tabs>
 <TabItem value="sdk" label="SDK">
