@@ -1924,6 +1924,7 @@ const sidebars = {
             "projects/GPTLocalhost",
             "projects/HolmesGPT",
             "projects/Railtracks",
+            "projects/Locus",
           ],
         },
         "extras/code_quality",
