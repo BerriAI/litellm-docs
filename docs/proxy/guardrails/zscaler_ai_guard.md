@@ -205,6 +205,8 @@ guardrails:
 
 On `/v1/messages`, LiteLLM sends a `ping` event after 15 seconds without output, and that fixes the HTTP status at 200. A buffered response that is blocked after the first ping still sends no text, but the block arrives as an `error` event instead of HTTP 400.
 
+If a request runs more than one `post_call` guardrail, list the buffering Zscaler guardrail first. A guardrail that streams live and blocks partway leaves only the cut-off text for the buffering one to scan, and Zscaler AI Guard may allow that part. In a policy pipeline, a Zscaler step holds the stream unless `streaming_buffer_until_moderated` is `false`.
+
 Zscaler AI Guard can allow partial text and then block the same text once more of the response has arrived. If flagged text must never reach the client, use `streaming_buffer_until_moderated: true` without `streaming_buffer_release_on_scan`.
 
 Buffered responses on `/v1/chat/completions` and `/v1/responses` send nothing until the response is finished. If a load balancer in front of LiteLLM closes idle connections, raise its idle timeout above your longest response.
