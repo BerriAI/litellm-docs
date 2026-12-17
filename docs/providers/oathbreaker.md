@@ -6,7 +6,7 @@ description: "Call Oathbreaker's abliterated GLM-5.3, DeepSeek V4.1 Flash, Kimi 
 
 # Oathbreaker
 
-<SinceVersion v="1.115.0" />
+<SinceVersion v="1.116.0" />
 
 Use [Oathbreaker AI](https://oathbreaker.ai) through LiteLLM with the `oathbreaker/` model prefix. LiteLLM reads `OATHBREAKER_API_KEY` and sends Chat Completions requests to `https://oathbreaker.ai/v1`.
 
@@ -127,7 +127,7 @@ The service includes final usage in the stream. LiteLLM calculates cached-input 
 
 Chat Completions supports `tools`, `tool_choice`, and `parallel_tool_calls`. Your application validates arguments and executes tools. Return a tool result for every requested call, preserving the assistant's `reasoning_content` when present. See [function calling](../completion/function_call.md).
 
-Use `reasoning_effort="low"`, `"high"`, or `"max"`. The provider defaults to `low`. Both `max_tokens` and `max_completion_tokens` are accepted, but use only one per request. Reasoning and final text share that output budget.
+Use `reasoning_effort="low"`, `"high"`, or `"max"`. When a request omits it, GLM-5.3 and Kimi K3.1 Pro use `high` without tools and `low` on agent requests (tools, `tool_choice`, or tool results), and the other models use their own default. Both `max_tokens` and `max_completion_tokens` are accepted, but use only one per request. Reasoning and final text share that output budget.
 
 The endpoint accepts `response_format` for JSON objects and schemas, but does not guarantee strict schema enforcement. Validate the returned data in your application. LiteLLM does not advertise strict response-schema support for this model.
 
