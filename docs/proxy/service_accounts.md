@@ -21,9 +21,15 @@ Why use a service account key?
 | `service_account_id` in metadata | Not set | Immutable once set |
 | `team_member_key_duration` | Inherits | Does not inherit |
 
+:::info Service accounts cannot hold admin roles
+
+A service account key never acts as a proxy admin or team admin. [Service accounts](./multi_tenant_architecture.md#service-accounts) explains why, and what to use for admin automation instead.
+
+:::
+
 ## Budgets & Limits
 
-Service account keys use the team's limits and can have limits of their own. See [Identities and budgets](./identities_and_budgets.md) for how those caps combine and why a service-account key does not inherit the proxy admin role.
+Service account keys use the team's limits and can have limits of their own. See [budget precedence](./access_management/inheritance.md#budgets) for how those caps combine.
 
 - Set `max_budget`, `tpm_limit`, or `rpm_limit` on the key to add a key-specific limit.
 - `team_member_key_duration` (an enterprise feature that controls how long team-member keys last) does **not** apply to service account keys.

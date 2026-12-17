@@ -40,7 +40,7 @@ const config = {
     defaultLocale: 'en',
     locales: ['en'],
   },
-  clientModules: [require.resolve('./src/clientModules/imageZoom.js'), require.resolve('./src/clientModules/gridMarks.js'), require.resolve('./src/clientModules/lensLegacyRedirect.js'), require.resolve('./src/clientModules/deployLegacyRedirect.js')],
+  clientModules: [require.resolve('./src/clientModules/imageZoom.js'), require.resolve('./src/clientModules/gridMarks.js'), require.resolve('./src/clientModules/lensLegacyRedirect.js'), require.resolve('./src/clientModules/deployLegacyRedirect.js'), require.resolve('./src/clientModules/codeCopyTracking.js'), require.resolve('./src/clientModules/budgetsLegacyRedirect.js')],
   plugins: [
     require('./plugins/litellm-stats'),
     require('./plugins/release-feed'),
@@ -60,18 +60,15 @@ const config = {
       '@docusaurus/plugin-client-redirects',
       {
         redirects: [
-          {from: ['/docs/proxy/budgets', '/docs/proxy/default_budgets', '/docs/proxy/shared_budgets', '/docs/proxy/self_serve_budgets', '/docs/proxy/budget_windows', '/docs/proxy/budget_throttling', '/docs/proxy/budget_rollover', '/docs/proxy/budget_exceeded_errors', '/docs/proxy/free_model_budgets'], to: '/docs/proxy/users#set-budgets'},
-          {from: '/docs/proxy/proxy_budget', to: '/docs/proxy/users#global-proxy'},
-          {from: '/docs/proxy/internal_user_budgets', to: '/docs/proxy/users#internal-user'},
-          {from: '/docs/proxy/key_budgets', to: '/docs/proxy/users#virtual-key'},
-          {from: '/docs/proxy/team_member_budgets', to: '/docs/proxy/users#team-members'},
-          {from: '/docs/proxy/organization_budgets', to: '/docs/proxy/users#set-budgets'},
-          {from: '/docs/proxy/per_model_budgets', to: '/docs/proxy/users#-virtual-key-model-specific'},
-          {from: '/docs/proxy/fail_closed_budgets', to: '/docs/proxy/users#hard-budget-enforcement-fail-closed'},
-          {from: '/docs/proxy/budget_reservation', to: '/docs/proxy/users#budget-reservation'},
-          {from: '/docs/proxy/budget_alerts', to: '/docs/proxy/ui_team_soft_budget_alerts'},
-          {from: '/docs/proxy/rate_limits', to: '/docs/proxy/users#set-rate-limits'},
+          {from: '/docs/proxy/users', to: '/docs/proxy/budgets'},
+          {from: '/docs/proxy/sync_models_github', to: '/docs/proxy/keep_prices_up_to_date'},
+          {from: '/docs/proxy/custom_model_cost_map', to: '/docs/proxy/keep_prices_up_to_date'},
+          {from: ['/release_notes/v1.114.0rc1/v1-114-0-rc-1', '/release_notes/v1.114.0rc2/v1-114-0-rc-2', '/release_notes/v1.114.0rc3/v1-114-0-rc-3'], to: '/release_notes/v1.114.0/v1-114-0'},
+          {from: '/docs/proxy/fips_mode', to: '/docs/proxy/fips_image'},
+          {from: ['/docs/proxy/user_management_heirarchy', '/docs/proxy/access_management/overview', '/docs/proxy/identities_and_budgets'], to: '/docs/proxy/multi_tenant_architecture'},
+          {from: '/docs/proxy/ai_tool_budgets', to: '/docs/proxy/budgets'},
           {from: '/docs/liteagents', to: '/docs/harness'},
+          {from: '/docs/assistants', to: '/docs/response_api'},
           {from: '/docs/proxy/customer_portal/api_reference_guide', to: '/docs/proxy/customer_management/track-customer-spend'},
           {from: '/docs/proxy/customer_portal/track-customer-spend', to: '/docs/proxy/customer_management/track-customer-spend'},
           {from: '/docs/proxy/customer_portal/api_reference', to: '/docs/proxy/customer_management/api_reference'},
@@ -410,8 +407,11 @@ const config = {
   ],
 
   future: {
+    v4: {removeLegacyPostBuildHeadAttribute: true},
     experimental_faster: {
       swcJsLoader: true,
+      rspackBundler: true,
+      ssgWorkerThreads: true,
       swcJsMinimizer: true,
       // Keep explicit <head> tags and quoted metadata for social previews.
       swcHtmlMinimizer: false,
@@ -454,7 +454,7 @@ const config = {
       // rendered; it holds the evergreen entry so the config still reads true.
       // Bump `id` to resurface the bar for readers who dismissed the last one.
       announcementBar: {
-        id: 'devin_workshop_dec_11_2026_decisions_api',
+        id: 'artifacts_workshop_dec_16_2026_decisions_api',
         content:
           '<a class="announcement-link" href="/docs/decisions"><strong>Decisions API is here.</strong> Call Gemini Decision 1, Jev, Clef or any decision model through one /v1/decisions endpoint. &rarr;</a>',
         isCloseable: true,

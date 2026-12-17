@@ -13,7 +13,7 @@ LiteLLM automatically tracks spend for all known models. See how the [model cost
 Provider-specific cost tracking (e.g., [Vertex AI PayGo / priority pricing](../providers/vertex.md#paygo--priority-cost-tracking), [Bedrock service tiers](../providers/bedrock.md#usage---service-tier), [Azure base model mapping](./custom_pricing.md#set-base_model-for-cost-tracking-eg-azure-deployments)) is applied automatically when the response includes tier metadata.
 
 :::tip[Keep Pricing Data Updated]
-[Sync model pricing data from GitHub](./sync_models_github.md) to ensure accurate cost tracking.
+[Sync model pricing data from GitHub](./keep_prices_up_to_date.md) to ensure accurate cost tracking.
 :::
 
 :::info[Cost does not match your provider bill?]
@@ -42,9 +42,9 @@ A fallback can change `model_group`, so grouping only by that field splits a wor
 
 ### Share one budget across routes
 
-Use one virtual key, or keys assigned to the same team, and set the entity's overall `max_budget` and `budget_duration`. For example, `max_budget: 100` with `budget_duration: "30d"` pools that entity's spend across models into a $100 budget per 30-day period. See [key budgets](./users.md#add-budgets-to-keys) and [team budgets](./team_budgets.md).
+Use one virtual key, or keys assigned to the same team, and set the entity's overall `max_budget` and `budget_duration`. For example, `max_budget: 100` with `budget_duration: "30d"` pools that entity's spend across models into a $100 budget per 30-day period. See [key budgets](./key_budgets.md#add-budgets-to-keys) and [team budgets](./team_budgets.md).
 
-Use `model_max_budget` when you need separate model budgets. Entries use the public model-group name and the [per-model budget schema](./users.md#genericbudgetinfo). This does not create a single budget spanning every fallback route: admission checks the requested model, while post-call accounting uses the routed group, or a team deployment's public name. `original_model_group` is reporting metadata, not a shared budget key. Review [fallback budget scope and concurrency limits](./reliability.md#enforce-budget-on-fallbacks), and test both direct and fallback requests near the budget before relying on enforcement.
+Use `model_max_budget` when you need separate model budgets. Entries use the public model-group name and the [per-model budget schema](./per_model_budgets.md#genericbudgetinfo). This does not create a single budget spanning every fallback route: admission checks the requested model, while post-call accounting uses the routed group, or a team deployment's public name. `original_model_group` is reporting metadata, not a shared budget key. Review [fallback budget scope and concurrency limits](./reliability.md#enforce-budget-on-fallbacks), and test both direct and fallback requests near the budget before relying on enforcement.
 
 ## How to Track Spend with LiteLLM
 

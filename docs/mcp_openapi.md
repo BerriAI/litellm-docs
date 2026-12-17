@@ -113,7 +113,7 @@ curl -X POST http://localhost:4000/v1/mcp/server \
   -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "name": "petstore_mcp",
+    "server_name": "petstore_mcp",
     "url": "https://petstore.swagger.io/v2",
     "spec_path": "/path/to/openapi.json",
     "tool_name_to_display_name": {

@@ -1073,6 +1073,8 @@ By default, LiteLLM Proxy prevents users from accessing other users' response ID
 
 This is done by encrypting the response ID with the user ID, enabling users to only access their own response IDs.
 
+Each outgoing `POST /v1/responses` response is encrypted with a fresh nonce, including cache hits. Repeated `POST /v1/responses` calls that hit the cache return distinct encrypted `id` values that resolve to the same underlying response and owner, so clients should treat them as aliases and avoid comparing top-level `id` values across requests for cache validation or deduplication.
+
 Trying to access someone else's response ID returns 403:
 
 ```json
@@ -1867,6 +1869,8 @@ litellm_settings:
 general_settings:
   store_prompts_in_spend_logs: true
 ```
+
+`cold_storage_custom_logger: azure_storage` works the same way with the [Azure Blob Storage](./proxy/logging#view-request-and-response-content-on-the-logs-page) callback <SinceVersion v="1.115.0" />
 
 2. Make request 1 with no `previous_response_id` (new session)
 
