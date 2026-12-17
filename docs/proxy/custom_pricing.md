@@ -59,7 +59,11 @@ litellm_settings:
 
 In the SDK, set `litellm.custom_pricing_overrides_provider_cost = True`.
 
-With the setting on, the OpenRouter deployment above billed $0.023 (13 tokens at 0.001 plus 5 at 0.002), the deployment priced at 0 billed $0, and [one-sided prices](#one-sided-prices) applied. The setting does not change the other rows: a price in the request beats the provider's cost either way, and a deployment with only `base_model` or `pricing_provider` is billed the provider's cost either way. Image and video requests keep their own rule, where the deployment price beats the cost the provider reports, and were not run (from code).
+With the setting on, the OpenRouter deployment above billed $0.023 (13 tokens at 0.001 plus 5 at 0.002), the deployment priced at 0 billed $0, and [one-sided prices](#one-sided-prices) applied. The setting does not change the other rows: a price in the request beats the provider's cost either way, and a deployment with only `base_model` or `pricing_provider` is billed the provider's cost either way. Image and video requests keep their own rule, where the deployment price beats the cost the provider reports with or without the setting, and were not run (from code).
+
+In the SDK, a price passed to `litellm.completion` on a call that no Router deployment serves counts as a price in the request. `litellm.completion(model="openrouter/openai/gpt-4o-mini", input_cost_per_token=0.001, output_cost_per_token=0.002)` billed at those rates with the setting off and on, and the same call without them billed the amount OpenRouter reported.
+
+A request price that equals the deployment's own price is treated as if it was not sent. A request that sent `input_cost_per_token: 0.001` and `output_cost_per_token: 0.002` to the deployment above, which has the same two rates, billed the $0.00000495 OpenRouter reported with the setting off and $0.023 with it on. A request that sent different rates billed at the rates it sent in both cases.
 
 :::info Upgrading
 
