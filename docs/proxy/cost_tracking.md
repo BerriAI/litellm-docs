@@ -13,7 +13,7 @@ LiteLLM automatically tracks spend for all known models. See how the [model cost
 Provider-specific cost tracking (e.g., [Vertex AI PayGo / priority pricing](../providers/vertex.md#paygo--priority-cost-tracking), [Bedrock service tiers](../providers/bedrock.md#usage---service-tier), [Azure base model mapping](./custom_pricing.md#set-base_model-for-cost-tracking-eg-azure-deployments)) is applied automatically when the response includes tier metadata.
 
 :::tip[Keep Pricing Data Updated]
-[Sync model pricing data from GitHub](./sync_models_github.md) to ensure accurate cost tracking.
+[Sync model pricing data from GitHub](./keep_prices_up_to_date.md) to ensure accurate cost tracking.
 :::
 
 :::info[Cost does not match your provider bill?]

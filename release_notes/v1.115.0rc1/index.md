@@ -66,6 +66,8 @@ Changes from [`v1.114.0`](https://github.com/BerriAI/litellm/releases/tag/v1.114
 
 :::
 
+If you upgrade from `v1.114.0-rc.3` or earlier, also read the [v1.114.0 breaking changes](/release_notes/v1.114.0/v1-114-0). The team guardrail, MCP, pass-through, cache and key model allowlist changes listed there shipped in `v1.114.0` after rc.3 and are in this release too.
+
 ## Key Highlights
 
 `v1.115.0rc1` is the current release candidate for 1.115.0.
@@ -290,7 +292,15 @@ Changes from [`v1.114.0`](https://github.com/BerriAI/litellm/releases/tag/v1.114
 - Fixed a database read on every refused JWT for a user with no user row, broken since v1.111.0 - [PR #57711](https://github.com/BerriAI/litellm/pull/57711)
 - Fixed `updated_at` on user sign-in writes following the session time zone instead of UTC - [PR #58063](https://github.com/BerriAI/litellm/pull/58063)
 - Fixed 500 on team requests with malformed `callback_settings`, including 500 instead of 401 or 429, broken since v1.110.0 - [PR #58198](https://github.com/BerriAI/litellm/pull/58198)
-- Fixed key and team access settings applying unevenly to MCP tool selection, pass-through and team guardrails - [PR #58930](https://github.com/BerriAI/litellm/pull/58930)
+- Changed team-submitted guardrails to run only on their own team's requests, set `team_guardrails_apply_to_all_teams: true` for every team - [PR #58930](https://github.com/BerriAI/litellm/pull/58930)
+- Changed team-submitted guardrails to keep `os.environ/` references as written, set `team_guardrails_resolve_os_environ: true` to resolve them - [PR #58930](https://github.com/BerriAI/litellm/pull/58930)
+- Changed team guardrail registration to refuse an `api_base` that resolves to a private, loopback or link-local address - [PR #58930](https://github.com/BerriAI/litellm/pull/58930)
+- Changed stdio MCP servers with `true_passthrough` auth to require a LiteLLM key - [PR #58930](https://github.com/BerriAI/litellm/pull/58930)
+- Fixed `/v1/responses` adding MCP servers the key does not hold when the request names them next to a toolset - [PR #58930](https://github.com/BerriAI/litellm/pull/58930)
+- Fixed pass-through endpoints stored with `auth: "true"` or `auth: 1` being served without a LiteLLM key - [PR #58930](https://github.com/BerriAI/litellm/pull/58930)
+- Fixed Langfuse pass-through following redirects to hosts the outbound URL check refuses, when the caller selects the Langfuse host - [PR #58930](https://github.com/BerriAI/litellm/pull/58930)
+- Changed JSON credential documents sent as `api_key` to require `allow_client_side_credentials: true` - [PR #58930](https://github.com/BerriAI/litellm/pull/58930)
+- Fixed users creating keys for other users when Python runs in optimized mode (`python -O`) - [PR #58930](https://github.com/BerriAI/litellm/pull/58930)
 
 ### Lens
 
