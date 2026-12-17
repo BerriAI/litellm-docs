@@ -65,14 +65,20 @@ A deployment price can be set in `litellm_params` or in `model_info`. The two ar
 | Both, with different values | `litellm_params` |
 | Input price in `litellm_params`, output price in `model_info` | Input at the `litellm_params` rate, output at the `model_info` rate |
 
-The model management endpoints do not behave like `config.yaml`. `POST /model/new`, `PATCH /model/{id}/update` and `POST /model/update` drop a price sent in `model_info`, return a success status, and the deployment then bills at the cost map. A price sent in `litellm_params` is stored and billed. To set a price through the API, send it in `litellm_params`.
+The model management endpoints store every price on `litellm_params`. `POST /model/new`, `PATCH /model/{id}/update` and `POST /model/update` accept a price in either object: a price sent in `model_info` is written to `litellm_params` and billed from there. They do not merge the two objects per field the way `config.yaml` does. When the request has any price in `litellm_params`, every price in its `model_info` is ignored.
 
-| Endpoint request | Stored | Billed at |
+| Endpoint request | Stored on `litellm_params` | Billed at |
 |---|---|---|
-| Price in `model_info` only | Price dropped | Cost map |
-| Price in both | `litellm_params` price only | `litellm_params` |
-| `PATCH` with a `model_info` price on a row that has a `litellm_params` price | Unchanged | `litellm_params` |
-| `PATCH` with a price set to `null` | Price removed | Cost map |
+| Price in `model_info` only | The `model_info` price | The `model_info` price |
+| Price in both, with different values | The `litellm_params` price | `litellm_params` |
+| Input price in `litellm_params`, output price in `model_info` | Input price only | Input at the price, output at $0 |
+| Input price in `model_info` only | Input price only | Input at the price, output at $0 |
+| `model_info` price equal to the cost map rate | Nothing | Cost map |
+| `model_info` with a `key` field and prices (a copy of a `/model/info` response) | Nothing | Cost map |
+| `PATCH` with a `model_info` price on a row that has a `litellm_params` price | The new price, for the fields sent; other fields unchanged | The stored prices |
+| `PATCH` with a `litellm_params` price set to `null` | Price removed | Cost map |
+
+`POST /model/update` requires `litellm_params` in the body and returns a 400 without it.
 
 Rows already in the database keep what they hold, so a row written by an older version can bill differently from a new one.
 
@@ -87,7 +93,7 @@ A later `PATCH` of an unrelated `model_info` field leaves the price on a row wit
 
 ### One-sided prices
 
-A deployment that sets only one of `input_cost_per_token` and `output_cost_per_token` bills the other side at $0. It does not fall back to the cost map rate for that side. This holds for `litellm_params`, for `model_info`, and for prices written through the model management endpoints, and it holds on an upstream that returns a cost: an OpenRouter deployment with only an input price billed input at that price and output at $0.
+A deployment that sets only one of `input_cost_per_token` and `output_cost_per_token` bills the other side at $0. It does not fall back to the cost map rate for that side. This holds for `litellm_params`, for `model_info`, and for prices written through the model management endpoints in either object, and it holds on an upstream that returns a cost: an OpenRouter deployment with only an input price billed input at that price and output at $0.
 
 | Price set on the deployment | Result |
 |---|---|
