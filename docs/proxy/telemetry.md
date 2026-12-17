@@ -6,7 +6,7 @@ LiteLLM has two separate telemetry systems. Starting in v1.115.0, LiteLLM added 
 
 <SinceVersion v="1.115.0" />
 
-Open-source deployments of the LiteLLM Gateway and the `lite` / `litellm-proxy` CLIs send anonymous telemetry to `https://events.litellm.ai/v1/events`. Importing or using the `litellm` Python SDK never sends open-source telemetry.
+Open-source deployments of the LiteLLM Gateway and the `lite` / `litellm-proxy` CLIs send anonymous telemetry to `https://telemetry.litellm.ai/v1/events`. Importing or using the `litellm` Python SDK never sends open-source telemetry.
 
 Open-source telemetry is hard-disabled whenever an Enterprise license is active (`LITELLM_LICENSE` or Enterprise builds), when air-gapped or offline mode is enabled (`LITELLM_AIRGAPPED=true` or `LITELLM_OFFLINE_MODE=true`), or in CI environments (`CI`, `GITHUB_ACTIONS`, `GITLAB_CI`, `BUILDKITE`, `CIRCLECI`, `JENKINS_URL`, `TF_BUILD`). You can opt out in any environment by setting any of these environment variables:
 
@@ -88,7 +88,7 @@ Open-source telemetry never collects prompts, completions, API keys, user IDs, t
 
 When the Gateway has a database, it reuses the random `telemetry_instance_id` stored in `LiteLLM_Config` so all workers and replicas in one deployment share a single anonymous identifier. Activity flags and the coarse volume bucket are kept strictly in memory, so open-source telemetry adds zero per-request database reads or writes and only a single primary-key lookup on startup.
 
-Without a database, both the Gateway and the CLI store a random UUID in `~/.config/litellm/telemetry_id` (respecting `XDG_CONFIG_HOME`). When the filesystem is read-only, the process falls back to an in-memory UUID tagged with `ephemeral: true`. The ingestion endpoint at `https://events.litellm.ai/v1/events` validates every payload against a strict property allowlist, strips unknown fields, discards client IP addresses, and disables GeoIP enrichment.
+Without a database, both the Gateway and the CLI store a random UUID in `~/.config/litellm/telemetry_id` (respecting `XDG_CONFIG_HOME`). When the filesystem is read-only, the process falls back to an in-memory UUID tagged with `ephemeral: true`. The ingestion endpoint at `https://telemetry.litellm.ai/v1/events` validates every payload against a strict property allowlist, strips unknown fields, discards client IP addresses, and disables GeoIP enrichment.
 
 ---
 
