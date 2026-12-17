@@ -155,7 +155,7 @@ For detailed information on model management, see [Model Management](./model_man
 For information on sharing models and agents, see [AI Hub](./ai_hub.md).
 
 :::tip[Sync Model Pricing Data]
-[Sync model pricing data from GitHub](./sync_models_github.md) to keep your model cost information current.
+[Sync model pricing data from GitHub](./keep_prices_up_to_date.md) to keep your model cost information current.
 :::
 
 ## Disable Admin UI
