@@ -21,13 +21,13 @@ curl -X POST "http://localhost:4000/schedule/model_cost_map_reload?hours=6" \
   -H "Authorization: Bearer $LITELLM_MASTER_KEY"
 ```
 
-The schedule is stored in the proxy database, so it survives restarts and applies to every replica. Six hours is a reasonable interval; a shorter one costs a single small HTTP request per reload. To pull a change immediately, for example right after a provider announcement, call `POST /reload/model_cost_map` or use **Reload Price Data** in the Admin UI. The same reload also brings in context windows and capabilities for models released since the proxy started, so a day-0 model becomes usable without a restart.
+The schedule is stored in the proxy database, so it survives restarts and applies to every replica. Six hours is a reasonable interval; a shorter one costs a single small HTTP request per reload. To pull a change immediately, for example right after a provider announcement, call `POST /reload/model_cost_map` or use the **Price Data Reload** tab under **Models + Endpoints** in the Admin UI, where an admin can also set or cancel the schedule. The same reload also brings in context windows and capabilities for models released since the proxy started, so a day-0 model becomes usable without a restart.
 
 A reload that fails leaves the map that is already loaded in place and tries again at the next interval, so a GitHub outage does not move a running proxy back to older prices. Only the startup fetch falls back to the bundled copy.
 
 ### Reload endpoints
 
-All of these require an admin role or the master key.
+All of these require an admin role or the master key. The `POST` and `DELETE` endpoints also require a connected proxy database and return HTTP `500` without one; a proxy with no database picks up a new map only when it restarts. The two `GET` endpoints work without a database.
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
@@ -61,7 +61,7 @@ curl -s http://localhost:4000/model/cost_map/source \
 }
 ```
 
-Alert on `source` being anything other than `remote`, or on `fallback_reason` being set: both mean the proxy started on the bundled copy, whose prices are as old as the installed release. Call the endpoint a few times through your load balancer to confirm every replica reports the same `source_revision`. `GET /schedule/model_cost_map_reload/status` shows whether a schedule is set and when it last ran, and the Admin UI shows the same values on the Price Data Reload card under Models and Endpoints. To read the price LiteLLM holds for one deployment, call `GET /model/info` and look at `input_cost_per_token` and `output_cost_per_token` in its `model_info`.
+Alert on `source` being anything other than `remote`, or on `fallback_reason` being set: both mean the proxy started on the bundled copy, whose prices are as old as the installed release. Call the endpoint a few times through your load balancer to confirm every replica reports the same `source_revision`. `GET /schedule/model_cost_map_reload/status` shows whether a schedule is set and when it last ran, and the Admin UI shows the same values on the **Price Data Reload** tab under **Models + Endpoints**. To read the price LiteLLM holds for one deployment, call `GET /model/info` and look at `input_cost_per_token` and `output_cost_per_token` in its `model_info`.
 
 ### Compare the loaded revision with `main`
 
