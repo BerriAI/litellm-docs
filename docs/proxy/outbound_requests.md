@@ -15,7 +15,7 @@ Set it as an environment variable on every proxy instance. You can't set it in `
 
 Only `true` will turn it on (in any letter case). Any other value (e.g. `1`, `yes`) will leave it off.
 
-Offline mode freezes the model cost map at the point of the copy that came bundled with your version of LiteLLM so you'll be missing out on any newer models until you upgrade. To keep the map up to date without having to open general egress see [Air-gapped and egress-restricted deployments](./custom_model_cost_map#air-gapped-and-egress-restricted-deployments).
+Offline mode freezes the model cost map at the point of the copy that came bundled with your version of LiteLLM so you'll be missing out on any newer models until you upgrade. To keep the map up to date without having to open general egress see [Air-gapped and egress-restricted deployments](./keep_prices_up_to_date#air-gapped-and-egress-restricted-deployments).
 
 ## Requests offline mode stops
 

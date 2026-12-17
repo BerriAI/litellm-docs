@@ -87,6 +87,6 @@ The file currently carries no timestamp or revision, so the entry count is the o
 ## See also
 
 - [Keep Model Prices Up to Date](../proxy/keep_prices_up_to_date)
-- [Custom model cost map](../proxy/custom_model_cost_map)
+- [Serve your own cost map](../proxy/keep_prices_up_to_date#serve-your-own-cost-map)
 - [Custom pricing per deployment](../proxy/custom_pricing)
 - [Debugging a cost discrepancy](./cost_discrepancy)

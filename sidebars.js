@@ -753,7 +753,6 @@ const sidebars = {
             "proxy/custom_pricing",
             "proxy/spend_capture_rate",
             { type: "doc", id: "proxy/billing_metrics", className: "sidebar-enterprise" },
-            "proxy/custom_model_cost_map",
             "proxy/ptu_flat_cost",
             "proxy/pricing_calculator",
             "proxy/provider_margins",
