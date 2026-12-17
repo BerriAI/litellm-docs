@@ -463,7 +463,7 @@ const sidebars = {
       items: [
         { type: "doc", id: "proxy/docker_quick_start", label: "Quickstart (Docker)" },
         { type: "doc", id: "proxy/quick_start", label: "Quickstart (litellm CLI)" },
-        { type: "doc", id: "proxy/sync_models_github", label: "Auto Sync New Models" },
+        { type: "doc", id: "proxy/keep_prices_up_to_date", label: "Keep Model Prices Up to Date" },
         { type: "doc", id: "benchmarks", label: "Benchmarks" },
         { type: "html", value: "Set up", className: "sidebar-group-label", defaultStyle: true },
         {
@@ -744,6 +744,7 @@ const sidebars = {
           items: [
             "proxy/cost_tracking",
             "proxy/model_cost_map",
+            "proxy/keep_prices_up_to_date",
             "proxy/model_cost_map_fields",
             "proxy/model_updates_feed",
             { type: "doc", id: "fallback_generalizations", label: "Fallback generalizations" },
