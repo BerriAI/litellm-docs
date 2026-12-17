@@ -6,6 +6,8 @@ keywords: [up to date prices, model prices, reload price data, model cost map, p
 
 # Keep Model Prices Up to Date
 
+{/* keep-version-note */}
+
 LiteLLM prices every request from its [model cost map](./model_cost_map), which is maintained on GitHub and changes whenever providers ship models or change rates. A proxy only knows the copy it last loaded, so a long-running proxy bills at old prices unless it reloads. This page is the recommended setup and points to the page that covers each piece in depth.
 
 ## The recommended setup
