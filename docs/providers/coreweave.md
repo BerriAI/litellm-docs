@@ -44,7 +44,7 @@ general_settings:
 Set `LITELLM_MASTER_KEY` to a separate secret that starts with `sk-` and start the proxy.
 
 ```bash
-litellm --config config.yaml
+litellm --config config.yaml --host 127.0.0.1
 ```
 
 In a second terminal, set `LITELLM_API_KEY` to the same master key for this local test. Stream a response from the proxy using the model alias.
