@@ -5,7 +5,7 @@ description: "Send LiteLLM OpenTelemetry v2 traces straight to Coralogix over OT
 ---
 # Coralogix
 
-<SinceVersion v="1.115.0" />
+<SinceVersion v="1.116.0" />
 
 Send LiteLLM traces to [Coralogix](https://coralogix.com) over OTLP and read them in AI Center, with no collector in between. OpenTelemetry v2 with the GenAI semantic-convention opt-in and content capture gives AI Center the model, provider, tokens and cost of every call, plus the conversation itself. For the Coralogix side of the setup, including the team breakdown and troubleshooting, see the [Coralogix LiteLLM guide](https://coralogix.com/docs/integrations/ai-observability/ai-apps/litellm/).
 
