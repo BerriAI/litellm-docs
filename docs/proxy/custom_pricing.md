@@ -26,6 +26,120 @@ LiteLLM already has pricing for 100+ models in our [model cost map](https://gith
 
 :::
 
+## Which price bills
+
+A request can have a price from several places at once: the request body, a cost the provider returns, the deployment, and the model cost map. This section describes what LiteLLM does today when they disagree. Each statement was observed on a live proxy (chat completions, non-streaming, OpenAI and OpenRouter upstreams, Postgres) unless it is marked "from code", which means it was read from the source and not run.
+
+### Order of sources
+
+LiteLLM uses the first source in this table that applies to the request.
+
+| Order | Source | Applies when |
+|---|---|---|
+| 1 | Cache hit | The response came from the LiteLLM cache. The cost is 0. (from code) |
+| 2 | Price in the request body | The caller sent `input_cost_per_token` or `output_cost_per_token` and the proxy let them through. See [Prices sent in the request](#prices-sent-in-the-request). |
+| 3 | Price on the deployment | The deployment has a price in `litellm_params` or `model_info`, including a price of 0. |
+| 4 | Cost returned by the provider | The upstream states the cost of the call, and no price from row 2 or 3 exists. |
+| 5 | Model cost map | The row for the model, or for `base_model` and `pricing_provider` when they are set. |
+
+Within a cost map row, tiered rates (context window tiers, service tiers) take the place of the flat rate, and [provider discounts](./provider_discounts.md) and [provider margins](./provider_margins.md) are applied to the result (from code).
+
+A price on the deployment beats a cost the provider returns. An OpenRouter deployment with `input_cost_per_token: 0.001` and `output_cost_per_token: 0.002` billed 13 input and 5 output tokens at $0.023 while OpenRouter reported $0.00000495 for the same call. A deployment priced at 0 billed $0.
+
+A cost the provider returns beats `base_model` and `pricing_provider`. The same OpenRouter model with `base_model: gpt-4o`, with or without `pricing_provider: openai`, still billed the amount OpenRouter reported. Setting `base_model` does not move a deployment off the provider's number; only a price does.
+
+### Cost returned by the provider
+
+Two kinds of upstream cost were observed. OpenRouter returns `usage.cost` in the response body, and LiteLLM billed exactly that amount for a model that has no cost map row. A LiteLLM proxy used as the upstream returns `x-litellm-response-cost` in the response headers, and the downstream proxy billed that amount. In both cases the response to the client carries LiteLLM's bill in `x-litellm-response-cost`, and `usage.cost` keeps the upstream's number even when LiteLLM billed a different amount from a deployment or request price.
+
+Other providers that report a cost, and the split of a reported total into input and output cost for the spend breakdown, were not run (from code).
+
+### Prices on the deployment
+
+A deployment price can be set in `litellm_params` or in `model_info`. The two are merged per field, and `litellm_params` wins a field that both set.
+
+| Where the price is set in `config.yaml` | Billed at |
+|---|---|
+| `litellm_params` only | `litellm_params` |
+| `model_info` only | `model_info` |
+| Both, with different values | `litellm_params` |
+| Input price in `litellm_params`, output price in `model_info` | Input at the `litellm_params` rate, output at the `model_info` rate |
+
+The model management endpoints store every price on `litellm_params`. `POST /model/new`, `PATCH /model/{id}/update` and `POST /model/update` accept a price in either object: a price sent in `model_info` is written to `litellm_params` and billed from there. They do not merge the two objects per field the way `config.yaml` does. When the request has any price in `litellm_params`, every price in its `model_info` is ignored.
+
+| Endpoint request | Stored on `litellm_params` | Billed at |
+|---|---|---|
+| Price in `model_info` only | The `model_info` price | The `model_info` price |
+| Price in both, with different values | The `litellm_params` price | `litellm_params` |
+| Input price in `litellm_params`, output price in `model_info` | Input price only | Input at the price, output at $0 |
+| Input price in `model_info` only | Input price only | Input at the price, output at $0 |
+| `model_info` price equal to the cost map rate | Nothing | Cost map |
+| `model_info` with a `key` field and prices (a copy of a `/model/info` response) | Nothing | Cost map |
+| `PATCH` with a `model_info` price on a row that has a `litellm_params` price | The new price, for the fields sent; other fields unchanged | The stored prices |
+| `PATCH` with a `litellm_params` price set to `null` | Price removed | Cost map |
+
+`POST /model/update` requires `litellm_params` in the body and returns a 400 without it.
+
+Rows already in the database keep what they hold, so a row written by an older version can bill differently from a new one.
+
+| Stored row | Billed at |
+|---|---|
+| `model_info` price only, no `key` field in `model_info` | `model_info` |
+| Price in both, no `key` field | `litellm_params` |
+| `model_info` has a `key` field and prices (a copy of a `/model/info` response) | Cost map; the `model_info` prices are ignored at load |
+| The same row with a `litellm_params` price as well | `litellm_params` |
+
+A later `PATCH` of an unrelated `model_info` field leaves the price on a row without `key` in place, and deletes the stored prices from a row with `key`. These rows were made by editing the database, not by running an older LiteLLM version.
+
+### One-sided prices
+
+A deployment that sets only one of `input_cost_per_token` and `output_cost_per_token` bills the other side at $0. It does not fall back to the cost map rate for that side. This holds for `litellm_params`, for `model_info`, and for prices written through the model management endpoints in either object, and it holds on an upstream that returns a cost: an OpenRouter deployment with only an input price billed input at that price and output at $0.
+
+| Price set on the deployment | Result |
+|---|---|
+| Input only | Output tokens, reasoning tokens included, bill at $0. Cached input tokens bill at the cost map's cache read rate. |
+| Output only | Input tokens and cached input tokens bill at $0. Reasoning tokens bill at the output price. |
+
+Set both sides whenever you set one.
+
+### base_model and pricing_provider
+
+`base_model` and `pricing_provider` choose which cost map row prices the deployment, and they can be combined: `pricing_provider: kyma` with `base_model: gpt-5.6-terra` bills the `kyma/gpt-5.6-terra` row. Both are stored from `config.yaml` and from all three model management endpoints, in `model_info` (and `base_model` also in `litellm_params`). A price on the deployment, in either object, beats both. A cost returned by the provider also beats both, as described above.
+
+### Prices sent in the request
+
+A caller can send `input_cost_per_token` and `output_cost_per_token` in the request body. They bill only when two settings are both in place.
+
+| Deployment lists the fields in `configurable_clientside_auth_params` | Key or team has `allow_client_pricing_override: true` in its metadata | Result |
+|---|---|---|
+| No | Either | The request is rejected with a 401 that names the field |
+| Yes | No | The fields are removed and the request bills as if they were not sent |
+| Yes | Yes | The request price bills |
+
+The master key gets no exception: without the metadata flag, its price fields are removed like any other key's. The proxy-wide `general_settings.allow_client_side_credentials` is named in the 401 as another way to pass the first check; it was not run (from code).
+
+```yaml
+model_list:
+  - model_name: gpt-4o-mini
+    litellm_params:
+      model: openai/gpt-4o-mini
+      api_key: os.environ/OPENAI_API_KEY
+      configurable_clientside_auth_params: ["input_cost_per_token", "output_cost_per_token"]
+```
+
+```bash
+curl -X POST http://localhost:4000/key/generate \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"metadata": {"allow_client_pricing_override": true}}'
+```
+
+Once both are in place, a request price beats a price on the deployment and beats a cost returned by the provider. A request price of 0 for both sides bills $0.
+
+A request that sends only one side behaves differently from a one-sided deployment price. The side that was not sent bills at the deployment's price when the deployment has one, otherwise at the cost map rate, and at $0 only when the model has neither.
+
+`base_model` in the request body needs only the metadata flag. Without the flag it is removed. With it, the request bills at that model's cost map row, unless the deployment has a price, which still wins. Prices sent as `metadata.model_info` in the request had no effect, with or without the flag.
+
 ## Cost Per Second (e.g. Sagemaker)
 
 For chat, completion, embedding and responses models, set `cost_per_second`. LiteLLM multiplies it by the full request
