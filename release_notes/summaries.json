@@ -6,7 +6,7 @@
     ],
     "title": "LiteLLM v1.113.6 and v1.112.8 fix access checks and add scheduled pricing",
     "points": [
-      "Key, team and access checks now apply the same way across models, MCP tools, guardrails and vector stores, and cached replies are kept per caller.",
+      "Team guardrails now run only on requests from the team that submitted them, unless you set `team_guardrails_apply_to_all_teams: true`.",
       "Cost map prices can switch on a set date with `scheduled_pricing`, and spend is logged again when `model_map_information` is excluded.",
       "`v1.112.8` also stops MCP gateways set up in `config.yaml` from reloading the catalog on every request, and adds team and key folders for Azure Data Lake logs."
     ]
@@ -29,7 +29,7 @@
     "title": "LiteLLM v1.108.32 (LTS) adds salt key rotation and fixes access checks",
     "points": [
       "`LITELLM_MIGRATE_FROM_SALT_KEY` rotates `LITELLM_SALT_KEY` at startup, and stored credentials stay readable after a master key rotation.",
-      "Key and team access settings apply evenly to MCP tool selection, pass-through and team guardrails, and invite links expire at `expires_at`.",
+      "Team guardrails now run only on requests from the team that submitted them, unless you set `team_guardrails_apply_to_all_teams: true`.",
       "`/v1/messages` works again for OpenAI models that do not reason, such as `gpt-4o-mini`, and guarded `/v1/responses` streams accept null usage counts."
     ]
   },

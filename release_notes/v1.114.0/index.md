@@ -72,6 +72,34 @@ Changes from [`v1.113.0`](/release_notes/v1.113.0/v1-113-0), the previous stable
 
 **Changed spend tracking back to the spend queues for Python-served requests, unless `use_spend_logs_ledger: true`.** Set `use_spend_logs_ledger: true` to keep every request on the SpendLogs ledger. See [PR #58604](https://github.com/BerriAI/litellm/pull/58604).
 
+**Team-submitted guardrails run only on requests from the team that submitted them.** Before, a guardrail that one team registered ran on every team's requests. After you upgrade, requests from other teams skip that guardrail. Set `general_settings.team_guardrails_apply_to_all_teams: true` to keep the guardrail on every team. Loaded guardrails pick up the setting at their next sync from the database. See [PR #58928](https://github.com/BerriAI/litellm/pull/58928).
+
+**`os.environ/` references in a team-submitted guardrail's `api_key` and `api_base` stay as written.** Before, the proxy replaced them with values from its own environment, as it does for guardrails in `config.yaml`. A team guardrail that depends on such a reference now sends the literal text and its calls fail. Store the real value on the guardrail, or set `general_settings.team_guardrails_resolve_os_environ: true`. See [PR #58928](https://github.com/BerriAI/litellm/pull/58928).
+
+**`/audit` endpoints require the proxy admin or proxy admin viewer role.** Every other role gets a 403 with `Only proxy admins can access audit logs.` Give one of the two roles to the users and keys that read audit logs. See [PR #57202](https://github.com/BerriAI/litellm/pull/57202).
+
+**Only proxy admins can add `opted_out_global_guardrails` to a key or team.** A team admin or internal user who adds it through key or team metadata is refused. Opt-outs that already exist stay in place. Set `general_settings.allow_non_admin_guardrail_opt_outs: true` to let other roles add them again. See [PR #57158](https://github.com/BerriAI/litellm/pull/57158).
+
+**Exact response cache entries are kept per caller.** Before, two keys that sent the same request shared one cached response. Now each key reads and writes its own entries, so expect fewer cache hits and more provider calls where many keys send identical requests. Set `exact_cache_scope: team` under `cache_params` to share entries among the keys of one team. Semantic caches do not change. See [PR #57168](https://github.com/BerriAI/litellm/pull/57168).
+
+**Key model allowlists apply to custom auth keys when `custom_auth_run_common_checks` is on.** A custom auth key whose `models` list leaves out the requested model is refused. Add the models the key needs, or set `general_settings.custom_auth_enforce_key_models: false`. See [PR #57144](https://github.com/BerriAI/litellm/pull/57144).
+
+**Key model allowlists and fallback checks apply to keys with a stored `config`.** Before, such a key skipped both checks. Add every model and fallback model the key calls to the key's `models` list. See [PR #57149](https://github.com/BerriAI/litellm/pull/57149).
+
+**Project vector store allowlists apply to `/v1/rag/query` and the other vector store routes.** A project key that queries a vector store outside its project's allowlist is refused. Add the vector store to the project. See [PR #57446](https://github.com/BerriAI/litellm/pull/57446).
+
+**stdio MCP servers with `true_passthrough` auth require a LiteLLM key.** Before, a caller reached them with no LiteLLM sign-in. A stdio server has no upstream that checks the caller, so send a LiteLLM key, or set `general_settings.mcp_stdio_true_passthrough_key_sign_in: false`. See [PR #58928](https://github.com/BerriAI/litellm/pull/58928).
+
+**A JSON credential document sent as `api_key` needs `allow_client_side_credentials`.** A request that sends a JSON object as `api_key` in the body or in a forwarded `x-api-key` header is refused. Set `general_settings.allow_client_side_credentials: true` to accept these documents. The setting is proxy-wide and also permits other credential and endpoint overrides from clients. See [PR #58928](https://github.com/BerriAI/litellm/pull/58928).
+
+**Pass-through endpoints honor every `auth` value the management API accepts.** Before, only the boolean `auth: true` turned on the LiteLLM key check. An endpoint stored with a value such as `auth: "true"` or `auth: 1` now requires a key. Send a LiteLLM key, or set `auth: false` on endpoints that must stay open. See [PR #58928](https://github.com/BerriAI/litellm/pull/58928).
+
+**MCP servers named next to a toolset on `/v1/responses` are limited to servers the key already holds.** Before, a server named in the request was added even when the key had no grant for it. Grant the server or its access group to the key. See [PR #58928](https://github.com/BerriAI/litellm/pull/58928).
+
+**Team guardrail registration refuses an `api_base` that resolves to a private, loopback or link-local address.** Before, the proxy accepted any `api_base`. Now registration returns 400 for these hosts. To allow a trusted internal host, add it to `general_settings.user_url_allowed_hosts`. See [PR #58928](https://github.com/BerriAI/litellm/pull/58928).
+
+**`x-mcp-debug-outbound-url` shows only the upstream scheme, host and port.** Stop reading the path, query or credentials from this header. See [PR #56446](https://github.com/BerriAI/litellm/pull/56446).
+
 :::
 
 ## Key Highlights
@@ -114,6 +142,15 @@ Changes from [`v1.113.0`](/release_notes/v1.113.0/v1-113-0), the previous stable
 - **Keys, teams and auth:** Fixed personal keys with no model list showing the whole model catalog instead of the owner's models - [PR #57447](https://github.com/BerriAI/litellm/pull/57447)
 - **Keys, teams and auth:** Fixed key and team access settings applying unevenly to MCP tool selection, pass-through and team guardrails - [PR #58930](https://github.com/BerriAI/litellm/pull/58930)
 - **Keys, teams and auth:** Changed `/audit` endpoints to require the proxy admin or proxy admin viewer role - [PR #57202](https://github.com/BerriAI/litellm/pull/57202)
+- **Guardrails:** Changed team-submitted guardrails to run only on their own team's requests, set `team_guardrails_apply_to_all_teams: true` for every team - [PR #58928](https://github.com/BerriAI/litellm/pull/58928)
+- **Guardrails:** Changed team-submitted guardrails to keep `os.environ/` references as written, set `team_guardrails_resolve_os_environ: true` to resolve them - [PR #58928](https://github.com/BerriAI/litellm/pull/58928)
+- **Guardrails:** Changed team guardrail registration to refuse an `api_base` that resolves to a private, loopback or link-local address - [PR #58928](https://github.com/BerriAI/litellm/pull/58928)
+- **MCP:** Changed stdio MCP servers with `true_passthrough` auth to require a LiteLLM key - [PR #58928](https://github.com/BerriAI/litellm/pull/58928)
+- **MCP:** Fixed `/v1/responses` adding MCP servers the key does not hold when the request names them next to a toolset - [PR #58928](https://github.com/BerriAI/litellm/pull/58928)
+- **Pass-through:** Fixed pass-through endpoints stored with `auth: "true"` or `auth: 1` being served without a LiteLLM key - [PR #58928](https://github.com/BerriAI/litellm/pull/58928)
+- **Pass-through:** Fixed Langfuse pass-through following redirects to hosts the outbound URL check refuses, when the caller selects the Langfuse host - [PR #58928](https://github.com/BerriAI/litellm/pull/58928)
+- **Keys, teams and auth:** Changed JSON credential documents sent as `api_key` to require `allow_client_side_credentials: true` - [PR #58928](https://github.com/BerriAI/litellm/pull/58928)
+- **Keys, teams and auth:** Fixed users creating keys for other users when Python runs in optimized mode (`python -O`) - [PR #58928](https://github.com/BerriAI/litellm/pull/58928)
 - **Deployment:** Fixed the FIPS image decrypting the Redis TLS client key outside the AWS-LC FIPS module - [PR #55972](https://github.com/BerriAI/litellm/pull/55972)
 - **Deployment:** Fixed the native database pool ignoring `connect_timeout` and `database_connect_timeout` - [PR #56443](https://github.com/BerriAI/litellm/pull/56443)
 - **Deployment:** Fixed Moyai connect codes being signed outside the FIPS provider in the FIPS image - [PR #56918](https://github.com/BerriAI/litellm/pull/56918)
