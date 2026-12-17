@@ -20,16 +20,16 @@ export LITELLM_TELEMETRY_DISABLED=true
 
 ### What is collected
 
-The Gateway sends a `deployment_heartbeat` event on startup and once every 24 hours, plus low-frequency `feature_milestone` (such as `first_request_served`) and `setting_toggled` events. The CLI sends a `cli_command` event containing only the top-level command and subcommand name (never arguments or flags). Every outbound request runs asynchronously with a short timeout (3 seconds on the Gateway, 1.5 seconds on the CLI) and fails silently without blocking startup or user traffic.
+The Gateway sends a `deployment_heartbeat` event on startup, once after a 15-minute warm-up window, every 6 hours after that, and once on graceful shutdown if any requests were served since the last heartbeat, plus low-frequency `feature_milestone` (such as `first_request_served`) and `setting_toggled` events. The CLI sends a `cli_command` event containing only the top-level command and subcommand name (never arguments or flags). Every outbound request runs asynchronously with a short timeout (3 seconds on the Gateway, 1.5 seconds on the CLI) and fails silently without blocking startup or user traffic.
 
 | Event | Surface | Fields |
 |---|---|---|
-| `deployment_heartbeat` | `gateway` | `schema_version`, `distinct_id`, `litellm_version`, `python_version`, `os`, `arch`, `is_ci`, `is_docker`, `is_k8s`, `ephemeral`, `has_db`, `has_redis`, `rust_router_enabled`, `store_model_in_db`, `routing_strategy`, `cache_backend`, `configured_providers`, `configured_models`, `guardrail_types`, `callback_types`, `mcp_server_count`, `mcp_transports`, `has_a2a_agents`, `has_virtual_keys`, `has_teams`, `has_budgets`, `has_jwt_auth`, `has_sso`, `volume_bucket`, `used_in_last_24h` |
+| `deployment_heartbeat` | `gateway` | `schema_version`, `distinct_id`, `litellm_version`, `python_version`, `os`, `arch`, `is_ci`, `is_docker`, `is_k8s`, `ephemeral`, `has_db`, `has_redis`, `rust_router_enabled`, `store_model_in_db`, `routing_strategy`, `cache_backend`, `configured_providers`, `configured_models`, `guardrail_types`, `callback_types`, `mcp_server_count`, `mcp_transports`, `has_a2a_agents`, `has_virtual_keys`, `has_teams`, `has_budgets`, `has_jwt_auth`, `has_sso`, `window_seconds`, `volume_bucket`, `endpoint_volume_buckets`, `used_in_last_24h` |
 | `feature_milestone` | `gateway` | `schema_version`, `distinct_id`, `milestone` (for example `first_request_served`) |
 | `setting_toggled` | `gateway` | `schema_version`, `distinct_id`, `setting`, `enabled` |
 | `cli_command` | `cli` | `schema_version`, `distinct_id`, `command`, `subcommand`, `litellm_version`, `python_version`, `os`, `arch`, `is_ci`, `ephemeral` |
 
-`volume_bucket` reports only a coarse order-of-magnitude range for the prior 24 hours: `0`, `1-100`, `100-10k`, `10k-1M`, or `1M+`. `used_in_last_24h` contains booleans (`requests`, `rust`, `cache`, `mcp`) and bounded lists (`endpoints`, `providers`, `models`, `guardrails`, `callbacks`) showing which features saw activity in the prior 24 hours. Any model name, provider prefix, guardrail, or callback not in LiteLLM's built-in public allowlists is replaced with `"custom"` before leaving the process.
+`window_seconds` records the elapsed seconds covered by that heartbeat window (`0` on the startup heartbeat, ~900 on the warm-up heartbeat, ~21600 on steady-state 6-hour heartbeats, or the partial window on graceful shutdown). `volume_bucket` reports only a coarse order-of-magnitude range for the window: `0`, `1-100`, `100-10k`, `10k-1M`, or `1M+`. `endpoint_volume_buckets` maps canonical matched route templates (such as `/chat/completions`, `/responses`, `/messages`, `/embeddings`, or `/mcp`, never raw request paths or query strings) to those same coarse buckets. `used_in_last_24h` contains booleans (`requests`, `rust`, `cache`, `mcp`) and bounded lists (`endpoints`, `providers`, `models`, `guardrails`, `callbacks`) showing which features saw activity during the window. Any model name, provider prefix, guardrail, or callback not in LiteLLM's built-in public allowlists is replaced with `"custom"` before leaving the process.
 
 Example `deployment_heartbeat` payload:
 
@@ -66,7 +66,12 @@ Example `deployment_heartbeat` payload:
     "has_budgets": true,
     "has_jwt_auth": false,
     "has_sso": false,
+    "window_seconds": 21600,
     "volume_bucket": "100-10k",
+    "endpoint_volume_buckets": {
+      "/chat/completions": "100-10k",
+      "/mcp": "1-100"
+    },
     "used_in_last_24h": {
       "requests": true,
       "rust": false,
@@ -86,7 +91,7 @@ Open-source telemetry never collects prompts, completions, API keys, user IDs, t
 
 ### Anonymous deployment ID and database load
 
-When the Gateway has a database, it reuses the random `telemetry_instance_id` stored in `LiteLLM_Config` so all workers and replicas in one deployment share a single anonymous identifier. Activity flags and the coarse volume bucket are kept strictly in memory, so open-source telemetry adds zero per-request database reads or writes and only a single primary-key lookup on startup.
+When the Gateway has a database, it reuses the random `telemetry_instance_id` stored in `LiteLLM_Config` so all workers and replicas in one deployment share a single anonymous identifier. Activity flags and coarse volume buckets are kept strictly in memory and flushed on the 15-minute warm-up, every 6 hours, and on graceful shutdown, so open-source telemetry adds zero per-request database reads or writes and only a single primary-key lookup on startup. Abrupt process termination (such as `SIGKILL` or an OOMKill) discards any unflushed in-memory window.
 
 Without a database, both the Gateway and the CLI store a random UUID in `~/.config/litellm/telemetry_id` (respecting `XDG_CONFIG_HOME`). When the filesystem is read-only, the process falls back to an in-memory UUID tagged with `ephemeral: true`. The ingestion endpoint at `https://telemetry.litellm.ai/v1/events` validates every payload against a strict property allowlist, strips unknown fields, discards client IP addresses, and disables GeoIP enrichment.
 
