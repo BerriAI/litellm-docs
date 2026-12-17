@@ -185,7 +185,7 @@ export default function OpenCodeSSO() {
           in with their <a href="https://github.com/anomalyco/opencode/pull/68709">company SSO</a> instead of an API key.
         </p>
         <p className={styles.releaseNote}>
-          Needs <Link to="/release_notes/v1.112.0/v1-112-0">LiteLLM v1.112.0</Link> or later.
+          Needs <a href="https://github.com/anomalyco/opencode/releases/tag/v2.6.0">OpenCode v2.6.0</a> and <Link to="/release_notes/v1.112.0/v1-112-0">LiteLLM v1.112.0</Link> or later.
         </p>
 
         <h2>Key benefits</h2>
