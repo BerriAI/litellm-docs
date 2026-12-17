@@ -65,7 +65,7 @@ curl -X POST 'http://0.0.0.0:4000/credentials' \
 
 The database and the credential endpoints keep the reference, never the secret it points to. The gateway looks references up again each time it reloads models and credentials from the database, so a rotated secret takes effect without a restart once the secret manager's own cache expires. For HashiCorp Vault that cache lasts `HCP_VAULT_REFRESH_INTERVAL` seconds, 86400 by default, so lower it if you rotate more often than you can wait.
 
-Only a proxy admin can save an `os.environ/` reference on a credential, or edit a credential that holds one. If a name cannot be found or the secret manager cannot be reached, requests that use the credential fail at the provider, and the gateway log names the credential and the reference.
+Only a proxy admin can save an `os.environ/` reference on a credential, or edit a credential that holds one. If the secret manager cannot be reached, or a name has been removed from it, the credential keeps the last value the gateway read until a read works again or the gateway restarts. A name that was never read is sent as written, so the provider rejects the request. The gateway log names the credential and the reference in both cases.
 
 Vertex AI pass-through requests that name a project and location in the URL keep the value read when the model was loaded. Restart the gateway or save the model again to pick up a rotated secret there.
 
