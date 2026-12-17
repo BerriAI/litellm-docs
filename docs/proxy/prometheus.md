@@ -80,9 +80,9 @@ export OTEL_EXPORTER_OTLP_ENDPOINT="http://otel-collector:4318"
 
 The metric names, label names, and the settings in [Configuring Metrics and Labels](#configuring-metrics-and-labels) are the same in every mode. Counters and histograms are pushed with delta temporality: each push carries only what was recorded since the previous push, and the worker forgets those series afterwards, so the receiver does the aggregation. A counter keeps the name the proxy gives it and does not get the `_total` suffix a Prometheus scrape adds. Gauges are pushed as their current value on every push
 
-The push also carries the `litellm_` metrics the proxy records outside this callback: [`litellm_in_flight_requests`](#pod-health-metrics), the `prometheus_system` service metrics with the Redis circuit breaker, and the admission control, spend log cleanup, accounting, and Lens export metrics when those features are on. Their counters and histograms are pushed as deltas too, and a counter is pushed under the name a scrape shows without its `_total` suffix. `litellm_in_flight_requests` is a per-worker gauge, so sum it across instances
+The push also carries the `litellm_` metrics the proxy records outside this callback: [`litellm_in_flight_requests`](#pod-health-metrics), the `prometheus_system` service metrics with the Redis circuit breaker, and the admission control, spend log cleanup, accounting, and Lens export metrics when those features are on.
 
-Each worker pushes on its own and identifies itself with the resource attributes `service.name` (`OTEL_SERVICE_NAME`, default `litellm`) and `service.instance.id` (`<hostname>:<pid>`). Sum counters and histograms across instances. A gauge such as a remaining budget is reported by every worker that has seen it, so query it with `max` or the latest value across instances
+Each worker pushes on its own and identifies itself with the resource attributes `service.name` (`OTEL_SERVICE_NAME`, default `litellm`) and `service.instance.id` (`<hostname>:<pid>`). Sum counters, histograms, and the per-worker gauge `litellm_in_flight_requests` across instances. A gauge such as a remaining budget is reported by every worker that has seen it, so query it with `max` or the latest value across instances
 
 The exporter reads the standard OpenTelemetry variables
 
@@ -94,13 +94,6 @@ The exporter reads the standard OpenTelemetry variables
 | `OTEL_METRIC_EXPORT_INTERVAL` | `60000` | Milliseconds between pushes. A value below `1000` or one that is not a finite number is ignored and the default is used |
 
 In `otlp` mode `prometheus_metrics_max_series_per_metric` counts the series of one push window for counters and histograms, with the same `other` overflow series, and `prometheus_metrics_ttl_seconds` works with any number of workers. Gauges are the only state a worker keeps between pushes, so in `otlp` mode a gauge that has not been written for `3600` seconds is dropped by default, which stops the worker pushing the budget and rate limit gauges of keys, teams, and users that went idle. Set `prometheus_metrics_ttl_seconds` to change that window. In `both` mode no gauge expires unless the TTL is set, as with the scrape
-
-```yaml showLineNumbers title="config.yaml"
-litellm_settings:
-  callbacks: ["prometheus"]
-  prometheus_metrics_export_mode: otlp
-  prometheus_metrics_ttl_seconds: 3600
-```
 
 A push that fails is logged and its window is dropped; the worker does not buffer it for a retry. The receiver has to accept delta temporality. The OpenTelemetry Collector and the Datadog Agent do. A Prometheus server ingesting OTLP directly needs its delta-to-cumulative feature or a Collector with the `deltatocumulative` processor in front of it
 
