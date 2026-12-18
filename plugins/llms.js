@@ -808,9 +808,11 @@ module.exports = function llmsPlugin(context) {
 
       const rustMd = rustMigrationMarkdown();
       await writeMd('/rust-migration', rustMd, {
+        // React page; its markdown headings do not match HTML heading anchors.
         title: 'LiteLLM Rust Migration',
         type: 'page',
-        titleInSource: true,
+        titleInSource: false,
+        sourceEnd: 0,
       });
 
       // llms.txt
