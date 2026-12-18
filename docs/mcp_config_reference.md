@@ -51,9 +51,9 @@ Expected: a JSON-RPC `result` whose `tools` array contains prefixed tool names f
 
 <SinceVersion v="1.116.0" />
 
-If your client already adds the server name or looks up tools by their original names, enable this proxy-wide setting. It applies only when the URL or header identifies one server. Shared catalogs keep their prefixes.
+If your client already adds the server name, LiteLLM can omit its own prefix. For example, with the default separator, `/mcp/slack` lists `slack_send_message` instead of `slack-slack_send_message`. The `slack_` in the original tool name stays intact.
 
-Add the following to `config.yaml`:
+Enable this once for the proxy in `config.yaml`. It applies when a client selects one server by URL or header.
 
 ```yaml
 general_settings:
@@ -64,9 +64,9 @@ The default is `false`. Restart all proxy instances after you edit `config.yaml`
 
 If you manage settings in the database instead, leave the option out of `config.yaml`. Values set in that file are read-only in the Admin UI. Open **Settings** > **Router Settings** > **General**. Turn on `mcp_unprefixed_single_server_tools` and select **Update**.
 
-After all instances pick up the change, start a fresh `tools/list` request without a cursor.
+After all instances pick up the change, refresh the client's tool list. Start with `tools/list` without a cursor. If the client stores tool names in prompts or permission rules, check those names against the new list.
 
-For example, suppose the server `wiki` provides `read_wiki_structure`. The client sees these names:
+For a server named `wiki` that provides `read_wiki_structure`, the request determines which name the client sees.
 
 | Client request | Default | Setting enabled |
 | --- | --- | --- |
@@ -89,11 +89,15 @@ Replace `http://localhost:4000` with your proxy URL and `wiki` with your server 
 
 Look for `"name":"read_wiki_structure"` in `result.tools` for the example server. Use the returned name in `tools/call` with the same URL or header. Existing calls to `wiki-read_wiki_structure` still work.
 
-If a name still has a prefix, check for a conflict with a gateway tool or a server prefix. For example, suppose `wiki` also provides `wiki-read_wiki_structure`. LiteLLM lists that second tool as `wiki-wiki-read_wiki_structure` so existing calls still reach the first tool.
+### Why a prefix can remain
 
-Explicit `tool_name_to_display_name` overrides take precedence. Toolsets, access groups, and requests that name multiple servers keep their existing names, even when only one server matches. If one server's alias matches another server's name, use a unique alias to get upstream names.
+LiteLLM keeps the prefix if the original name matches a gateway tool or a configured display name, or if it starts with a recognized server prefix and separator. This rule applies even when the current page shows no conflict. For example, a call to `wiki-read` already means `read` on `wiki`. A separate upstream tool named `wiki-read` stays listed as `wiki-wiki-read` so a client with a cached name cannot call the wrong tool.
 
-To restore prefixed names, turn off the switch and select **Update**, or set the option to `false` in `config.yaml` and restart all proxy instances. Refresh the client's tool list.
+Explicit `tool_name_to_display_name` overrides take precedence. The shared `/mcp` endpoint without a selector, toolsets, access groups, and requests that name multiple servers keep their existing names, even when the key can reach only one server. If one server's alias matches another server's name, use a unique alias to get upstream names.
+
+### Restore the default
+
+Turn off the switch and select **Update**, or set the option to `false` in `config.yaml` and restart all proxy instances. Refresh the client's tool list.
 
 ## Transport matrix
 
