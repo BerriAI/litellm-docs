@@ -751,7 +751,7 @@ const sidebars = {
             "proxy/request_tags",
             "proxy/billing",
             "proxy/custom_pricing",
-            "proxy/spend_capture_rate",
+            { type: "doc", id: "proxy/spend_capture_rate", label: "Provider Cost Reconciliation (Beta)" },
             { type: "doc", id: "proxy/billing_metrics", className: "sidebar-enterprise" },
             "proxy/ptu_flat_cost",
             "proxy/pricing_calculator",

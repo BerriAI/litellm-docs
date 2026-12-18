@@ -5,8 +5,8 @@ description: Compare the spend LiteLLM tracked for OpenAI, Anthropic, Amazon Bed
 
 # Provider Cost Reconciliation
 
-:::info
-Provider cost reconciliation ships in an upcoming release, so it is not in the current stable version yet
+:::info[Beta]
+Provider cost reconciliation is in beta, so its settings, endpoint and dashboard tab can change before general availability. It ships in an upcoming release, so it is not in the current stable version yet
 :::
 
 Provider cost reconciliation compares the spend LiteLLM tracked for a provider against what that provider billed for
@@ -337,7 +337,7 @@ case `below_threshold` is `false`. Values are returned as computed, without roun
 
 ## Admin UI
 
-Proxy admins see the same comparison in the dashboard under Usage, in the Provider Cost Reconciliation (Beta) tab next to Errors. It reads
+Proxy admins see the same comparison in the dashboard under Usage, in the Provider Cost Reconciliation tab next to Errors, which carries a Beta badge. It reads
 every provider at once and defaults to the 30 UTC days that end today. Days newer than the settle days field (3 by
 default) are shown faded and left out of the totals, since the bill for them is not final. Three cards give the billed
 dollars, the dollars LiteLLM tracked and the difference, each split per provider; a provider whose bill cannot be read
