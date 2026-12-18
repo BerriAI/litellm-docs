@@ -26,6 +26,12 @@ print(response.choices[0].message.content)
 
 The SDK uses an explicit `api_key` argument first, then `FORGE_API_KEY`, then `COREWEAVE_API_KEY`. If you use `WANDB_API_KEY`, see [Weights & Biases Inference](./wandb_inference.md) for the `wandb/` prefix.
 
+## LoRA adapters
+
+For a [CoreWeave LoRA adapter](https://docs.coreweave.com/products/inference/serverless/lora), prefix the full artifact URI with `coreweave/`. For example, set `model="coreweave/wandb-artifact:///team/project/adapter:v0"` and replace `team/project/adapter:v0` with your artifact path and version. Keep all three slashes after `wandb-artifact:`.
+
+If the adapter supports tool calls, pass `tools` and `tool_choice` as you would for the base model. LiteLLM forwards both even when the adapter is absent from its model list.
+
 ## LiteLLM Proxy
 
 Save this as `config.yaml`. The proxy reads the Forge key from its environment and exposes the model to clients as `glm-5.3-flash`.
@@ -59,3 +65,9 @@ curl -N http://localhost:4000/v1/chat/completions \
     "stream": true
   }'
 ```
+
+## Cost estimates
+
+For listed models, LiteLLM estimates spend from uncached input, cached input, and output tokens. To check the rates, find the model ID without the `coreweave/` prefix under `coreweave.models` in the [CoreWeave catalog](https://trace.wandb.ai/inference/modelsdev/models). The `cost` fields `input`, `cache_read`, and `output` are in US dollars per million tokens.
+
+For an unlisted adapter, [configure pricing on the proxy](../proxy/custom_pricing.md) to track its cost.
