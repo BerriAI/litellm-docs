@@ -177,3 +177,38 @@ Example set in Team/Key Metadata, you can set From UI:
 ```
 {"zguard_policy_id": 100}
 ```
+
+## 9. Streaming Responses (Optional)
+
+A `post_call` guardrail also scans streamed responses on `/v1/chat/completions`, `/v1/messages` and `/v1/responses`. By default LiteLLM streams text to the client as it arrives and sends the text so far to Zscaler AI Guard every 5 chunks. A block ends the stream with an error event, so any text that arrived before the blocking scan has already reached the client.
+
+To change that, set these keys under the guardrail's `litellm_params`. You can also set them under **Optional params** when you add or edit the guardrail in the Admin UI.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `streaming_buffer_until_moderated` | `false` | Hold the streamed text until Zscaler AI Guard allows the finished response, so a blocked response never reaches the client. The client sees no text until the stream ends. A block returns HTTP 400 on `/v1/chat/completions` and `/v1/messages`, and a `response.failed` event on `/v1/responses`. |
+| `streaming_buffer_release_on_scan` | `false` | With `streaming_buffer_until_moderated`, release the held text after each passing scan instead of at the end of the stream. |
+| `streaming_end_of_stream_only` | `false` | Scan once over the finished response instead of every few chunks. Text still streams live and is not held back, so a block only adds an error event after the full response. |
+| `streaming_sampling_rate` | `5` | Scan every Nth chunk. `1` scans before every chunk, which stops a flagged response sooner and makes one Zscaler AI Guard call per chunk. |
+| `streaming_scan_in_background` | `false` | Keep streaming while a sampled scan runs instead of pausing for it. A block still ends the stream when the scan returns. Ignored when buffering or scanning only at the end. |
+
+```yaml
+guardrails:
+  - guardrail_name: "zscaler-ai-guard-post-guard"
+    litellm_params:
+      guardrail: zscaler_ai_guard
+      mode: "post_call"
+      api_key: os.environ/ZSCALER_AI_GUARD_API_KEY
+      policy_id: os.environ/ZSCALER_AI_GUARD_POLICY_ID
+      streaming_buffer_until_moderated: true   # hold the stream until AI Guard allows it
+```
+
+On `/v1/messages`, LiteLLM sends a `ping` event after 15 seconds without output, and that fixes the HTTP status at 200. A buffered response that is blocked after the first ping still sends no text, but the block arrives as an `error` event instead of HTTP 400.
+
+If a request runs more than one `post_call` guardrail, list the buffering Zscaler guardrail first. A guardrail that streams live and blocks partway leaves only the cut-off text for the buffering one to scan, and Zscaler AI Guard may allow that part. In a policy pipeline, a Zscaler step holds the stream unless `streaming_buffer_until_moderated` is `false`.
+
+Zscaler AI Guard can allow partial text and then block the same text once more of the response has arrived. If flagged text must never reach the client, use `streaming_buffer_until_moderated: true` without `streaming_buffer_release_on_scan`.
+
+Buffered responses on `/v1/chat/completions` and `/v1/responses` send nothing until the response is finished. If a load balancer in front of LiteLLM closes idle connections, raise its idle timeout above your longest response.
+
+Each scan is one Zscaler AI Guard call over all the text so far, so a lower `streaming_sampling_rate` means more calls for each streamed response. A value that isn't valid for its setting, such as `streaming_sampling_rate: 0`, is ignored with a warning in the proxy log. The settings can also sit under `optional_params`. If both places set the same key, the top-level value wins. If the top-level value is missing or invalid, the one under `optional_params` applies, and then the default.
