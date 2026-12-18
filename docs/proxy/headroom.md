@@ -43,6 +43,7 @@ guardrails:
       mode: pre_call
       api_base: https://your-headroom-service
       api_key: os.environ/HEADROOM_API_KEY  # the HEADROOM_PROXY_TOKEN Headroom was started with
+      ccr_retrieval: false  # leave on only when LiteLLM runs in the same container or pod as Headroom
 #     default_on: true [OPTIONAL]
 ```
 
@@ -165,6 +166,8 @@ Concretely: with `default_on: false` and no `headroom-compression` attached to t
 
 <SinceVersion v="1.116.0" />
 
+For testing ahead of the stable cut, use the [v1.116.0-dev.1](https://github.com/BerriAI/litellm/releases/tag/v1.116.0-dev.1) dev release.
+
 By default the guardrail sends Headroom only the messages it may compress, and Headroom compresses each request on its own. In a long agent session that can cost more than it saves. The provider's prompt cache matches a request byte for byte from the start, so when an earlier turn comes back from Headroom in a different form than it did last time, the cached prefix no longer matches and the provider bills it again at the full input rate.
 
 `gateway_turn: true` sends Headroom the request's messages, system prompt, tools and tool choice in one call, together with a session id LiteLLM derives from the caller's session. Headroom remembers what it returned for each earlier turn of that session and returns those turns unchanged, compressing only what is new, so the prefix the provider cached on the previous turn still matches. LiteLLM then forwards the request Headroom returns. Use it for long, tool-heavy sessions such as Claude Code or Codex sent through LiteLLM. For one-off prompts and short chats, the default per-message compression is the better fit.
@@ -211,7 +214,7 @@ The response carries `x-litellm-applied-guardrails: headroom-compression`, and t
 
 | `compression_mode` | What Headroom changes | Trade-off |
 | ------------------ | --------------------- | --------- |
-| `lossless` (default) | Mostly tool definitions. It removes annotations such as examples, titles and deprecation flags, and collapses the whitespace in descriptions. Tool output keeps the same information but can change form. Headroom strips terminal color codes, replaces a long run of one identical line with a repeat count, groups grep matches under file or directory headings, drops `index` lines from diffs and groups long file listings by directory. | The model gets the same information, so answers should not change, apart from the schema problem below. It saves little on chat and more on grep, diff and repetitive tool output, and the main gain is that prompt caching keeps working. Set `HEADROOM_LOSSLESS_COMPACTION=0` on the Headroom container to leave tool output as it is. |
+| `lossless` (default) | Mostly tool definitions. It removes annotations such as examples, titles and deprecation flags, and collapses the whitespace in descriptions. Tool output keeps the same information but can change form. Headroom strips terminal color codes, replaces a long run of one identical line with a repeat count, groups grep matches under file or directory headings, drops `index` lines from diffs and groups long file listings by directory. | Apart from the hashes in diff `index` lines and the schema problem below, the model gets the same information, so answers should not change. It saves little on chat and more on grep, diff and repetitive tool output, and the main gain is that prompt caching keeps working. Set `HEADROOM_LOSSLESS_COMPACTION=0` on the Headroom container to leave tool output as it is. |
 | `lossy_inline` | Also shortens large tool output in place, for example by writing a big JSON array in a more compact form or dropping items from it, and by dropping log lines it judges less important. How much it saves depends on the content. | Saves far more tokens, but can drop a detail the model needed and so change an answer, and on this path the model cannot fetch the original back. Pick it when token cost matters more than exact tool output. |
 
 headroom-ai 0.46.0 also removes keys such as `title`, `example` and `deprecated` where they are data rather than annotations, since it drops them everywhere except directly under `properties`. Objects inside a tool's `enum`, `const` and `default` values lose them, so a model that follows the schema can send a value the tool rejects. Entries with those names under `$defs`, `definitions`, `patternProperties` or `dependentSchemas` go too, as does every `$id`, which breaks any `$ref` that points to them ([headroom#5340](https://github.com/headroomlabs-ai/headroom/pull/5340) tracks the fix). Rename such keys and entries if your tools use them.
@@ -355,8 +358,8 @@ With `gateway_turn: true` and `compression_mode: lossless`, Headroom mostly trim
 | `unreachable_fallback` | str | `fail_closed` (default) rejects the request when Headroom is unreachable or errors. `fail_open` logs a critical error and forwards the request uncompressed. |
 | `timeout` | float | <SinceVersion v="1.101.0" /> Seconds to wait for one call to Headroom. Defaults to `60`. |
 | `ccr_retrieval` | bool | <SinceVersion v="1.102.0" /> Per-message compression only. Adds the `headroom_retrieve` tool so the model can fetch original content Headroom compressed, served through `/v1/retrieve` on loopback. Defaults to `true`. Set `false` unless LiteLLM runs in the same container or pod as Headroom. Has no effect on the gateway turn. |
-| `gateway_turn` | bool | Send Headroom the request's messages, system prompt, tools and tool choice in one call and apply what it returns, keeping the prompt cache warm within a session. Needs headroom-ai 0.44.0 or later. Defaults to `false`. See [Keep the prompt cache warm](#keep-the-prompt-cache-warm-gateway-turn). |
-| `compression_mode` | str | Gateway turn only. `lossless` (default) trims tool definitions and rewrites some tool output into a shorter form with the same information. `lossy_inline` also shortens large tool output in place, with no way to get the original back. |
+| `gateway_turn` | bool | <SinceVersion v="1.116.0" /> Send Headroom the request's messages, system prompt, tools and tool choice in one call and apply what it returns, keeping the prompt cache warm within a session. Needs headroom-ai 0.44.0 or later. Defaults to `false`. See [Keep the prompt cache warm](#keep-the-prompt-cache-warm-gateway-turn). |
+| `compression_mode` | str | <SinceVersion v="1.116.0" /> Gateway turn only. `lossless` (default) trims tool definitions and rewrites some tool output into a shorter form with nearly the same information. `lossy_inline` also shortens large tool output in place, with no way to get the original back. |
 
 ## Environment variables
 
