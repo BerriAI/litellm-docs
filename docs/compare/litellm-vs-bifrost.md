@@ -57,7 +57,8 @@ docker run \
   -e OPENAI_API_KEY="$OPENAI_API_KEY" \
   -e LITELLM_MASTER_KEY="$LITELLM_MASTER_KEY" \
   -p 4000:4000 \
-  docker.litellm.ai/berriai/litellm:main-stable
+  docker.litellm.ai/berriai/litellm:main-stable \
+  --model openai/{{openai_small}}
 ```
 
 See the [Docker Quickstart](/docs/proxy/docker_quick_start), [Helm Deployment Guide](/docs/proxy/deploy/helm), and [Benchmarks](/docs/benchmarks) for production sizing and configuration.
