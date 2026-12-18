@@ -227,7 +227,9 @@ model_list:
       mode: audio_speech
 ```
 
-Before upgrading, check that each text to speech deployment's `voice`, and any `voice` in its `health_check_params`, is one its provider accepts. A wrong voice in either place now reads unhealthy, and with [health check routing](./health_check_routing.md) on, requests skip that deployment while the model has another healthy one, until you fix the voice or set `health_check_voice`, which changes only the probe.
+DashScope sometimes rejects a valid voice with `Invalid voice specified`, so a voice that fails one probe and passes the next is fine. A voice that never passes is the one to fix.
+
+Before upgrading, check that each text to speech deployment's `voice`, and any `voice` in its `health_check_params`, is one its provider accepts. A wrong voice in either place now reads unhealthy. With [health check routing](./health_check_routing.md) on, requests skip that deployment while the model has another healthy one. With `general_settings.model_list_healthy_only: true`, or `healthy_only=true` on `/v1/models`, a model whose deployments all fail this way drops out of `/v1/models` and `/v1/model/info`, though requests to it still work. Fix the voice, or set `health_check_voice`, which changes only the probe.
 
 ### Audio output chat models
 
