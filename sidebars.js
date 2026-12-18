@@ -1752,6 +1752,7 @@ const sidebars = {
             "search/deepseek",
             "search/webiq",
             "search/seltz",
+            "search/wikivectors",
           ]
         },
         "skills",
