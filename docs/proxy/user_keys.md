@@ -11,7 +11,6 @@ LiteLLM Proxy is **OpenAI-Compatible**, and supports:
 * /moderations 
 * /audio/transcriptions
 * /audio/speech
-* [Assistants API endpoints](https://docs.litellm.ai/docs/assistants)
 * [Batches API endpoints](https://docs.litellm.ai/docs/batches)
 * [Fine-Tuning API endpoints](https://docs.litellm.ai/docs/fine_tuning)
 

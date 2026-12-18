@@ -1,4 +1,5 @@
 ---
+keywords: [guardrails, configure guardrails, guardrails setup]
 title: "LLM Guardrails on LiteLLM AI Gateway: Quick Start"
 sidebar_label: "Guardrails - Quick Start"
 description: "Add prompt injection detection and PII masking to the LiteLLM AI Gateway: define guardrails in config.yaml, pick a mode and set default-on rules."
@@ -293,7 +294,7 @@ litellm_settings:
 
 ### Where the skip flags apply
 
-**Where these apply:** The **unified** guardrail path (providers that implement `apply_guardrail` and run through LiteLLM’s message translation layer) on **OpenAI Chat Completions** (`/v1/chat/completions`) and **Anthropic Messages** (`/v1/messages`). Examples include Presidio, Bedrock guardrails, `litellm_content_filter`, OpenAI Moderation, Generic Guardrail API, and custom code guardrails that define `apply_guardrail`. **Lakera v2** also honors both flags, despite running via a direct hook rather than the unified path; see [Lakera AI](./lakera_ai#supported-params). **hide-secrets** honors `skip_tool_message_in_guardrail` on both routes the same way, but not the system-message flag; see [Secret Detection](./secret_detection#skip-tool-results).
+**Where these apply:** The **unified** guardrail path (providers that implement `apply_guardrail` and run through LiteLLM's message translation layer) on **OpenAI Chat Completions** (`/v1/chat/completions`), **Anthropic Messages** (`/v1/messages`), and [realtime sessions](./realtime_guardrails#choose-which-messages-a-guardrail-screens). Examples would be Presidio, Bedrock guardrails, `litellm_content_filter`, OpenAI Moderation, the Generic Guardrail API, and custom code guardrails that define `apply_guardrail`. **Lakera v2** also respects both flags on Chat Completions and Anthropic Messages, even though it's running via a direct hook rather than the unified path (see [Lakera AI](./lakera_ai#supported-params)). **hide-secrets** respects `skip_tool_message_in_guardrail` on those two routes in the same way, but not the system message flag (see [Secret Detection](./secret_detection#skip-tool-results)). Neither of these runs on realtime sessions.
 
 **Where these do *not* apply:** Other guardrails that run only via direct hooks on the raw request (e.g. Aporia, DynamoAI, Javelin, Lasso, Pangea, Model Armor, Azure Content Safety hooks, Guardrails AI, AIM, Cato Networks, tool permission, MCP security). These flags also do not apply to other routes until those endpoints use the same translation layer (e.g. Responses API, embeddings, speech).
 
@@ -307,7 +308,7 @@ Need to distribute guardrail requests across multiple accounts or regions? See [
 
 ### Refuse to start when a guardrail fails to load
 
-<SinceVersion v="1.114.0" />
+<SinceVersion v="1.116.0" />
 
 By default, when a guardrail in `config.yaml` fails its configuration checks, for example because a PANW Prisma AIRS guardrail has no API key, its `mode` is not supported, or one of its `litellm_params` has an invalid value, the proxy logs `Skipping guardrail '<name>': invalid configuration, proxy is starting WITHOUT this guardrail` and starts anyway. Traffic is then served without that guardrail, even when it is `default_on: true` or a request names it. A guardrail that fails at startup with any other kind of error already stops the proxy, with or without this setting. Guardrails that read their API key only on the first request, such as Lakera, load without a key, so the missing key shows up as a request error instead.
 
@@ -350,16 +351,16 @@ litellm --config config.yaml --detailed_debug
 
 
 
-Expect this to fail since since `ishaan@berri.ai` in the request is PII
+Expect this to fail since since `bob@example.com` in the request is PII
 
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-npnwjPQciVRok5yNZgKmFQ" \
+  -H "Authorization: Bearer sk-your-key" \
   -d '{
     "model": "{{openai_small}}",
     "messages": [
-      {"role": "user", "content": "hi my email is ishaan@berri.ai"}
+      {"role": "user", "content": "hi my email is bob@example.com"}
     ],
     "guardrails": ["aporia-pre-guard", "aporia-post-guard"]
   }'
@@ -394,7 +395,7 @@ Expected response on failure
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-npnwjPQciVRok5yNZgKmFQ" \
+  -H "Authorization: Bearer sk-your-key" \
   -d '{
     "model": "{{openai_small}}",
     "messages": [
@@ -430,11 +431,11 @@ In this request, the guardrail `aporia-pre-guard` will run on every request beca
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-npnwjPQciVRok5yNZgKmFQ" \
+  -H "Authorization: Bearer sk-your-key" \
   -d '{
     "model": "{{openai_small}}",
     "messages": [
-      {"role": "user", "content": "hi my email is ishaan@berri.ai"}
+      {"role": "user", "content": "hi my email is bob@example.com"}
     ]
   }'
 ```
@@ -464,11 +465,11 @@ Pass `guardrails` to your request body to test it
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-npnwjPQciVRok5yNZgKmFQ" \
+  -H "Authorization: Bearer sk-your-key" \
   -d '{
     "model": "{{openai_small}}",
     "messages": [
-      {"role": "user", "content": "hi my email is ishaan@berri.ai"}
+      {"role": "user", "content": "hi my email is bob@example.com"}
     ],
     "guardrails": ["aporia-pre-guard", "aporia-post-guard"]
   }'
@@ -597,11 +598,11 @@ Send `mock_response` to test guardrails without making an LLM call. More info on
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-npnwjPQciVRok5yNZgKmFQ" \
+  -H "Authorization: Bearer sk-your-key" \
   -d '{
     "model": "{{openai_small}}",
     "messages": [
-      {"role": "user", "content": "hi my email is ishaan@berri.ai"}
+      {"role": "user", "content": "hi my email is bob@example.com"}
     ],
     "mock_response": "This is a mock response",
     "guardrails": ["aporia-pre-guard", "aporia-post-guard"]
@@ -731,7 +732,7 @@ curl --location 'http://0.0.0.0:4000/key/update' \
     --header "Authorization: Bearer $LITELLM_API_KEY" \
     --header 'Content-Type: application/json' \
     --data '{
-        "key": "sk-jNm1Zar7XfNdZXp49Z1kSQ",
+        "key": "sk-your-key",
         "guardrails": ["aporia-pre-guard", "aporia-post-guard"]
 }'
 ```
@@ -750,14 +751,14 @@ Guardrail names are checked when they are saved. `/key/generate`, `/key/service-
 
 ```shell
 curl --location 'http://0.0.0.0:4000/chat/completions' \
-    --header 'Authorization: Bearer sk-jNm1Zar7XfNdZXp49Z1kSQ' \
+    --header 'Authorization: Bearer sk-your-key' \
     --header 'Content-Type: application/json' \
     --data '{
     "model": "{{openai_small}}",
     "messages": [
         {
         "role": "user",
-        "content": "my email is ishaan@berri.ai"
+        "content": "my email is bob@example.com"
         }
     ]
 }'
@@ -921,12 +922,6 @@ curl --location 'http://0.0.0.0:4000/chat/completions' \
     }
 }
 ```
-
-Expect to NOT see `+1 412-612-9992` in your server logs on your callback. 
-
-:::info
-The `pii_masking` guardrail ran on this request because api key=sk-jNm1Zar7XfNdZXp49Z1kSQ has `"permissions": {"pii_masking": true}`
-:::
 
 ## Specification
 

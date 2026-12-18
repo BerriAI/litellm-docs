@@ -123,7 +123,7 @@ Inherits from `StandardLoggingUserAPIKeyMetadata` and adds:
 | `mcp_tool_call_metadata` | `Optional[StandardLoggingMCPToolCall]` | MCP (Model Context Protocol) tool call information and cost tracking |
 | `applied_guardrails` | `Optional[List[str]]` | List of applied guardrail names |
 | `usage_object` | `Optional[dict]` | Raw usage object from the LLM provider |
-| `cold_storage_object_key` | `Optional[str]` | S3/GCS object key for cold storage retrieval |
+| `cold_storage_object_key` | `Optional[str]` | Object key (S3) or file path (Azure Blob Storage) used for cold storage retrieval |
 
 
 ## StandardLoggingVectorStoreRequest

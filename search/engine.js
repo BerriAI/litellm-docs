@@ -56,7 +56,7 @@ const indexTerm = term => {
 };
 const pageOptions = {
   fields: ['title', 'keywords', 'description', 'headings', 'path', 'version'],
-  storeFields: ['title', 'url', 'description', 'category', 'breadcrumb', 'firstId', 'type', 'date', 'version', 'sdk'], tokenize, processTerm: indexTerm,
+  storeFields: ['title', 'url', 'description', 'keywords', 'category', 'breadcrumb', 'firstId', 'type', 'date', 'version', 'sdk'], tokenize, processTerm: indexTerm,
 };
 const passageOptions = {
   fields: ['title', 'heading', 'text'],
@@ -194,6 +194,7 @@ function searchCollection(index, query, {limit = 10, groupPages = true, category
   }
   const focused = rawTerms.filter(term => !optional.has(term));
   const terms = focused.length ? focused : rawTerms;
+  const keywordQuery = rawTerms.join(' ');
   if (rawTerms.includes('setup') && focused.length && (/\bquick\s?start\b/i.test(query) || focused.length === 1 && ['proxy', 'gateway'].includes(focused[0]))) terms.push('setup');
   if (!terms.length) return [];
   const filter = sdkOnly ? hit => hit.sdk === true : undefined;
@@ -225,6 +226,7 @@ function searchCollection(index, query, {limit = 10, groupPages = true, category
       titleRelevance(contextualTitle, effective, terms, 0));
     const headingScore = Math.max(0, ...group.passages.filter(hit => hit.heading).map(hit => titleRelevance(hit.heading, effective, terms, 0))) * 0.8;
     let score = Math.max(titleScore, headingScore) + Math.log1p(group.pageScore) * 6 + Math.log1p(group.passages[0]?.score || 0) * 2;
+    if (group.type === 'docs' && group.keywords?.split(',').some(keyword => termsOf(keyword).join(' ') === keywordQuery)) score += 70;
     const effectiveTitleTerms = expandTitleTerms(group.title, effective, terms);
     if (group.category === 'Providers' && effectiveTitleTerms.every(term => termsOf(group.title).includes(term))) score += 12;
     const pathParts = group.url.split('/').filter(Boolean);

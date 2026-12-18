@@ -9,6 +9,11 @@ function validSearchBody(body) {
     (body.type === undefined || ['all', 'docs', 'sdk', 'blog', 'release'].includes(body.type));
 }
 
+function rankKeywords(index, query, type = 'all') {
+  query = query.trim().replace(/\s+/g, ' ').toLowerCase();
+  return {query, type, results: search(index, query, {type, limit: 100})};
+}
+
 function createKeywordSearchHandler({index, getIndex = () => index, config, now = () => performance.now()}) {
   let active = 0;
   return async (req, res) => {
@@ -41,10 +46,8 @@ function createKeywordSearchHandler({index, getIndex = () => index, config, now 
       const readyIndex = await getIndex();
       if (controller.signal.aborted || req.aborted || res.destroyed) return;
       res.setHeader('Server-Timing', `corpus;dur=${(now() - corpusStarted).toFixed(1)}`);
-      const query = parsed.body.query.trim().replace(/\s+/g, ' ').toLowerCase();
-      const type = parsed.body.type || 'all';
       const started = now();
-      const results = search(readyIndex, query, {type, limit: 100});
+      const {query, type, results} = rankKeywords(readyIndex, parsed.body.query, parsed.body.type);
       const elapsedMs = now() - started;
       res.setHeader('Server-Timing', `corpus;dur=${(started - corpusStarted).toFixed(1)}, ranking;dur=${elapsedMs.toFixed(1)}`);
       return send(res, 200, {query, type, results, candidateCount: results.length,
@@ -57,4 +60,4 @@ function createKeywordSearchHandler({index, getIndex = () => index, config, now 
     }
   };
 }
-module.exports = {createKeywordSearchHandler, validSearchBody};
+module.exports = {createKeywordSearchHandler, rankKeywords, validSearchBody};

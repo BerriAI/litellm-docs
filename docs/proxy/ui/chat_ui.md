@@ -35,7 +35,7 @@ The Chat UI is on by default in releases that include [PR #46918](https://github
   style={{width: '100%', display: 'block', margin: '1.5rem 0'}}
 />
 
-When the Chat UI is on, the view switcher at the top of the Admin UI shows **Chat**. Select **Chat** to open the Chat UI. You can also go to `PROXY_BASE_URL/ui/chat`.
+When the Chat UI is on, the view switcher at the top of the Admin UI shows **Chat**. On releases that include [persistent Chat](../deploy/chat.md), this option opens `/ui/conversations`. To open the browser-local Chat UI described here, go directly to `PROXY_BASE_URL/ui/chat`.
 
 <Image
   img={require('../../../img/chat_ui_switcher.png')}

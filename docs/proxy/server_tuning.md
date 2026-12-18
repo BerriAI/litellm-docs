@@ -260,6 +260,8 @@ docker run docker.litellm.ai/berriai/litellm:latest \
 
 Or set `KEEPALIVE_TIMEOUT=95` as an env var.
 
+`--keepalive_timeout` and `KEEPALIVE_TIMEOUT` apply to inbound connections from clients and load balancers to LiteLLM. For outbound idle connections from LiteLLM to upstream LLM providers, set `AIOHTTP_KEEPALIVE_TIMEOUT` globally or `keepalive_timeout` per deployment under `litellm_params`; see [Upstream Connection Keep-Alive Timeout](./timeout#upstream-connection-keep-alive-timeout).
+
 ## Pipelined requests
 
 To log a warning and allow pipelined requests to go through, enable [`--log_pipelined_requests`](./cli#--log_pipelined_requests). To reset the connection if requests overlap on it, enable [`--reset_pipelined_requests`](./cli#--reset_pipelined_requests). Both of these are off by default. If both are enabled then the proxy will reset the connection.

@@ -1220,7 +1220,7 @@ This is useful when you have multiple regional copies of the same model (e.g. Az
 **Behavior**
 
 - Only active when `routing_strategy="simple-shuffle"` (the default).
-- On a retryable failure, the failing deployment ID is excluded and a new deployment is picked from the remaining peers in the same model group, respecting `weight` / `rpm` / `tpm`.
+- On a failed provider call, the failing deployment ID is excluded and a new deployment is picked from the remaining peers in the same model group, respecting `weight` / `rpm` / `tpm`.
 - Exclusions accumulate across hops: each retry adds the previous failure to the exclusion set, so a deployment that just failed is never picked again in the same request chain.
 - Capped by `max_fallbacks` (default `5`).
 - Not triggered for `ContextWindowExceededError` or `ContentPolicyViolationError`, which keep their dedicated fallback paths.
@@ -1229,7 +1229,7 @@ This is useful when you have multiple regional copies of the same model (e.g. Az
 
 **Order vs. weight**
 
-If the same group also uses `order`, the order filter runs **before** the weighted pick. So weighted failover re-picks only among the deployments in the current minimum-order tier. Promotion to the next order tier happens through the existing order-based fallback path.
+If the same group also uses `order`, a failed request goes straight to the next order level, and the other deployments at its own level are not tried. Weighted failover runs only once no later order level and no `fallbacks` are left, and then it picks from the lowest order level, so a deployment that already failed there can be called again.
 
 **Config**
 
@@ -1625,6 +1625,10 @@ stops a deployment `num_retries: N` from being applied twice and turning one req
 - Use `AllowedFailsPolicy` to set a custom number of `allowed_fails`/minute before cooling down a deployment
 
 `RetryPolicy` takes one field per error type (`AuthenticationErrorRetries`, `TimeoutErrorRetries`, `RateLimitErrorRetries`, `ContentPolicyViolationErrorRetries`, `BadRequestErrorRetries`, `NotFoundErrorRetries`, `InternalServerErrorRetries`, `ServiceUnavailableErrorRetries`) plus `DefaultRetries` for every error none of those cover. The most specific field wins: `NotFoundErrorRetries` governs any 404 answer, whatever exception class the provider's error body mapped to, `BadRequestErrorRetries` then covers a 4xx the provider reported as an invalid request, and `DefaultRetries` applies last. A field left unset defers to the next one, so a policy that only sets `DefaultRetries` retries 404s too; set `NotFoundErrorRetries: 0` to leave them alone.
+
+A Gemini image request on `/images/generations` or `/images/edits` (whether it's called via Gemini or Vertex AI) that is refused comes back as a 400 `ContentPolicyViolationError` and one that comes back with no image comes back as a 422 `UnprocessableEntityError` <SinceVersion v="1.113.0" />. Neither of those errors is retried under `num_retries` and a `RetryPolicy` no longer retries them either (regardless of what count it sets) <SinceVersion v="1.115.0" /> as each retry is another call that the provider will normally bill for. In a group with no `order` levels, no weighted failover and no fallbacks the request will make one call per image it asks for and return the error. On the 1.108.x LTS line the same two errors are raised in the releases from `v1.108.19` but a `RetryPolicy` will still retry them.
+
+Other routing will of course carry on with the request and each stage is another upstream call. An answer with no image will skip the other deployments at its [`order`](#deployment-ordering-priority) level and proceed to the next level, then to `fallbacks`. With [weighted failover](#weighted-failover) on, in a group without `order` levels it will go up to `max_fallbacks` of the other deployments in the group (even though `num_retries` and `RetryPolicy` won't retry it). With `order` levels, weighted failover only comes into play at the very end as that section makes clear. A refusal will bypass weighted failover and simply go to [`content_policy_fallbacks`](./proxy/reliability.md#content-policy-violation-fallback) if the group has them, otherwise to the next `order` level and then `fallbacks`. Through `/chat/completions` a Gemini image model which returns only text will return a normal response.
 
 [**See All Exception Types**](https://github.com/BerriAI/litellm/blob/ccda616f2f881375d4e8586c76fe4662909a7d22/litellm/types/router.py#L436)
 

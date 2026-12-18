@@ -78,7 +78,7 @@ const PRODUCTS = [
   {id: 'subscriptions', icon: 'subscriptions', title: 'AI Subscriptions', desc: 'Claude, Codex, Copilot, Cursor', to: '/docs/subscriptions'},
   {id: 'logs', icon: 'logs', title: 'Logging & Observability', short: 'Logging', desc: 'Logs, spend, and callbacks', to: '/docs/proxy/logging'},
   {id: 'mcp', icon: 'mcp', title: 'MCP Gateway', desc: 'Give agents governed access to tools', to: '/docs/mcp'},
-  {id: 'agent', icon: 'agent', title: 'Agent Gateway', desc: 'Register and invoke A2A agents', to: '/docs/a2a'},
+  {id: 'agent', icon: 'agent', title: 'Agent Identity & Gateway', short: 'Agent Gateway', desc: 'Manage agent identity, access, and spend', to: '/docs/a2a'},
   {id: 'sdk', icon: 'sdk', title: 'Python SDK', desc: 'Call 100+ LLMs with one interface', to: '/docs/python_sdk'},
   {id: 'models', icon: 'models', title: 'Model Catalog', desc: 'Pricing and context windows', to: 'https://models.litellm.ai'},
 ];
@@ -91,7 +91,7 @@ const SECTION_MATCHERS = [
   ['home', ({pathname}) => pathname.startsWith('/docs/self_hosted_coding_agents')],
   ['logs', ({pathname}) => pathname.startsWith('/docs/proxy/logging')],
   ['mcp', ({pathname}) => pathname.startsWith('/docs/mcp')],
-  ['agent', ({pathname}) => pathname.startsWith('/docs/a2a')],
+  ['agent', ({pathname}) => pathname.startsWith('/docs/a2a') || pathname.startsWith('/docs/proxy/agent_identity/')],
   ['sdk', ({pathname, hash}) => pathname.startsWith('/docs/python_sdk') || hash === '#litellm-python-sdk'],
   ['router', ({pathname}) => pathname.startsWith('/docs/auto_router')],
   ['gateway', ({pathname}) => pathname.startsWith('/docs/proxy') || pathname.startsWith('/docs/simple_proxy')],
