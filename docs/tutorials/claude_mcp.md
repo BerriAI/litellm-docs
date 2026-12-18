@@ -158,3 +158,5 @@ We recommend persisting it in `.claude/settings.json` under the `env` block, eit
 ```
 
 `/context` then lists the MCP tools as `loaded on-demand` at 0 tokens, and Claude loads a tool's schema through `ToolSearch` the first time it needs it. `ENABLE_TOOL_SEARCH=auto` (or `auto:N`) only defers once tool schemas pass N% of the context window. See the [Claude Code docs](https://code.claude.com/docs/en/mcp#configure-tool-search) for the full option list.
+
+For keys that can reach dozens or hundreds of tools across many upstream servers, combine `ENABLE_TOOL_SEARCH` with focused per-server (`/<server_name>/mcp`) or toolset (`/toolset/<toolset_name>/mcp`) endpoints instead of a single aggregate `/mcp` registration, and remove any duplicate direct MCP entries for services already exposed through LiteLLM. See [Client configuration for large MCP catalogs](../mcp_config_reference#large-catalog-clients) for the full comparison across Claude Code, Pi, toolsets, and gateway tool search.
