@@ -82,6 +82,22 @@ Replace the SSE URL with a running legacy SSE server. The stdio example requires
 
 In the UI (MCP Servers, Add New MCP Server) the same three transports appear as Streamable HTTP, SSE, and Standard Input/Output (stdio), and stdio config is pasted as JSON
 
+## Tool call timeouts
+
+Set `timeout` on an MCP server to limit the total time for a tool call. To end a call sooner if the tool stops reporting progress, set `mcp_info.tool_idle_timeout_seconds` to a positive number of seconds. Each MCP `notifications/progress` update for that call restarts the idle timer. SSE keepalive messages and progress for other calls leave the timer unchanged.
+
+```yaml title="config.yaml"
+mcp_servers:
+  worker:
+    url: http://127.0.0.1:8000/mcp
+    transport: http
+    timeout: 3600
+    mcp_info:
+      tool_idle_timeout_seconds: 900
+```
+
+This configuration allows a tool to run for up to one hour. The call times out after 15 minutes of silence, including silence before the first progress update. Omit `tool_idle_timeout_seconds` to use only the total deadline.
+
 ## Upstream auth matrix
 
 `auth_type` selects how LiteLLM authenticates to the upstream MCP server. The YAML below configures upstream credentials. Clients still authenticate to the gateway separately. Replace example endpoints, register the required OAuth client, and set each referenced secret in the proxy environment before starting it
