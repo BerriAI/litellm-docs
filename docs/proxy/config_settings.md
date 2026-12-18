@@ -1624,7 +1624,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | MANAGED_OBJECT_STALENESS_CUTOFF_DAYS | Managed objects older than this many days in a non-terminal state are marked `stale_expired` at the start of each poll cycle and skipped. Default is `7`
 | PROXY_BUDGET_RESCHEDULER_MAX_TIME | Maximum time in seconds to wait before checking database for budget resets. Default is 605
 | PROXY_BUDGET_RESCHEDULER_MIN_TIME | Minimum time in seconds to wait before checking database for budget resets. Default is 597
-| PYTHON_DOTENV_DISABLED | Set to `true` or `1` to stop LiteLLM from loading a `.env` file when it starts. Needs python-dotenv 1.2.0 or later. Only read from the process environment, not from `environment_variables` in config.yaml, since LiteLLM loads `.env` before it reads the config {/* keep-version-note */}
+| PYTHON_DOTENV_DISABLED | <SinceVersion v="1.83.14" /> Set to `true` or `1` to stop every `.env` load in the LiteLLM process, including the one LiteLLM runs when it starts. Needs python-dotenv 1.2.0 or later, which the official Docker images ship from v1.83.14. Only read from the process environment, not from `environment_variables` in config.yaml, since LiteLLM loads `.env` before it reads the config. To skip only LiteLLM's own `.env` load and keep your app's, set `LITELLM_MODE=PRODUCTION` instead
 | PYTHON_GC_THRESHOLD | GC thresholds ('gen0,gen1,gen2', e.g. '1000,50,50'); defaults to Python’s values.
 | PROXY_LOGOUT_URL | URL for logging out of the proxy service
 | QDRANT_API_BASE | Base URL for Qdrant API
