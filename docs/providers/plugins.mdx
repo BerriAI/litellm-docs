@@ -6,7 +6,10 @@ description: Find community provider plugins for LiteLLM, inspect tested version
 import ProviderDirectory from '@site/src/components/ProviderDirectory';
 
 # Provider Directory
-{/* keep-version-note */}
+
+<SinceVersion v="1.116.0" />
+
+Provider plugins target LiteLLM 1.116.0. Use this guide once you install a release that includes [#59245](https://github.com/BerriAI/litellm/pull/59245). The 1.115.0 release candidate lacks plugin support.
 
 Browse community Python packages for the LiteLLM SDK and gateway. For built-in providers, see [All providers](./index.mdx).
 
@@ -29,7 +32,7 @@ Open a [pull request in litellm-docs](https://github.com/BerriAI/litellm-docs/co
   "maintainer": "Example Cloud team",
   "source": "https://example.com/source/v1.0.0",
   "logo": "/img/provider-plugins/examplecloud.png",
-  "litellm": "1.0.0",
+  "litellm": "1.116.0",
   "models": ["chat"],
   "features": ["Chat", "Streaming"],
   "setup": "Set EXAMPLE_API_KEY on the gateway. Example Cloud receives prompts and bills per token."
@@ -54,7 +57,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "local-wordcount"
 version = "0.1.0"
-dependencies = ["litellm"]
+dependencies = ["litellm>=1.116.0"]
 
 [project.entry-points."litellm.providers.v1"]
 wordcount = "wordcount:handler"
