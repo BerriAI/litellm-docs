@@ -10,7 +10,7 @@ description: Send chat completions to CoreWeave Serverless Inference with a Forg
 
 Create an API key in [CoreWeave Forge settings](https://forge.coreweave.com/settings) and set the `FORGE_API_KEY` environment variable. LiteLLM uses `https://api.inference.wandb.ai/v1` by default.
 
-Add `coreweave/` to a [CoreWeave model ID](https://docs.coreweave.com/products/inference/serverless/models). For example, LiteLLM sends `coreweave/zai-org/GLM-5.3-Flash` to CoreWeave as `zai-org/GLM-5.3-Flash`.
+Add `coreweave/` to a [CoreWeave model ID](https://docs.coreweave.com/products/inference/serverless/models). For Qwen 4, set `model="coreweave/Qwen/Qwen4-35B-A3B"`. LiteLLM sends `Qwen/Qwen4-35B-A3B` to CoreWeave.
 
 ## Python SDK
 
@@ -18,7 +18,7 @@ Add `coreweave/` to a [CoreWeave model ID](https://docs.coreweave.com/products/i
 from litellm import completion
 
 response = completion(
-    model="coreweave/zai-org/GLM-5.3-Flash",
+    model="coreweave/Qwen/Qwen4-35B-A3B",
     messages=[{"role": "user", "content": "Explain a solar eclipse in one sentence."}],
 )
 print(response.choices[0].message.content)
@@ -34,10 +34,14 @@ If the adapter supports tool calls, pass `tools` and `tool_choice` as you would 
 
 ## LiteLLM Proxy
 
-Save this as `config.yaml`. The proxy reads the Forge key from its environment and exposes the model to clients as `glm-5.3-flash`.
+Save this as `config.yaml`. The proxy reads the Forge key from its environment. Clients can use `qwen4-35b-a3b` or `glm-5.3-flash` as the model name.
 
 ```yaml
 model_list:
+  - model_name: qwen4-35b-a3b
+    litellm_params:
+      model: coreweave/Qwen/Qwen4-35B-A3B
+      api_key: os.environ/FORGE_API_KEY
   - model_name: glm-5.3-flash
     litellm_params:
       model: coreweave/zai-org/GLM-5.3-Flash
@@ -60,7 +64,7 @@ curl -N http://localhost:4000/v1/chat/completions \
   -H "Authorization: Bearer $LITELLM_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "glm-5.3-flash",
+    "model": "qwen4-35b-a3b",
     "messages": [{"role": "user", "content": "Explain a solar eclipse in one sentence."}],
     "stream": true
   }'
