@@ -63,6 +63,10 @@ curl -i http://localhost:4000/v1/chat/completions \
 
 <SinceVersion v="1.116.0" />
 
+:::warning Existing guardrails start validating tool outputs
+After the upgrade, an existing Guardrails AI guardrail also validates tool outputs, with no config change. A tool output can fail your guard, such as a file that holds a secret your guard rejects. That request and every later request in the conversation then get a 400. To keep the old behavior, set `skip_tool_message_in_guardrail: true` on the guardrail before you upgrade.
+:::
+
 On `pre_call`, the guard also validates each tool output a `/v1/chat/completions` request sends after the model's last reply, meaning its `role: tool` and `role: function` messages. Each text part of a tool output is one more call to your Guardrails AI server. These calls go out together once the user's message passes, so a request with both waits for two rounds of calls, and a user message that fails sends no tool output to the server. Like the user's message, tool outputs on `/v1/messages` and `/v1/responses` are not validated.
 
 Only the current turn is validated. Tool outputs that come before the last `assistant` message are not sent to Guardrails AI, even when the guardrail did not see them on an earlier request. A trailing `assistant` message that prefills the model's reply does not count, so the tool outputs before it are still validated.
@@ -108,7 +112,7 @@ When the file fails the guard, the proxy answers with the Guardrails AI validati
 }
 ```
 
-To stop validating tool outputs, set `skip_tool_message_in_guardrail: true` on the guardrail. The user's message is still validated, so the request above then reaches the model.
+To stop validating tool outputs, set `skip_tool_message_in_guardrail: true` on the guardrail. The guard then validates the user's message only when the request ends with it. The request above ends with a tool output, so it then reaches the model unvalidated.
 
 ```yaml
 guardrails:

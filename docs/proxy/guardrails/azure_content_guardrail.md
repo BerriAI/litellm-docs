@@ -150,9 +150,13 @@ curl -i http://localhost:4000/v1/chat/completions \
 
 <SinceVersion v="1.116.0" />
 
-On `pre_call`, Prompt Shield and Text Moderation also screen the tool outputs a request sends after the model's last reply. These are `role: tool` and `role: function` messages on `/v1/chat/completions`, `tool_result` blocks on `/v1/messages` (their text, a `search_result` block's title, source and content, and a `document` block's title, context and text), and tool call outputs such as `function_call_output` and `shell_call_output` on `/v1/responses`. Prompt Shield sends each tool output to Azure in `documents`, the field Azure checks for attacks hidden in third-party content, and Text Moderation checks it like the user's message. A long tool output is split into 10,000 character chunks like a long prompt, and each Prompt Shield chunk counts toward [cost tracking](#azure-prompt-shield-cost-tracking).
+:::warning Existing guardrails start screening tool outputs
+After the upgrade, an existing Prompt Shield or Text Moderation guardrail also screens tool outputs, with no config change. A tool output full of instructions, such as a file that holds a system prompt, can be flagged as an attack. That request and every later request in the conversation then get a 400. To keep the old behavior, set `skip_tool_message_in_guardrail: true` on the guardrail before you upgrade.
+:::
 
-Only the current turn is screened. Tool outputs that come before the last `assistant` message are not sent to Azure, even when the guardrail did not see them on an earlier request. A trailing `assistant` message that prefills the model's reply does not count, so the tool outputs before it are still screened. On `/v1/responses` the turn starts after the last assistant message or `reasoning` item. An agent loop that sends neither between its tool calls keeps every earlier tool output in the turn, so each request screens and bills them again, and an earlier tool output Azure blocks fails every later request in that loop.
+On `pre_call`, Prompt Shield and Text Moderation also screen the tool outputs a request sends after the model's last reply. These are `role: tool` and `role: function` messages on `/v1/chat/completions`, `tool_result` blocks on `/v1/messages` (their text, a `search_result` block's title, source and content, and a `document` block's title, context and text), and tool call outputs such as `function_call_output` and `shell_call_output` on `/v1/responses`. Prompt Shield sends each tool output to Azure in `documents`, the field Azure checks for attacks hidden in third-party content, and Text Moderation checks it like the user's message. A long tool output is split into 10,000 character chunks like a long prompt, and each Prompt Shield chunk counts toward [cost tracking](#azure-prompt-shield-cost-tracking). The user's message is screened first, and the tool outputs are sent only once it passes, so a blocked user message sends no tool output to Azure.
+
+Only the current turn is screened. Tool outputs that come before the last `assistant` message are not sent to Azure, even when the guardrail did not see them on an earlier request. On `/v1/chat/completions` and `/v1/messages`, a trailing `assistant` message that prefills the model's reply does not count, so the tool outputs before it are still screened. On `/v1/responses` the turn starts after the last assistant message or `reasoning` item, so a trailing assistant item ends the turn and the tool outputs before it are not screened. An agent loop that sends neither between its tool calls keeps every earlier tool output in the turn, so each request screens and bills them again, and an earlier tool output Azure blocks fails every later request in that loop.
 
 A blocked tool output gets the same 400 as a blocked user message, and the model is not called. The tool output stays in the conversation the client sends back, so later requests in that conversation get the same 400 until the client removes that tool output.
 
@@ -193,7 +197,7 @@ When Prompt Shield finds an attack in the page, the proxy answers:
 }
 ```
 
-To stop screening tool outputs, set `skip_tool_message_in_guardrail: true` on the guardrail. The user's message is still screened, so the request above then reaches the model.
+To stop screening tool outputs, set `skip_tool_message_in_guardrail: true` on the guardrail. The guardrail then screens the user's message only when the request ends with it. The request above ends with a tool output, so it then reaches the model unscreened.
 
 ```yaml
 guardrails:
@@ -254,7 +258,7 @@ guardrails:
 
 When pricing is configured, every guardrail run records its billable usage and estimated cost:
 
-- **Usage counters** - `requests` (Azure API calls), `input_characters`, and `text_records` (Azure's billing unit: one per started 1,000 characters of each submitted chunk). Long prompts split across the 10,000 character limit accumulate usage per chunk. A chunk that triggers an intervention was still submitted to Azure, so it is counted; chunks after it are never sent and never counted. Tool outputs differ: every tool output in the current turn is sent and counted even when another one is blocked, while chunks after a blocked chunk of the same tool output are not sent
+- **Usage counters** - `requests` (Azure API calls), `input_characters`, and `text_records` (Azure's billing unit: one per started 1,000 characters of each submitted chunk). Long prompts split across the 10,000 character limit accumulate usage per chunk. A chunk that triggers an intervention was still submitted to Azure, so it is counted; chunks after it are never sent and never counted. Tool outputs differ: every tool output in the current turn is sent and counted even when another one is blocked, while chunks after a blocked chunk of the same tool output are not sent. A blocked user message sends no tool output, so none is counted
 - **Estimated cost** - `text_records x price_per_1000_text_records / 1000`, shown on the request's log entry in the dashboard and exported on the guardrail OTEL span as `litellm.cost.guardrail`
 - **Spend isolation** - the guardrail cost estimate is reporting-only. It is never added to the request's `response_cost`, key/team/user spend, or budget enforcement
 
