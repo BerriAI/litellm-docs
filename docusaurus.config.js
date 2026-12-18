@@ -20,6 +20,29 @@ const config = {
   favicon: '/img/brand/litellm-favicon.svg',
   headTags: [
     {tagName: 'link', attributes: {rel: 'alternate icon', type: 'image/png', href: '/img/brand/litellm-monogram-blue-192.png'}},
+    {tagName: 'link', attributes: {rel: 'llms-txt', type: 'text/plain', href: 'https://docs.litellm.ai/llms.txt'}},
+    {
+      tagName: 'script',
+      attributes: {type: 'application/ld+json'},
+      innerHTML: JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'SoftwareApplication',
+        name: 'LiteLLM',
+        applicationCategory: 'DeveloperApplication',
+        operatingSystem: 'Linux, macOS, Windows',
+        license: 'https://github.com/BerriAI/litellm/blob/main/LICENSE',
+        url: 'https://docs.litellm.ai',
+        codeRepository: 'https://github.com/BerriAI/litellm',
+        description:
+          'Open-source (MIT) AI Gateway with a Rust core and Python SDK providing a unified OpenAI-compatible and Anthropic-compatible API across 140+ LLM providers, with virtual keys, budgets, routing, guardrails, and an MCP gateway.',
+        publisher: {
+          '@type': 'Organization',
+          name: 'LiteLLM (BerriAI)',
+          url: 'https://www.litellm.ai',
+          sameAs: ['https://github.com/BerriAI/litellm', 'https://x.com/LiteLLM'],
+        },
+      }),
+    },
   ],
 
   // Set the production url of your site here

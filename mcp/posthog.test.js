@@ -71,6 +71,8 @@ test('captureServerEvent is a no-op without apiKey and posts anonymous PostHog p
 test('Vercel middleware emits docs_agent_fetch via waitUntil and passes through with x-middleware-next', async () => {
   const mod = await import(pathToFileURL(path.resolve(__dirname, '../middleware.js')).href);
   assert.ok(mod.config.matcher.includes('/llms.txt'));
+  assert.ok(mod.config.matcher.includes('/rust-migration.md'));
+  assert.ok(mod.config.matcher.includes('/blog.md'));
   assert.ok(mod.config.matcher.includes('/docs/:path*.md'));
 
   const req = new Request('https://docs.litellm.ai/docs/proxy/docker_quick_start.md', {
@@ -91,6 +93,8 @@ test('Vercel middleware emits docs_agent_fetch via waitUntil and passes through 
   assert.equal(payload.properties.referer_host, 'chatgpt.com');
   assert.equal(payload.properties.$process_person_profile, false);
   assert.equal(mod.classifyResourceType('/llms.txt'), 'llms_txt');
+  assert.equal(mod.classifyResourceType('/rust-migration.md'), 'rust_migration_md');
+  assert.equal(mod.classifyResourceType('/blog.md'), 'blog_index_md');
   assert.equal(mod.classifyResourceType('/release_notes/v1.111.0.md'), 'release_note_md');
 
   let sent = null;
