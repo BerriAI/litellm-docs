@@ -209,8 +209,10 @@ An `audio_speech` probe sends the voice the deployment is set up with. LiteLLM t
 
 1. `health_check_voice` in `model_info`.
 2. `voice` in `model_info.health_check_params`.
-3. `voice` in `litellm_params`, unless `health_check_model` or a `model` in `health_check_params` points the probe at a different model.
+3. `voice` in `litellm_params`, unless `health_check_model` or a `model` in `health_check_params` points the probe at a model the deployment does not serve. A wildcard deployment serves every model its pattern matches.
 4. `alloy`.
+
+The Admin UI's Test Connection button probes with the same voice.
 
 So a provider that rejects OpenAI voice names, such as DashScope, gets probed with its own `voice` without a separate `health_check_voice`. Earlier releases sent `alloy` unless `health_check_voice` was set.
 
@@ -225,7 +227,7 @@ model_list:
       mode: audio_speech
 ```
 
-Before upgrading, check that each text to speech deployment's `voice` is one its provider accepts. A wrong default voice now reads unhealthy, and with [health check routing](./health_check_routing.md) on, requests skip that deployment while the model has another healthy one, until you fix the voice or set `health_check_voice`, which changes only the probe.
+Before upgrading, check that each text to speech deployment's `voice`, and any `voice` in its `health_check_params`, is one its provider accepts. A wrong voice in either place now reads unhealthy, and with [health check routing](./health_check_routing.md) on, requests skip that deployment while the model has another healthy one, until you fix the voice or set `health_check_voice`, which changes only the probe.
 
 ### Audio output chat models
 
