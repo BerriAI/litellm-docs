@@ -95,6 +95,22 @@ The exporter reads the standard OpenTelemetry variables
 
 In `otlp` mode `prometheus_metrics_max_series_per_metric` counts the series of one push window for counters and histograms, with the same `other` overflow series, and `prometheus_metrics_ttl_seconds` works with any number of workers. Gauges are the only state a worker keeps between pushes, so in `otlp` mode a gauge that has not been written for `3600` seconds is dropped by default, which stops the worker pushing the budget and rate limit gauges of keys, teams, and users that went idle. Set `prometheus_metrics_ttl_seconds` to change that window. In `both` mode no gauge expires unless the TTL is set, as with the scrape
 
+`both` mode keeps the scrape's behavior for every setting below, so the differences are in `otlp` mode
+
+| Setting | `otlp` mode |
+|---|---|
+| [Metric and label filters](#configuring-metrics-and-labels), `prometheus_exclude_metrics`, `prometheus_exclude_labels`, custom tags and metadata labels, latency buckets | Same as the scrape |
+| `prometheus_metrics_max_series_per_metric` | Counted per worker, not per proxy instance, and per push window for counters and histograms |
+| `prometheus_metrics_ttl_seconds` | Applies to gauges only, default `3600`. Counters and histograms last one push window, so no TTL removes them |
+| `prometheus_metrics_cleanup_interval_seconds` | Not used for gauge expiry, which is checked on every push |
+| `prometheus_end_user_metrics_max_series_per_metric`, `prometheus_end_user_metrics_ttl_seconds` | Apply. What an `end_user` series recorded in the current push window is not pushed if the cap or TTL removes that series before the push |
+| `prometheus_initialize_budget_metrics` | Applies; the budget gauges are pushed |
+| `--prometheus_metrics_port`, `PROMETHEUS_METRICS_PORT` | Ignored with a warning at startup, since there is no scrape to serve |
+| `require_auth_for_metrics_endpoint` | Has no effect, since `/metrics` is not mounted |
+| `PROMETHEUS_MULTIPROC_DIR` | Ignored |
+
+The pushed values match the scrape for counters and histograms, with these differences besides the missing `_total` suffix. A dashboard or alert written against a `_total` name needs the receiver to add the suffix back or the query renamed. A gauge that has never been written is absent from the push, where the scrape shows it as `0`. `prometheus_exclude_metrics` removes `litellm_in_flight_requests` from the push but not from the scrape
+
 A push that fails is logged and its window is dropped; the worker does not buffer it for a retry. The receiver has to accept delta temporality. The OpenTelemetry Collector and the Datadog Agent do. A Prometheus server ingesting OTLP directly needs its delta-to-cumulative feature or a Collector with the `deltatocumulative` processor in front of it
 
 ## Isolate Prometheus scraping from inference traffic
