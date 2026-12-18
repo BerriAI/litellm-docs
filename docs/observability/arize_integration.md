@@ -1,3 +1,8 @@
+---
+title: "Arize AX Tracing for LiteLLM AI Gateway"
+sidebar_label: "Arize AX"
+description: "Send LiteLLM traces to Arize AX from the Python SDK or AI Gateway, with per-team and per-key credentials, trace sampling and a second backend."
+---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
@@ -7,7 +12,7 @@ Use Arize AX when you want the full-featured [Arize AI](https://arize.com/?utm_s
 
 Arize AX is separate from [Arize Phoenix](https://arize.com/phoenix/), the open-source tracing and evaluation project for local development, experimentation, and self-hosted workflows. LiteLLM supports both backends, but they use different callbacks, credentials, and endpoints. If you are sending traces to Phoenix, use the [Arize Phoenix setup guide](./phoenix_integration) instead.
 
-For production evaluation workflows, see Arize's [agent evaluation guide](https://arize.com/guides/ai-agent-handbook/agent-evaluation/) and [LLM evaluation guide](https://arize.com/resources/llm-evaluation/) for examples of using traces to debug failures, compare model behavior, and improve agent reliability.
+For production evaluation workflows, see Arize's [agent evaluation guide](https://arize.com/ai-agents/agent-evaluation/) and [LLM evaluation guide](https://arize.com/resources/llm-evaluation/) for examples of using traces to debug failures, compare model behavior, and improve agent reliability.
 
 :::info
 We want to learn how we can make the callbacks better! Meet the LiteLLM [founders](https://calendly.com/d/4mp-gd3-k5k/berriai-1-1-onboarding-litellm-hosted-version) or
@@ -137,6 +142,33 @@ litellm_settings:
 ### Per-team and per-key credentials {#pass-arize-spacekey-per-request}
 
 Arize supports per-request credentials, so different teams or keys can log to different Arize spaces without running separate proxies. Set `arize_space_id` and `arize_api_key` on the team or key as described in [per-key / per-team credentials](./opentelemetry_v2#per-key--per-team-credentials-multi-tenant).
+
+### Sample a team's or key's traces {#sample-a-teams-or-keys-traces}
+
+To send only a share of a tenant's requests to its Arize space, add `arize_success_sampling_rate` and `arize_error_sampling_rate` to the same `callback_vars`. Each takes a number from `0.0` to `1.0`: `0.1` keeps about one request in ten, `0.0` keeps none, and a rate left unset keeps every request. A request with a failed span answers to the error rate and every other request to the success rate, so an error rate above the success rate keeps more of the failures. Saving a rate outside that range, or on a callback other than `arize`, returns an error.
+
+```shell
+curl -X POST 'http://localhost:4000/team/<team-id>/callback' \
+  -H "Authorization: Bearer $LITELLM_API_KEY" -H 'Content-Type: application/json' \
+  -d '{
+    "callback_name": "arize",
+    "callback_type": "success_and_failure",
+    "callback_vars": {
+      "arize_space_id": "...",
+      "arize_api_key": "...",
+      "arize_success_sampling_rate": "0.1",
+      "arize_error_sampling_rate": "1.0"
+    }
+  }'
+```
+
+With `LITELLM_OTEL_V2=true` the proxy keeps or drops each request whole, from the HTTP request span down to the model call and the spend write, and the request's trace ID makes the decision. Every pod and worker reaches the same answer for the same trace ID and outcome, so when a caller sends several requests with one W3C `traceparent`, as an agent or an internal service usually does, the tenant sees all of them or none of them, however they are load balanced. A request without a `traceparent` starts a trace of its own and is sampled on its own.
+
+Requests of one trace that end differently can still land apart when the two rates differ. At a success rate of `0.1` and an error rate of `1.0`, a trace whose third request fails usually shows only that failed request. As long as the error rate is at least the success rate, a trace whose successful requests are kept always keeps its failed ones too.
+
+Because the trace ID decides, a caller that reuses one trace ID gets the same answer every time, and a caller can pick a trace ID that is always kept or always dropped, as with OpenTelemetry's `TraceIdRatioBased` sampler. The rates thin only the tenant's own Arize space. Your proxy-wide exporters, and the copy that [`additive` mode](./opentelemetry_v2#keep-your-own-copy-as-well) keeps, receive every request.
+
+OpenTelemetry v1, without `LITELLM_OTEL_V2`, makes a random draw for each request instead, so requests that share a trace can be kept on one pod and dropped on another.
 
 ## Full OpenTelemetry reference
 

@@ -1,13 +1,13 @@
 ---
 title: Customize your classifier
 sidebar_label: Customize your classifier
-description: Tune Auto Router classification with heuristic v1 and v2, heuristic-first and hybrid LLM chains, self-hosted classifiers, custom prompts, context, and calibrated forecasts. UI screenshots and matching YAML examples.
+description: Tune Auto Router classification with heuristics, LLM judges, self-hosted classifiers, and calibrated forecasts, or route by tool history with NVIDIA NeMo Switchyard.
 ---
 
 import NavigationCards from '@site/src/components/NavigationCards';
 import { SlidersHorizontal, Gauge, BrainCircuit, GitBranch, Split, Target, Combine, Server, Braces } from 'lucide-react';
 
-An Auto Router's classifier decides which tier should handle a request.
+Auto Routers choose which model should handle a request. Most classifiers assign a tier; Switchyard picks between two models based on the agent's tool history.
 
 ## Choose a classifier
 
@@ -17,13 +17,14 @@ variant="cards"
 items={[
   { title: "Heuristic v1", icon: <SlidersHorizontal size={18} />, tone: "local", description: "Local keyword and pattern scoring with tunable weights. No classifier API call.", to: "#tune-heuristic-v1" },
   { title: "Heuristic v2", icon: <Gauge size={18} />, tone: "local", description: "Local success estimates for four tiers. Tune the minimum success threshold.", to: "#tune-heuristic-v2" },
-  { title: "Always use the judge", icon: <BrainCircuit size={18} />, tone: "judge", description: "An LLM selects the tier whenever classification runs.", to: "#tune-the-llm-judge" },
+  { title: "LLM as a judge", icon: <BrainCircuit size={18} />, tone: "judge", description: "An LLM selects the tier whenever classification runs.", to: "#tune-the-llm-judge" },
   { title: "Heuristic first", icon: <GitBranch size={18} />, tone: "chain", description: "Run v1 or v2 up to a tier ceiling, then ask the LLM for remaining requests.", to: "#heuristic-first" },
   { title: "Hybrid", icon: <Split size={18} />, tone: "chain", description: "Run v1 or v2 locally; ask the LLM near decision boundaries.", to: "#hybrid" },
   { title: "Capability", icon: <Target size={18} />, tone: "forecast", description: "Forecast whether an efficient solver can finish the task; otherwise use a capable solver.", to: "#capability" },
   { title: "Fuse v2", icon: <Combine size={18} />, tone: "forecast", description: "Compare two solver forecasts and choose within an acceptable quality gap.", to: "#fuse-v2" },
-  { title: "OSS classifier", icon: <Server size={18} />, description: "Connect to self-hosted Laya or Bespoke Nimble, or the hosted Jev classifier.", to: "#connect-a-self-hosted-classifier" },
+  { title: "Decision Model", icon: <Server size={18} />, description: "Connect to self-hosted Laya or Bespoke Nimble, or the hosted Jev classifier.", to: "#connect-a-self-hosted-classifier" },
   { title: "Custom classifier", icon: <Braces size={18} />, description: "Route with your own Python plugin, configured at gateway startup.", to: "#custom-classifier-startup-configuration-only" },
+  { title: "Switchyard", icon: <GitBranch size={18} />, description: "Route coding-agent turns by tool history, with an optional judge for uncertain turns.", to: "#use-nvidia-nemo-switchyard" },
 ]}
 />
 
@@ -55,7 +56,7 @@ For an LLM complexity router, **Local checks before the judge** selects the chai
 
 ## Start with a complete configuration
 
-All settings below belong inside `model_list[].litellm_params.complexity_router_config`, unless explicitly labeled otherwise. `complexity_router_default_model` is a sibling under `litellm_params`.
+The complexity-router settings in this guide belong inside `model_list[].litellm_params.complexity_router_config`, unless explicitly labeled otherwise. `complexity_router_default_model` is a sibling under `litellm_params`.
 
 This example mirrors the heuristic-first v2 screenshot: a `0.6` success threshold and a `MEDIUM` local ceiling. Those values illustrate the controls; evaluate them on your own traffic before adopting them.
 
@@ -171,7 +172,7 @@ Select **Heuristics > Rule-based** (`classifier_type: heuristic`), the default w
 | Complex to Reasoning / `tier_boundaries.complex_reasoning` | `0.60` | Scores at or above this reach `REASONING`. |
 | Short below / `token_thresholds.simple` | `15` | Below this estimated token count, the token dimension scores `-1`. |
 | Long above / `token_thresholds.complex` | `400` | Above this estimated token count, the token dimension scores `1`; between thresholds it scores `0`. |
-| Minimum score / `reasoning_override_min_score` | Follows `simple_medium` | Two or more reasoning markers can promote to `REASONING` once this floor is reached. `0` restores marker-only promotion. |
+| Minimum score / `reasoning_override_min_score` | Follows `simple_medium` | Two or more reasoning markers can promote the v1 result to `REASONING` once this floor is reached. `0` lowers the floor to zero. V2 does not apply this override. |
 
 The UI accepts boundaries and the reasoning floor from `-1` to `1`, and nonnegative whole-number token thresholds. Keep boundaries increasing and the short threshold below the long threshold. Equality with a tier boundary selects the higher tier.
 
@@ -215,6 +216,15 @@ dimension_weights:
 | Reasoning keywords | `reasoning_keywords` | Shipped reasoning list; also supplies the reasoning-override markers. |
 | Technical keywords | `technical_keywords` | Shipped technical list; custom technical keywords append to this replacement. |
 | Simple keywords | `simple_keywords` | Shipped simple-request list; replace it with your list. |
+
+To route using `reasoning_keywords` and the two-marker reasoning override, select `classifier_type: heuristic`. Add the following settings under your existing `complexity_router_config` and keep your tier mapping. Omit `reasoning_keywords` to use the built-in list, or supply a nonempty list to replace it.
+
+```yaml title="Use the reasoning-marker override"
+classifier_type: heuristic
+reasoning_override_min_score: 0
+```
+
+The weighted score must still reach the configured floor, so a negative score does not qualify at `0`. These scoring keyword lists are separate from [`keyword_tier_rules`](#rules-and-recovery), which can select a tier before either classifier runs.
 
 ```yaml title="Append domain vocabulary without replacing built-ins"
 custom_technical_keywords: [kafka, terraform, postgresql]
@@ -267,7 +277,13 @@ Custom dimensions require standalone or chained v1. They are not accepted for v2
 
 Select **Heuristics > Heuristic v2**. **Heuristic tuning > Success threshold** maps to `heuristic_v2_success_threshold`, a number from `0` through `1`. Blank uses the selected artifact's `routing_threshold`, currently `0.75` for the bundled `ultrafeedback` artifact.
 
-V2 predicts success for each built-in tier and chooses the first that reaches the threshold. Raising it generally favors stronger tiers, or more judge calls in a chain. These are task-success estimates, not v1 scores or confidence in a class label. V1 weights, keywords, token thresholds, and custom dimensions do not tune v2.
+V2 predicts success for each built-in tier and chooses the first that reaches the threshold. Raising it generally favors stronger tiers, or more judge calls in a chain.
+
+:::note V1 scoring settings do not apply to v2
+
+`heuristic_v2` does not read `reasoning_keywords` or apply `reasoning_override_min_score`, even when the floor is `0`. The other scoring keyword lists, `dimension_weights`, `token_thresholds` and `tier_boundaries` do not affect its probabilities or tier selection. This also applies to `local_heuristic: heuristic_v2` in a chain. Use [`classifier_type: heuristic`](#keyword-lists) for the reasoning-marker override. Separate [`keyword_tier_rules`](#rules-and-recovery) routing overrides still run before classification.
+
+:::
 
 ```yaml title="Standalone v2"
 classifier_type: heuristic_v2
@@ -275,6 +291,14 @@ heuristic_v2_success_threshold: 0.75
 ```
 
 If no tier qualifies, standalone v2 chooses `REASONING`; a v2 chain asks the judge. The [v2 chain screenshot](#heuristic-first) shows the threshold control alongside its local ceiling.
+
+### How v2 calculates success probabilities
+
+The bundled `ultrafeedback` artifact contains success and observation counts for each tier, request type and similar-prompt cohort. V2 identifies the request type with built-in rules, then groups the prompt by length, code and math markers, multiple-choice formatting and non-ASCII character share.
+
+For each tier, the global estimate is `(successes + 1) / (observations + 2)`. The request-type estimate combines its counts with the global estimate as a prior. The cohort estimate uses the request-type estimate as its prior. Both use `(successes + prior_mass * prior_mean) / (observations + prior_mass)`, and missing statistics retain the broader estimate. This keeps sparse observations close to the broader data.
+
+V2 then raises each tier's probability to at least the highest probability of any lower tier. These dataset-derived success estimates determine whether a tier meets `heuristic_v2_success_threshold`. Classification runs locally without a classifier LLM call.
 
 ### Custom trained artifact (YAML only)
 
@@ -436,7 +460,7 @@ The canonical keys are `oss_classifier` and `opensource_classifier_config`. Exis
 
 ### A self-hosted OpenAI-compatible judge
 
-A generic vLLM or other OpenAI-compatible chat endpoint is a different integration: register it as a regular model and select **LLM**, not an OSS System One provider. Add this deployment alongside your existing solvers, then use its alias in `classifier_llm_config.model`:
+A generic OpenAI-compatible chat endpoint, such as an Ollama model, is a different integration: register it as a regular model and select **LLM**, not an OSS System One provider. vLLM v0.32.0 and later can also serve Qwen models as a System One classifier; see [vLLM](./decision_classifiers.md#vllm). Add this deployment alongside your existing solvers, then use its alias in `classifier_llm_config.model`:
 
 ```yaml title="Additional model_list entry"
 - model_name: local-routing-judge
@@ -455,6 +479,118 @@ classifier_llm_config:
 ```
 
 Use an authentication value your server accepts, and verify its structured-output support. The same alias can be used in a heuristic-first/hybrid chain. Self-hosting the judge does not change where the selected completion models run.
+
+## Use NVIDIA NeMo Switchyard
+
+<SinceVersion v="1.110.0" />
+
+Switchyard's Stage Router looks at the agent's tool trajectory, including recent tool calls and their results. It can send routine turns to the efficient model, escalate to the capable model on signals such as repeated failures, and step back down after recovery. An optional LLM judge or decision model makes the routing decision when the tool signals are inconclusive. The selected solver answers the request. Switchyard supports Chat Completions, Anthropic Messages, and Responses.
+
+Switchyard is a separate Auto Router strategy. Use `model: auto_router/switchyard` and `switchyard_router_config` under `litellm_params`, outside `complexity_router_config`. For a pip-based proxy installation, include the optional dependency with `pip install 'litellm[proxy,switchyard]'`.
+
+In the dashboard, a proxy admin can open **Models + Endpoints > Auto-Routers > Add Auto Router**, choose **Switchyard**, and select the capable and efficient model groups. Enable **Classifier** only if you want to select a judge.
+
+### Minimal configuration
+
+```yaml title="config.yaml" keep-model-ids
+model_list:
+  - model_name: claude-haiku
+    litellm_params:
+      model: anthropic/claude-haiku-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+  - model_name: claude-opus
+    litellm_params:
+      model: anthropic/claude-opus-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+  - model_name: switchyard-route
+    litellm_params:
+      model: auto_router/switchyard
+      switchyard_router_config:
+        models:
+          capable: claude-opus
+          efficient: claude-haiku
+```
+
+Set `ANTHROPIC_API_KEY` on the gateway, start `litellm --config config.yaml`, and send requests with `model: switchyard-route`. With no judge configured, a low-confidence turn uses the picker's default model.
+
+### Full configuration with an LLM judge
+
+This example uses the efficient model group as the judge as well.
+
+```yaml title="config.yaml" keep-model-ids
+model_list:
+  - model_name: claude-haiku
+    litellm_params:
+      model: anthropic/claude-haiku-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+  - model_name: claude-opus
+    litellm_params:
+      model: anthropic/claude-opus-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+  - model_name: switchyard-route
+    litellm_params:
+      model: auto_router/switchyard
+      switchyard_router_config:
+        algorithm: stage_router
+        models:
+          capable: claude-opus
+          efficient: claude-haiku
+          judge: claude-haiku
+        options:
+          picker: efficient_first
+          confidence_threshold: 0.7
+          recent_window: 8
+          tool_semantics:
+            observe: [project_read_file]
+            mutate: [project_edit_file]
+          only_on_wrong_signal_escalation: true
+        classifier:
+          kind: llm
+          base_threshold: 0.5
+          threshold_step: 0.0
+          recent_turn_window: 4
+          max_output_tokens: 4096
+          response_format_type: json_schema
+          prompt: null
+```
+
+To use a [decision model](/docs/decisions#proxy-setup) such as TypeSafe Jev, add its deployment and set `models.judge` to its model group. Replace the entire LLM `classifier` block with:
+
+```yaml title="Decision model classifier"
+classifier:
+  kind: decision
+  cutoff: 0.6
+  instructions: null
+  evidence: {}
+```
+
+### Configuration options
+
+All keys are relative to `switchyard_router_config`. Supply both `models.judge` and `classifier` to enable a judge, or omit both. Use concrete model groups for the three model fields. The router cannot target itself, and the capable and efficient groups must differ.
+
+| Key | Default | Purpose and accepted values |
+| --- | --- | --- |
+| `algorithm` | `stage_router` | Stage Router is the only supported algorithm. |
+| `models.capable` | Required | Model group for escalated turns. |
+| `models.efficient` | Required | Model group for routine turns. |
+| `models.judge` | None | Model group for inconclusive turns. Use a chat-completion model for `llm` or a decision model for `decision`. |
+| `options.picker` | `efficient_first` | Sets the bias and the default target. Use `efficient_first` for cost-first or `capable_first` for experimental quality-first routing. |
+| `options.confidence_threshold` | `0.5` without a judge, `0.7` with one | From `0` to `1`. Below this confidence, use the judge or the picker's default. Critical errors can still select the capable model. |
+| `options.recent_window` | `3` in the bundled Switchyard library | Positive integer that sets how many trailing tool results the Stage Router scores. |
+| `options.tool_semantics` | None | Map `observe`, `mutate`, `plan`, or `new` to lists of custom tool names. You cannot reclassify built-in tool names. |
+| `options.only_on_wrong_signal_escalation` | `true` | Limits Switchyard's optional escalation note to signal-driven escalations. LiteLLM does not configure the note, so changing this setting has no effect. |
+| `classifier.kind` | `llm` if the block is present | Choose `llm` or `decision`. Omit the block to disable judging. |
+| `classifier.base_threshold` | `0.5` | LLM only. Base threshold for the judge's estimate that the efficient model can solve the task. Accepts `0` to `1`. |
+| `classifier.threshold_step` | `0.0` | LLM only. Step for the judge's capability boundaries. Accepts `0` to `1`; `base_threshold + 2 * threshold_step` must be at most `1`. |
+| `classifier.recent_turn_window` | None | LLM only. Positive integer that limits recent turns passed to the judge. |
+| `classifier.max_output_tokens` | `4096` | LLM only. Positive integer that caps the judge's output. |
+| `classifier.response_format_type` | `json_schema` | LLM only. Use `json_schema` or `json_object`, depending on what the judge supports. |
+| `classifier.prompt` | Switchyard's built-in prompt | LLM only. String that overrides the judge's prompt. |
+| `classifier.cutoff` | `0.6` | Decision model only. Accepts `0` to `1`. The capable model wins when its advantage probability exceeds this cutoff. |
+| `classifier.instructions` | Switchyard's built-in instructions | Decision model only. Custom instructions as a string or mapping. |
+| `classifier.evidence` | Empty mapping | Decision model only. Evidence mapping passed to the classifier. |
+
+If the judge fails, Switchyard uses the picker's default. If LiteLLM cannot translate the request for Switchyard or Switchyard cannot return a valid routing target, LiteLLM uses the capable group.
 
 ## Forecast solver success
 
@@ -554,7 +690,7 @@ Without this block, routing uses raw forecasts. Calibration examples in the comp
 | `tier_model_configs` | Empty; stores per-tier, per-model `litellm_params`. YAML can also use structured model entries in `tiers`. |
 | `tier_labels` | Empty partial map. Renames built-in tiers in UI/logs and the LLM rubric, without renaming YAML keys. |
 | Add a non-reasoning tier / `enable_non_reasoning_tier` | `false`. Adds `NON_REASONING` below `SIMPLE`; requires a mapped model and plain LLM, OSS, or custom classifier. Heuristics/chains/forecasts cannot produce it. |
-| Edit tiers / `tier_definitions` | Unset. Ordered custom taxonomy of 2-8 tiers; custom names need descriptions and must exactly match `tiers`. Requires LLM, OSS, or a custom classifier. |
+| Edit tiers / `tier_definitions` | Unset. Ordered custom taxonomy of 2-32 tiers; custom names need descriptions and must exactly match `tiers`. Requires LLM, OSS, or a custom classifier. |
 | Fallback Tier / `fallback_tier` | Required with a custom taxonomy; must name one of its tiers. Replaces heuristic/default-model classifier recovery. |
 
 A custom taxonomy cannot combine with rubric presets, full system-prompt replacement, tier labels, adaptive routing, session affinity, nonempty escalation keywords, stalled-task escalation, or routing plugins. Use section-level instructions/examples and a fallback tier.
@@ -602,6 +738,8 @@ classifier_fallback: heuristic
 | Once per session | `classification_mode: every_request`, `session_affinity: true` | Pins the first model and skips later classification while the pin is valid. |
 
 Reuse requires a resolvable client session ID and a valid held decision. Missing/expired state still classifies. Routing plugins suppress the ordinary replay paths, and custom taxonomies do not support once-per-session mode.
+
+Claude Code sends one `x-claude-code-session-id` for the main agent and all of its subagents. In **Every new user message** mode each subagent holds its own decision, keyed on that session ID plus `x-claude-code-agent-id`, so a subagent's ask does not change the main agent's tier and the main agent's asks do not change a subagent's. Claude Code v2.1.273 and later can also label each request with `x-claude-code-request-class`, but only sends it through a gateway when `CLAUDE_CODE_GATEWAY_HINT_HEADERS=1` is set. Set it for developers who use Claude Code through the proxy; the router then treats side requests such as agent summaries as housekeeping even after a Claude Code release changes their wording.
 
 In **Sessions and efficiency > Affinity**, **Pin one model deployment per tier** maps to `deployment_affinity` (default `true`). It reuses a model/deployment within each classified tier while still permitting reclassification and tier changes. **How long a pin survives idle** maps to `session_affinity_ttl_seconds` (default `3600`, positive integer), refreshed on reuse. Session affinity implies a deployment pin even when `deployment_affinity` is false.
 
@@ -652,7 +790,7 @@ Open **Routing rules and recovery**. Defaults and keys below apply to ordinary c
 | Semantic keyword matching | `semantic_keyword_matching: false`, `embedding_model: null`, `match_threshold: 0.5` | Uses embedding similarity instead of literal matching for the same rules. Requires an embedding model; threshold is `0` through `1`. Adds an embedding call. |
 | Escalation Keywords | `escalation_keywords` defaults to `["LITELLM ESCALATE"]` | Exact case-sensitive phrase bumps one tier. `[]` disables it. |
 | Plan-Mode Override | `plan_mode_min_tier: null`, `plan_mode_patterns: null` | Optional minimum tier while agent plan-mode markers are present. Additional patterns are case-sensitive literal sentinels. Does not rewrite the session pin. |
-| Housekeeping Routing | `route_housekeeping_to_cheapest_tier: true`, `housekeeping_patterns: null` | Recognized conversation-title calls skip classification and use the cheapest tier; keyword rules/pins still take precedence, and escalation can raise the result. Extra sentinels are case-sensitive. |
+| Housekeeping Routing | `route_housekeeping_to_cheapest_tier: true`, `housekeeping_patterns: null` | Recognized conversation-title calls, Claude Code agent progress summaries and prompt suggestions, and requests marked `x-claude-code-request-class: auxiliary` skip classification, use the cheapest tier and never become a held decision; keyword rules/pins still take precedence, and escalation can raise the result. Extra sentinels are case-sensitive. |
 | Modality Routing | `modality_routing: false`, `modality_pin_override: false` | Replaces an explicitly non-vision model on image turns with a capable higher-tier/default model. The override allows this on a pinned session for that turn only. Unknown vision support is not treated as explicitly unsupported. |
 | Context Window Escalation | `enable_context_window_escalation: false`, `context_window_escalation_buffer: 0.95` | Restricts selection to models that fit, or moves to the nearest higher tier proven to fit. Buffer is greater than `0`, at most `1`. Models with unknown windows are not proof of a fit or overflow. |
 | Stalled Task Escalation | `stall_escalation_enabled: false`, `stall_escalation_window: 6`, `stall_escalation_repeat_threshold: 3` | Escalates repeated/failing recent tool calls one tier. Repeat count must be at least `2` and no greater than the positive window. Incompatible with session affinity or `classification_mode: user_turn`. |

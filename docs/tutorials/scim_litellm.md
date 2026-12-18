@@ -8,6 +8,8 @@ import Image from '@theme/IdealImage';
 
 Enables identity providers (Okta, Azure AD, OneLogin, etc.) to automate user and team (group) provisioning, updates, and deprovisioning on LiteLLM.
 
+For directories that expose LDAP, [LDAP team sync](../proxy/ldap_sync.md) periodically reads groups and maintains team memberships for existing LiteLLM users. It does not provision or delete users, delete teams, or handle login. Use one membership source per team so LDAP and SCIM do not overwrite each other's rosters.
+
 
 This tutorial will walk you through the steps to connect your IDP to LiteLLM SCIM Endpoints.
 
@@ -105,7 +107,7 @@ This behavior is independent of `litellm_settings.scim_upsert_user`. That settin
 
 ## Assigning the proxy admin role
 
-By default, newly provisioned SCIM users receive the role configured in `litellm_settings.default_internal_user_params.user_role`. If no role is configured, LiteLLM assigns `internal_user_view_only`. Existing users retain their current role.
+By default, newly provisioned SCIM users receive the role configured in `litellm_settings.default_internal_user_params.user_role`. If no role is configured, LiteLLM assigns `internal_user_viewer`. Existing users retain their current role.
 
 Configure `scim_admin_group` to manage global roles through SCIM group membership:
 
