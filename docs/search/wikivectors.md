@@ -143,10 +143,10 @@ WikiVectors returns Wikipedia passages with revision metadata. LiteLLM maps `tit
 
 ## Cost
 
-LiteLLM prices each WikiVectors search from the [model cost map](/docs/proxy/model_cost_map). See [WikiVectors pricing](https://wikivectors.com/#pricing) ($2 per 1,000 searches; 1,000 free calls per month).
+LiteLLM prices each WikiVectors search from the [model cost map](/docs/proxy/model_cost_map). See [WikiVectors pricing](https://wikivectors.com/#pricing) ($1 per 1,000 searches; 1,000 free calls per month).
 
 | Cost map entry | Price per search |
 | --- | --- |
-| `wikivectors/search` | `$0.002` |
+| `wikivectors/search` | `$0.001` |
 
 To bill your own rate on a proxy search tool, set `input_cost_per_query` per [Custom Per-Query Pricing](/docs/search#custom-per-query-pricing).
