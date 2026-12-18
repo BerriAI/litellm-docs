@@ -69,6 +69,28 @@ The opt-in only matters for providers LiteLLM would otherwise translate, such as
 | `openai/<model>` | Native passthrough | Translated via the Responses API |
 | `custom_openai/<model>` and other OpenAI-compatible providers without built-in Anthropic Messages support | Native passthrough | Translated via `/v1/chat/completions` |
 
+## Thinking and effort
+
+Clients like Claude Code send `thinking` and `output_config.effort` on every request. By default LiteLLM checks the deployment's model against its own list of Anthropic models that accept those fields, and an open model behind the passthrough is not on that list, so both are dropped before the request is forwarded. Declare what the upstream model supports in `model_info` to keep them
+
+`supports_adaptive_thinking: true` forwards `thinking: {"type": "adaptive"}`, `output_config.effort` and `temperature` exactly as the client sent them. This is the flag that gets the client's effort level to the upstream. vLLM, for example, decides how much to think from `output_config.effort` (vLLM 0.23 or newer, and 0.31 or newer for a typed `thinking: {"type": "adaptive"}`)
+
+```yaml
+model_list:
+  - model_name: my-reasoning-model
+    litellm_params:
+      model: hosted_vllm/some-reasoning-model
+      api_base: https://vllm.example.com/v1
+      api_key: os.environ/EXAMPLE_API_KEY
+    model_info:
+      supported_endpoints: ["/v1/chat/completions", "/v1/messages"]
+      supports_adaptive_thinking: true
+```
+
+`supports_reasoning: true` on its own is for an upstream that only understands the older `thinking: {"type": "enabled", "budget_tokens": N}` form. LiteLLM turns an adaptive request into that form, with a budget picked from the effort level, and drops `output_config.effort`. The upstream then gets a token budget but not the effort level itself
+
+A request that sends `thinking: {"type": "enabled", "budget_tokens": N}` with no effort level is forwarded as sent whichever flag the deployment declares. The flags apply only to the deployment that declares them, so two deployments of the same model in one config can behave differently
+
 ## Native `/v1/responses` passthrough
 
 The `/v1/responses` opt-in has its own page: [Native /v1/responses passthrough for OpenAI-compatible providers](../response_api_native_passthrough.md)
