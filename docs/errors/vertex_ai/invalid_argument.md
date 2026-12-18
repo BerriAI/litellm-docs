@@ -41,9 +41,9 @@ LiteLLM inspects the Vertex AI error string first:
 - `The response was blocked.` and `Output blocked by content filtering policy` raise `litellm.ContentPolicyViolationError`, which triggers `content_policy_fallbacks`.
 - All other HTTP `400` `INVALID_ARGUMENT` responses raise `litellm.BadRequestError`.
 
-## Fix: enable `drop_params` and configure `context_window_fallbacks`
+## Fix: enable `drop_params` and handle payload or policy rejections
 
-Enable `drop_params: true` so OpenAI-only parameters sent by existing OpenAI SDK clients are removed automatically before LiteLLM calls Vertex AI, and configure `context_window_fallbacks` if oversized payloads can spill over to another model.
+Enable `drop_params: true` so OpenAI-only parameters sent by existing OpenAI SDK clients are removed automatically before LiteLLM calls Vertex AI. For oversized Vertex AI requests (`400 Request payload size exceeds` or exceeding Gemini's 1,048,576-token input limit), trim the prompt or reference large media files via `gs://` Cloud Storage URIs instead of inline base64; configure `content_policy_fallbacks` if Vertex AI blocks a response (`ContentPolicyViolationError`).
 
 <Tabs>
 <TabItem value="proxy" label="AI Gateway (config.yaml)">
@@ -55,25 +55,25 @@ model_list:
       model: vertex_ai/{{gemini_flash}}
       vertex_project: my-gcp-project
       vertex_location: us-central1
-  - model_name: gemini-large-context
+  - model_name: claude-fallback
     litellm_params:
-      model: vertex_ai/{{gemini_pro}}
-      vertex_project: my-gcp-project
-      vertex_location: us-central1
+      model: anthropic/{{anthropic}}
+      api_key: os.environ/ANTHROPIC_API_KEY
 
 litellm_settings:
   drop_params: true
 
 router_settings:
-  context_window_fallbacks:
+  content_policy_fallbacks:
     - gemini-default:
-        - gemini-large-context
+        - claude-fallback
 ```
 
 </TabItem>
 <TabItem value="sdk" label="Python SDK (Router)">
 
 ```python showLineNumbers
+import os
 import litellm
 from litellm import Router
 
@@ -90,15 +90,14 @@ router = Router(
             },
         },
         {
-            "model_name": "gemini-large-context",
+            "model_name": "claude-fallback",
             "litellm_params": {
-                "model": "vertex_ai/{{gemini_pro}}",
-                "vertex_project": "my-gcp-project",
-                "vertex_location": "us-central1",
+                "model": "anthropic/{{anthropic}}",
+                "api_key": os.environ["ANTHROPIC_API_KEY"],
             },
         },
     ],
-    context_window_fallbacks=[{"gemini-default": ["gemini-large-context"]}],
+    content_policy_fallbacks=[{"gemini-default": ["claude-fallback"]}],
 )
 
 try:
@@ -107,7 +106,7 @@ try:
         messages=[{"role": "user", "content": "Extract structured fields from this document."}],
     )
 except litellm.ContextWindowExceededError as e:
-    print(f"Request exceeded payload or context window limit: {e.message}")
+    print(f"Request exceeded payload or context window limit; trim input or use gs:// URIs: {e.message}")
 except litellm.BadRequestError as e:
     print(f"Vertex AI rejected request parameters or tool schema: {e.message}")
 ```
