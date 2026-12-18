@@ -1,6 +1,33 @@
 [
   {
     "folders": [
+      "v1.114.1",
+      "v1.113.7",
+      "v1.112.9",
+      "v1.108.33"
+    ],
+    "title": "LiteLLM v1.114.1, v1.113.7, v1.112.9 and v1.108.33 tighten MCP sign-in and guardrail inputs",
+    "points": [
+      "MCP OAuth sign-in reaches an internal identity provider only when its host is in `user_url_allowed_hosts`, and MCP OAuth and OpenAPI tool requests stop following redirects.",
+      "Custom code guardrails receive plain values without `user_api_key_auth`, and failed requests skip custom guardrail costs unless `bill_all_guardrail_entries_on_failure: true`.",
+      "Before you upgrade, allowlist internal identity providers, point `token_url` and `registration_url` at their final URLs, and update custom code guardrails that read `user_api_key_auth`.",
+      "The proxy starts again without `a2a-sdk` in v1.114.1, and Fireworks keeps FireRouter headers on `/v1/messages`, `generateContent` and Interactions."
+    ]
+  },
+  {
+    "folders": [
+      "v1.115.0rc2"
+    ],
+    "title": "LiteLLM v1.115.0rc2 tightens MCP sign-in and fixes provider budget resets",
+    "points": [
+      "MCP OAuth sign-in reaches an internal identity provider only when its host is in `user_url_allowed_hosts`, and MCP OAuth and OpenAPI tool requests stop following redirects.",
+      "Custom code guardrails receive plain values without `user_api_key_auth`, and failed requests skip custom guardrail costs unless `bill_all_guardrail_entries_on_failure: true`.",
+      "Before you upgrade, allowlist internal identity providers, point `token_url` and `registration_url` at their final URLs, and update custom code guardrails that read `user_api_key_auth`.",
+      "Provider budget resets no longer move a month out each time a proxy restarts before Redis connects."
+    ]
+  },
+  {
+    "folders": [
       "v1.113.6",
       "v1.112.8"
     ],
