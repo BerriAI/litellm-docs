@@ -326,7 +326,7 @@ To serve up Responses or Embeddings, simply add a model for that endpoint using 
 
 <SinceVersion v="1.116.0" />
 
-LiteLLM identifies itself to Copilot with a set of client headers. Set these environment variables in the gateway or SDK process to change them. LiteLLM reads them on every request. An unset variable keeps the default, and a variable set to an empty string leaves its header out of the request.
+LiteLLM identifies itself to Copilot with a set of client headers. Set these environment variables in the gateway or SDK process to change them. LiteLLM reads them on every request. An unset variable keeps the default, and a variable set to an empty string leaves its header out of the request. LiteLLM ignores spaces and newlines around a value, so a value of only whitespace also leaves its header out.
 
 | Variable | Header | Default |
 |-------|-------|-------|
