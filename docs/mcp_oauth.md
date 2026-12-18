@@ -1,3 +1,7 @@
+---
+keywords: [oauth mcp servers, mcp oauth]
+---
+
 # MCP OAuth
 
 LiteLLM supports several OAuth 2.0 patterns for MCP servers. Every `auth_type: oauth2` server in `config.yaml` must declare its flow via `oauth2_flow`; the passthrough modes are their own `auth_type` values, documented in [MCP OAuth Passthrough](./mcp_oauth_passthrough.md):
@@ -9,6 +13,8 @@ LiteLLM supports several OAuth 2.0 patterns for MCP servers. Every `auth_type: o
 | **On-Behalf-Of (OBO)** | n/a (uses `auth_type: oauth2_token_exchange`) | User-context tool calls to protected MCP servers | LiteLLM exchanges the caller token for a scoped MCP token. See [MCP OBO Auth](./mcp_obo_auth.md). |
 | **Passthrough (transparent)** | n/a (uses `auth_type: true_passthrough`) | Client already holds the upstream token; LiteLLM adds no auth of its own | Forwards the client's `Authorization` verbatim, no LiteLLM admission. [See MCP OAuth Passthrough](./mcp_oauth_passthrough.md) |
 | **Delegated upstream OAuth** | n/a (uses `auth_type: oauth_delegate`) | LiteLLM admits the caller; the upstream owns tool authorization | LiteLLM admission plus a separate forwarded upstream bearer, keeps spend and rate limits. [See MCP OAuth Passthrough](./mcp_oauth_passthrough.md) |
+
+Per-user tokens from the interactive flow are stored under the calling key's `user_id`. For how that interacts with service-account keys, and for the non-OAuth per-user options (per-request headers, BYOK keys, per-user env vars), see [Per-User and Per-Key Upstream Credentials](./mcp_per_user_auth.md).
 
 ## Interactive OAuth (PKCE)
 
@@ -92,6 +98,173 @@ sequenceDiagram
 6. **MCP Invocation**: With a valid token, the client sends the MCP JSON-RPC request (plus LiteLLM API key) to LiteLLM, which forwards it to the MCP server and relays the tool response.
 
 See the official [MCP Authorization Flow](https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization#authorization-flow-steps) for additional reference.
+
+### Redirect URLs for static OAuth clients {#static-client-redirect-urls}
+
+Use a static OAuth client when the upstream identity provider (IdP) requires an application to be registered in advance. Configure the application's `client_id` and `client_secret` in the LiteLLM MCP server entry. This supports providers that do not offer Dynamic Client Registration (RFC 7591).
+
+The authorization flow uses two callback URLs:
+
+| Callback | Purpose | Configuration |
+|----------|---------|---------------|
+| LiteLLM callback | Receives the authorization response from the upstream IdP. | Register `<proxy origin>/callback` in the IdP application's **Redirect URI** or **Callback URL** field. |
+| MCP client callback | Returns the authorization response from LiteLLM to the MCP client. | The client supplies this URL as `redirect_uri` to `/{mcp_server_name}/authorize`. Configure additional trusted callbacks in LiteLLM when required by the validation rules below. |
+
+For example, a proxy at `https://llm.example.com` uses `https://llm.example.com/callback` as its IdP callback. A desktop client's local callback, such as `http://localhost:33418/callback`, is supplied to LiteLLM and does not need to be registered with the upstream IdP.
+
+#### Configure the upstream OAuth application
+
+Set `PROXY_BASE_URL` to the proxy's public origin and register the corresponding `/callback` URL with the IdP:
+
+```bash
+export PROXY_BASE_URL=https://llm.example.com
+# IdP callback URL: https://llm.example.com/callback
+```
+
+LiteLLM resolves its public origin from `PROXY_BASE_URL`, trusted `X-Forwarded-*` headers, or the incoming request URL, in that order. See [Reverse proxy and ingress configuration](#reverse-proxy-and-ingress-configuration) for header trust requirements.
+
+Add the application's credentials and OAuth endpoints to the MCP server configuration:
+
+```yaml title="config.yaml" showLineNumbers
+mcp_servers:
+  jira_mcp:
+    url: https://mcp.example.com/mcp
+    auth_type: oauth2
+    oauth2_flow: authorization_code
+    client_id: os.environ/JIRA_OAUTH_CLIENT_ID
+    client_secret: os.environ/JIRA_OAUTH_CLIENT_SECRET
+    authorization_url: https://idp.example.com/oauth2/authorize
+    token_url: https://idp.example.com/oauth2/token
+    scopes:
+      - read:jira-work
+```
+
+Replace the example server URL, OAuth endpoints, and scopes with the values for your provider. `authorization_url` and `token_url` are optional when the upstream MCP server publishes OAuth metadata that LiteLLM can discover. Explicitly configured endpoints take precedence over conflicting discovered endpoints.
+
+For clients that send a LiteLLM virtual key, enable `per_server_oauth_discovery: true` when the upstream server publishes no OAuth metadata (Microsoft Graph behind [ms-365-mcp-server](./mcp_servers/microsoft_365.md), for example). LiteLLM then publishes discovery documents for `/{mcp_server_name}/mcp`, with its own `/{mcp_server_name}/authorize` and `/{mcp_server_name}/token` endpoints fronting the provider URLs above. It is accepted only with `auth_type: oauth2`, `oauth2_flow: authorization_code`, and no `delegate_auth_to_upstream`.
+
+This relay requires a LiteLLM virtual key in `x-litellm-api-key`, including on its token request. Keyless clients must leave `per_server_oauth_discovery` off and use the gateway's shared `/mcp` authorization server, with proxy SSO, a `master_key`, and a user or team grant on the server. That flow signs the user in to LiteLLM, then runs upstream consent and stores the user's upstream token. With the default user-cache settings, a new grant can take up to a minute to appear on the connect page. See [With or without a virtual key](./mcp_servers/microsoft_365.md#with-or-without-a-virtual-key).
+
+For static clients, LiteLLM handles `POST /{mcp_server_name}/register` locally. It returns the MCP server name as `client_id`, `dummy` as `client_secret`, and the client's submitted `redirect_uris`. LiteLLM uses the configured upstream credentials for authorization and token exchange.
+
+#### Identify the MCP client's callback URL
+
+Obtain the callback URL from the client's `redirect_uris` field in `POST /{mcp_server_name}/register` or its `redirect_uri` parameter in `GET /{mcp_server_name}/authorize`. Callback paths and ports can vary by client version and deployment.
+
+For an origin mismatch, the `HTTP 400` response includes the submitted URL in `detail.redirect_uri`. The proxy also logs the rejected value as `MCP OAuth: rejecting redirect_uri '<value>'` at warning level.
+
+The following examples summarize common callback configurations:
+
+| Client or callback type | Callback example | LiteLLM configuration |
+|-------------------------|------------------|-----------------------|
+| Cursor | `cursor://anysphere.cursor-mcp/oauth/callback` | Included in the built-in trusted callbacks. |
+| Desktop or command-line client using a loopback listener | `http://localhost:33418/callback` | Loopback callbacks are accepted on any port. |
+| VS Code for the Web | `https://vscode.dev/redirect` or `https://insiders.vscode.dev/redirect` | Add `vscode.dev,insiders.vscode.dev` to `MCP_TRUSTED_REDIRECT_ORIGINS`. |
+| Web application on a separate origin | `https://app.example.com/oauth/callback` | Add `app.example.com` to `MCP_TRUSTED_REDIRECT_ORIGINS`. |
+| Native client using a custom URI scheme | `myclient://auth/callback` | Add the callback URI to `MCP_TRUSTED_NATIVE_REDIRECT_URIS`. |
+| LiteLLM Admin UI | `<proxy origin>/ui/mcp/oauth/callback` | Accepted when the proxy's resolved public origin matches the UI origin. |
+
+For clients that require additional trusted callbacks, set the applicable environment variable in the proxy deployment:
+
+```bash
+# Trusted HTTPS client hosts, with optional ports or wildcard subdomains.
+export MCP_TRUSTED_REDIRECT_ORIGINS='app.example.com,*.tools.example.com'
+
+# Trusted native client callback URIs.
+export MCP_TRUSTED_NATIVE_REDIRECT_URIS='myclient://auth/callback'
+```
+
+`MCP_TRUSTED_REDIRECT_ORIGINS` accepts a comma-separated list of hosts or `host:port` entries. `MCP_TRUSTED_NATIVE_REDIRECT_URIS` accepts a comma-separated list of native callback URIs. Include the callback path; `myclient://auth/callback` and `myclient://auth/callback/` are distinct entries.
+
+#### Redirect URI validation
+
+For per-server static OAuth, `/{mcp_server_name}/authorize` validates the callback against these rules:
+
+| Callback type | Requirements |
+|---------------|--------------|
+| Trusted native callback | Matches the built-in Cursor callback or an entry in `MCP_TRUSTED_NATIVE_REDIRECT_URIS`. |
+| Loopback | Uses HTTP or HTTPS with `localhost`, an address in `127.0.0.0/8`, or `::1`. Any port and path are accepted. |
+| Same origin | Uses the same scheme, host, and port as the proxy's resolved public origin. Default ports are normalized. |
+| Additional trusted origin | Uses HTTPS and a host or `host:port` listed in `MCP_TRUSTED_REDIRECT_ORIGINS`. A wildcard such as `*.tools.example.com` matches subdomains, including `a.tools.example.com`, but excludes `tools.example.com` itself. |
+
+Callback URLs must include a host and must not contain a fragment (`#...`), embedded credentials (`user:pass@host`), or a backslash in the host. Custom URI schemes require a trusted native callback entry. Native callback URIs must not contain a query string. HTTP and HTTPS callbacks may include a query string, which LiteLLM preserves when redirecting to the client.
+
+#### Troubleshoot callback errors
+
+When LiteLLM rejects a per-server callback, it returns `HTTP 400` with `detail.error` set to `invalid_request`. `detail.error_description` identifies the validation failure. Some responses also include `detail.hint` with configuration guidance; origin mismatch responses include `detail.redirect_uri`.
+
+| Error or symptom | Resolution |
+|------------------|------------|
+| The upstream IdP reports a redirect URI mismatch. | Verify that the IdP application's registered callback is `<proxy origin>/callback` and that LiteLLM resolves the expected public origin. |
+| LiteLLM rejects a callback on the proxy's public origin. | Set `PROXY_BASE_URL` or configure trusted forwarded headers. See [Reverse proxy and ingress configuration](#reverse-proxy-and-ingress-configuration). |
+| LiteLLM rejects an HTTPS callback on a separate origin. | Add the approved client host, including its port when applicable, to `MCP_TRUSTED_REDIRECT_ORIGINS`. |
+| LiteLLM rejects a custom URI scheme. | Add the client's callback URI to `MCP_TRUSTED_NATIVE_REDIRECT_URIS`. |
+| LiteLLM reports that the callback contains a URL fragment. | Configure the client to use a callback URL without a fragment. |
+
+For example, an origin mismatch response includes these fields:
+
+```json title="Origin mismatch response (selected fields)"
+{
+  "detail": {
+    "error": "invalid_request",
+    "error_description": "redirect_uri origin (https://app.example.com) does not match the proxy origin. host/port: redirect_uri 'app.example.com' does not match the proxy origin",
+    "redirect_uri": "https://app.example.com/oauth/callback"
+  }
+}
+```
+
+#### Gateway Dynamic Client Registration
+
+The aggregate `/mcp` endpoint uses gateway-level registration through `POST /register`, `GET /authorize`, and `POST /token`. Each registration accepts one to four `redirect_uris`, with a maximum of 256 characters per URI.
+
+For this flow, the `redirect_uri` supplied to `/authorize` must exactly match a registered value. An unregistered value returns `HTTP 400` with the following top-level JSON fields:
+
+```json
+{
+  "error": "invalid_request",
+  "error_description": "redirect_uri is not registered for this client"
+}
+```
+
+Per-server static registration returns placeholder credentials and does not store a client-specific callback allowlist. Its authorization endpoint applies the per-server validation rules described above.
+
+#### Verify the configuration
+
+Use the following requests to verify discovery, static registration, and the authorization redirect. The examples use a proxy listening on `http://localhost:4000` with `PROXY_BASE_URL=https://llm.example.com` and the `jira_mcp` configuration above.
+
+Retrieve the authorization server metadata:
+
+```bash
+curl -sS http://localhost:4000/.well-known/oauth-authorization-server/jira_mcp | jq .issuer
+# "https://llm.example.com/jira_mcp"
+```
+
+The issuer's origin is `https://llm.example.com`, so the IdP callback URL is `https://llm.example.com/callback`.
+
+Verify the static registration response:
+
+```bash
+curl -sS -X POST http://localhost:4000/jira_mcp/register \
+  -H 'Content-Type: application/json' \
+  -d '{"client_name":"my-mcp-client","redirect_uris":["http://localhost:33418/callback"]}'
+# {"client_id":"jira_mcp","client_secret":"dummy","redirect_uris":["http://localhost:33418/callback"]}
+```
+
+Request authorization with the loopback callback:
+
+```bash
+curl -sS -o /dev/null -D - --get http://localhost:4000/jira_mcp/authorize \
+  --data-urlencode 'response_type=code' \
+  --data-urlencode 'client_id=jira_mcp' \
+  --data-urlencode 'redirect_uri=http://localhost:33418/callback' \
+  --data-urlencode 'state=example-state' \
+  --data-urlencode 'code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM' \
+  --data-urlencode 'code_challenge_method=S256'
+```
+
+The expected response is `HTTP 307 Temporary Redirect`. Its `Location` header points to the upstream authorization endpoint and includes the configured upstream `client_id` and the URL-encoded `redirect_uri=https://llm.example.com/callback`.
+
+To verify an additional trusted origin, repeat the authorization request with `redirect_uri=https://app.example.com/oauth/callback`. Without a matching `MCP_TRUSTED_REDIRECT_ORIGINS` entry, the expected response is `HTTP 400`. Set `MCP_TRUSTED_REDIRECT_ORIGINS=app.example.com`, restart the proxy, and repeat the request; the expected response is `HTTP 307`.
 
 ### Reverse proxy and ingress configuration {#reverse-proxy-and-ingress-configuration}
 
@@ -329,11 +502,11 @@ litellm --config config.yaml --port 4000
 # https://docs.litellm.ai/docs/mcp_rest_api
 
 curl http://localhost:4000/mcp-rest/tools/list \
-  -H "Authorization: Bearer sk-1234"
+  -H "Authorization: Bearer $LITELLM_API_KEY"
 
 curl http://localhost:4000/mcp-rest/tools/call \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-1234" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
   -d '{
     "server_id": "test_oauth2",
     "name": "echo",
@@ -355,6 +528,69 @@ curl http://localhost:4000/mcp-rest/tools/call \
 | `scopes` | No | List of scopes to request. For M2M, joined into the `scope` parameter on the token request. For interactive, forwarded on the authorize request. |
 | `token_validation` | No | Dict of key-value rules checked against the OAuth token response after the `/token` exchange. Any rule mismatch fails the exchange with `token_validation_failed`. Useful for asserting a tenant claim like `{"team.enterprise_id": "T12345"}`. |
 | `token_storage_ttl_seconds` | No | Override the TTL for the per-user token cache (interactive flow). If unset, LiteLLM uses `expires_in - buffer` from the token response. |
+
+## Large OAuth Grants and Redis State {#large-oauth-grants-and-redis}
+
+Interactive MCP OAuth flows store temporary sign-in state (redirect URI, issuer, nonce, and requested scopes) in a browser cookie during the redirect to the identity provider. Browsers silently drop cookies larger than 4,096 bytes. When an MCP server requests hundreds of scopes (for example, 300 Datadog scopes), the encrypted state exceeds that limit.
+
+Without Redis, LiteLLM prevents silent cookie drops at `/authorize`. For an expired grant, LiteLLM narrows the requested scopes to the widest set that fits in 4,096 bytes. For an active working grant that does not fit, LiteLLM returns HTTP 400 instead of redirecting into an `Authentication incomplete` callback error.
+
+When Redis is configured on the proxy's usage cache, LiteLLM keeps small states inline in the browser cookie and moves oversized states into Redis automatically.
+
+| Limit or setting | Value | Behavior |
+|------------------|-------|----------|
+| Inline browser cookie limit | 4,096 bytes | States at or below 4,096 bytes stay in the browser cookie with zero Redis reads or writes. |
+| Redis sealed-state cap | 128 KiB (131,072 bytes) | Oversized states up to 128 KiB are stored in Redis under a signed, single-use cookie handle (`redis:<nonce>.<signature>`). States above 128 KiB fall back to the cookie path. |
+| Redis state TTL | 600 seconds | Pending sign-in entries expire after 10 minutes and are deleted on the first successful `/callback`. |
+| Callback redirect URL warning | 8 KiB (8,192 bytes) | LiteLLM logs a warning when the `/callback` redirect URL exceeds 8 KiB. |
+
+### Configure Redis for OAuth state
+
+LiteLLM stores oversized OAuth state in `redis_usage_cache`. Enable `redis_usage_cache` with one of the following options:
+
+1. Set `general_settings.coordination_redis` in `config.yaml`.
+2. Set a Redis `litellm_settings.cache` in `config.yaml`.
+3. Set the `REDIS_HOST`, `REDIS_PORT`, and `REDIS_PASSWORD` environment variables.
+
+Redis configured only under `router_settings` is not used for OAuth state.
+
+```yaml title="config.yaml"
+litellm_settings:
+  cache: true
+  cache_params:
+    type: redis
+    host: os.environ/REDIS_HOST
+    port: os.environ/REDIS_PORT
+    password: os.environ/REDIS_PASSWORD
+```
+
+where:
+
+- `REDIS_HOST` is the hostname of your Redis instance, for example `redis.internal`.
+- `REDIS_PORT` is the Redis TCP port, for example `6379`.
+- `REDIS_PASSWORD` is the Redis password stored in your secret manager.
+
+### Raise reverse proxy limits for large callback redirects
+
+After the identity provider signs the user in, `/callback` redirects the browser to the MCP client with `?code=<sealed_envelope>`. That authorization code carries the requested scopes so `/token` can save them if the provider omits `scope` from its token response.
+
+Clients with a localhost callback (such as Claude Code or Cursor) bypass reverse proxies and are unaffected by this URL size. Browser callbacks behind a reverse proxy can hit the proxy's request-line or header buffer limit (nginx defaults to 8 KB) when a grant reaches roughly 400 or more scopes. Raise the reverse proxy buffer limit if you see HTTP 400 or 414 on the callback redirect, for example in nginx:
+
+```nginx
+large_client_header_buffers 4 32k;
+```
+
+### Verify with proxy logs
+
+Search your proxy logs for `mcp oauth` to confirm which storage path ran and diagnose oversized sign-ins:
+
+| Log prefix | Level | Meaning and fix |
+|------------|-------|-----------------|
+| `mcp oauth state: stored <N>-byte sealed state in Redis (ttl=600s)` | `INFO` | Oversized sign-in state was stored in Redis as expected. |
+| `mcp oauth state: oversized state exceeded the 4096-byte browser cookie limit and could not be stored in Redis; narrowed requested scopes` | `WARNING` | State exceeded 4,096 bytes and could not be stored in Redis, so LiteLLM narrowed the requested scopes. Configure `general_settings.coordination_redis`, a Redis `litellm_settings.cache`, or `REDIS_*` environment variables. |
+| `mcp oauth: refusing to authorize server <id>, since its sealed state passes the browser's 4096-byte cookie limit` | `WARNING` | Sign-in failed with HTTP 400 because even the narrowest scope exceeded 4,096 bytes and Redis was unavailable. Configure `general_settings.coordination_redis`, a Redis `litellm_settings.cache`, or `REDIS_*` environment variables. |
+| `mcp oauth state: refusing to stash <N>-byte sealed state above the 131072-byte Redis limit` | `WARNING` | Sealed state exceeded 128 KiB and fell back to cookie handling. Reduce the requested scopes or client `state` size. |
+| `mcp oauth callback: redirect URL is <N> bytes (<M> scopes), exceeding 8192 bytes` | `WARNING` | The `/callback` redirect URL passed 8 KiB. Raise reverse proxy URI and header limits if browser callbacks return HTTP 400 or 414. |
 
 ## Debugging OAuth
 
@@ -391,7 +627,7 @@ The response includes these headers (all sensitive values are masked):
 | `x-mcp-debug-inbound-auth` | Which inbound auth headers were present. |
 | `x-mcp-debug-oauth2-token` | The OAuth2 token (masked). Shows `SAME_AS_LITELLM_KEY` if the LiteLLM key is leaking. |
 | `x-mcp-debug-auth-resolution` | Which auth method was used: `oauth2-passthrough`, `m2m-client-credentials`, `per-request-header`, `static-token`, or `no-auth`. |
-| `x-mcp-debug-outbound-url` | The upstream MCP server URL. |
+| `x-mcp-debug-outbound-url` | The origin (scheme, host, port) of the upstream MCP server URL. The path and query are not shown. |
 | `x-mcp-debug-server-auth-type` | The `auth_type` configured on the server. |
 
 **Example, healthy OAuth2 passthrough:**
@@ -400,7 +636,7 @@ The response includes these headers (all sensitive values are masked):
 x-mcp-debug-inbound-auth: x-litellm-api-key=Bearer****1234; authorization=Bearer****ef01
 x-mcp-debug-oauth2-token: Bearer****ef01
 x-mcp-debug-auth-resolution: oauth2-passthrough
-x-mcp-debug-outbound-url: https://mcp.atlassian.com/v1/mcp
+x-mcp-debug-outbound-url: https://mcp.atlassian.com
 x-mcp-debug-server-auth-type: oauth2
 ```
 
@@ -410,7 +646,7 @@ x-mcp-debug-server-auth-type: oauth2
 x-mcp-debug-inbound-auth: authorization=Bearer****1234
 x-mcp-debug-oauth2-token: Bearer****1234 (SAME_AS_LITELLM_KEY - likely misconfigured)
 x-mcp-debug-auth-resolution: oauth2-passthrough
-x-mcp-debug-outbound-url: https://mcp.atlassian.com/v1/mcp
+x-mcp-debug-outbound-url: https://mcp.atlassian.com
 x-mcp-debug-server-auth-type: oauth2
 ```
 

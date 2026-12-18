@@ -178,11 +178,15 @@ curl --location 'http://0.0.0.0:4000/chat/completions' \
 model_list:
   - model_name: claude-opus-4-6
     litellm_params:
-      model: bedrock/anthropic.claude-opus-4-6-v1
+      model: bedrock/global.anthropic.claude-opus-4-6-v1
       aws_access_key_id: os.environ/AWS_ACCESS_KEY_ID
       aws_secret_access_key: os.environ/AWS_SECRET_ACCESS_KEY
       aws_region_name: us-east-1
 ```
+
+:::note
+`global.` can serve a request from any commercial AWS region. To keep requests inside one geography, swap in a geographic inference profile such as `bedrock/us.anthropic.claude-opus-4-6-v1` (the model's AWS model card lists the profiles it has), which costs 10% more. LiteLLM tracks the cost of both. On older images this needs the remote cost map, which LiteLLM loads at startup unless `LITELLM_LOCAL_MODEL_COST_MAP` is set.
+:::
 
 **2. Start the proxy**
 
@@ -264,7 +268,7 @@ Enable compaction to reduce context size while preserving key information. LiteL
 
 ```bash
 curl --location 'http://0.0.0.0:4000/v1/messages' \
---header 'x-api-key: sk-12345' \
+--header "x-api-key: $LITELLM_API_KEY" \
 --header 'content-type: application/json' \
 --data '{
     "model": "claude-opus-4-6",
@@ -414,7 +418,7 @@ Use the `thinking` parameter with `type: "adaptive"` to enable adaptive thinking
 
 ```bash
 curl --location 'http://0.0.0.0:4000/v1/messages' \
---header 'x-api-key: sk-12345' \
+--header "x-api-key: $LITELLM_API_KEY" \
 --header 'content-type: application/json' \
 --data '{
     "model": "claude-opus-4-6",
@@ -483,7 +487,7 @@ Four effort levels available: `low`, `medium`, `high` (default), and `max`. Pass
 
 ```bash
 curl --location 'http://0.0.0.0:4000/v1/messages' \
---header 'x-api-key: sk-12345' \
+--header "x-api-key: $LITELLM_API_KEY" \
 --header 'content-type: application/json' \
 --data '{
     "model": "claude-opus-4-6",
@@ -553,7 +557,7 @@ general_settings:
 
 ```bash
 curl --location 'http://0.0.0.0:4000/v1/messages' \
---header 'x-api-key: sk-12345' \
+--header "x-api-key: $LITELLM_API_KEY" \
 --header 'anthropic-beta: context-1m-2025-08-07' \
 --header 'content-type: application/json' \
 --data '{
@@ -612,7 +616,7 @@ Use the `inference_geo` parameter to specify US-only inference:
 
 ```bash
 curl --location 'http://0.0.0.0:4000/v1/messages' \
---header 'x-api-key: sk-12345' \
+--header "x-api-key: $LITELLM_API_KEY" \
 --header 'content-type: application/json' \
 --data '{
     "model": "claude-opus-4-6",
@@ -700,7 +704,7 @@ LiteLLM automatically tracks the higher costs for fast mode in usage and cost ca
 
 ```bash
 curl --location 'http://0.0.0.0:4000/v1/messages' \
---header 'x-api-key: sk-12345' \
+--header "x-api-key: $LITELLM_API_KEY" \
 --header 'content-type: application/json' \
 --data '{
     "model": "claude-opus-4-6",

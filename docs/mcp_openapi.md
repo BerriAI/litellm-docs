@@ -55,18 +55,17 @@ Typical cases:
 - Spec URL uses `https://api.example.com/...` but DNS inside your network returns a private IP. Add `api.example.com` to the allowlist (or `api.example.com:443` if you pin the port).
 - Spec URL is `http://127.0.0.1:8080/openapi.json`. Add `127.0.0.1` or `127.0.0.1:8080`.
 
-Configure under **`litellm_settings`** in your proxy `config.yaml` (this is **not** read from `general_settings`):
+Add trusted hosts to `general_settings.user_url_allowed_hosts` in your proxy `config.yaml`. This list replaces the entire list in `litellm_settings`. If you move an existing list, copy every host you still need.
 
 ```yaml title="config.yaml" showLineNumbers
-litellm_settings:
-  user_url_validation: true # default; set false only if you fully trust URL sources
+general_settings:
   user_url_allowed_hosts:
     - "api.example.com"
     - "127.0.0.1"
     - "127.0.0.1:8080"
 ```
 
-For a full reference of these fields, see [config settings: `litellm_settings`](./proxy/config_settings.md#litellm_settings---reference).
+For details on host matching and precedence, see [config settings](./proxy/config_settings.md#litellm_settings---reference).
 
 Once tools are loaded, you'll see them in the Tool Configuration section:
 
@@ -93,7 +92,7 @@ Each tool card has a pencil icon. Click it to open the inline editor:
 <br/>
 
 - **Display Name** — overrides the name MCP clients see
-- **Description** — overrides the description MCP clients see
+- **Description** — overrides the description MCP clients see. It goes through the same [discovery guardrail scan](./mcp_guardrail#scanning-tool-descriptions-on-discovery) as the spec's text, so a guardrail can mask or hide it too
 - Leave a field blank to keep the original from the spec
 
 After setting overrides, a purple **Custom name** badge appears on the tool card:
@@ -114,7 +113,7 @@ curl -X POST http://localhost:4000/v1/mcp/server \
   -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "name": "petstore_mcp",
+    "server_name": "petstore_mcp",
     "url": "https://petstore.swagger.io/v2",
     "spec_path": "/path/to/openapi.json",
     "tool_name_to_display_name": {
@@ -129,10 +128,11 @@ curl -X POST http://localhost:4000/v1/mcp/server \
 ```
 
 ```bash title="Update overrides on an existing server" showLineNumbers
-curl -X PUT http://localhost:4000/v1/mcp/server/{server_id} \
+curl -X PUT http://localhost:4000/v1/mcp/server \
   -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
   -H "Content-Type: application/json" \
   -d '{
+    "server_id": "<server-id>",
     "tool_name_to_display_name": {
       "getPetById": "Get Pet"
     },
@@ -178,7 +178,7 @@ config = {
         "petstore": {
             "url": "http://localhost:4000/petstore_mcp/mcp",
             "headers": {
-                "x-litellm-api-key": "Bearer sk-1234"
+                "x-litellm-api-key": "Bearer sk-<your-litellm-api-key>"
             }
         }
     }
@@ -211,7 +211,7 @@ if __name__ == "__main__":
     "Petstore": {
       "url": "http://localhost:4000/petstore_mcp/mcp",
       "headers": {
-        "x-litellm-api-key": "Bearer $LITELLM_API_KEY"
+        "x-litellm-api-key": "Bearer sk-<your-litellm-api-key>"
       }
     }
   }
@@ -227,7 +227,7 @@ curl --location 'https://api.openai.com/v1/responses' \
 --header 'Content-Type: application/json' \
 --header "Authorization: Bearer $OPENAI_API_KEY" \
 --data '{
-    "model": "gpt-4o",
+    "model": "{{openai_large}}",
     "tools": [
         {
             "type": "mcp",

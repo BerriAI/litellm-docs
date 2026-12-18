@@ -63,7 +63,7 @@ curl -X POST http://localhost:4000/v1/chat/completions \
   -H "Authorization: Bearer <your-api-key>" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "gpt-3.5-turbo",
+    "model": "{{openai_small}}",
     "messages": [{"role": "user", "content": "Hello!"}]
   }'
 ```
@@ -78,5 +78,5 @@ curl -X POST http://localhost:4000/v1/chat/completions \
 
 ## See Also
 - [Proxy Quick Start](./quick_start.md)
-- [User Management](./users.md)
+- [User Management](./identity_provisioning.md)
 - [Key Management](./virtual_keys.md)
