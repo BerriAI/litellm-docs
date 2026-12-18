@@ -675,6 +675,7 @@ Response, usage, cost, identity:
 | `litellm.cost.total` | on success |
 | `litellm.cost.input`, `output`, `cache_read`, `cache_creation`, `tool_usage` | when the source reported the breakdown |
 | `litellm.cost.original`, `discount_amount`, `discount_percent`, `margin_fixed_amount`, `margin_percent`, `margin_total_amount` | when reported |
+| `litellm.used_client_oauth_token` | on the proxy (`true` when the call went to Anthropic with the caller's own OAuth token, such as a Claude Code subscription, and `false` when it used the deployment's credentials) |
 
 Status and errors:
 

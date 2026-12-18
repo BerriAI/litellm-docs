@@ -61,10 +61,14 @@ const config = {
       {
         redirects: [
           {from: '/docs/proxy/users', to: '/docs/proxy/budgets'},
+          {from: '/docs/proxy/sync_models_github', to: '/docs/proxy/keep_prices_up_to_date'},
+          {from: '/docs/proxy/custom_model_cost_map', to: '/docs/proxy/keep_prices_up_to_date'},
+          {from: ['/release_notes/v1.114.0rc1/v1-114-0-rc-1', '/release_notes/v1.114.0rc2/v1-114-0-rc-2', '/release_notes/v1.114.0rc3/v1-114-0-rc-3'], to: '/release_notes/v1.114.0/v1-114-0'},
           {from: '/docs/proxy/fips_mode', to: '/docs/proxy/fips_image'},
           {from: ['/docs/proxy/user_management_heirarchy', '/docs/proxy/access_management/overview', '/docs/proxy/identities_and_budgets'], to: '/docs/proxy/multi_tenant_architecture'},
           {from: '/docs/proxy/ai_tool_budgets', to: '/docs/proxy/budgets'},
           {from: '/docs/liteagents', to: '/docs/harness'},
+          {from: '/docs/assistants', to: '/docs/response_api'},
           {from: '/docs/proxy/customer_portal/api_reference_guide', to: '/docs/proxy/customer_management/track-customer-spend'},
           {from: '/docs/proxy/customer_portal/track-customer-spend', to: '/docs/proxy/customer_management/track-customer-spend'},
           {from: '/docs/proxy/customer_portal/api_reference', to: '/docs/proxy/customer_management/api_reference'},
@@ -450,7 +454,7 @@ const config = {
       // rendered; it holds the evergreen entry so the config still reads true.
       // Bump `id` to resurface the bar for readers who dismissed the last one.
       announcementBar: {
-        id: 'devin_workshop_dec_11_2026_decisions_api',
+        id: 'artifacts_workshop_dec_16_2026_decisions_api',
         content:
           '<a class="announcement-link" href="/docs/decisions"><strong>Decisions API is here.</strong> Call Gemini Decision 1, Jev, Clef or any decision model through one /v1/decisions endpoint. &rarr;</a>',
         isCloseable: true,

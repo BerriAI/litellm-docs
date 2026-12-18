@@ -9,9 +9,11 @@ import {ReportScreenshot as LensScreenshot} from '@site/src/components/LensRepor
 
 # Build a guardrail from a production trace
 
-{/* keep-version-note: Lens and the gateway ship independently. */}
+<SinceVersion v="1.113.0" />
 
 Your Finance team runs an internal expense assistant. Employees give it a report number and ask when they'll be reimbursed. One morning, you look through its conversations and notice someone used their email address instead. The employee got an answer. The model also received personally identifiable information (PII) it didn’t need. How often does that happen?
+
+To export a signal as a guardrail, open Lens v0.8.0 or later from the dashboard of [LiteLLM v1.113.0](https://github.com/BerriAI/litellm/releases/tag/v1.113.0) or later as a gateway admin. Lens v0.13.0 and earlier name the **Internal** view **Executive**. {/* keep-version-note: Lens ships independently of the gateway, so this names the Lens release too. */}
 
 ## 1. Read the employee's request {#classify-traces}
 
