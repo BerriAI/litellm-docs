@@ -1,5 +1,6 @@
 ---
-title: "v1.73.6-stable"
+title: "LiteLLM v1.73.6-stable"
+description: "Adds gemini-cli support through LiteLLM, so gemini-cli can call Claude, gemini-2.5-flash and gpt-4.1. Also adds Batch API cost tracking."
 slug: "v1-73-6-stable"
 date: 2025-06-28T10:00:00
 authors:
@@ -161,7 +162,7 @@ There is no new flag / change needed on your end. Over the next few weeks we hop
 ## Spend Tracking / Budget Improvements
 
 #### Features
-    - [**Passthrough**](../../docs/pass_through)
+    - [**Passthrough**](/docs/pass_through/intro)
         - [Bedrock](../../docs/pass_through/bedrock) - cost tracking (`/invoke` + `/converse` routes) on streaming + non-streaming - [PR](https://github.com/BerriAI/litellm/pull/12123)
         - [VertexAI](../../docs/pass_through/vertex_ai) - anthropic cost calculation support - [PR](https://github.com/BerriAI/litellm/pull/11992)
     - [**Batches**](../../docs/batches)

@@ -1,7 +1,8 @@
 ---
-title: "v1.92.0 - Claude Sonnet 5, Production MCP OAuth & New Providers"
+title: "LiteLLM v1.92.0 - Claude Sonnet 5, Production MCP OAuth & New Providers"
+description: "Adds Claude Sonnet 5 with a 1M-token context window, plus Tencent and Google Distributed Cloud providers. Limits permissions to proxy admins."
 slug: "v1-92-0"
-date: 2026-07-11T00:00:00
+date: 2026-07-12T01:15:37
 authors:
   - name: Krrish Dholakia
     title: CEO, LiteLLM
@@ -43,7 +44,7 @@ pip install litellm==1.92.0
 </TabItem>
 </Tabs>
 
-:::danger Breaking Changes
+:::danger[Breaking Changes]
 
 **Setting `permissions` and `allowed_routes` now requires proxy-admin privileges.** These fields are admin-gated across the key, user, and team endpoints (`/key/update`, `/key/regenerate`, `/user/new`, `/user/update`, and bulk key updates), so non-admin callers that previously set them will now be rejected. See [PR #31810](https://github.com/BerriAI/litellm/pull/31810), [PR #31987](https://github.com/BerriAI/litellm/pull/31987).
 
@@ -231,9 +232,9 @@ Claude Sonnet 5 ships with pricing entries for Anthropic (`claude-sonnet-5`), Am
 
 - **[Model Armor](../../docs/proxy/guardrails/model_armor)**
     - Scan file and document attachments with Model Armor - [PR #31655](https://github.com/BerriAI/litellm/pull/31655)
-- **[CrowdStrike AIDR](../../docs/proxy/guardrails)**
+- **[CrowdStrike AIDR](/docs/proxy/guardrails/quick_start)**
     - Capture user and model metadata, reading identity from both metadata bags - [PR #29517](https://github.com/BerriAI/litellm/pull/29517), [PR #29991](https://github.com/BerriAI/litellm/pull/29991)
-- **[Headroom](../../docs/proxy/guardrails)**
+- **[Headroom](/docs/proxy/guardrails/quick_start)**
     - Add CCR (compress-cache-retrieve) via an agentic loop - [PR #31681](https://github.com/BerriAI/litellm/pull/31681)
     - Add an `unreachable_fallback` fail-open option to the headroom guardrail - [PR #32026](https://github.com/BerriAI/litellm/pull/32026)
 - **General**

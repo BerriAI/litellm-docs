@@ -1,3 +1,9 @@
+---
+title: "EmpirioLabs AI API with LiteLLM: Setup"
+sidebar_label: "EmpirioLabs AI"
+description: "Call Qwen3.7, DeepSeek V4, GLM-5.1 and Kimi K2.6 hosted by EmpirioLabs AI from the LiteLLM Python SDK or AI Gateway, with streaming and reasoning_effort."
+---
+
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
@@ -11,7 +17,7 @@ import TabItem from '@theme/TabItem';
 | Provider Route on LiteLLM | `empiriolabs/` |
 | Link to Provider Doc | [EmpirioLabs AI Documentation ↗](https://docs.empiriolabs.ai) |
 | Base URL | `https://api.empiriolabs.ai/v1` |
-| Supported Operations | [`/chat/completions`](#sample-usage), `/responses` |
+| Supported Operations | [`/chat/completions`](/docs/providers/empiriolabs#usage---litellm-python-sdk), `/responses` |
 
 <br />
 <br />

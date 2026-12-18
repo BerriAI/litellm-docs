@@ -1,5 +1,6 @@
 ---
-title: "v1.94.0 - Router Plugins, MCP Client-Held Credentials & Shared DataTable UI"
+title: "LiteLLM v1.94.0 - Router Plugins, MCP Client-Held Credentials & Shared DataTable UI"
+description: "Adds a router plugin pipeline, a beta Cost Optimization page and Python 3.14 support. Known issue: user budgets applied to team keys."
 slug: "v1-94-0"
 date: 2026-07-28T00:00:00
 authors:
@@ -43,13 +44,19 @@ pip install litellm==1.94.0
 </TabItem>
 </Tabs>
 
-:::danger Known issue - fixed in v1.94.1
+:::danger[Known issue - fixed in v1.94.1]
 
 **A user's personal `max_budget` was enforced on their team keys, which could lock them out of the Admin UI.** Upgrade to [`v1.94.1`](/release_notes/v1.94.1/v1-94-1).
 
 Once a user's personal spend crossed their own budget, their team keys returned `429 ExceededBudget` even with team budget remaining. The check also runs on management routes, and the Admin UI session token is team-scoped, so the dashboard rendered empty for affected users.
 
 `v1.94.1` reverts this and removes the `general_settings.skip_user_budget_on_team_key` opt-out; remove it from your config if you set it.
+
+:::
+
+:::danger[Breaking Changes]
+
+**`timeout`, `stream_timeout`, and `request_timeout` in `litellm_params` are now enforced on `/v1/messages` traffic.** Earlier versions silently ignored these values for Anthropic Messages API calls, which always ran with the 600s client default. They now apply, and for streaming requests `stream_timeout` caps the wait between any two chunks of the stream, not only the first token. A low value that previously had no effect, such as `stream_timeout: 30`, will now fail long-running Claude streams mid-response with `ReadTimeout: Timeout on reading data from socket`. Review these values on your Anthropic and Bedrock Claude deployments before upgrading. See [PR #33418](https://github.com/BerriAI/litellm/pull/33418).
 
 :::
 
@@ -127,7 +134,7 @@ Beyond the new entries, this release records `prompt_cache_min_tokens` on the An
     - Continue MCP gateway tool turns from the final response and surface failures - [PR #33025](https://github.com/BerriAI/litellm/pull/33025)
     - Clamp `max_output_tokens` below the API minimum - [PR #33098](https://github.com/BerriAI/litellm/pull/33098)
     - Intercept web search on the Responses API - [PR #33129](https://github.com/BerriAI/litellm/pull/33129)
-- **[Pass-through](../../docs/pass_through)**
+- **[Pass-through](/docs/pass_through/intro)**
     - Stop classifying plain `predict` / `search` paths as Vertex - [PR #33658](https://github.com/BerriAI/litellm/pull/33658)
     - Stop treating an upstream `model` body field as a LiteLLM model on auth-enforced pass-through routes - [PR #33710](https://github.com/BerriAI/litellm/pull/33710)
 - **General**
@@ -226,18 +233,18 @@ Beyond the new entries, this release records `prompt_cache_min_tokens` on the An
 
 ### Guardrails
 
-- **[Straiker](../../docs/proxy/guardrails)**
+- **[Straiker](/docs/proxy/guardrails/quick_start)**
     - Add the Straiker guardrail integration - [PR #33781](https://github.com/BerriAI/litellm/pull/33781)
-- **[Compresr](../../docs/proxy/guardrails)**
+- **[Compresr](/docs/proxy/guardrails/quick_start)**
     - Add the Compresr guardrail for query-aware context compression - [PR #33295](https://github.com/BerriAI/litellm/pull/33295)
 - **[Bedrock Guardrails](../../docs/proxy/guardrails/bedrock)**
     - Add a resource-less `InvokeGuardrailChecks` detect-only mode - [PR #33299](https://github.com/BerriAI/litellm/pull/33299)
 - **[Model Armor](../../docs/proxy/guardrails/model_armor)**
     - Restore reference attachments via `skip_unscannable_attachments` and remove the attachment count cap - [PR #33554](https://github.com/BerriAI/litellm/pull/33554)
     - Handle `None` metadata in `post_call` response processing - [PR #34405](https://github.com/BerriAI/litellm/pull/34405)
-- **[Lasso](../../docs/proxy/guardrails)**
+- **[Lasso](/docs/proxy/guardrails/quick_start)**
     - Send `source.type` for Used By attribution - [PR #33090](https://github.com/BerriAI/litellm/pull/33090)
-- **[LLM Guard](../../docs/proxy/guardrails)**
+- **[LLM Guard](/docs/proxy/guardrails/quick_start)**
     - Apply the sanitized prompt returned by the moderation API to the request - [PR #33331](https://github.com/BerriAI/litellm/pull/33331)
 - **General**
     - Streaming text transformation in `generic_guardrail_api` - [PR #33110](https://github.com/BerriAI/litellm/pull/33110)

@@ -1,3 +1,9 @@
+---
+title: "Hyperbolic API with LiteLLM AI Gateway"
+sidebar_label: "Hyperbolic"
+description: "Query Hyperbolic's DeepSeek V3, DeepSeek R1 and Qwen 2.5 models from the Python SDK or AI Gateway, with streaming, function calling and a custom API base."
+---
+
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
@@ -11,7 +17,7 @@ import TabItem from '@theme/TabItem';
 | Provider Route on LiteLLM | `hyperbolic/` |
 | Link to Provider Doc | [Hyperbolic Documentation ↗](https://docs.hyperbolic.xyz) |
 | Base URL | `https://api.hyperbolic.xyz/v1` |
-| Supported Operations | [`/chat/completions`](#sample-usage) |
+| Supported Operations | [`/chat/completions`](/docs/providers/hyperbolic#usage---litellm-python-sdk) |
 
 <br />
 <br />

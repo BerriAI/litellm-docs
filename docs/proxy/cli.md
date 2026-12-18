@@ -1,3 +1,7 @@
+---
+displayed_sidebar: tutorialSidebar
+---
+
 # CLI Arguments
 
 This page documents all command-line interface (CLI) arguments available for the LiteLLM proxy server.
@@ -31,7 +35,7 @@ This page documents all command-line interface (CLI) arguments available for the
     ```
 
 ### --num_workers
-   - **Default:** Number of logical CPUs in the system, or `4` if that cannot be determined
+   - **Default:** `1`, or the value of the `DEFAULT_NUM_WORKERS_LITELLM_PROXY` environment variable if set
    - The number of worker processes to spin up (uvicorn, gunicorn, or Granian `--workers`).
    - **Usage:** 
      ```shell
@@ -64,7 +68,8 @@ This page documents all command-line interface (CLI) arguments available for the
 ### --keepalive_timeout
    - **Default:** `None`
    - **Type:** `int`
-   - Set the uvicorn keepalive timeout in seconds (uvicorn timeout_keep_alive parameter).
+   - Set the uvicorn keepalive timeout in seconds (uvicorn timeout_keep_alive parameter). Uvicorn's default is 5 seconds. Behind a load balancer that reuses connections, set it above the load balancer's idle timeout, see [Keepalive timeout](./server_tuning.md#keepalive-timeout).
+   - `--run_gunicorn` ignores it, and its workers keep Gunicorn's 2-second keep-alive.
    - **Usage:** 
      ```shell
      litellm --keepalive_timeout 30
@@ -74,6 +79,32 @@ This page documents all command-line interface (CLI) arguments available for the
     export KEEPALIVE_TIMEOUT=30
     litellm
     ```
+
+### --log_pipelined_requests
+
+This boolean is off by default. Set `--log_pipelined_requests` or `LOG_PIPELINED_REQUESTS=True` to log a warning when a new HTTP/1.1 request arrives on a connection prior to the previous response having finished. The proxy will keep the connection open and process the requests in order. If you enable both logging and resetting, [`--reset_pipelined_requests`](#--reset_pipelined_requests) takes precedence.
+
+### --reset_pipelined_requests
+
+This boolean is off by default. `--reset_pipelined_requests` or `RESET_PIPELINED_REQUESTS=True` can be set to reset the connection when a new request comes in prior to the previous response having finished. The proxy will log a warning with the peer address for each such reset. Clients that are intentionally pipelining their requests will also get resets. Clients can of course still reuse the connection after each response has finished.
+
+See [Pipelined requests](./server_tuning.md#pipelined-requests) for supported servers.
+
+### --max_request_header_size
+
+Defaults to `16384` bytes (16 KiB). Accepts a positive integer, set through `--max_request_header_size` or the `MAX_REQUEST_HEADER_SIZE` environment variable. An explicit CLI value takes precedence over the environment variable.
+
+```shell
+litellm --config config.yaml --max_request_header_size 131072
+```
+
+```shell
+MAX_REQUEST_HEADER_SIZE=131072 litellm --config config.yaml --run_gunicorn
+```
+
+Applies when the default Uvicorn server or the Uvicorn workers under `--run_gunicorn` use h11. Setting the CLI flag or environment variable preserves Uvicorn's automatic parser selection. When httptools is installed, Uvicorn normally selects it and ignores this setting. When h11 is selected, its default buffer is 16 KiB and this setting changes that buffer. Ignored under `--run_hypercorn` and `--run_granian`.
+
+This sets Uvicorn's `h11_max_incomplete_event_size`, the number of bytes buffered for an incomplete HTTP event. [Uvicorn documents its default as 16384 bytes](https://uvicorn.dev/settings/#implementation). It is not a strict limit on the total size of every complete header block. A large header block can pass when it arrives in one read but return `400 Invalid HTTP request received.` when it arrives in segments or TLS records. Raise this value if an upstream gateway adds large identity headers. It does not change limits enforced by that gateway.
 
 ### --timeout_worker_healthcheck
    - **Default:** `None` (uvicorn's own default of 5 seconds applies)
@@ -94,7 +125,9 @@ This page documents all command-line interface (CLI) arguments available for the
 ### --max_requests_before_restart
    - **Default:** `None`
    - **Type:** `int`
-   - Restart worker after this many requests. This is useful for mitigating memory growth over time.
+   - Recycle each worker after it has served this many HTTP requests, health probes included. This is useful for mitigating memory growth over time.
+   - Only safe with `--num_workers` 2 or more. With a single worker the whole proxy stops serving when the limit is hit: Uvicorn exits the process and Gunicorn accepts no connections until the replacement worker has booted. The proxy prints a warning at startup in that case.
+   - Each recycle drops requests behind a keep-alive reverse proxy, and from v1.108.0 cancels requests still running after `GRACEFUL_SHUTDOWN_TIMEOUT`. Use it only as a last resort for memory growth, see [Recycle workers](./server_tuning.md#recycle-workers).
    - For uvicorn: maps to `limit_max_requests`
    - For gunicorn: maps to `max_requests`
    - **Usage:** 
@@ -147,10 +180,10 @@ This page documents all command-line interface (CLI) arguments available for the
 ### --run_granian
    - **Default:** `False`
    - **Type:** `bool` (Flag)
-   - **Status:** Beta — opt in when you want higher gateway throughput; uvicorn remains the default.
+   - **Status:** Beta. Opt in when you want higher gateway throughput; uvicorn remains the default.
    - Starts the proxy via [Granian](https://github.com/emmett-framework/granian) (Rust-backed ASGI server) instead of uvicorn. Supports HTTP/1 and HTTP/2.
    - **Why use it:** Granian moves the HTTP layer off Python into a Rust runtime, which tends to handle concurrent proxy traffic more predictably than uvicorn alone. In LiteLLM load tests, Granian showed a **10–20 RPS improvement** over an equivalent uvicorn multi-worker setup, with **better stability under sustained load and fewer request failures**.
-   - **Requirements:** Python 3.9+ and the `granian` package (included in `litellm[proxy]`).
+   - **Requirements:** Python {{python_min_version}}+ and the `granian` package (included in `litellm[proxy]`).
    - **Limitations when using Granian:**
      - `--max_requests_before_restart` is not supported (Granian uses `workers_lifetime` in seconds, not a per-request limit).
      - `--ciphers` is not applied.
@@ -215,7 +248,7 @@ This page documents all command-line interface (CLI) arguments available for the
    - The model name to pass to LiteLLM.
    - **Usage:** 
      ```shell
-     litellm --model gpt-3.5-turbo
+     litellm --model {{openai_small}}
      ```
 
 ### --alias
@@ -235,7 +268,7 @@ This page documents all command-line interface (CLI) arguments available for the
      ```
 
 ### --api_version
-   - **Default:** `2024-07-01-preview`
+   - **Default:** `litellm.AZURE_DEFAULT_API_VERSION` (currently `2025-02-01-preview`)
    - For Azure services, specify the API version.
    - **Usage:** 
      ```shell
@@ -263,7 +296,7 @@ This page documents all command-line interface (CLI) arguments available for the
    - Save the model-specific config.
    - **Usage:** 
      ```shell
-     litellm --model gpt-3.5-turbo --save
+     litellm --model {{openai_small}} --save
      ```
 
 ## Model Parameters
@@ -325,8 +358,9 @@ This page documents all command-line interface (CLI) arguments available for the
 ### --iam_token_db_auth
    - **Default:** `False`
    - **Type:** `bool` (Flag)
-   - Connects to an RDS database using IAM token authentication instead of a password. This is useful for AWS RDS instances that are configured to use IAM database authentication.
-   - When enabled, LiteLLM will generate an IAM authentication token to connect to the database.
+   - Authenticates to PostgreSQL on Amazon RDS or Amazon Aurora with a short-lived IAM token instead of a stored password.
+   - LiteLLM generates the token with boto3 and refreshes it before it expires.
+   - This option supports AWS only. For Azure Database for PostgreSQL, use [`--azure_postgresql_auth`](#--azure_postgresql_auth) instead. For Google Cloud SQL, run the Cloud SQL Auth Proxy with `--auto-iam-authn`, then configure `DATABASE_URL` to use the local proxy connection. Do not enable this flag for Cloud SQL.
    - **Required Environment Variables:**
      - `DATABASE_HOST` - The RDS database host
      - `DATABASE_PORT` - The database port
@@ -347,6 +381,91 @@ This page documents all command-line interface (CLI) arguments available for the
      litellm
      ```
 
+#### Amazon ECS setup
+
+For LiteLLM running on Amazon ECS:
+
+1. Enable IAM database authentication on the Amazon RDS or Aurora PostgreSQL instance.
+2. Configure the PostgreSQL user for IAM authentication.
+3. Grant the ECS task role permission to connect to the database as that user.
+4. Set `IAM_TOKEN_DB_AUTH=True` and the required `DATABASE_*` variables in the ECS task definition.
+
+LiteLLM uses the task role's AWS credentials to generate and refresh the database token. A static database password is not required.
+
+These settings are read from the task environment when LiteLLM starts. To change the flag or connection parameters, deploy a new task definition or restart the proxy tasks. Token refreshes do not require a restart.
+
+### --azure_postgresql_auth
+   - **Default:** `False`
+   - **Type:** `bool` (Flag)
+   - Authenticates to Azure Database for PostgreSQL Flexible Server with a short-lived Microsoft Entra ID access token instead of a stored password.
+   - LiteLLM requests the token for the `https://ossrdbms-aad.database.windows.net/.default` scope through the Azure Identity library and refreshes it before it expires.
+   - This option supports Azure only, and it cannot be combined with `--iam_token_db_auth`. The proxy exits at startup when both are enabled.
+   - **Required Environment Variables:**
+     - `DATABASE_HOST` - The server host, such as `myserver.postgres.database.azure.com`
+     - `DATABASE_USER` - The Microsoft Entra principal that exists as a PostgreSQL role, such as a managed identity name or a user principal name
+     - `DATABASE_NAME` - The database name
+     - `DATABASE_PORT` (optional) - The database port, `5432` by default
+     - `DATABASE_SCHEMA` (optional) - The database schema
+   - **Usage:**
+     ```shell
+     litellm --azure_postgresql_auth
+     ```
+   - **Usage - set Environment Variable:** `AZURE_POSTGRESQL_AUTH`
+     ```shell
+     export AZURE_POSTGRESQL_AUTH=True
+     export DATABASE_HOST=myserver.postgres.database.azure.com
+     export DATABASE_USER=litellm-proxy
+     export DATABASE_NAME=litellm
+     litellm
+     ```
+
+#### Choosing the Azure identity
+
+LiteLLM reads the credential from the environment, so one flag covers every hosting model.
+
+| Identity | How to select it |
+| --- | --- |
+| User-assigned managed identity | Set `AZURE_CLIENT_ID` to the identity's client ID. |
+| System-assigned managed identity | Set nothing extra when the host has one attached. |
+| Workload identity on AKS | Let the workload identity webhook inject `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_AUTHORITY_HOST`, and `AZURE_FEDERATED_TOKEN_FILE` into the pod. |
+| Service principal | Set `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, and `AZURE_CLIENT_SECRET`. |
+| Local development | Run `az login` and LiteLLM uses that session. |
+
+#### Setting DATABASE_USER
+
+Put the principal in `DATABASE_USER` exactly as PostgreSQL knows it, including any `@`. A user principal name such as `litellm@contoso.onmicrosoft.com` goes in as it is, and LiteLLM percent-encodes it while assembling the connection URL. A value that is already percent-encoded, such as `litellm%40contoso.onmicrosoft.com`, is passed through unchanged, so a deployment carried over from RDS IAM authentication keeps working.
+
+#### Azure Kubernetes Service setup
+
+For LiteLLM running on AKS with workload identity:
+
+1. Enable Microsoft Entra authentication on the Azure Database for PostgreSQL Flexible Server.
+2. Create the PostgreSQL role for the workload identity, either by adding it as a Microsoft Entra administrator or by having an existing administrator run `pgaadauth_create_principal`.
+3. Grant that role the privileges LiteLLM needs on the database.
+4. Annotate the LiteLLM service account with the identity's client ID and label the pod for workload identity.
+5. Set `AZURE_POSTGRESQL_AUTH=True` and the required `DATABASE_*` variables on the deployment.
+
+LiteLLM uses the pod's federated token to request and refresh the database token. A static database password is not required, so the server can keep password authentication disabled.
+
+These settings are read from the environment when LiteLLM starts. To change the flag or the connection parameters, restart the proxy. Token refreshes do not require a restart.
+
+#### Deploying with the Helm chart
+
+The chart turns the flag on per database endpoint. Setting `database.writer.useAzureEntraAuth` emits `AZURE_POSTGRESQL_AUTH=true` and omits `DATABASE_PASSWORD`, so the writer needs no password in its Secret. The username still comes from `passwordSecret.usernameKey`.
+
+```yaml
+database:
+  writer:
+    host: myserver.postgres.database.azure.com
+    dbname: litellm
+    useAzureEntraAuth: true
+    passwordSecret:
+      name: litellm-writer-secret
+      usernameKey: username
+```
+
+A read replica takes the same key under `database.reader`, and it requires the writer to use Entra authentication as well because the proxy reads one global toggle. Setting `useIAMAuth` and `useAzureEntraAuth` on the same endpoint fails the render with a message naming both.
+
 ### --use_prisma_db_push
    - **Default:** `False`
    - **Type:** `bool` (Flag)
@@ -354,6 +473,15 @@ This page documents all command-line interface (CLI) arguments available for the
    - **Usage:** 
      ```shell
      litellm --use_prisma_db_push
+     ```
+
+### --check_migrations_against_existing_data
+   - **Default:** `False`
+   - **Type:** `bool` (Flag)
+   - Dry-run this version's pending migrations on `DATABASE_URL`: the real SQL runs inside one transaction that is rolled back, so PostgreSQL reports the row or schema that would make the upgrade fail, then exit. Exit code 0 lists each migration with its duration, 2 prints PostgreSQL's error. Holds the same locks the upgrade will, so run it off-peak. Requires `DATABASE_URL`. See the [Database Migrations](./database_migrations.md#dry-run-the-migrations-before-the-upgrade).
+   - **Usage:**
+     ```shell
+     litellm --check_migrations_against_existing_data
      ```
 
 ## Debugging
@@ -389,7 +517,7 @@ This page documents all command-line interface (CLI) arguments available for the
 ### --local
    - **Default:** `False`
    - **Type:** `bool` (Flag)
-   - For local debugging purposes.
+   - No-op flag kept for backwards compatibility.
    - **Usage:** 
      ```shell
      litellm --local
@@ -399,7 +527,7 @@ This page documents all command-line interface (CLI) arguments available for the
 
 ### --test
    - **Type:** `bool` (Flag)
-   - Proxy chat completions URL to make a test request to.
+   - Sends a test chat completion request to the local proxy (using `--host` and `--port`, with `LITELLM_MASTER_KEY` if set).
    - **Usage:** 
      ```shell
      litellm --test
@@ -440,15 +568,6 @@ This page documents all command-line interface (CLI) arguments available for the
    - **Usage:** 
      ```shell
      litellm --version
-     ```
-
-### --telemetry
-   - **Default:** `True`
-   - **Type:** `bool`
-   - Help track usage of this feature. Turn off for privacy.
-   - **Usage:** 
-     ```shell
-     litellm --telemetry False
      ```
 
 ### --use_queue

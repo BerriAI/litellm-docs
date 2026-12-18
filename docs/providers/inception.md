@@ -1,3 +1,9 @@
+---
+title: "Inception Mercury API with LiteLLM: Setup"
+sidebar_label: "Inception"
+description: "Call Inception's Mercury 2 diffusion LLM and Mercury Edit 2 FIM autocomplete from the Python SDK or AI Gateway, with streaming, tools and reasoning_effort."
+---
+
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
@@ -183,7 +189,7 @@ model_list:
 These are passed through to the Inception chat API:
 
 - `reasoning_effort` (`instant` | `low` | `medium` | `high`)
-- `reasoning_summary` (bool) — return a summary of the model's reasoning
-- `reasoning_summary_wait` (bool) — wait for the summary to complete before returning
-- `diffusing` (bool) — stream intermediate denoising steps
-- `realtime` (bool) — optimize for lowest latency
+- `reasoning_summary` (bool): return a summary of the model's reasoning
+- `reasoning_summary_wait` (bool): wait for the summary to complete before returning
+- `diffusing` (bool): stream intermediate denoising steps
+- `realtime` (bool): optimize for lowest latency

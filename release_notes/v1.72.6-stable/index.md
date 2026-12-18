@@ -1,5 +1,6 @@
 ---
-title: "v1.72.6-stable - MCP Gateway Permission Management"
+title: "LiteLLM v1.72.6-stable - MCP Gateway Permission Management"
+description: "Adds MCP permission management per key, team and organization, codex-mini on Claude Code and output token-only rate limiting."
 slug: "v1-72-6-stable"
 date: 2025-06-14T10:00:00
 authors:
@@ -161,9 +162,9 @@ Here's how to use it [today](../../docs/tutorials/claude_responses_api)
     - Streaming - Ensure consistent ‘created’ across chunks - [PR](https://github.com/BerriAI/litellm/pull/11528)
 #### Features
 - **MCP**
-    - Add controls for MCP Permission Management - [PR](https://github.com/BerriAI/litellm/pull/11598), [Docs](../../docs/mcp#-mcp-permission-management)
-    - Add permission management for MCP List + Call Tool operations - [PR](https://github.com/BerriAI/litellm/pull/11682), [Docs](../../docs/mcp#-mcp-permission-management)
-    - Streamable HTTP server support - [PR](https://github.com/BerriAI/litellm/pull/11628), [PR](https://github.com/BerriAI/litellm/pull/11645), [Docs](../../docs/mcp#using-your-mcp)
+    - Add controls for MCP Permission Management - [PR](https://github.com/BerriAI/litellm/pull/11598), [Docs](/docs/mcp_control)
+    - Add permission management for MCP List + Call Tool operations - [PR](https://github.com/BerriAI/litellm/pull/11682), [Docs](/docs/mcp_control)
+    - Streamable HTTP server support - [PR](https://github.com/BerriAI/litellm/pull/11628), [PR](https://github.com/BerriAI/litellm/pull/11645), [Docs](/docs/mcp#using-your-mcp-with-client-side-credentials)
     - Use Experimental dedicated Rest endpoints for list, calling MCP tools - [PR](https://github.com/BerriAI/litellm/pull/11684)
 - **[Responses API](../../docs/response_api)**
     - NEW API Endpoint - List input items - [PR](https://github.com/BerriAI/litellm/pull/11602) 
@@ -188,11 +189,11 @@ Here's how to use it [today](../../docs/tutorials/claude_responses_api)
 ## Management Endpoints / UI
 
 #### Bugs
-- **[Users](../../docs/proxy/users)**
+- **[Users](../../docs/proxy/budgets)**
     - `/user/info` - fix passing user with `+` in user id
     - Add admin-initiated password reset flow - [PR](https://github.com/BerriAI/litellm/pull/11618)
     - Fixes default user settings UI rendering error - [PR](https://github.com/BerriAI/litellm/pull/11674)
-- **[Budgets](../../docs/proxy/users)**
+- **[Budgets](../../docs/proxy/budgets)**
     - Correct success message when new user budget is created - [PR](https://github.com/BerriAI/litellm/pull/11608)
 
 #### Features
@@ -223,7 +224,7 @@ Here's how to use it [today](../../docs/tutorials/claude_responses_api)
 #### Features
 - **[Lasso Guardrails](../../docs/proxy/guardrails/lasso_security)**
     - [NEW] Lasso Guardrails support - [PR](https://github.com/BerriAI/litellm/pull/11565)
-- **[Users](../../docs/proxy/users)**
+- **[Users](../../docs/proxy/budgets)**
     - New `organizations` param on `/user/new` - allows adding users to orgs on creation - [PR](https://github.com/BerriAI/litellm/pull/11572/files)
 - **Prevent double logging when using bridge logic** - [PR](https://github.com/BerriAI/litellm/pull/11687)
 
@@ -289,6 +290,6 @@ Here's a Demo Instance to test changes:
 - Instance: https://demo.litellm.ai/
 - Login Credentials:
     - Username: admin
-    - Password: sk-1234
+    - Password: `sk-<your-master-key>`
 
 ## [Git Diff](https://github.com/BerriAI/litellm/compare/v1.72.2-stable...1.72.6.rc)

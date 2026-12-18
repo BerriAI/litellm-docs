@@ -63,7 +63,7 @@ litellm --config /path/to/config.yaml
 ```bash
 curl -X POST 'http://0.0.0.0:4000/v1/images/generations' \
 -H 'Content-Type: application/json' \
--H 'Authorization: Bearer sk-1234' \
+-H "Authorization: Bearer $LITELLM_API_KEY" \
 -d '{
     "model": "gpt-image-1",
     "prompt": "A cute baby sea otter",
@@ -78,7 +78,7 @@ curl -X POST 'http://0.0.0.0:4000/v1/images/generations' \
 ```python showLineNumbers
 from openai import OpenAI
 client = openai.OpenAI(
-    api_key="sk-1234",
+    api_key="sk-<your-litellm-api-key>",
     base_url="http://0.0.0.0:4000"
 )
 
@@ -97,14 +97,14 @@ print(image)
 
 :::info
 
-Any non-openai params, will be treated as provider-specific params, and sent in the request body as kwargs to the provider.
+Any non-openai params will be treated as provider specific params and will be sent in the request body as kwargs to the provider.
 
 [**See Reserved Params**](https://github.com/BerriAI/litellm/blob/2f5f85cb52f36448d1f8bbfbd3b8af8167d0c4c8/litellm/main.py#L4082)
 :::
 
 ### Required Fields
 
-- `prompt`: *string* - A text description of the desired image(s).  
+- `prompt`: *string* - A text description of the image(s) you want.  
 
 ### Optional LiteLLM Fields
 
@@ -127,16 +127,16 @@ Any non-openai params, will be treated as provider-specific params, and sent in 
 - `n`: *int (optional)* The number of images to generate. Must be between 1 and 10. For dall-e-3, only n=1 is supported.
 
 - `quality`: *string (optional)* The quality of the image that will be generated.
-  *   `auto` (default value) will automatically select the best quality for the given model.
+  *   `auto` (default) will automatically select the best quality for the given model.
   *   `high`, `medium` and `low` are supported for `gpt-image-1`.
   *   `hd` and `standard` are supported for `dall-e-3`.
   *   `standard` is the only option for `dall-e-2`.
   
-- `response_format`: *string (optional)* The format in which the generated images are returned. Must be one of url or b64_json.
+- `response_format`: *string (optional)* The format in which the generated images are returned. Must be either url or b64_json.
 
-- `size`: *string (optional)* The size of the generated images. Must be one of `1024x1024`, `1536x1024` (landscape), `1024x1536` (portrait), or `auto` (default value) for `gpt-image-1`, one of `256x256`, `512x512`, or `1024x1024` for `dall-e-2`, and one of `1024x1024`, `1792x1024`, or `1024x1792` for `dall-e-3`.
+- `size`: *string (optional)* The size of the images generated. For `gpt-image-1` must be one of `1024x1024`, `1536x1024` (landscape), `1024x1536` (portrait) or `auto` (default). For `dall-e-2` must be one of `256x256`, `512x512` or `1024x1024`. For `dall-e-3` must be one of `1024x1024`, `1792x1024` or `1024x1792`.
 
-- `timeout`: *integer* - The maximum time, in seconds, to wait for the API to respond. Defaults to 600 seconds (10 minutes).
+- `timeout`: *integer* - The maximum time (in seconds) to wait for the API to respond. Defaults to 600 seconds (10 minutes).
 
 - `user`: *string (optional)* A unique identifier representing your end-user, 
 
@@ -144,13 +144,13 @@ Any non-openai params, will be treated as provider-specific params, and sent in 
 
 - `api_version`: *string (optional)* - (Azure-specific) the api version for the call; required for dall-e-3 on Azure
 
-- `api_key`: *string (optional)* - The API key to authenticate and authorize requests. If not provided, the default API key is used.
+- `api_key`: *string (optional)* - The API key to authenticate and authorise the requests. If not supplied the default API key will be used.
 
 - `api_type`: *string (optional)* - The type of API to use.
 
 ### Output from `litellm.image_generation()`
 
-```json
+```python
 
 {
     "created": 1703658209,
@@ -185,15 +185,15 @@ response = image_generation(model='gpt-image-1', prompt="cute baby otter")
 This can be set as env variables or passed as **params to litellm.image_generation()**
 ```python showLineNumbers
 import os
-os.environ['AZURE_API_KEY'] = 
-os.environ['AZURE_API_BASE'] = 
-os.environ['AZURE_API_VERSION'] = 
+os.environ['AZURE_API_KEY'] = ""
+os.environ['AZURE_API_BASE'] = ""
+os.environ['AZURE_API_VERSION'] = ""
 ```
 
 ### Usage
 ```python showLineNumbers
-from litellm import embedding
-response = embedding(
+from litellm import image_generation
+response = image_generation(
     model="azure/<your deployment name>",
     prompt="cute baby otter",
     api_key=api_key,
@@ -269,7 +269,7 @@ Use this for calling `/image_generation` endpoints on OpenAI Compatible Servers,
 from litellm import image_generation
 response = image_generation(
   model = "openai/<your-llm-name>",     # add `openai/` prefix to model so litellm knows to route to OpenAI
-  api_base="http://0.0.0.0:8000/"       # set API Base of your Custom OpenAI Endpoint
+  api_base="http://0.0.0.0:8000/",      # set API Base of your Custom OpenAI Endpoint
   prompt="cute baby otter"
 )
 ```
@@ -303,21 +303,21 @@ Use this for image generation models on VertexAI
 ```python showLineNumbers
 response = litellm.image_generation(
     prompt="An olympic size swimming pool",
-    model="vertex_ai/imagegeneration@006",
-    vertex_ai_project="adroit-crow-413218",
-    vertex_ai_location="us-central1",
+    model="vertex_ai/gemini-3.1-flash-image",
+    vertex_ai_project="your-project-id",
+    vertex_ai_location="global",
 )
 print(f"response: {response}")
 ```
 
 ## Supported Providers
 
-#### ⚡️See all supported models and providers at [models.litellm.ai](https://models.litellm.ai/)
+#### See all supported models and providers at [models.litellm.ai](https://models.litellm.ai/)
 
 | Provider | Documentation Link |
 |----------|-------------------|
 | OpenAI | [OpenAI Image Generation →](./providers/openai) |
-| Azure OpenAI | [Azure OpenAI Image Generation →](./providers/azure/azure) |
+| Azure OpenAI | [Azure OpenAI Image Generation →](/docs/providers/azure) |
 | Google AI Studio | [Google AI Studio Image Generation →](./providers/google_ai_studio/image_gen) |
 | Vertex AI | [Vertex AI Image Generation →](./providers/vertex_image) |
 | AWS Bedrock | [Bedrock Image Generation →](./providers/bedrock) |

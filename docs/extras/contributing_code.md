@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Contributing Code
 
 ## Checklist before submitting a PR
@@ -5,20 +8,20 @@
 Here are the core requirements for any PR submitted to LiteLLM:
 
 - [ ] Sign the [Contributor License Agreement (CLA)](#contributor-license-agreement-cla)
-- [ ] Keep scope as isolated as possible — your changes should address **one specific problem** at a time
-- [ ] Follow the [Commit and Branch Conventions](#commit-and-branch-conventions) — PR titles are gated by CI
+- [ ] Keep scope as isolated as possible; your changes should address **one specific problem** at a time
+- [ ] Follow the [Commit and Branch Conventions](#commit-and-branch-conventions); PR titles are gated by CI
 
 ### Proxy (Backend) PRs
 
-- [ ] Add testing — **at least 1 test is a hard requirement** ([details](#2-adding-tests))
+- [ ] Add testing. **At least 1 test is a hard requirement** ([details](#2-adding-tests))
 - [ ] Ensure your PR passes:
-  - [ ] [Unit Tests](#3-running-unit-tests) — `make test-unit`
-  - [ ] [Formatting / Linting Tests](#4-running-linting-tests) — `make lint`
+  - [ ] [Unit Tests](#3-running-unit-tests): `make test-unit`
+  - [ ] [Formatting / Linting Tests](#4-running-linting-tests): `make lint`
 
 ### UI PRs
 
-- [ ] Ensure the UI builds successfully — `npm run build`
-- [ ] Ensure all UI unit tests pass — `npm run test`
+- [ ] Ensure the UI builds successfully: `npm run build`
+- [ ] Ensure all UI unit tests pass: `npm run test`
 - [ ] If you are adding a **new component** or **new logic**, add corresponding tests
 
 ## Contributor License Agreement (CLA)
@@ -31,12 +34,7 @@ Before contributing code to LiteLLM, you must sign our [Contributor License Agre
 
 ## Commit and Branch Conventions
 
-LiteLLM enforces two community specs:
-
-- **Commits** follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) — `<type>(<scope>)!: <description>`
-- **Branches** follow [Conventional Branches](https://conventional-branch.github.io/) — `<type>/<description>`
-
-Enforcement happens in two places: opt-in local git hooks in `.githooks/`, and a required CI check on the PR title (since squash-merge uses the PR title as the commit subject).
+Commit subjects follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/). They are enforced by the opt-in local `commit-msg` hook and the required CI check on PR titles, since squash-merge uses the PR title as the commit subject.
 
 ### Commit message format
 
@@ -55,35 +53,18 @@ Enforcement happens in two places: opt-in local git hooks in `.githooks/`, and a
 
 Examples:
 
-```
+```text keep-python-version
 feat(router): add weighted round-robin strategy
 fix(bedrock): decouple STS region from aws_region_name
-chore(deps): bump black to 26.3.1
+chore(deps): bump ruff to 0.15.0
 refactor!: drop Python 3.8 support
 ```
 
-PR titles must follow the same format — squash-merge uses the PR title as the commit subject and the **Conventional PR Title** workflow validates it.
+PR titles must follow the same format, because squash-merge uses the PR title as the commit subject and the **Conventional PR Title** workflow validates it.
 
 ### Branch naming
 
-Format: `<type>/<short-description>` where `<type>` is one of `feature`, `bugfix`, `hotfix`, `release`, `chore`.
-
-```
-feature/weighted-round-robin
-bugfix/streaming-empty-chunks
-chore/bump-black
-hotfix/auth-bypass
-release/v1.45.0
-```
-
-Branches always allowed (the `pre-push` hook bypasses them):
-
-- `main`
-- `litellm_internal_staging`
-- `dependabot/*`
-- `gh-readonly-queue/*`
-
-Tag pushes and branch deletions are also skipped.
+Internal contributors branch off `main` with a `litellm_` prefix and no `/`, for example `litellm_weighted_round_robin`. Fork branches can be named anything.
 
 ### Installing the hooks
 
@@ -93,16 +74,12 @@ The hooks live in `.githooks/` and are opt-in. Run once per clone:
 make install-hooks
 ```
 
-This sets `core.hooksPath=.githooks` for the local repository. After that:
+This sets `core.hooksPath=.githooks` for the local repository. After that, `git commit` runs `commit-msg`, which validates the subject line.
 
-- `git commit` runs `commit-msg`, which validates the subject line.
-- `git push` runs `pre-push`, which validates branch names.
-
-In a rare emergency you can bypass either hook per command:
+In a rare emergency you can bypass the commit hook for a single command:
 
 ```shell
 git commit --no-verify -m "..."
-git push   --no-verify
 ```
 
 To uninstall: `git config --unset core.hooksPath`.
@@ -127,7 +104,7 @@ uv sync --group dev --extra proxy
 
 ### 2. Adding tests
 
-- Add your tests to the [`tests/test_litellm/` directory](https://github.com/BerriAI/litellm/tree/main/tests/litellm).
+- Add your tests to the [`tests/unit/` directory](https://github.com/BerriAI/litellm/tree/main/tests/unit).
 - This directory mirrors the `litellm/` directory 1:1 and should **only** contain mocked tests.
 - **Do not** add real LLM API calls to this directory.
 
@@ -154,7 +131,7 @@ Run the following command from the root of the `litellm` directory:
 make lint
 ```
 
-LiteLLM uses `mypy` for type checking. CI/CD also runs `black` for formatting.
+LiteLLM uses `basedpyright` for type checking. CI also runs `ruff format --check` for formatting; run `make format` to fix formatting locally.
 
 ### 5. Submit a PR
 
@@ -176,7 +153,7 @@ git clone https://github.com/BerriAI/litellm.git
 Step 2: Navigate to the UI dashboard directory
 
 ```shell
-cd ui/litellm-dashboard
+cd litellm/litellm/ui/litellm-dashboard
 ```
 
 Step 3: Install dependencies
@@ -226,15 +203,33 @@ Step 1: Clone the repo
 
 ```shell
 git clone https://github.com/BerriAI/litellm.git
+cd litellm
 ```
 
 Step 2: Build the Docker image
 
-Build using `Dockerfile.non_root`:
+Check out the release you want to build, then run the command for that version from the repository root. For published images, see [non-root image selection by version](../proxy/docker_quick_start.md#non-root-docker-image).
+
+<Tabs>
+<TabItem value="before-v1-111-0" label="Before v1.111.0">
+
+Use the separate non-root Dockerfile where available. It runs as `nobody` (UID/GID `65534:65534`).
 
 ```shell
 docker build -f docker/Dockerfile.non_root -t litellm_test_image .
 ```
+
+</TabItem>
+<TabItem value="v1-111-0-and-later" label="v1.111.0 and later" default>
+
+Use the standard Dockerfile. It runs as `nonroot` (UID/GID `65532:65532`).
+
+```shell
+docker build -f litellm/deploy/docker/Dockerfile -t litellm_test_image .
+```
+
+</TabItem>
+</Tabs>
 
 Step 3: Run the Docker image
 
@@ -244,7 +239,7 @@ Make sure `config.yaml` is present in the root directory. This is your LiteLLM p
 docker run \
     -v $(pwd)/proxy_config.yaml:/app/config.yaml \
     -e DATABASE_URL="postgresql://xxxxxxxx" \
-    -e LITELLM_MASTER_KEY="sk-1234" \
+    -e LITELLM_MASTER_KEY="sk-<paste-a-long-random-key>" \
     -p 4000:4000 \
     litellm_test_image \
     --config /app/config.yaml --detailed_debug

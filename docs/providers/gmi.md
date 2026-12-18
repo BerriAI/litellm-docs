@@ -1,3 +1,9 @@
+---
+title: "GMI Cloud API with LiteLLM: Python SDK and Gateway"
+sidebar_label: "GMI Cloud"
+description: "Use Claude, GPT-5 and DeepSeek-V3.2 models on GMI Cloud from the LiteLLM Python SDK or AI Gateway, with streaming and the standard OpenAI chat parameters."
+---
+
 # GMI Cloud
 
 ## Overview
@@ -8,7 +14,7 @@
 | Provider Route on LiteLLM | `gmi/` |
 | Link to Provider Doc | [GMI Cloud Docs ↗](https://docs.gmicloud.ai) |
 | Base URL | `https://api.gmi-serving.com/v1` |
-| Supported Operations | [`/chat/completions`](#sample-usage), [`/models`](#supported-models) |
+| Supported Operations | [`/chat/completions`](/docs/providers/gmi#usage---litellm-python-sdk), [`/models`](#supported-models) |
 
 <br />
 

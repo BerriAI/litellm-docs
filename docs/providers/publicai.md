@@ -1,3 +1,9 @@
+---
+title: "PublicAI API with LiteLLM: Python SDK and Gateway"
+sidebar_label: "PublicAI"
+description: "Call Swiss AI Apertus 8B and 70B instruct models on PublicAI with streaming and a custom base URL, from the LiteLLM Python SDK or AI Gateway config.yaml."
+---
+
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
@@ -11,7 +17,7 @@ import TabItem from '@theme/TabItem';
 | Provider Route on LiteLLM | `publicai/` |
 | Link to Provider Doc | [PublicAI ↗](https://platform.publicai.co/) |
 | Base URL | `https://platform.publicai.co/` |
-| Supported Operations | [`/chat/completions`](#sample-usage) |
+| Supported Operations | [`/chat/completions`](/docs/providers/publicai#usage---litellm-python-sdk) |
 
 <br />
 <br />

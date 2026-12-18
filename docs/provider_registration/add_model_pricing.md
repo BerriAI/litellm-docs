@@ -6,6 +6,8 @@ To add pricing or context window information for a model, simply make a PR to th
 
 **[model_prices_and_context_window.json](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json)**
 
+For new model IDs that do not have an entry yet, [fallback generalizations](../fallback_generalizations.md) can infer a provider and capability defaults. Exact entries take precedence, and the shipped rules do not supply pricing.
+
 ### Sample Spec
 
 Here's the full specification with all available fields:
@@ -55,6 +57,52 @@ Here's the full specification with all available fields:
     }
 }
 ```
+
+The sample shows the most common fields. The [Model Cost Map Field Reference](../proxy/model_cost_map_fields) lists every capability, limit and reasoning field with its values.
+
+### Batch pricing keys
+
+Batch API lines bill from the `*_batches` keys when the entry carries them. An entry without them bills half its standard rate
+
+| Key | Bills |
+| --- | --- |
+| `input_cost_per_token_batches` | prompt tokens |
+| `output_cost_per_token_batches` | completion tokens |
+| `cache_read_input_token_cost_batches` | cached prompt tokens |
+| `cache_creation_input_token_cost_batches` | cache write tokens |
+| `input_cost_per_token_above_272k_tokens_batches` | prompt tokens, prompt over 272K |
+| `output_cost_per_token_above_272k_tokens_batches` | completion tokens, prompt over 272K |
+| `cache_read_input_token_cost_above_272k_tokens_batches` | cached prompt tokens, prompt over 272K |
+| `cache_creation_input_token_cost_above_272k_tokens_batches` | cache write tokens, prompt over 272K |
+
+The `above_272k` keys apply to a batch line whose prompt exceeds 272K tokens, the long-context threshold OpenAI prices from. Any tier key the entry leaves out falls back to that entry's flat `*_batches` rate for the same tokens
+
+### Scheduled pricing
+
+When a provider announces a price change ahead of time, such as a promotion that ends on a set date, add it to the entry as `scheduled_pricing`. The top-level prices stay the price in effect today, and each scheduled entry names the moment it takes effect and only the price keys that change then.
+
+```json
+{
+    "sample_spec": {
+        "input_cost_per_token": 1e-06,
+        "output_cost_per_token": 5e-06,
+        "scheduled_pricing": [
+            {
+                "effective_at": "2026-12-01",
+                "source": "https://example.com/pricing",
+                "input_cost_per_token": 2e-06,
+                "output_cost_per_token": 1e-05
+            }
+        ]
+    }
+}
+```
+
+`effective_at` is either a calendar date (`YYYY-MM-DD`), read as 00:00 UTC on that day, or a timestamp to the second with `Z` or a UTC offset, such as `2026-12-01T00:00:00-08:00`. Use the timestamp whenever the provider states an hour. `source` is an optional link to the announcement.
+
+LiteLLM checks the schedule once per UTC hour, on the first price or model info lookup of that hour. Every entry whose `effective_at` has passed is then written onto the entry in memory, oldest first, so a later entry wins for a key that two entries change. A price key set to `null` is removed. A date or an on-the-hour time switches on time, and any other time switches at the start of the next UTC hour. From then on requests are billed at the new price, and `get_model_info`, `/model/info` and the Admin UI show it. The price used is the one in the cost map when the cost is computed, so a batch that finishes after the switch is billed at the new price. The switch needs no cost map reload, so a proxy that runs on the bundled cost map with no outbound network access still switches once it runs a release that carries the entry. The standalone Rust gateway does not read `scheduled_pricing` yet.
+
+A promotion needs two entries, one for the start with the promotional prices and one for the end that restores the regular prices. Prices set through `register_model`, a deployment's `model_info` or per-request custom pricing still win over the schedule.
 
 ### Examples
 
@@ -124,7 +172,7 @@ Here's the full specification with all available fields:
 
 ### Using Aliases
 
-Many providers release the same model under multiple names — for example, a `latest` tag and a dated version like `claude-sonnet-4-5-20250929`. Instead of duplicating the entire entry, you can use the `aliases` field:
+Many providers release the same model under multiple names, for example a `latest` tag and a dated version like `claude-sonnet-4-5-20250929`. Instead of duplicating the entire entry, you can use the `aliases` field:
 
 ```json
 {
@@ -145,5 +193,5 @@ Many providers release the same model under multiple names — for example, a `l
 At load time, each alias is expanded into a top-level entry sharing the same data as the canonical entry. The example above makes both `claude-sonnet-4-5` and `claude-sonnet-4-5-20250929` resolve with the same pricing and capabilities.
 
 :::info
-This is different from [`model_alias_map`](../completion/model_alias.md), which is a runtime SDK/proxy feature for mapping user-facing model names to LiteLLM model identifiers. The `aliases` field here is for the model cost JSON only — it avoids duplicate entries for models that share identical pricing and capabilities.
+This is different from [`model_alias_map`](../completion/model_alias.md), which is a runtime SDK/proxy feature for mapping user-facing model names to LiteLLM model identifiers. The `aliases` field here is for the model cost JSON only, and it avoids duplicate entries for models that share identical pricing and capabilities.
 :::
