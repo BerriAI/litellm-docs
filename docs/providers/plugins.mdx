@@ -6,6 +6,7 @@ description: Find community provider plugins for LiteLLM, inspect tested version
 import ProviderDirectory from '@site/src/components/ProviderDirectory';
 
 # Provider Directory
+{/* keep-version-note */}
 
 Browse community Python packages for the LiteLLM SDK and gateway. For built-in providers, see [All providers](./index.mdx).
 
@@ -40,6 +41,7 @@ Use the exact entry point name as the prefix. List model IDs without that prefix
 Include a reproducible request and its result in the PR. LiteLLM maintainers check the package owner, source, logo, version and test evidence before merging. The next docs build publishes the listing. Update the same entry by PR for each new release. Report bugs to the package maintainer.
 
 ## Local example {#local-example}
+
 This example counts words in the last plain text message. It needs no external account. Save the two files below in an empty directory
 
 `pyproject.toml`
