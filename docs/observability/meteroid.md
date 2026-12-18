@@ -8,7 +8,7 @@ import TabItem from '@theme/TabItem';
 
 # Meteroid
 
-<SinceVersion v="1.113.0" />
+<SinceVersion v="1.116.0" />
 
 LiteLLM can bill every successful call in [Meteroid](https://meteroid.com), an open source billing platform. Each call becomes one usage event per token class (input, output, cache read, cache write, reasoning) on the customer that made it. Events are batched in the background, and each one carries an id made from LiteLLM's call id and the call's start time, so a batch sent again after a timeout is billed once, and two calls sharing a call id are billed separately. Optionally, LiteLLM asks Meteroid before each call and refuses it when the customer is out of credit or over a limit of their plan.
 
