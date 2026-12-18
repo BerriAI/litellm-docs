@@ -6,6 +6,8 @@ description: "Migrate from TensorZero to LiteLLM Gateway. Map tensorzero.toml fu
 
 # Migrate from TensorZero to LiteLLM
 
+{/* keep-version-note */}
+
 TensorZero archived its open-source repository in June 2026. Teams that relied on TensorZero for multi-provider routing, fallbacks, observability, and experimentation can move to [LiteLLM](https://github.com/BerriAI/litellm), an actively maintained open-source AI gateway supporting 100+ providers, OpenAI- and Anthropic-compatible APIs, centralized budgets, and a [Rust fast-path migration](/rust-migration).
 
 ## Concept mapping

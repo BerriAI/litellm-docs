@@ -6,6 +6,8 @@ description: "Compare LiteLLM (self-hosted open-source AI gateway) and OpenRoute
 
 # LiteLLM vs OpenRouter
 
+{/* keep-version-note */}
+
 [LiteLLM](https://github.com/BerriAI/litellm) and OpenRouter both give applications a single OpenAI-compatible API across dozens of LLM providers, but they solve different operational problems. OpenRouter is a hosted, managed aggregator that proxies traffic through `openrouter.ai` and bills centrally. LiteLLM is a self-hosted, open-source AI gateway that runs inside your own infrastructure and calls your direct provider accounts (OpenAI, Anthropic, AWS Bedrock, Azure OpenAI, Google Vertex AI, or self-hosted vLLM/SGLang) with no third-party proxy in the request path.
 
 You do not have to choose exclusively: LiteLLM also supports [OpenRouter as a provider](/docs/providers/openrouter), so you can route long-tail models through OpenRouter while keeping LiteLLM as your central gateway for budgets, virtual keys, and direct cloud endpoints.

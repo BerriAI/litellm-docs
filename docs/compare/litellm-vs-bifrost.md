@@ -6,6 +6,8 @@ description: "Technical comparison of LiteLLM and Bifrost AI gateways: November 
 
 # LiteLLM vs Bifrost
 
+{/* keep-version-note */}
+
 [LiteLLM](https://github.com/BerriAI/litellm) and Bifrost (`maximhq/bifrost`) are both open-source, self-hosted AI gateways that expose OpenAI- and Anthropic-compatible endpoints in front of multiple model providers. Bifrost is written in Go and ships as a single binary for low-overhead proxying. LiteLLM started in Python with a broad provider and enterprise governance ecosystem and now runs a [Rust fast path](/rust-migration) that outperforms Bifrost on p50 latency, p99 latency, CPU, and peak memory with full production features enabled.
 
 ## Benchmark comparison (50 RPS, full features)

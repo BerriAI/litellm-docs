@@ -6,6 +6,8 @@ description: "Migrate from Portkey AI Gateway to self-hosted LiteLLM. Map x-port
 
 # Migrate from Portkey to LiteLLM
 
+{/* keep-version-note */}
+
 Teams using Portkey's open-source gateway (`portkeyai/gateway`) often move to [LiteLLM](https://github.com/BerriAI/litellm) when they need self-hosted virtual keys, per-team budgets, rate limits, spend logging, or Prometheus metrics without adopting a proprietary control plane. LiteLLM exposes an OpenAI-compatible gateway (`/v1/chat/completions`, `/v1/messages`, `/v1/responses`, `/v1/embeddings`) backed by PostgreSQL and Redis, so most application code only changes its base URL and API key.
 
 ## Feature comparison
