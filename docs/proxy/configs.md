@@ -889,18 +889,18 @@ docker run --name litellm-proxy \
 
 <SinceVersion v="1.116.0" />
 
-Every worker on every instance re-reads the bucket file on a timer, so most edits take effect without restarting a pod. Upload the changed file, and within one reload interval (30 seconds by default) every worker applies these sections:
+Every worker on every instance re-reads the bucket file on a timer, so most edits take effect without restarting a pod. Upload the changed file, and within one reload interval (30 seconds by default) every worker applies these sections. A pod that just started makes its first check up to about a minute after it starts, since each worker's checks are spread out over the interval:
 
 - In `model_list`, models you added are served, models you deleted are removed, and changed `litellm_params` take effect.
 - In `credential_list`, credentials you add or change are used by the models that name them, and credentials you delete are removed.
 - In `router_settings`, the routing, retry, fallback, and alias keys the Admin UI can also change at runtime, such as `model_group_alias` and `num_retries`, take effect.
 - In `litellm_settings`, the keys the Admin UI can also change at runtime, such as `cost_margin_config` and `public_model_groups`, take effect.
-- In `general_settings`, the keys the Admin UI can change on a running proxy take effect.
+- In `general_settings`, the keys the proxy reads while serving requests, such as `enforce_user_param` and `user_header_name`, take effect.
 - In `environment_variables`, changed values take effect, and a variable you delete goes back to the value the pod started with.
 
 A key you delete from these sections goes back to the value a fresh start would give it, from the database if one is stored there, else the default.
 
-A few changes still need a restart, and the proxy logs a warning naming each changed key. Those are the other `litellm_settings` and `general_settings` keys, such as `master_key` and `database_url`, Redis and cache connection settings in `router_settings` such as `redis_host`, `router_settings.content_policy_fallbacks`, and `model_list` entries with an `organization` list. Until the restart, the proxy keeps using the old value. A changed environment variable is set right away, but one the proxy only reads at startup also takes effect after a restart.
+A few changes still need a restart, and the proxy logs a warning naming each changed key. Those are the other `litellm_settings` keys, the `general_settings` keys the proxy reads only at startup, such as `master_key`, `database_url`, `custom_auth`, `alerting`, and `coordination_redis`, Redis and cache connection settings in `router_settings` such as `redis_host`, `router_settings.content_policy_fallbacks`, and `model_list` entries with an `organization` list. Until the restart, the proxy keeps using the old value. A changed environment variable is set right away, but one the proxy only reads at startup also takes effect after a restart.
 
 To check more or less often, set `proxy_config_reload_interval_seconds` in the file, or the `PROXY_CONFIG_RELOAD_INTERVAL_SECONDS` environment variable. The interval is read at startup. To load the bucket file only at startup, as before, set `LITELLM_CONFIG_BUCKET_RELOAD=false`.
 
