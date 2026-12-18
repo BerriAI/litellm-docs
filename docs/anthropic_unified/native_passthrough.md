@@ -87,7 +87,7 @@ model_list:
       supports_adaptive_thinking: true
 ```
 
-`supports_reasoning: true` on its own is for an upstream that only understands the older `thinking: {"type": "enabled", "budget_tokens": N}` form. LiteLLM turns an adaptive request into that form, with a budget picked from the effort level, and drops `output_config.effort`. The upstream then gets a token budget but not the effort level itself
+`supports_reasoning: true` on its own is for an upstream that only understands the older `thinking: {"type": "enabled", "budget_tokens": N}` form. LiteLLM turns an adaptive request into that form, with a budget picked from the effort level, and drops `output_config.effort`. The upstream then gets a token budget but not the effort level itself, and a `temperature` other than 1 is dropped, since Anthropic rejects one under legacy thinking. `supports_adaptive_thinking: true` keeps the temperature
 
 A request that sends `thinking: {"type": "enabled", "budget_tokens": N}` with no effort level is forwarded as sent whichever flag the deployment declares. The flags apply only to the deployment that declares them, so two deployments of the same model in one config can behave differently
 
