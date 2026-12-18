@@ -59,6 +59,68 @@ curl -i http://localhost:4000/v1/chat/completions \
   }'
 ```
 
+## Tool Outputs
+
+<SinceVersion v="1.116.0" />
+
+On `pre_call`, the guard also validates each tool output a `/v1/chat/completions` request sends after the model's last reply, meaning its `role: tool` and `role: function` messages. Each tool output is one more call to your Guardrails AI server. Like the user's message, tool outputs on `/v1/messages` and `/v1/responses` are not validated.
+
+Only the current turn is validated. Tool outputs that come before the last `assistant` message are not sent to Guardrails AI, even when the guardrail did not see them on an earlier request.
+
+A tool output that fails the guard gets the same 400 as a user message, and the model is not called. The tool output stays in the conversation the client sends back, so later requests in that conversation get the same 400 until the client removes that tool output. When the guard passes a tool output but returns changed text, such as a masked secret, LiteLLM sends that text to the model in place of the tool output.
+
+For example, an agent sends back the file its `read_file` tool returned:
+
+```shell
+curl -i http://localhost:4000/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -d '{
+    "model": "{{openai_small}}",
+    "messages": [
+      {"role": "user", "content": "What does config.env set?"},
+      {"role": "assistant", "content": null, "tool_calls": [{"id": "call_1", "type": "function", "function": {"name": "read_file", "arguments": "{\"path\": \"config.env\"}"}}]},
+      {"role": "tool", "tool_call_id": "call_1", "content": "<file text that fails your guard>"}
+    ],
+    "tools": [{"type": "function", "function": {"name": "read_file", "parameters": {"type": "object", "properties": {"path": {"type": "string"}}}}}],
+    "guardrails": ["guardrails_ai-guard"]
+  }'
+```
+
+When the file fails the guard, the proxy answers with the Guardrails AI validation result in `guardrails_ai_response`:
+
+```json
+{
+  "error": {
+    "message": "Violated guardrail policy",
+    "type": "invalid_request_error",
+    "param": null,
+    "code": "400",
+    "provider_specific_fields": {
+      "error": "Violated guardrail policy",
+      "guardrails_ai_response": {"callId": "<call id>", "rawLlmOutput": "<file text that fails your guard>", "validationPassed": false},
+      "guardrail_name": "guardrails_ai-guard",
+      "guardrail_mode": "pre_call"
+    }
+  }
+}
+```
+
+To stop validating tool outputs, set `skip_tool_message_in_guardrail: true` on the guardrail. The user's message is still validated, so the request above then reaches the model.
+
+```yaml
+guardrails:
+  - guardrail_name: "guardrails_ai-guard"
+    litellm_params:
+      guardrail: guardrails_ai
+      guard_name: "detect-secrets-guard"
+      mode: "pre_call"
+      api_base: os.environ/GUARDRAILS_AI_API_BASE
+      skip_tool_message_in_guardrail: true
+```
+
+To turn it off for every guardrail, set `skip_tool_message_in_guardrail: true` under `litellm_settings`, as described in [Skip tool messages in guardrail evaluation](./quick_start#skip-tool-messages-in-guardrail-evaluation).
+
 
 ## Control Guardrails per Project (API Key)
 

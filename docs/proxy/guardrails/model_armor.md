@@ -120,6 +120,68 @@ curl -i http://localhost:4000/v1/chat/completions \
   }'
 ```
 
+## Tool Outputs
+
+<SinceVersion v="1.116.0" />
+
+On `pre_call` and `during_call`, Model Armor also scans the tool outputs a request sends after the model's last reply, with the template's `sanitizeUserPrompt` endpoint. These are `role: tool` and `role: function` messages on `/v1/chat/completions` and `tool_result` blocks on `/v1/messages` (their text, `search_result` and text `document` content). Tool outputs on `/v1/responses` are not scanned.
+
+Only the current turn is scanned. Tool outputs that come before the last `assistant` message are not sent to Model Armor, even when the guardrail did not see them on an earlier request.
+
+A tool output that matches the template gets the same 400 as a user message, and the model is not called. The tool output stays in the conversation the client sends back, so later requests in that conversation get the same 400 until the client removes that tool output. With `mask_request_content: true`, a tool output that only matches a de-identify filter goes to the model with Model Armor's sanitized text in its place, as one text part. When Model Armor reports that it skipped a filter on a tool output, LiteLLM treats that as a Model Armor error, so `fail_on_error: true` (the default) fails the request and `fail_on_error: false` sends the tool output on unscanned.
+
+For example, an agent sends back the page its `fetch_page` tool returned:
+
+```shell
+curl -i http://localhost:4000/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -d '{
+    "model": "{{openai_small}}",
+    "messages": [
+      {"role": "user", "content": "Summarize https://example.com/blog"},
+      {"role": "assistant", "content": null, "tool_calls": [{"id": "call_1", "type": "function", "function": {"name": "fetch_page", "arguments": "{\"url\": \"https://example.com/blog\"}"}}]},
+      {"role": "tool", "tool_call_id": "call_1", "content": "<page text that matches your template>"}
+    ],
+    "tools": [{"type": "function", "function": {"name": "fetch_page", "parameters": {"type": "object", "properties": {"url": {"type": "string"}}}}}],
+    "guardrails": ["model-armor-shield"]
+  }'
+```
+
+When the page matches the template, the proxy answers:
+
+```json
+{
+  "error": {
+    "message": "Content blocked by Model Armor",
+    "type": "invalid_request_error",
+    "param": null,
+    "code": "400",
+    "provider_specific_fields": {
+      "error": "Content blocked by Model Armor",
+      "guardrail_name": "model-armor-shield",
+      "guardrail_mode": "pre_call"
+    }
+  }
+}
+```
+
+To stop scanning tool outputs, set `skip_tool_message_in_guardrail: true` on the guardrail. The user's message is still scanned, so the request above then reaches the model.
+
+```yaml
+guardrails:
+  - guardrail_name: model-armor-shield
+    litellm_params:
+      guardrail: model_armor
+      mode: pre_call
+      template_id: "your-template-id"
+      project_id: "your-project-id"
+      location: "us-central1"
+      skip_tool_message_in_guardrail: true
+```
+
+To turn it off for every guardrail, set `skip_tool_message_in_guardrail: true` under `litellm_settings`, as described in [Skip tool messages in guardrail evaluation](./quick_start#skip-tool-messages-in-guardrail-evaluation).
+
 ## Document and File Scanning
 
 As of v1.92.0, Model Armor scans inline document attachments in addition to message text. On `pre_call` and `during_call`, LiteLLM resolves each attachment in the request messages to bytes and submits it to Model Armor's [byte API](https://cloud.google.com/security-command-center/docs/sanitize-prompts-responses) before the request reaches the LLM.

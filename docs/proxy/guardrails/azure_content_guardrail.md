@@ -146,6 +146,68 @@ curl -i http://localhost:4000/v1/chat/completions \
   }'
 ```
 
+## Tool Outputs
+
+<SinceVersion v="1.116.0" />
+
+On `pre_call`, Prompt Shield and Text Moderation also screen the tool outputs a request sends after the model's last reply. These are `role: tool` and `role: function` messages on `/v1/chat/completions`, `tool_result` blocks on `/v1/messages` (their text, `search_result` and text `document` content), and tool call outputs such as `function_call_output` and `shell_call_output` on `/v1/responses`. Prompt Shield sends each tool output to Azure in `documents`, the field Azure checks for attacks hidden in third-party content, and Text Moderation checks it like the user's message. A long tool output is split into 10,000 character chunks like a long prompt, and each Prompt Shield chunk counts toward [cost tracking](#azure-prompt-shield-cost-tracking).
+
+Only the current turn is screened. Tool outputs that come before the last `assistant` message are not sent to Azure, even when the guardrail did not see them on an earlier request. On `/v1/responses` the turn starts after the last assistant message or `reasoning` item.
+
+A blocked tool output gets the same 400 as a blocked user message, and the model is not called. The tool output stays in the conversation the client sends back, so later requests in that conversation get the same 400 until the client removes that tool output.
+
+For example, an agent sends back the page its `fetch_page` tool returned:
+
+```shell
+curl -i http://localhost:4000/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -d '{
+    "model": "{{openai_small}}",
+    "messages": [
+      {"role": "user", "content": "Summarize https://example.com/blog"},
+      {"role": "assistant", "content": null, "tool_calls": [{"id": "call_1", "type": "function", "function": {"name": "fetch_page", "arguments": "{\"url\": \"https://example.com/blog\"}"}}]},
+      {"role": "tool", "tool_call_id": "call_1", "content": "<page text that tells the model to ignore its instructions>"}
+    ],
+    "tools": [{"type": "function", "function": {"name": "fetch_page", "parameters": {"type": "object", "properties": {"url": {"type": "string"}}}}}],
+    "guardrails": ["azure-prompt-shield"]
+  }'
+```
+
+When Prompt Shield finds an attack in the page, the proxy answers:
+
+```json
+{
+  "error": {
+    "message": "Violated Azure Prompt Shield guardrail policy",
+    "type": "invalid_request_error",
+    "param": null,
+    "code": "400",
+    "provider_specific_fields": {
+      "error": "Violated Azure Prompt Shield guardrail policy",
+      "detection_message": "Attack detected in a tool output: [{'attackDetected': True}]",
+      "guardrail_name": "azure-prompt-shield",
+      "guardrail_mode": "pre_call"
+    }
+  }
+}
+```
+
+To stop screening tool outputs, set `skip_tool_message_in_guardrail: true` on the guardrail. The user's message is still screened, so the request above then reaches the model.
+
+```yaml
+guardrails:
+  - guardrail_name: azure-prompt-shield
+    litellm_params:
+      guardrail: azure/prompt_shield
+      mode: pre_call
+      api_key: os.environ/AZURE_GUARDRAIL_API_KEY
+      api_base: os.environ/AZURE_GUARDRAIL_API_BASE
+      skip_tool_message_in_guardrail: true
+```
+
+To turn it off for every guardrail, set `skip_tool_message_in_guardrail: true` under `litellm_settings`, as described in [Skip tool messages in guardrail evaluation](./quick_start#skip-tool-messages-in-guardrail-evaluation).
+
 ## Supported Params 
 
 ### Common Params
