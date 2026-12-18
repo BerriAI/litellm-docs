@@ -347,7 +347,9 @@ export GITHUB_COPILOT_USER_AGENT_LIBRARY_VERSION=
 
 Every Copilot request then carries `editor-version: vscode/1.105.0` and no `x-vscode-user-agent-library-version` header, with the other client headers at their defaults.
 
-An empty `GITHUB_COPILOT_USER_AGENT` leaves LiteLLM's value out, so the request carries the HTTP client's own `User-Agent` instead. A request's `extra_headers` still take precedence over these values for that request. Anthropic Messages always sends its own `openai-intent` and `x-github-api-version`, and GitHub App deployments always send `copilot-developer-cli` as `copilot-integration-id`, as [Request headers](#authentication-details) describes.
+An empty `GITHUB_COPILOT_USER_AGENT` leaves LiteLLM's value out, so the request carries the HTTP client's own `User-Agent` instead. On Chat Completions, Responses, and Anthropic Messages, a request's `extra_headers` still take precedence over these values for that request. Embeddings ignore `headers` and `extra_headers`, so these variables always apply there. Anthropic Messages always sends its own `openai-intent` and `x-github-api-version`, and GitHub App deployments always send `copilot-developer-cli` as `copilot-integration-id`, as [Request headers](#authentication-details) describes.
+
+When `GITHUB_COPILOT_CLIENT_ID` names your own GitHub App, leave `GITHUB_COPILOT_INTEGRATION_ID` unset. Copilot serves that App's logins only as `copilot-developer-cli`, so Copilot rejects calls made with any other value.
 
 ## Latest model aliases
 
