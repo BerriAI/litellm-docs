@@ -1210,6 +1210,7 @@ const sidebars = {
         "auto_router/setup",
         "auto_router/optimize_classifier",
         "auto_router/decision_classifiers",
+        "auto_router/emissary",
         "auto_router/user_setup",
         "auto_router/recommended_configurations",
         "auto_router/benchmarks",

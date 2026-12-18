@@ -7,7 +7,7 @@ description: Tune Auto Router classification with heuristics, LLM judges, self-h
 import NavigationCards from '@site/src/components/NavigationCards';
 import { SlidersHorizontal, Gauge, BrainCircuit, GitBranch, Split, Target, Combine, Server, Braces } from 'lucide-react';
 
-Auto Routers choose which model should handle a request. Most classifiers assign a tier; Switchyard picks between two models based on the agent's tool history.
+Auto Routers choose which model should handle a request. Most classifiers assign a tier; Switchyard picks between two models based on the agent's tool history, and Emissary's hosted router ranks the model groups you map to it.
 
 ## Choose a classifier
 
@@ -25,6 +25,7 @@ items={[
   { title: "Decision Model", icon: <Server size={18} />, description: "Connect to self-hosted Laya or Bespoke Nimble, or the hosted Jev classifier.", to: "#connect-a-self-hosted-classifier" },
   { title: "Custom classifier", icon: <Braces size={18} />, description: "Route with your own Python plugin, configured at gateway startup.", to: "#custom-classifier-startup-configuration-only" },
   { title: "Switchyard", icon: <GitBranch size={18} />, description: "Route coding-agent turns by tool history, with an optional judge for uncertain turns.", to: "#use-nvidia-nemo-switchyard" },
+  { title: "Emissary", icon: <Target size={18} />, description: "Let Emissary's hosted router rank your model groups for each request.", to: "/docs/auto_router/emissary" },
 ]}
 />
 
