@@ -324,6 +324,10 @@ The MCP proxy's `/v1/mcp/server/oauth/<server_id>/authorize` endpoint validates 
 
 `PROXY_BASE_URL` is the right escape hatch for ingressed deployments because the operator is declaring the proxy's true public origin out of band, rather than asking the proxy to infer it from headers an attacker might be able to set. The check itself is not relaxed.
 
+### Outbound OAuth endpoint validation and redirects {#outbound-oauth-endpoint-validation-and-redirects}
+
+<SinceVersion v="1.112.9" /> Outbound requests to discovered MCP OAuth endpoints (token, registration, authorization, JWKS, and token-exchange URLs) are validated with SSRF protection and pinned to their resolved IP addresses, honoring `user_url_validation` and `user_url_allowed_hosts` (see [config settings](./proxy/config_settings.md#litellm_settings---reference)). HTTP redirects on MCP OAuth POST requests are disabled by default and followed only when `user_url_validation` is `false`; auth probes follow redirects only while they stay on the server's starting origin, and JWKS fetches follow redirects only while they stay on the issuer origin. OAuth endpoint URLs explicitly configured by an admin (`token_url`, `registration_url`, `token_exchange_endpoint`, and `id_jag_resource_token_endpoint` in `config.yaml` or through admin MCP server endpoints) are trusted as configured.
+
 ## Machine-to-Machine (M2M) Auth
 
 LiteLLM automatically fetches, caches, and refreshes OAuth2 tokens using the `client_credentials` grant. No manual token management required.
