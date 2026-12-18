@@ -1,14 +1,18 @@
 # Telemetry
 
-LiteLLM has two separate telemetry systems. Starting in v1.115.0, LiteLLM added default-on open-source telemetry for open-source Gateway and CLI deployments (`lite` and `litellm-proxy`), which sends coarse deployment, configuration, and activity signals with opt-out controls. The existing Usage Telemetry system (`LITELLM_TELEMETRY_GROUPS`) remains strictly opt-in and records detailed request, token, and latency aggregates only to your own database or HTTP endpoint.
+LiteLLM has two separate telemetry systems. Starting in v1.115.0, LiteLLM added opt-in open-source telemetry for open-source Gateway and CLI deployments (`lite` and `litellm-proxy`), which sends coarse deployment, configuration, and activity signals only after an administrator opts in via the Admin UI login screen or sets `LITELLM_TELEMETRY=true`. The existing Usage Telemetry system (`LITELLM_TELEMETRY_GROUPS`) remains strictly opt-in and records detailed request, token, and latency aggregates only to your own database or HTTP endpoint.
 
 ## Open-source telemetry
 
 <SinceVersion v="1.115.0" />
 
-Open-source deployments of the LiteLLM Gateway and the `lite` / `litellm-proxy` CLIs send anonymous telemetry to `https://telemetry.litellm.ai/v1/events`. Importing or using the `litellm` Python SDK never sends open-source telemetry.
+Open-source telemetry is **off by default** for headless, programmatic, Docker, Helm, Kubernetes, CLI, and existing deployments. No outbound telemetry requests are made until a proxy administrator either confirms the one-time consent checkbox on the Admin UI login screen (`/ui/login`) or explicitly sets `LITELLM_TELEMETRY=true`. Importing or using the `litellm` Python SDK never sends open-source telemetry.
 
-Open-source telemetry is hard-disabled whenever an Enterprise license is active (`LITELLM_LICENSE` or Enterprise builds), when air-gapped or offline mode is enabled (`LITELLM_AIRGAPPED=true` or `LITELLM_OFFLINE_MODE=true`), or in CI environments (`CI`, `GITHUB_ACTIONS`, `GITLAB_CI`, `BUILDKITE`, `CIRCLECI`, `JENKINS_URL`, `TF_BUILD`). You can opt out in any environment by setting any of these environment variables:
+### Consent and controls
+
+On open-source deployments backed by Postgres, the Admin UI password login screen displays a pre-checked anonymous telemetry consent checkbox when no choice has been recorded yet in `LiteLLM_Config` (`oss_telemetry_consent`). When a `proxy_admin` submits the login form, their choice (`true` or `false`) is persisted once in Postgres, takes effect immediately without a restart, and the login checkbox is never shown again. Non-admin logins cannot modify the cluster-wide setting, and administrators can toggle anonymous OSS telemetry anytime later from **Settings > Telemetry** (`/ui/telemetry`) or via `PUT /telemetry/oss`.
+
+Headless and CLI deployments remain off unless you explicitly opt in with `LITELLM_TELEMETRY=true`. Open-source telemetry is hard-disabled and the login checkbox is never shown whenever an Enterprise license is active (`LITELLM_LICENSE` or Enterprise builds), when air-gapped or offline mode is enabled (`LITELLM_AIRGAPPED=true` or `LITELLM_OFFLINE_MODE=true`), or in CI environments (`CI`, `GITHUB_ACTIONS`, `GITLAB_CI`, `BUILDKITE`, `CIRCLECI`, `JENKINS_URL`, `TF_BUILD`). To guarantee telemetry stays off and hide the login prompt in any environment, set any of these environment variables:
 
 ```bash
 export DO_NOT_TRACK=1
@@ -17,6 +21,8 @@ export LITELLM_TELEMETRY=false
 # or
 export LITELLM_TELEMETRY_DISABLED=true
 ```
+
+When enabled, open-source Gateway and CLI deployments send anonymous events to `https://telemetry.litellm.ai/v1/events`.
 
 ### What is collected
 
