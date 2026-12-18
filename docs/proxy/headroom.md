@@ -94,7 +94,7 @@ curl -i http://0.0.0.0:4000/v1/messages \
 </TabItem>
 </Tabs>
 
-The messages are sent to the headroom service at `{api_base}/v1/compress` with the JSON body `{"messages": [...], "model": "<model>"}`. The returned `messages` list replaces the request payload before the LLM call. With [`gateway_turn: true`](#keep-the-prompt-cache-warm-gateway-turn) the guardrail sends the whole provider request instead and forwards the request Headroom returns.
+The messages are sent to the headroom service at `{api_base}/v1/compress` with the JSON body `{"messages": [...], "model": "<model>"}`. The returned `messages` list replaces the request payload before the LLM call. With [`gateway_turn: true`](#keep-the-prompt-cache-warm-gateway-turn) the guardrail instead sends the messages, system prompt, tools and tool choice in one call and applies what Headroom returns.
 
 ## Enabling compression per key
 
@@ -192,6 +192,7 @@ curl -i http://0.0.0.0:4000/v1/chat/completions \
   -H "x-litellm-session-id: incident-42" \
   -d '{
     "model": "{{openai_small}}",
+    "reasoning_effort": "none",
     "guardrails": ["headroom-compression"],
     "messages": [{"role": "user", "content": "Did the api service log any errors? Use the tool."}],
     "tools": [{"type": "function", "function": {
@@ -221,16 +222,16 @@ LiteLLM reads the session id from the client's own session header. Claude Code a
 A few behaviors to know before turning it on:
 
 - **The first request of a session can miss the cache.** Headroom rewrites the tool definitions, so the first request cannot reuse a prompt cache written by requests sent without the gateway turn. Very short sessions can cost more as a result.
-- **A slow Headroom delays requests.** Every request with tools or history calls Headroom first, so a hung Headroom delays requests by up to `timeout` (60 seconds by default), or twice that when Headroom first answers that the session is busy and LiteLLM asks once more. After a timeout, an error or a 4xx other than 413, that LiteLLM worker uses per-message compression for the next 5 minutes before trying the gateway turn again. Each worker and each guardrail keeps its own 5 minute pause, so with several workers more than one request can wait out a hung Headroom.
+- **A slow Headroom delays requests.** Every request with tools or history calls Headroom first, so a hung Headroom delays requests by up to `timeout` (60 seconds by default), or twice that when Headroom first answers that the session is busy and LiteLLM asks once more. After a timeout, an error or a 4xx other than 413, that LiteLLM worker uses per-message compression for the next 5 minutes before trying the gateway turn again. Each worker and each guardrail keeps its own pause. The pause only helps requests that per-message compression would not send to Headroom, such as a single user message with tools. Requests with earlier turns still call Headroom during the pause, so a hung Headroom keeps delaying them by up to `timeout`, and with `fail_closed` they then fail with a 502.
 - **A failed gateway turn.** When the call fails or times out, the request follows `unreachable_fallback` if it has messages that per-message compression would send to Headroom, so `fail_closed` rejects it with a 502. Otherwise it goes to the provider uncompressed. When Headroom answers `compression_timeout` twice in a row, the request also goes on uncompressed, whatever `unreachable_fallback` says.
-- **Several Headroom replicas.** With `lossy_inline`, each session must reach the same replica, because the replica holds what it returned on earlier turns. LiteLLM sends an `x-headroom-affinity` header on every call that has a session id and that it can tie to a key, user, team or organization. Route on it with your load balancer's header-hash or sticky-session setting.
-- **When LiteLLM uses per-message compression instead.** Requests that LiteLLM cannot tie to a key, user, team or organization never take the gateway turn. Requests whose tools carry an `authorization` or `headers` field, and requests to a guardrail set to `skip_system_message_in_guardrail`, `skip_tool_message_in_guardrail` or `scan_only_tool_results`, stay on per-message compression too, since Headroom would otherwise see data the guardrail was told to leave alone.
+- **Several Headroom replicas.** With `lossy_inline`, each session should reach the same replica. Only that replica holds what it returned on earlier turns, so another replica can compress those turns differently and break the cache. LiteLLM sends an `x-headroom-affinity` header on every call that has a session id and that it can tie to a key, user, team, organization or agent. Route on it with your load balancer's header-hash or sticky-session setting.
+- **When LiteLLM uses per-message compression instead.** Requests that LiteLLM cannot tie to a key, user, team, organization or agent never take the gateway turn. Requests whose tools carry an `authorization` or `headers` field, and requests to a guardrail set to `skip_system_message_in_guardrail`, `skip_tool_message_in_guardrail` or `scan_only_tool_results`, stay on per-message compression too, since Headroom would otherwise see data the guardrail was told to leave alone.
 - **Native Gemini and Bedrock Converse are not compressed.** Requests in Gemini's native `generateContent` format and requests sent through Bedrock Converse pass-through get no Headroom compression at all, with or without the gateway turn, even though the response still lists `headroom-compression` in `x-litellm-applied-guardrails`. Call the same model through `/v1/chat/completions` to have it compressed.
 - **No retrieval on this path.** The gateway turn does not add the `headroom_retrieve` tool, so `ccr_retrieval` has no effect on it.
 
 ### Pair it with prompt caching
 
-The gateway turn keeps the prefix stable. The provider only caches it if the request asks for caching. If your client already marks its prompts with `cache_control`, nothing more is needed. For clients that do not, LiteLLM can add the markers with [`cache_control_injection_points`](../tutorials/prompt_caching), or for Claude models with `enable_anthropic_prompt_caching`. LiteLLM adds them after Headroom has run, so they do not affect what Headroom compresses.
+The gateway turn keeps the prefix stable. OpenAI caches a long prompt on its own, but Claude models cache only when the request asks for it with `cache_control`. If your client already marks its prompts with `cache_control`, nothing more is needed. For clients that do not, LiteLLM can add the markers with [`cache_control_injection_points`](../tutorials/prompt_caching), or for Claude models with `enable_anthropic_prompt_caching`. LiteLLM adds them after Headroom has run, so they do not affect what Headroom compresses.
 
 Both are opt-in, and the gateway turn does not turn them on. A cache write costs more than a plain input token (1.25x for Anthropic's 5 minute cache), so a one-off prompt that is never sent again pays the write premium without a later cache read to make up for it. Enable them for deployments that serve long sessions, where each write is read back on the next turn.
 
@@ -284,7 +285,7 @@ From here, every `/v1/messages` request Claude Code makes is compressed by Headr
 
 To confirm the gateway turn ran, rather than per-message compression, check that from the second request of a session on, the provider's cache-read tokens on the spend log cover most of the prompt. The spend log keeps only the token counts from Headroom's answer unless `store_prompts_in_spend_logs: true` is set under `general_settings`. With it set, `transforms_applied` in `guardrail_information` lists `tool_schema_compaction` when a gateway turn trimmed the tool definitions, which per-message compression never does.
 
-If the LiteLLM logs show `answered the gateway turn with HTTP`, the gateway turn is not running. The status in that line says why. A 400 usually means Headroom is older than 0.44.0, and requests still get per-message compression. A 401 means `api_key` does not match `HEADROOM_PROXY_TOKEN`, and a 404 means Headroom was started without `HEADROOM_COMPRESS_ALLOW_REMOTE=1`. In those two cases per-message compression fails too, so with the default `unreachable_fallback: fail_closed`, requests that have earlier turns to compress get a 502 until the setting is fixed.
+If the LiteLLM logs show `answered the gateway turn with HTTP`, the gateway turn is not running. The status in that line says why. A 200 or 400 usually means Headroom is older than 0.44.0, and requests still get per-message compression. A 401 means `api_key` does not match `HEADROOM_PROXY_TOKEN`, and a 404 means Headroom was started without `HEADROOM_COMPRESS_ALLOW_REMOTE=1`. In those two cases per-message compression fails too, so with the default `unreachable_fallback: fail_closed`, requests that have earlier turns to compress get a 502 until the setting is fixed.
 
 If a developer wants to skip compression for one request (for example, to compare an uncompressed baseline), they can set the `x-headroom-bypass: true` header on that call.
 
@@ -325,7 +326,7 @@ docker run -d --name headroom -p 8787:8787 -e HEADROOM_PROXY_TOKEN="$HEADROOM_AP
 
 Headroom refuses to listen on `0.0.0.0` without `HEADROOM_PROXY_TOKEN`, and every caller that is not on loopback must then send it as a bearer token, which LiteLLM does from `api_key`. By default Headroom also answers `/v1/compress` only to loopback callers, so a LiteLLM in another container or on another host gets a 404 until `HEADROOM_COMPRESS_ALLOW_REMOTE=1` is set. The gateway turn needs headroom-ai 0.44.0 or later.
 
-Headroom serves `/v1/retrieve`, which `ccr_retrieval` uses to fetch original content, to loopback callers only. When Headroom runs as a separate container or service, set `ccr_retrieval: false` so per-message compression does not leave markers the model cannot resolve. Keep it on only when LiteLLM reaches Headroom on `localhost`, for example as a sidecar in the same pod.
+Headroom serves `/v1/retrieve`, which `ccr_retrieval` uses to fetch original content, to loopback callers only. When Headroom runs as a separate container or service, set `ccr_retrieval: false` so per-message compression does not leave markers the model cannot resolve. Keep it on only when LiteLLM runs in the same container or pod as Headroom, for example as a sidecar. A container port published on the host's `localhost` does not count, since Headroom does not see those calls as loopback.
 
 ### Why `requests_compressed` can be 0
 
@@ -348,7 +349,7 @@ With `gateway_turn: true` and `compression_mode: lossless`, Headroom keeps the c
 | `default_on` | bool   | Run the guardrail on every request without needing to opt in per call. Defaults to `false`.           |
 | `unreachable_fallback` | str | `fail_closed` (default) rejects the request when Headroom is unreachable or errors. `fail_open` logs a critical error and forwards the request uncompressed. |
 | `timeout` | float | Seconds to wait for one call to Headroom. Defaults to `60`. |
-| `ccr_retrieval` | bool | Per-message compression only. Adds the `headroom_retrieve` tool so the model can fetch original content Headroom compressed, served through `/v1/retrieve` on loopback. Defaults to `true`. Set `false` when Headroom is not on `localhost`. Has no effect on the gateway turn. |
+| `ccr_retrieval` | bool | Per-message compression only. Adds the `headroom_retrieve` tool so the model can fetch original content Headroom compressed, served through `/v1/retrieve` on loopback. Defaults to `true`. Set `false` unless LiteLLM runs in the same container or pod as Headroom. Has no effect on the gateway turn. |
 | `gateway_turn` | bool | Send Headroom the request's messages, system prompt, tools and tool choice in one call and apply what it returns, keeping the prompt cache warm within a session. Needs headroom-ai 0.44.0 or later. Defaults to `false`. See [Keep the prompt cache warm](#keep-the-prompt-cache-warm-gateway-turn). |
 | `compression_mode` | str | Gateway turn only. `lossless` (default) trims tool definitions and keeps the content of messages and tool output. `lossy_inline` also shortens large tool output in place, with no way to get the original back. |
 
