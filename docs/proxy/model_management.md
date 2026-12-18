@@ -46,7 +46,7 @@ Once saved, the credential is available wherever you add or edit a model. In the
 
 ### Read a credential value from an environment variable or secret manager
 
-A credential field can hold a reference in place of the secret. Enter `os.environ/<NAME>` as the value and the gateway looks the name up when it loads the credential: first in your [secret manager](../secret_managers/overview.md) when one is configured and allowed to read that name, then in the gateway's own environment. This is the same lookup a model uses when its own fields hold an `os.environ/` reference. An `os.environ/oidc/...` value is kept as written; for a token, use the `oidc/...` form in [Workload identity credentials](#workload-identity-credentials).
+A credential field can hold a reference in place of the secret. Enter `os.environ/<NAME>` as the value and the gateway looks the name up when it loads the credential: first in your [secret manager](../secret_managers/overview.md) when one is configured and allowed to read that name, then in the gateway's own environment. This is the same lookup a model uses when its own fields hold an `os.environ/` reference.
 
 ```bash
 curl -X POST 'http://0.0.0.0:4000/credentials' \
@@ -65,7 +65,7 @@ curl -X POST 'http://0.0.0.0:4000/credentials' \
 
 The database and the credential endpoints keep the reference, never the secret it points to. The gateway looks references up again each time it reloads models and credentials from the database, so a rotated secret takes effect without a restart once the secret manager's own cache expires. For HashiCorp Vault that cache lasts `HCP_VAULT_REFRESH_INTERVAL` seconds, 86400 by default, so lower it if you rotate more often than you can wait.
 
-Only a proxy admin can save an `os.environ/` reference on a credential, or edit a credential that holds one. A new value in the secret manager reaches requests one reload after the gateway reads it. If the secret manager cannot be reached, or a name has been removed from it, the credential keeps the last value the gateway read until a read works again or the gateway restarts. When a read fails, the gateway uses an environment variable with the same name if one is set, as it does for model fields. A name that was never read is sent as written, so the provider rejects the request. The gateway log names the credential and the reference in each case.
+Only a proxy admin can save an `os.environ/` reference on a credential, or edit a credential that holds one. If the secret manager cannot be reached, or a name has been removed from it, the credential keeps the last value the gateway read until a read works again or the gateway restarts. When a read fails, the gateway uses an environment variable with the same name if one is set, as it does for model fields. A name that was never read is sent as written, so the provider rejects the request. The gateway log names the credential and the reference in each case.
 
 Vertex AI pass-through requests that name a project and location in the URL keep the value read when the model was loaded. Restart the gateway or save the model again to pick up a rotated secret there.
 
