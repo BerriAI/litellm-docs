@@ -1,12 +1,12 @@
 # Telemetry
 
-LiteLLM has two separate telemetry systems. Starting in v1.115.0, LiteLLM added opt-in open-source telemetry for open-source Gateway and CLI deployments (`lite` and `litellm-proxy`), which sends coarse deployment, configuration, and activity signals only after an administrator opts in via the Admin UI login screen or sets `LITELLM_TELEMETRY=true`. The existing Usage Telemetry system (`LITELLM_TELEMETRY_GROUPS`) remains strictly opt-in and records detailed request, token, and latency aggregates only to your own database or HTTP endpoint.
+LiteLLM has two separate telemetry systems. Starting in v1.115.0, LiteLLM added anonymous open-source telemetry for open-source Gateway and CLI deployments (`lite` and `litellm-proxy`), which sends coarse deployment, configuration, and activity signals only after a proxy administrator submits the one-time consent prompt on the Admin UI login screen or sets `LITELLM_TELEMETRY=true`. The existing Usage Telemetry system (`LITELLM_TELEMETRY_GROUPS`) remains strictly opt-in and records detailed request, token, and latency aggregates only to your own database or HTTP endpoint.
 
 ## Open-source telemetry
 
 <SinceVersion v="1.115.0" />
 
-Open-source telemetry is **off by default** for headless, programmatic, Docker, Helm, Kubernetes, CLI, and existing deployments. No outbound telemetry requests are made until a proxy administrator either confirms the one-time consent checkbox on the Admin UI login screen (`/ui/login`) or explicitly sets `LITELLM_TELEMETRY=true`. Importing or using the `litellm` Python SDK never sends open-source telemetry.
+Open-source telemetry never sends data silently on startup or upgrades for headless, programmatic, Docker, Helm, Kubernetes, CLI, or existing deployments. No outbound telemetry requests are made until a proxy administrator either submits the one-time pre-checked consent checkbox on the Admin UI login screen (`/ui/login`) or explicitly sets `LITELLM_TELEMETRY=true`. Importing or using the `litellm` Python SDK never sends open-source telemetry.
 
 ### Consent and controls
 
