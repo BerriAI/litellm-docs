@@ -1,13 +1,13 @@
 ---
 title: "Fix OpenAI 500 InternalServerError & 503 ServiceUnavailableError"
-description: "Recover from OpenAI HTTP 500 server_error and 503 engine_overloaded failures in LiteLLM using retries, deployment cooldowns, and cross-provider failover."
+description: "Recover from OpenAI HTTP 500 server_error and 503 server_is_overloaded failures in LiteLLM using retries, deployment cooldowns, and cross-provider failover."
 sidebar_label: "500 & 503 Server Errors"
 slug: /errors/openai/server-error
 keywords:
   [
     openai 500 server_error,
     openai 503 service unavailable,
-    openai engine overloaded,
+    openai server_is_overloaded,
     litellm InternalServerError,
   ]
 ---
@@ -19,7 +19,7 @@ import TabItem from '@theme/TabItem';
 
 # OpenAI `500` and `503` Server Errors
 
-OpenAI returns HTTP `500` (`server_error`) or HTTP `503` (`service_unavailable` / engine overloaded) when OpenAI's inference servers encounter a transient internal fault or capacity spike. These failures are outside your request payload and should be retried with backoff or failed over to another provider.
+OpenAI returns HTTP `500` (`server_error`) or HTTP `503` (`service_unavailable_error` / `server_is_overloaded`) when OpenAI's inference servers encounter a transient internal fault or capacity spike. These failures are outside your request payload and should be retried with backoff or failed over to another provider.
 
 ## Error payload
 

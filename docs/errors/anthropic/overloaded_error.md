@@ -44,7 +44,7 @@ LiteLLM matches `overloaded_error` and `Overloaded` in Anthropic's response and 
 
 ## Fix: fail over to Claude on AWS Bedrock or Vertex AI
 
-Because AWS Bedrock and Google Vertex AI host the same Claude model family on separate capacity pools, pairing direct Anthropic with Bedrock or Vertex AI in your fallback chain eliminates `529 overloaded_error` downtime without changing model behavior.
+Because AWS Bedrock and Google Vertex AI host the same Claude model family on separate capacity pools, pairing direct Anthropic with Bedrock or Vertex AI in your fallback chain reduces `529 overloaded_error` downtime while keeping the same Claude model family.
 
 <Tabs>
 <TabItem value="proxy" label="AI Gateway (config.yaml)">

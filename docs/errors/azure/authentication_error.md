@@ -19,7 +19,7 @@ import TabItem from '@theme/TabItem';
 
 # Azure OpenAI `401` and `403` Authentication Errors
 
-Azure OpenAI returns HTTP `401` (`Unauthorized` / `Access denied due to invalid subscription key`) when the `api_key` does not belong to the resource in `api_base` or when local API key authentication has been disabled on the Azure resource in favor of Microsoft Entra ID. It returns HTTP `403` when an Entra ID principal lacks the `Cognitive Services OpenAI User` RBAC role on the resource, or when an Azure Private Endpoint / firewall rule blocks the gateway's egress IP.
+Azure OpenAI returns HTTP `401` (`Unauthorized` / `Access denied due to invalid subscription key`) when the `api_key` does not belong to the resource in `api_base`, when local API key authentication has been disabled on the Azure resource in favor of Microsoft Entra ID, or when an Entra ID principal lacks the `Cognitive Services OpenAI User` RBAC role. It returns HTTP `403` when RBAC permissions fail on certain endpoints, when an Azure Private Endpoint or firewall rule blocks the gateway's egress IP, or when the resource is suspended.
 
 ## Error payload
 
@@ -65,6 +65,8 @@ from azure.identity import DefaultAzureCredential, get_bearer_token_provider
 
 token_provider = get_bearer_token_provider(
     DefaultAzureCredential(),
+    # Use "https://ai.azure.com/.default" for Azure AI Foundry resources,
+    # or "https://cognitiveservices.azure.com/.default" for classic *.openai.azure.com resources.
     "https://cognitiveservices.azure.com/.default",
 )
 

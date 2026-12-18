@@ -29,9 +29,9 @@ LiteLLM preserves Azure's structured `innererror` filter breakdown inside `error
 {
   "error": {
     "message": "litellm.ContentPolicyViolationError: AzureException - The response was filtered due to the prompt triggering Azure OpenAI's content management policy.",
-    "type": null,
+    "type": "invalid_request_error",
     "param": null,
-    "code": "400",
+    "code": "content_filter",
     "provider_specific_fields": {
       "innererror": {
         "code": "ResponsibleAIPolicyViolation",
@@ -50,7 +50,7 @@ LiteLLM preserves Azure's structured `innererror` filter breakdown inside `error
 
 ## How LiteLLM maps it
 
-LiteLLM normalizes Azure's `content_filter`, `content_policy_violation`, `ResponsibleAIPolicyViolation`, and `ContentFiltered` codes into `litellm.ContentPolicyViolationError` (HTTP `400`, subclass of `litellm.BadRequestError`) and attaches the Azure `innererror` payload to `e.provider_specific_fields`.
+LiteLLM normalizes Azure's structured error codes (`content_filter`, `content_policy_violation`, and inner codes `ResponsibleAIPolicyViolation` / `ContentFiltered`) as well as Azure safety-system error phrases (`content_filter_policy` and filter messages) into `litellm.ContentPolicyViolationError` (HTTP `400`, subclass of `litellm.BadRequestError`). It populates `e.provider_specific_fields` with `inner_error`, legacy `innererror`, and `azure_error`.
 
 ## Fix: inspect `provider_specific_fields` or configure `content_policy_fallbacks`
 

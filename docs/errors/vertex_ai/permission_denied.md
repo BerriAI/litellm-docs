@@ -36,7 +36,7 @@ Google Vertex AI returns HTTP `403` (`PERMISSION_DENIED`) when the service accou
 
 ## How LiteLLM maps it
 
-LiteLLM maps `API key not valid.` to `litellm.AuthenticationError` (HTTP `401`). For Vertex AI `403` permission errors and `Vertex AI API has not been used in project` errors, LiteLLM raises `litellm.BadRequestError` with HTTP status `403` (or `400` when the API is not enabled on the project). Neither error is retried on the same deployment.
+LiteLLM maps both `API key not valid.` and HTTP `401` (`UNAUTHENTICATED`) responses to `litellm.AuthenticationError`. For Vertex AI HTTP `403` responses whose error body includes `403`, LiteLLM raises `litellm.BadRequestError` with HTTP status `403` (and status `400` for `Vertex AI API has not been used in project`); HTTP `403` responses without a literal `403` in the body fall through to `litellm.PermissionDeniedError`. None of these are retried on the same deployment.
 
 ## Fix: grant `roles/aiplatform.user` and pass explicit Vertex credentials
 
@@ -72,7 +72,7 @@ try:
     )
 except litellm.AuthenticationError as e:
     print(f"Invalid API key or expired Google OAuth token: {e.message}")
-except litellm.BadRequestError as e:
+except (litellm.BadRequestError, litellm.PermissionDeniedError) as e:
     print(f"Check Vertex AI API enablement and roles/aiplatform.user IAM grant: {e.message}")
 ```
 

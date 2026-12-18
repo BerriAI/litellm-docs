@@ -36,7 +36,7 @@ AWS Bedrock returns `ServiceUnavailableException` (HTTP `503`), `InternalServerE
 
 ## How LiteLLM maps it
 
-LiteLLM maps Bedrock connection and read timeouts (`Connect timeout on endpoint URL` or `timed out`) to `litellm.Timeout` (HTTP `408`, inheriting from `openai.APITimeoutError`), and maps Bedrock `500` / `503` failures to `litellm.ServiceUnavailableError` or `litellm.InternalServerError`. All three are retryable by the LiteLLM Router and eligible for deployment cooldowns and fallback routing.
+LiteLLM maps Bedrock connection and read timeouts (`Connect timeout on endpoint URL` or `timed out`) to `litellm.Timeout` (HTTP `408`, inheriting from `openai.APITimeoutError`). Standard Bedrock HTTP `500` (`InternalServerException`) and `503` (`ServiceUnavailableException`) failures both map to `litellm.ServiceUnavailableError`; `litellm.InternalServerError` is only raised for HTTP `500` responses whose message contains `"Could not process image"`. All of these are retryable by the LiteLLM Router and eligible for deployment cooldowns and fallback routing.
 
 ## Fix: tune timeouts, retries, and failover deployments
 

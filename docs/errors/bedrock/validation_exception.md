@@ -36,7 +36,7 @@ AWS Bedrock returns `ValidationException` (HTTP `400`) when a request exceeds th
 
 ## How LiteLLM maps it
 
-LiteLLM inspects the Bedrock error string before choosing the exception class. When the message matches a known context-length pattern (such as `Input is too long for requested model` or `prompt is too long`), LiteLLM raises `litellm.ContextWindowExceededError`, which triggers `context_window_fallbacks`. All other `ValidationException` HTTP `400` responses map to `litellm.BadRequestError`.
+LiteLLM inspects the Bedrock error string before choosing the exception class. When the message matches a known context-length pattern (such as `Input is too long for requested model` or `prompt is too long`), LiteLLM raises `litellm.ContextWindowExceededError`, which triggers `context_window_fallbacks`. When Bedrock Converse returns `"The provided model identifier is invalid"` for a default Converse model, LiteLLM raises `litellm.NotFoundError` (HTTP `404`). All other `ValidationException` HTTP `400` responses map to `litellm.BadRequestError`.
 
 ## Fix: drop unsupported params and configure context window fallbacks
 

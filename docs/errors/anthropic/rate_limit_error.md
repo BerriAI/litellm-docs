@@ -42,7 +42,7 @@ On `/v1/messages` and `/claude_code_gateway` routes, a gateway-side rate limit h
 
 ## Fix: distribute across keys or spill over to Bedrock / Vertex AI
 
-Load-balance across multiple Anthropic workspace keys under the same `model_name`, or configure an automatic fallback to Claude on AWS Bedrock or Vertex AI. Enabling Anthropic prompt caching also reduces effective ITPM consumption because cached input tokens do not count toward Anthropic's standard ITPM cap on supported tiers.
+Load-balance across multiple Anthropic organization keys under the same `model_name` (keys within the same Anthropic organization share one RPM/ITPM/OTPM ceiling), or configure an automatic fallback to Claude on AWS Bedrock or Vertex AI. Note that monthly tier spend caps also return HTTP `429` `rate_limit_error` (`enforced_spend_limit_reached`, with no `retry-after` header); retries on the same organization fail until the cap is raised, so cross-provider `fallbacks` are required. Enabling Anthropic prompt caching also reduces effective ITPM consumption because cached input tokens do not count toward Anthropic's standard ITPM cap on supported tiers.
 
 <Tabs>
 <TabItem value="proxy" label="AI Gateway (config.yaml)">

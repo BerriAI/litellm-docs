@@ -38,7 +38,7 @@ If you are not sure whether an error came from LiteLLM or an upstream provider, 
 | `context_length_exceeded` | 400 | `litellm.ContextWindowExceededError` | [OpenAI context_length_exceeded](/docs/errors/openai/context-length-exceeded) |
 | `invalid_api_key` | 401 | `litellm.AuthenticationError` | [OpenAI 401 invalid_api_key](/docs/errors/openai/invalid-api-key) |
 | `content_policy_violation` | 400 | `litellm.ContentPolicyViolationError` | [OpenAI content_policy_violation](/docs/errors/openai/content-policy-violation) |
-| `server_error` / `engine_overloaded` | 500 / 503 | `litellm.InternalServerError` / `ServiceUnavailableError` | [OpenAI 500 & 503 Server Errors](/docs/errors/openai/server-error) |
+| `server_error` / `server_is_overloaded` | 500 / 503 | `litellm.InternalServerError` / `ServiceUnavailableError` | [OpenAI 500 & 503 Server Errors](/docs/errors/openai/server-error) |
 
 ## Anthropic
 
@@ -64,6 +64,6 @@ If you are not sure whether an error came from LiteLLM or an upstream provider, 
 | Error | Status | LiteLLM Exception | Guide |
 |---|---|---|---|
 | `RESOURCE_EXHAUSTED` | 429 | `litellm.RateLimitError` | [Vertex AI 429 RESOURCE_EXHAUSTED](/docs/errors/vertex-ai/resource-exhausted) |
-| `PERMISSION_DENIED` / `UNAUTHENTICATED` | 403 / 401 | `litellm.BadRequestError` / `AuthenticationError` | [Vertex AI 403 PERMISSION_DENIED & Auth](/docs/errors/vertex-ai/permission-denied) |
+| `PERMISSION_DENIED` / `UNAUTHENTICATED` | 403 / 401 | `litellm.BadRequestError` / `PermissionDeniedError` / `AuthenticationError` | [Vertex AI 403 PERMISSION_DENIED & Auth](/docs/errors/vertex-ai/permission-denied) |
 | `INVALID_ARGUMENT` | 400 | `litellm.BadRequestError` / `ContextWindowExceededError` | [Vertex AI 400 INVALID_ARGUMENT](/docs/errors/vertex-ai/invalid-argument) |
 | `NOT_FOUND` | 404 | `litellm.NotFoundError` | [Vertex AI 404 NOT_FOUND](/docs/errors/vertex-ai/not-found) |
