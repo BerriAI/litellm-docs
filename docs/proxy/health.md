@@ -212,7 +212,7 @@ An `audio_speech` probe sends the voice the deployment is set up with. LiteLLM t
 3. `voice` in `litellm_params`, unless `health_check_model` or a `model` in `health_check_params` points the probe at a different model.
 4. `alloy`.
 
-So a provider that rejects OpenAI voice names, such as DashScope, passes the probe with only its own `voice` set. Earlier releases sent `alloy` unless `health_check_voice` was set.
+So a provider that rejects OpenAI voice names, such as DashScope, gets probed with its own `voice` without a separate `health_check_voice`. Earlier releases sent `alloy` unless `health_check_voice` was set.
 
 ```yaml
 model_list:
@@ -225,7 +225,7 @@ model_list:
       mode: audio_speech
 ```
 
-Before upgrading, check that each text to speech deployment's `voice` is one its provider accepts. A wrong default voice now reads unhealthy, and with [health check routing](./health_check_routing.md) on, that deployment stops getting traffic until you fix the voice or set `health_check_voice`, which changes only the probe.
+Before upgrading, check that each text to speech deployment's `voice` is one its provider accepts. A wrong default voice now reads unhealthy, and with [health check routing](./health_check_routing.md) on, requests skip that deployment while the model has another healthy one, until you fix the voice or set `health_check_voice`, which changes only the probe.
 
 ### Audio output chat models
 
@@ -257,7 +257,7 @@ Set these under a model's `model_info` unless noted otherwise. They control how 
 | `health_check_max_tokens_reasoning` | unset | `max_tokens` for reasoning models when `health_check_max_tokens` is not set |
 | `health_check_max_tokens_non_reasoning` | unset | `max_tokens` for non-reasoning models when `health_check_max_tokens` is not set |
 | `health_check_reasoning_effort` | unset | `reasoning_effort` on the probe (chat, completion, batch, responses modes only) |
-| `health_check_voice` | `alloy` | Voice for `audio_speech` probes, ahead of the deployment's own voice (see [Text to speech models](#text-to-speech-models)), and for chat probes of [OpenAI and Azure models that output audio](#audio-output-chat-models) <SinceVersion v="1.109.0" />. Gemini TTS deployments map `alloy` and the other OpenAI voice names to a Gemini prebuilt voice (`alloy` becomes `Kore`, see [the mapping](../providers/gemini#voice-names)) from v1.107.0, so the default passes. Set a Gemini name like `Kore` to pick one directly, which earlier releases need |
+| `health_check_voice` | unset | Voice for `audio_speech` probes, ahead of the deployment's own voice (see [Text to speech models](#text-to-speech-models)), and for chat probes of [OpenAI and Azure models that output audio](#audio-output-chat-models) <SinceVersion v="1.109.0" />, which send `alloy` when it is unset. Gemini TTS deployments map `alloy` and the other OpenAI voice names to a Gemini prebuilt voice (`alloy` becomes `Kore`, see [the mapping](../providers/gemini#voice-names)) from v1.107.0, so the `alloy` fallback passes. Set a Gemini name like `Kore` to pick one directly, which earlier releases need |
 | `health_check_model` | unset | Concrete model a wildcard route probes |
 | `disable_background_health_check` | false | Skip this model in the background loop |
 
