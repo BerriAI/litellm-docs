@@ -73,7 +73,7 @@ test('Vercel middleware emits docs_agent_fetch via waitUntil and passes through 
   assert.ok(mod.config.matcher.includes('/llms.txt'));
   assert.ok(mod.config.matcher.includes('/rust-migration.md'));
   assert.ok(mod.config.matcher.includes('/blog.md'));
-  assert.ok(mod.config.matcher.includes('/docs/:path*.md'));
+  assert.ok(mod.config.matcher.includes('/docs/:path*'));
 
   const req = new Request('https://docs.litellm.ai/docs/proxy/docker_quick_start.md', {
     method: 'GET',
@@ -116,6 +116,56 @@ test('Vercel middleware emits docs_agent_fetch via waitUntil and passes through 
   });
   assert.equal(waited, true);
   assert.equal(res.headers.get('x-middleware-next'), '1');
+});
+
+test('Vercel middleware negotiates Accept: text/markdown to .md mirrors and leaves browsers untouched', async () => {
+  const mod = await import(pathToFileURL(path.resolve(__dirname, '../middleware.js')).href);
+
+  assert.equal(mod.wantsMarkdown('text/markdown'), true);
+  assert.equal(mod.wantsMarkdown('text/markdown, text/html;q=0.9'), true);
+  assert.equal(mod.wantsMarkdown('text/html, text/markdown;q=0.5'), false);
+  assert.equal(mod.wantsMarkdown('text/markdown;q=0'), false);
+  assert.equal(mod.wantsMarkdown('text/html,application/xhtml+xml,*/*;q=0.8'), false);
+
+  assert.equal(mod.markdownTargetPath('/'), '/index.md');
+  assert.equal(mod.markdownTargetPath('/rust-migration'), '/rust-migration.md');
+  assert.equal(mod.markdownTargetPath('/rust-migration/'), '/rust-migration.md');
+  assert.equal(mod.markdownTargetPath('/docs'), '/docs.md');
+  assert.equal(mod.markdownTargetPath('/docs/proxy/docker_quick_start'), '/docs/proxy/docker_quick_start.md');
+  assert.equal(mod.markdownTargetPath('/docs/proxy/docker_quick_start/'), '/docs/proxy/docker_quick_start.md');
+  assert.equal(mod.markdownTargetPath('/release_notes/v1.111.0/v1-111-0'), '/release_notes/v1.111.0/v1-111-0.md');
+  assert.equal(mod.markdownTargetPath('/blog'), '/blog.md');
+  assert.equal(mod.markdownTargetPath('/blog/better-benchmarks'), '/blog/better-benchmarks.md');
+  assert.equal(mod.markdownTargetPath('/blog/tags/release'), null);
+  assert.equal(mod.markdownTargetPath('/docs/img/diagram.png'), null);
+
+  let mdWaited = false;
+  const mdReq = new Request('https://docs.litellm.ai/rust-migration', {
+    method: 'GET',
+    headers: {'user-agent': 'Claude-Agent/1.0', accept: 'text/markdown'},
+  });
+  const mdRes = mod.default(mdReq, {
+    waitUntil(promise) {
+      mdWaited = promise instanceof Promise;
+    },
+  });
+  assert.equal(mdWaited, true);
+  assert.equal(mdRes.headers.get('x-middleware-rewrite'), 'https://docs.litellm.ai/rust-migration.md');
+  assert.equal(mdRes.headers.get('x-middleware-next'), null);
+
+  let browserWaited = false;
+  const browserReq = new Request('https://docs.litellm.ai/docs/proxy/docker_quick_start', {
+    method: 'GET',
+    headers: {'user-agent': 'Mozilla/5.0', accept: 'text/html,application/xhtml+xml,*/*;q=0.8'},
+  });
+  const browserRes = mod.default(browserReq, {
+    waitUntil() {
+      browserWaited = true;
+    },
+  });
+  assert.equal(browserWaited, false);
+  assert.equal(browserRes.headers.get('x-middleware-next'), '1');
+  assert.equal(browserRes.headers.get('x-middleware-rewrite'), null);
 });
 
 test('githubClickTracking parses BerriAI/litellm links and classifies placement', async () => {

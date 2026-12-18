@@ -62,7 +62,7 @@ const NOTES = `- Which one: use the AI Gateway when several apps, teams, users, 
 - Agents in the LiteLLM SDK: \`litellm.agent()\` runs a chosen harness and returns its result, usage and cost. Start at ${SITE}/docs/harness.md.
 - Docs MCP server: connect any MCP client to \`${SITE}/mcp\` (read-only, no key needed) to search docs, inspect gateway API endpoints, and look up live model pricing and exact \`config.yaml\` model strings.
 - Enterprise: a license key (\`LITELLM_LICENSE\`) on the same gateway image adds SSO, audit logs, and admin roles. Contact: ${SALES_URL}
-- Markdown access: append \`.md\` to any docs, blog, or release-note URL, for example ${SITE}/docs/proxy/docker_quick_start.md. Full docs: ${SITE}/llms-full.txt. Sitemap: ${SITE}/sitemap.md. Blog index: ${SITE}/blog.md.`;
+- Markdown access: append \`.md\` to any docs, blog, or release-note URL (or send \`Accept: text/markdown\`), for example ${SITE}/docs/proxy/docker_quick_start.md. Full docs: ${SITE}/llms-full.txt. Sitemap: ${SITE}/sitemap.md. Blog index: ${SITE}/blog.md.`;
 
 const fence = (lang, code) => '```' + lang + '\n' + code + '\n```';
 

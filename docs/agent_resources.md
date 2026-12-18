@@ -38,7 +38,7 @@ Sets up the auto router end to end, from picking models to verifying routing dec
 | Full docs | [`/llms-full.txt`](https://docs.litellm.ai/llms-full.txt) | All docs pages as one markdown file, for long-context models |
 | Sitemap & blog index | [`/sitemap.md`](https://docs.litellm.ai/sitemap.md), [`/blog.md`](https://docs.litellm.ai/blog.md) | Flat markdown index of every docs page, release note, and blog post |
 | Rust gateway status | [`/rust-migration.md`](https://docs.litellm.ai/rust-migration.md) | Rust-core benchmarks, supported routes, and `LITELLM_RUST_FIRST=true` config |
-| Any page as markdown | Append `.md` to the page URL, for example [`/docs/proxy/docker_quick_start.md`](https://docs.litellm.ai/docs/proxy/docker_quick_start.md) | Reading any page without HTML navigation or scripts |
+| Any page as markdown | Append `.md` to the page URL, or send `Accept: text/markdown` | Reading any page (for example [`/docs/proxy/docker_quick_start.md`](https://docs.litellm.ai/docs/proxy/docker_quick_start.md)) without HTML navigation |
 | Page menu | **Copy page** at the top of every docs page | Copying a page as markdown, or opening it in Claude or ChatGPT |
 
 Markdown pages include the full text of every prompt and install command on the rendered page.

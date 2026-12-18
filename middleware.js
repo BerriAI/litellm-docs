@@ -17,18 +17,41 @@ const AGENT_PATTERNS = [
   [/mozilla\/5\.0/i, 'browser'],
 ];
 
+const STATIC_AGENT_PATHS = new Set([
+  '/llms.txt',
+  '/llms-full.txt',
+  '/agent.txt',
+  '/sitemap.md',
+  '/index.md',
+  '/docs.md',
+  '/release_notes.md',
+  '/blog.md',
+  '/rust-migration.md',
+]);
+
 export const config = {
   matcher: [
+    '/',
     '/llms.txt',
     '/llms-full.txt',
     '/agent.txt',
     '/sitemap.md',
     '/index.md',
+    '/docs.md',
+    '/release_notes.md',
     '/blog.md',
     '/rust-migration.md',
-    '/docs/:path*.md',
-    '/release_notes/:path*.md',
-    '/blog/:path*.md',
+    '/rust-migration',
+    '/rust-migration/',
+    '/docs',
+    '/docs/',
+    '/release_notes',
+    '/release_notes/',
+    '/blog',
+    '/blog/',
+    '/docs/:path*',
+    '/release_notes/:path*',
+    '/blog/:path*',
   ],
 };
 
@@ -55,6 +78,76 @@ export function classifyResourceType(pathname) {
   return 'other_md';
 }
 
+export function isAgentResourcePath(pathname) {
+  if (STATIC_AGENT_PATHS.has(pathname)) return true;
+  if (!pathname.endsWith('.md')) return false;
+  return (
+    pathname.startsWith('/docs/') ||
+    pathname.startsWith('/release_notes/') ||
+    pathname.startsWith('/blog/')
+  );
+}
+
+function parseQuality(params) {
+  for (const param of params) {
+    const [k, v] = param.trim().split('=');
+    if (k && k.trim().toLowerCase() === 'q' && v !== undefined) {
+      const q = Number.parseFloat(v.trim());
+      if (Number.isFinite(q)) return Math.max(0, Math.min(1, q));
+    }
+  }
+  return 1;
+}
+
+export function wantsMarkdown(acceptHeader) {
+  if (typeof acceptHeader !== 'string' || !acceptHeader.toLowerCase().includes('text/markdown')) {
+    return false;
+  }
+  let mdQ = -1;
+  let htmlQ = -1;
+  for (const part of acceptHeader.split(',')) {
+    const [rawType, ...params] = part.trim().split(';');
+    const type = (rawType || '').trim().toLowerCase();
+    if (type === 'text/markdown') {
+      mdQ = Math.max(mdQ, parseQuality(params));
+    } else if (type === 'text/html') {
+      htmlQ = Math.max(htmlQ, parseQuality(params));
+    }
+  }
+  if (mdQ <= 0) return false;
+  if (htmlQ > mdQ) return false;
+  return true;
+}
+
+export function markdownTargetPath(pathname) {
+  if (pathname === '/') return '/index.md';
+  const trimmed = pathname.replace(/\/+$/, '');
+  if (trimmed === '/rust-migration') return '/rust-migration.md';
+  if (trimmed === '/docs') return '/docs.md';
+  if (trimmed === '/release_notes') return '/release_notes.md';
+  if (trimmed === '/blog') return '/blog.md';
+  if (
+    !trimmed.startsWith('/docs/') &&
+    !trimmed.startsWith('/release_notes/') &&
+    !trimmed.startsWith('/blog/')
+  ) {
+    return null;
+  }
+  if (
+    trimmed === '/blog/archive' ||
+    trimmed.startsWith('/blog/tags') ||
+    trimmed.startsWith('/blog/page/') ||
+    trimmed.startsWith('/blog/authors')
+  ) {
+    return null;
+  }
+  const lastSegment = trimmed.slice(trimmed.lastIndexOf('/') + 1);
+  if (!lastSegment || /\.[a-z0-9]+$/i.test(lastSegment)) {
+    return null;
+  }
+  return `${trimmed}.md`;
+}
+
 function parseRefererHost(rawReferer) {
   if (!rawReferer) return null;
   try {
@@ -64,8 +157,9 @@ function parseRefererHost(rawReferer) {
   }
 }
 
-export function buildAgentFetchPayload(request) {
+export function buildAgentFetchPayload(request, {targetPath = null, negotiated = false} = {}) {
   const url = new URL(request.url);
+  const effectivePath = targetPath || url.pathname;
   const userAgent = (request.headers.get('user-agent') || '').slice(0, 160);
   const agentFamily = classifyAgent(userAgent);
   return {
@@ -74,8 +168,9 @@ export function buildAgentFetchPayload(request) {
     properties: {
       $process_person_profile: false,
       $lib: 'litellm-docs-edge',
-      path: url.pathname,
-      resource_type: classifyResourceType(url.pathname),
+      path: effectivePath,
+      resource_type: classifyResourceType(effectivePath),
+      negotiated,
       method: request.method || 'GET',
       agent_family: agentFamily,
       user_agent: userAgent,
@@ -89,9 +184,11 @@ export function sendAgentFetch(request, {
   apiKey = process.env.POSTHOG_API_KEY,
   host = process.env.POSTHOG_HOST || DEFAULT_POSTHOG_HOST,
   fetchImpl = globalThis.fetch,
+  targetPath = null,
+  negotiated = false,
 } = {}) {
   if (!apiKey || typeof fetchImpl !== 'function') return Promise.resolve(false);
-  const payload = buildAgentFetchPayload(request);
+  const payload = buildAgentFetchPayload(request, {targetPath, negotiated});
   const endpoint = `${String(host).replace(/\/+$/, '')}/capture/`;
   return Promise.resolve()
     .then(() =>
@@ -107,9 +204,30 @@ export function sendAgentFetch(request, {
 }
 
 export default function middleware(request, context) {
-  const task = sendAgentFetch(request);
-  if (typeof context?.waitUntil === 'function') {
-    context.waitUntil(task);
+  const url = new URL(request.url);
+  if (isAgentResourcePath(url.pathname)) {
+    const task = sendAgentFetch(request);
+    if (typeof context?.waitUntil === 'function') {
+      context.waitUntil(task);
+    }
+    return new Response(null, {headers: {'x-middleware-next': '1'}});
   }
+
+  const method = (request.method || 'GET').toUpperCase();
+  if ((method === 'GET' || method === 'HEAD') && wantsMarkdown(request.headers.get('accept'))) {
+    const mdPath = markdownTargetPath(url.pathname);
+    if (mdPath) {
+      const task = sendAgentFetch(request, {targetPath: mdPath, negotiated: true});
+      if (typeof context?.waitUntil === 'function') {
+        context.waitUntil(task);
+      }
+      const targetUrl = new URL(url.toString());
+      targetUrl.pathname = mdPath;
+      return new Response(null, {
+        headers: {'x-middleware-rewrite': targetUrl.toString()},
+      });
+    }
+  }
+
   return new Response(null, {headers: {'x-middleware-next': '1'}});
 }
