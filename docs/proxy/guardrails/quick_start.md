@@ -337,7 +337,7 @@ ERROR:    Application startup failed. Exiting.
 
 With `--num_workers` above 1, the parent process can exit with code 0 once its workers fail (seen with uvicorn 0.52.4), so check the log as well as the exit code.
 
-`litellm --config config.yaml --validate_config` fails with the same error, so you can catch a broken guardrail in CI before you deploy. The setting covers guardrails defined in the config file, not guardrails stored in the database. Set it in `config.yaml`, because the proxy reads it before it connects to its database, so `/config/update` and `/config/field/update` refuse it with a 400. The value must read as a boolean. With an `os.environ/` reference, set the variable to `true` or `false`. An unset variable, or a value that does not read as a boolean, such as `enabled`, stops startup.
+`litellm --config config.yaml --validate_config` fails with the same error, so you can catch a broken guardrail in CI before you deploy. The setting covers guardrails defined in the config file, not guardrails stored in the database. It does not check keys a guardrail does not recognize, so a misspelled `default_on`, or an `os.environ/` reference for it whose variable is unset, still loads the guardrail, which then runs only on requests that name it. Set it in `config.yaml`, because the proxy reads it before it connects to its database, so `/config/update` and `/config/field/update` refuse it with a 400. The value must read as a boolean. With an `os.environ/` reference, set the variable to `true` or `false`. An unset variable, or a value that does not read as a boolean, such as `enabled`, stops startup.
 
 ## 2. Start LiteLLM Gateway
 
