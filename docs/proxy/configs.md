@@ -916,7 +916,7 @@ general_settings:
 ```
 
 - If the new file cannot be read, is invalid YAML, or has an invalid setting, the proxy logs a warning and keeps the last good config until you upload a valid file.
-- If the new file references an environment variable with `os.environ/` that the pod does not have, the proxy keeps the last good config and logs the variable's name. A pod applies that file once it restarts with the variable, so a rolling key rotation never leaves a model without its key.
+- If the new file references an environment variable with `os.environ/` that neither the file's `environment_variables` nor the pod's own environment sets, the proxy keeps the last good config and logs the variable's name. A value stored in the database with `/config/update` does not count, since models from the file never read those. A pod applies that file once it restarts with the variable, so a rolling key rotation never leaves a model without its key.
 - If the proxy cannot serve one of the models in the new file, such as a model with no provider, it keeps the last good config, logs the model's name, and tries again on the next reload.
 - A file without a `model_list` serves no models from the file, the same as at startup, and its other sections still reload.
 - A reload only removes models that the previous bucket file defined. Models added through the Admin UI or `/model/new` with `store_model_in_db: true` stay.
