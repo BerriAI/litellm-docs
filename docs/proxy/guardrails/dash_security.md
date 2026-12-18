@@ -1,7 +1,14 @@
+---
+title: "Dash Security Guardrails on LiteLLM AI Gateway"
+sidebar_label: "Dash Security"
+description: "Block unsafe prompts and redact risky responses and tool calls with Dash Security on the LiteLLM AI Gateway, via the Generic Guardrail API."
+---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
 # Dash Security
+
+<SinceVersion v="1.91.0" />
 
 [Dash Security](https://www.dash.security/) integrates with [LiteLLM Proxy](https://docs.litellm.ai) via the [Generic Guardrail API](https://docs.litellm.ai/docs/adding_provider/generic_guardrail_api), providing AI gateway visibility and policy enforcement for LiteLLM traffic.
 
@@ -143,7 +150,7 @@ Because blocking a generated tool call requires the response payload, tool and M
 
 ## Failure controls
 
-Two LiteLLM settings control behavior when the Dash guardrail endpoint is unreachable or returns an error. They compose with the Generic Guardrail API defaults documented in [Generic Guardrail API — Error handling](https://docs.litellm.ai/docs/adding_provider/generic_guardrail_api#error-handling-unreachable_fallback-and-fail_on_error).
+Two LiteLLM settings control behavior when the Dash guardrail endpoint is unreachable or returns an error. They compose with the Generic Guardrail API defaults documented in the Generic Guardrail API's [error handling section](https://docs.litellm.ai/docs/adding_provider/generic_guardrail_api#error-handling-unreachable_fallback-and-fail_on_error).
 
 | Setting | Fail-open (Dash default) | Fail-closed |
 |---------|--------------------------|-------------|
@@ -211,7 +218,7 @@ guardrails:
 
 ## Identity and session tracking
 
-Dash groups requests from the same caller identity within a rolling 30-minute window into one session. Identity therefore determines how accurate sessions, user attribution, and dashboards are — provide a stable one on every request:
+Dash groups requests from the same caller identity within a rolling 30-minute window into one session. Identity therefore determines how accurate sessions, user attribution, and dashboards are, so provide a stable one on every request:
 
 - **`user` field** — pass an end-user identifier on `/v1/chat/completions` (and other supported endpoints). Without it, LiteLLM may send a placeholder user id, which limits user-level visibility in Dash.
 - **LiteLLM virtual keys** — configure `user_id`, email, team, or org metadata on the virtual key used as the bearer token so identity is forwarded even when clients omit the `user` field.
@@ -244,6 +251,6 @@ curl -X POST "http://localhost:4000/v1/chat/completions" \
 ## Support and resources
 
 - [Dash Security](https://www.dash.security/)
-- LiteLLM integration setup — create a LiteLLM integration under **Integrations → AI Gateway** in the Dash dashboard
+- LiteLLM integration setup: create a LiteLLM integration under **Integrations → AI Gateway** in the Dash dashboard
 - [LiteLLM Generic Guardrail API](https://docs.litellm.ai/docs/adding_provider/generic_guardrail_api)
 - [LiteLLM Proxy documentation](https://docs.litellm.ai/docs/proxy/quick_start)
