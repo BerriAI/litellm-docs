@@ -3,7 +3,7 @@ import TabItem from '@theme/TabItem';
 
 # Prompt Compression (Headroom)
 
-Headroom is the context optimization layer for LLM applications. It compresses tool outputs, database results, file reads, and RAG payloads before they reach the model, so you get the same answers at a fraction of the tokens.
+Headroom is the context optimization layer for LLM applications. It compresses tool outputs, database results, file reads, and RAG payloads before they reach the model, so requests use a fraction of the tokens. It can leave items out of a large tool output, which can change an answer.
 
 This is available on both `/v1/chat/completions` and `/v1/messages` (Anthropic format).
 
