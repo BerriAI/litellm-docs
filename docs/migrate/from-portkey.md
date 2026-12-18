@@ -150,7 +150,7 @@ from openai import OpenAI
 
 client = OpenAI(
     base_url="http://localhost:4000/v1",
-    api_key=os.environ["LITELLM_API_KEY"],
+    api_key=os.environ["LITELLM_MASTER_KEY"],  # use a virtual key in production
 )
 
 response = client.chat.completions.create(
