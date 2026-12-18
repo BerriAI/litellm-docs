@@ -36,7 +36,7 @@ Azure OpenAI returns HTTP `401` (`Unauthorized` / `Access denied due to invalid 
 
 ## How LiteLLM maps it
 
-LiteLLM maps Azure HTTP `401` and missing-key errors to `litellm.AuthenticationError` (`status_code=401`, `llm_provider="azure"`), and HTTP `403` responses to `litellm.PermissionDeniedError`. Neither is retried on the same deployment.
+LiteLLM maps Azure HTTP `401` and missing-key errors to `litellm.AuthenticationError` (`status_code=401`, `llm_provider="azure"`). Azure HTTP `403` responses fall through to `litellm.APIError` with `status_code=403` (`llm_provider="azure"`). Neither is retried on the same deployment.
 
 ## Fix: align credentials with resource auth mode (API key vs Entra ID)
 
@@ -78,8 +78,11 @@ try:
     )
 except litellm.AuthenticationError as e:
     print(f"Azure rejected the API key or Entra ID token: {e.message}")
-except litellm.PermissionDeniedError as e:
-    print(f"Check Cognitive Services OpenAI User RBAC role and firewall rules: {e.message}")
+except litellm.APIError as e:
+    if e.status_code == 403:
+        print(f"Check Cognitive Services OpenAI User RBAC role and firewall rules: {e.message}")
+    else:
+        raise
 ```
 
 </TabItem>

@@ -57,7 +57,7 @@ If you are not sure whether an error came from LiteLLM or an upstream provider, 
 | `ResponsibleAIPolicyViolation` / `content_filter` | 400 | `litellm.ContentPolicyViolationError` | [Azure OpenAI Content Filter Error](/docs/errors/azure/content-filter) |
 | `DeploymentNotFound` | 404 | `litellm.NotFoundError` | [Azure OpenAI 404 DeploymentNotFound](/docs/errors/azure/deployment-not-found) |
 | `RateLimitError` (PTU & PayGo) | 429 | `litellm.RateLimitError` | [Azure OpenAI 429 RateLimitError](/docs/errors/azure/rate-limit-error) |
-| `Unauthorized` / RBAC errors | 401 / 403 | `litellm.AuthenticationError` / `PermissionDeniedError` | [Azure OpenAI 401 & 403 Auth Errors](/docs/errors/azure/authentication-error) |
+| `Unauthorized` / RBAC errors | 401 / 403 | `litellm.AuthenticationError` / `APIError` (403) | [Azure OpenAI 401 & 403 Auth Errors](/docs/errors/azure/authentication-error) |
 
 ## Google Vertex AI & Gemini
 
