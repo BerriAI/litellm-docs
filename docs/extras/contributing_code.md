@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Contributing Code
 
 ## Checklist before submitting a PR
@@ -101,7 +104,7 @@ uv sync --group dev --extra proxy
 
 ### 2. Adding tests
 
-- Add your tests to the [`tests/test_litellm/` directory](https://github.com/BerriAI/litellm/tree/main/tests/litellm).
+- Add your tests to the [`tests/unit/` directory](https://github.com/BerriAI/litellm/tree/main/tests/unit).
 - This directory mirrors the `litellm/` directory 1:1 and should **only** contain mocked tests.
 - **Do not** add real LLM API calls to this directory.
 
@@ -150,7 +153,7 @@ git clone https://github.com/BerriAI/litellm.git
 Step 2: Navigate to the UI dashboard directory
 
 ```shell
-cd ui/litellm-dashboard
+cd litellm/litellm/ui/litellm-dashboard
 ```
 
 Step 3: Install dependencies
@@ -200,15 +203,33 @@ Step 1: Clone the repo
 
 ```shell
 git clone https://github.com/BerriAI/litellm.git
+cd litellm
 ```
 
 Step 2: Build the Docker image
 
-Build using `Dockerfile.non_root`:
+Check out the release you want to build, then run the command for that version from the repository root. For published images, see [non-root image selection by version](../proxy/docker_quick_start.md#non-root-docker-image).
+
+<Tabs>
+<TabItem value="before-v1-111-0" label="Before v1.111.0">
+
+Use the separate non-root Dockerfile where available. It runs as `nobody` (UID/GID `65534:65534`).
 
 ```shell
 docker build -f docker/Dockerfile.non_root -t litellm_test_image .
 ```
+
+</TabItem>
+<TabItem value="v1-111-0-and-later" label="v1.111.0 and later" default>
+
+Use the standard Dockerfile. It runs as `nonroot` (UID/GID `65532:65532`).
+
+```shell
+docker build -f litellm/deploy/docker/Dockerfile -t litellm_test_image .
+```
+
+</TabItem>
+</Tabs>
 
 Step 3: Run the Docker image
 

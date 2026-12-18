@@ -3,37 +3,48 @@ const path = require('node:path');
 const {setTimeout: delay} = require('node:timers/promises');
 const {answerQuestion} = require('./answer');
 const {readConfig, loadCorpus} = require('./runtime');
-const {AGENT_NAME, getTracing} = require('./tracing');
+const {AGENT_NAME, getTracing, traceHeaders} = require('./tracing');
 
-async function waitForReceipt(endpoint, key, record) {
+async function waitForReceipt(tracingConfig, record) {
+  const endpoint = new URL(tracingConfig.endpoint);
+  if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) {
+    throw new Error('Invalid Lens receipt endpoint.');
+  }
+  if (!/^[a-f0-9]{32}$/.test(record.trace_id) || !record.span_ids?.length ||
+      record.span_ids.some(id => !/^[a-f0-9]{16}$/.test(id))) throw new Error('Invalid Lens trace identifiers.');
+  const pending = new Set(record.span_ids);
+  const headers = traceHeaders(tracingConfig);
   const deadline = Date.now() + 60000;
   let lastStatus = 'no response';
   for (let attempt = 1; attempt <= 30 && Date.now() < deadline; attempt++) {
     let retryAfter = 1000;
     try {
-      const response = await fetch(`${endpoint.replace(/\/$/, '')}/receipt`, {
-        method: 'POST', redirect: 'error',
-        headers: {'Content-Type': 'application/json', Authorization: `Bearer ${key}`},
-        body: JSON.stringify({trace_id: record.trace_id, span_ids: record.span_ids}),
-        signal: AbortSignal.timeout(Math.max(1, Math.min(5000, deadline - Date.now()))),
-      });
-      lastStatus = `HTTP ${response.status}`;
-      if (response.status === 401 || response.status === 403) {
-        throw new Error('Lens rejected the dedicated tracing key or its permissions. Receipt verification stopped.');
+      for (const spanId of [...pending]) {
+        if (Date.now() >= deadline) break;
+        const response = await fetch(`${endpoint.href.replace(/\/$/, '')}/${record.trace_id}/spans/${spanId}`, {
+          method: 'GET', redirect: 'error', headers,
+          signal: AbortSignal.timeout(Math.max(1, Math.min(5000, deadline - Date.now()))),
+        });
+        lastStatus = `HTTP ${response.status}`;
+        if (response.status === 401 || response.status === 403) {
+          throw new Error('Lens receipt authentication failed. Check gateway credentials and trace read permissions.');
+        }
+        if (response.ok) {
+          const span = await response.json();
+          if (span.span_id === spanId) pending.delete(spanId);
+          lastStatus = 'Lens has not confirmed all exported spans';
+        } else if (response.status !== 404 && response.status !== 429 && response.status < 500) {
+          throw new Error(`Lens receipt verification failed with HTTP ${response.status}.`);
+        }
+        const header = response.headers.get('retry-after');
+        if (header) {
+          const seconds = Number(header);
+          const requested = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(header) - Date.now();
+          if (Number.isFinite(requested)) retryAfter = Math.max(retryAfter, requested);
+        }
+        if (!response.ok) break;
       }
-      if (response.ok) {
-        const receipt = await response.json();
-        if (receipt.received === true) return receipt;
-        lastStatus = 'Lens has not confirmed all exported spans';
-      } else if (response.status !== 429 && response.status < 500) {
-        throw new Error(`Lens receipt verification failed with HTTP ${response.status}.`);
-      }
-      const header = response.headers.get('retry-after');
-      if (header) {
-        const seconds = Number(header);
-        const requested = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(header) - Date.now();
-        if (Number.isFinite(requested)) retryAfter = Math.max(1000, requested);
-      }
+      if (!pending.size) return {received: true};
     } catch (error) {
       // Credential and permanent HTTP failures must not be retried.
       if (error.message.startsWith('Lens ')) throw error;
@@ -53,8 +64,8 @@ async function main() {
   }
   const config = readConfig(process.env);
   const tracing = getTracing(config);
-  if (!tracing.enabled) throw new Error('Configure LITELLM_TRACING_KEY and OTEL_EXPORTER_OTLP_TRACES_ENDPOINT in .env.local first.');
-  if (!config.apiKey) throw new Error('The existing DOCS_AI_API_KEY is missing.');
+  if (!tracing.enabled) throw new Error('Configure the model gateway endpoint and key, and enable tracing first.');
+  if (!config.apiKey) throw new Error('Configure the docs model gateway key before verifying a trace.');
   const traces = new Map();
   const unsubscribe = tracing.subscribeExports(spans => {
     for (const {trace_id, span_id} of spans) {
@@ -73,7 +84,7 @@ async function main() {
       history.push({question, answer: result.body.answer});
     }
     if (tracing.exportState.failedExports || tracing.exportState.endedSpans !== tracing.exportState.exportedSpans) {
-      throw new Error('The exporter did not confirm every span. Check Lens connectivity and the dedicated tracing key.');
+      throw new Error('The exporter did not confirm every span. Check gateway connectivity, credentials, and Lens forwarding.');
     }
     if (traces.size !== 1) throw new Error('The exporter did not confirm exactly one real agent trace.');
     const [[trace_id, spanIds]] = traces;
@@ -85,7 +96,7 @@ async function main() {
     await fs.mkdir(path.dirname(file), {recursive: true});
     await fs.writeFile(file, JSON.stringify(record, null, 2) + '\n', {mode: 0o600});
     console.log(JSON.stringify({agent: record.agent, trace_id, span_ids: record.span_ids, received: false}));
-    await waitForReceipt(config.tracing.endpoint, config.tracing.key, record);
+    await waitForReceipt(config.tracing, record);
     record.received = true;
     record.verified_at = new Date().toISOString();
     if (process.env.LENS_UI_URL) {
@@ -104,7 +115,7 @@ async function main() {
 
 if (require.main === module) main().catch(error => {
   // Deliberately avoid dumping upstream errors or configuration objects.
-  const message = /^(Pass |Configure |The existing |The docs |The exporter |Lens |Trace receipt |Invalid LENS_UI_URL)/.test(error.message)
+  const message = /^(Pass |Configure |The docs |The exporter |Lens |Trace receipt |Invalid LENS_UI_URL)/.test(error.message)
     ? error.message : 'Could not verify a real docs trace. Check model access and Lens connectivity.';
   console.error(message);
   process.exitCode = 1;
