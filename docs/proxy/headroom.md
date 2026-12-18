@@ -42,7 +42,7 @@ guardrails:
       guardrail: headroom
       mode: pre_call
       api_base: https://your-headroom-service
-#     api_key: os.environ/HEADROOM_API_KEY  [OPTIONAL]
+      api_key: os.environ/HEADROOM_API_KEY  # the HEADROOM_PROXY_TOKEN Headroom was started with
 #     default_on: true [OPTIONAL]
 ```
 
@@ -179,9 +179,10 @@ guardrails:
       api_key: os.environ/HEADROOM_API_KEY
       gateway_turn: true
       compression_mode: lossless   # or lossy_inline
+      ccr_retrieval: false
 ```
 
-The gateway turn needs headroom-ai 0.44.0 or later. When Headroom rejects it, as an older Headroom does, LiteLLM logs a warning naming the HTTP status Headroom sent and uses per-message compression for the next 5 minutes before trying the gateway turn again.
+The gateway turn needs headroom-ai 0.44.0 or later. A LiteLLM older than the version at the top of this section accepts `gateway_turn: true` without an error and ignores it. `ccr_retrieval: false` keeps requests that fall back to per-message compression from getting markers the model cannot resolve, as [Deploy Headroom](#deploy-headroom) explains. When Headroom rejects the gateway turn, as an older Headroom does, LiteLLM logs a warning naming the HTTP status Headroom sent and uses per-message compression for the next 5 minutes before trying the gateway turn again.
 
 Send a request with tools and a session header:
 
@@ -210,10 +211,10 @@ The response carries `x-litellm-applied-guardrails: headroom-compression`, and t
 
 | `compression_mode` | What Headroom changes | Trade-off |
 | ------------------ | --------------------- | --------- |
-| `lossless` (default) | Mostly tool definitions. It removes annotations such as examples, titles and deprecation flags, and collapses the whitespace in descriptions. In tool output it only strips formatting such as terminal color codes and replaces a long run of one identical line with a repeat count. | The model reads the same content, so answers should not change. It saves little on most traffic and a lot on tool output that repeats one line, and the main gain is that prompt caching keeps working. |
+| `lossless` (default) | Mostly tool definitions. It removes annotations such as examples, titles and deprecation flags, and collapses the whitespace in descriptions. Tool output keeps the same information but can change form. Headroom strips terminal color codes, replaces a long run of one identical line with a repeat count, groups grep matches under file or directory headings, drops `index` lines from diffs and groups long file listings by directory. | The model gets the same information, so answers should not change, apart from the schema problem below. It saves little on chat and more on grep, diff and repetitive tool output, and the main gain is that prompt caching keeps working. Set `HEADROOM_LOSSLESS_COMPACTION=0` on the Headroom container to leave tool output as it is. |
 | `lossy_inline` | Also shortens large tool output in place, such as big JSON arrays and some long logs, by dropping items and lines it judges less important. How much it saves depends on the content. | Saves far more tokens, but can drop a detail the model needed and so change an answer, and on this path the model cannot fetch the original back. Pick it when token cost matters more than exact tool output. |
 
-headroom-ai 0.46.0 also drops a `$defs` entry named `title` or `example` from tool parameters, which breaks any `$ref` that points to it ([headroom#5340](https://github.com/headroomlabs-ai/headroom/pull/5340) tracks the fix). Rename such entries if your tools use them.
+headroom-ai 0.46.0 also removes keys such as `title`, `example` and `deprecated` where they are data rather than annotations. It drops them from objects inside a tool's `enum` and `default` values, so a model that follows the schema can send a value the tool rejects, and it drops `$defs` or `definitions` entries with those names, which breaks any `$ref` that points to them ([headroom#5340](https://github.com/headroomlabs-ai/headroom/pull/5340) tracks the fix). Rename such keys and entries if your tools use them.
 
 In either mode, Headroom also shortens tool descriptions when `HEADROOM_TOOL_DESC_MAX_CHARS` is set on the Headroom container, and any turn hooks installed on Headroom run on the request. LiteLLM applies only these fields from Headroom's answer: `messages` (or `input` on `/v1/responses`), `system`, `instructions`, `tools` and `tool_choice`, plus any `anthropic-beta` value Headroom adds. Every other field goes to the provider as the client sent it.
 
@@ -222,7 +223,7 @@ LiteLLM reads the session id from the client's own session header. Claude Code a
 A few behaviors to know before turning it on:
 
 - **The first request of a session can miss the cache.** Headroom rewrites the tool definitions, so the first request cannot reuse a prompt cache written by requests sent without the gateway turn. Very short sessions can cost more as a result.
-- **A slow Headroom delays requests.** Every request with tools or history calls Headroom first, so a hung Headroom delays requests by up to `timeout` (60 seconds by default), or twice that when Headroom first answers that the session is busy and LiteLLM asks once more. After a timeout, an error or a 4xx other than 413, that LiteLLM worker uses per-message compression for the next 5 minutes before trying the gateway turn again. Each worker and each guardrail keeps its own pause. The pause only helps requests that per-message compression would not send to Headroom, such as a single user message with tools. Requests with earlier turns still call Headroom during the pause, so a hung Headroom keeps delaying them by up to `timeout`, and with `fail_closed` they then fail with a 502.
+- **A slow Headroom delays requests.** Every request with tools or history calls Headroom first, so a hung Headroom delays requests by up to `timeout` (60 seconds by default), or twice that when Headroom first answers with a 503, such as for a busy session, and LiteLLM asks once more. After a timeout, an error or a 4xx other than 413, that LiteLLM worker uses per-message compression for the next 5 minutes before trying the gateway turn again. Each worker and each guardrail keeps its own pause. The pause only helps requests that per-message compression would not send to Headroom, such as a single user message with tools. Requests with earlier turns still call Headroom during the pause, so a hung Headroom keeps delaying them by up to `timeout`, and with `fail_closed` they then fail with a 502.
 - **A failed gateway turn.** When the call fails or times out, the request follows `unreachable_fallback` if it has messages that per-message compression would send to Headroom, so `fail_closed` rejects it with a 502. Otherwise it goes to the provider uncompressed. When Headroom answers `compression_timeout` twice in a row, the request also goes on uncompressed, whatever `unreachable_fallback` says.
 - **Several Headroom replicas.** With `lossy_inline`, each session should reach the same replica. Only that replica holds what it returned on earlier turns, so another replica can compress those turns differently and break the cache. LiteLLM sends an `x-headroom-affinity` header on every call that has a session id and that it can tie to a key, user, team, organization or agent. Route on it with your load balancer's header-hash or sticky-session setting.
 - **When LiteLLM uses per-message compression instead.** Requests that LiteLLM cannot tie to a key, user, team, organization or agent never take the gateway turn. Requests whose tools carry an `authorization` or `headers` field, and requests to a guardrail set to `skip_system_message_in_guardrail`, `skip_tool_message_in_guardrail` or `scan_only_tool_results`, stay on per-message compression too, since Headroom would otherwise see data the guardrail was told to leave alone.
@@ -256,6 +257,7 @@ guardrails:
       api_base: http://headroom:8787
       api_key: os.environ/HEADROOM_API_KEY
       gateway_turn: true
+      ccr_retrieval: false
 ```
 
 **Admin: issue a per-developer key with Headroom attached.** Each developer gets a virtual key that has the guardrail bound to it.
@@ -278,7 +280,7 @@ curl -X POST 'http://0.0.0.0:4000/key/generate' \
 export ANTHROPIC_BASE_URL="https://your-litellm-proxy.example.com"
 export ANTHROPIC_AUTH_TOKEN="sk-the-key-the-admin-issued"
 
-claude
+claude --model {{anthropic}}
 ```
 
 From here, every `/v1/messages` request Claude Code makes is compressed by Headroom before being dispatched to Anthropic. The developer sees no behavioral change other than lower token usage on their spend log. To verify compression ran, the admin can inspect `guardrail_information` on the corresponding spend log row, or check the response headers for `x-litellm-applied-guardrails: headroom-compression`.
@@ -321,10 +323,13 @@ Run it with an inbound token, and give LiteLLM the same value as the guardrail's
 ```shell
 docker build -t headroom-proxy .
 export HEADROOM_API_KEY="$(openssl rand -hex 32)"
-docker run -d --name headroom -p 8787:8787 -e HEADROOM_PROXY_TOKEN="$HEADROOM_API_KEY" headroom-proxy
+docker network create litellm
+docker run -d --name headroom --network litellm -p 8787:8787 -e HEADROOM_PROXY_TOKEN="$HEADROOM_API_KEY" headroom-proxy
 ```
 
-Headroom refuses to listen on `0.0.0.0` without `HEADROOM_PROXY_TOKEN`, and every caller that is not on loopback must then send it as a bearer token, which LiteLLM does from `api_key`. By default Headroom also answers `/v1/compress` only to loopback callers, so a LiteLLM in another container or on another host gets a 404 until `HEADROOM_COMPRESS_ALLOW_REMOTE=1` is set. The gateway turn needs headroom-ai 0.44.0 or later.
+Run LiteLLM on the same `litellm` network so `http://headroom:8787` resolves. Docker's default network does not resolve container names.
+
+Headroom refuses to listen on `0.0.0.0` without `HEADROOM_PROXY_TOKEN`, and every caller that is not on loopback must then send it as a bearer token, which LiteLLM does from `api_key`. By default Headroom also answers `/v1/compress` only to callers on its own machine, over loopback or through a port published on the host's `localhost`, so a LiteLLM in another container or on another host gets a 404 until `HEADROOM_COMPRESS_ALLOW_REMOTE=1` is set. The gateway turn needs headroom-ai 0.44.0 or later.
 
 Headroom serves `/v1/retrieve`, which `ccr_retrieval` uses to fetch original content, to loopback callers only. When Headroom runs as a separate container or service, set `ccr_retrieval: false` so per-message compression does not leave markers the model cannot resolve. Keep it on only when LiteLLM runs in the same container or pod as Headroom, for example as a sidecar. A container port published on the host's `localhost` does not count, since Headroom does not see those calls as loopback.
 
@@ -335,7 +340,7 @@ Headroom protects two message types by default, set on the Headroom container it
 - `user`/`system` messages, unless `ENV HEADROOM_COMPRESS_USER_MESSAGES=1` is set. Most Claude Code traffic is `user` role, so a default deployment compresses none of it.
 - Messages with an Anthropic `cache_control` marker, always. Compressing them would break prompt-cache byte matching. No override exists.
 
-With `gateway_turn: true` and `compression_mode: lossless`, Headroom mostly trims tool definitions and keeps the content of messages and tool output, apart from formatting and long runs of one identical line. So `tokens_saved` is usually small, is often 0 on requests without tools, and is large only when tool output repeats one line many times. That is expected. In that mode the saving comes from cache reads on the provider bill, which the compression stats do not count.
+With `gateway_turn: true` and `compression_mode: lossless`, Headroom mostly trims tool definitions and rewrites some tool output into a shorter form with the same information. So `tokens_saved` is usually small, is often 0 on requests without tools, and grows with grep, diff, file listing and repetitive tool output. That is expected. In that mode the saving comes from cache reads on the provider bill, which the compression stats do not count.
 
 ## Configuration reference
 
@@ -344,14 +349,14 @@ With `gateway_turn: true` and `compression_mode: lossless`, Headroom mostly trim
 | `guardrail`  | str    | Must be `headroom`.                                                                                  |
 | `mode`       | str    | Use `pre_call`. The guardrail is a no-op on responses.                                                |
 | `api_base`   | str    | Base URL of the headroom service. Falls back to the `HEADROOM_API_BASE` env var. Required.            |
-| `api_key`    | str    | Bearer token for the headroom service. Falls back to `HEADROOM_API_KEY`. Optional.                    |
+| `api_key`    | str    | Bearer token for the headroom service. Falls back to `HEADROOM_API_KEY`. Required when Headroom was started with `HEADROOM_PROXY_TOKEN`, which it needs to listen on anything but loopback. |
 | `model`      | str    | Model name forwarded to `/v1/compress`. Defaults to the request's `model` field.                      |
 | `default_on` | bool   | Run the guardrail on every request without needing to opt in per call. Defaults to `false`.           |
 | `unreachable_fallback` | str | `fail_closed` (default) rejects the request when Headroom is unreachable or errors. `fail_open` logs a critical error and forwards the request uncompressed. |
 | `timeout` | float | Seconds to wait for one call to Headroom. Defaults to `60`. |
 | `ccr_retrieval` | bool | Per-message compression only. Adds the `headroom_retrieve` tool so the model can fetch original content Headroom compressed, served through `/v1/retrieve` on loopback. Defaults to `true`. Set `false` unless LiteLLM runs in the same container or pod as Headroom. Has no effect on the gateway turn. |
 | `gateway_turn` | bool | Send Headroom the request's messages, system prompt, tools and tool choice in one call and apply what it returns, keeping the prompt cache warm within a session. Needs headroom-ai 0.44.0 or later. Defaults to `false`. See [Keep the prompt cache warm](#keep-the-prompt-cache-warm-gateway-turn). |
-| `compression_mode` | str | Gateway turn only. `lossless` (default) trims tool definitions and keeps the content of messages and tool output, apart from formatting and long runs of one identical line. `lossy_inline` also shortens large tool output in place, with no way to get the original back. |
+| `compression_mode` | str | Gateway turn only. `lossless` (default) trims tool definitions and rewrites some tool output into a shorter form with the same information. `lossy_inline` also shortens large tool output in place, with no way to get the original back. |
 
 ## Environment variables
 
