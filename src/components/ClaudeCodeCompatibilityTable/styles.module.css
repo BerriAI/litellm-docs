@@ -147,11 +147,11 @@
 }
 
 .status_not_tested {
-  color: var(--ifm-color-emphasis-500);
+  color: var(--ifm-color-emphasis-700);
 }
 
 .status_not_applicable {
-  color: var(--ifm-color-emphasis-600);
+  color: var(--ifm-color-emphasis-700);
   font-style: italic;
   cursor: help;
 }
