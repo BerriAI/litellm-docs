@@ -1,6 +1,33 @@
 [
   {
     "folders": [
+      "v1.114.1",
+      "v1.113.7",
+      "v1.112.9",
+      "v1.108.33"
+    ],
+    "title": "LiteLLM v1.114.1, v1.113.7, v1.112.9 and v1.108.33 tighten MCP sign-in and guardrail inputs",
+    "points": [
+      "MCP OAuth sign-in reaches an internal identity provider only when its host is in `user_url_allowed_hosts`, and MCP OAuth and OpenAPI tool requests stop following redirects.",
+      "Custom code guardrails receive plain values without `user_api_key_auth`, and failed requests skip custom guardrail costs unless `bill_all_guardrail_entries_on_failure: true`.",
+      "Before you upgrade, allowlist internal identity providers, point `token_url` and `registration_url` at their final URLs, and update custom code guardrails that read `user_api_key_auth`.",
+      "The proxy starts again without `a2a-sdk` in v1.114.1, and Fireworks keeps FireRouter headers on `/v1/messages`, `generateContent` and Interactions."
+    ]
+  },
+  {
+    "folders": [
+      "v1.115.0rc2"
+    ],
+    "title": "LiteLLM v1.115.0rc2 tightens MCP sign-in and fixes provider budget resets",
+    "points": [
+      "MCP OAuth sign-in reaches an internal identity provider only when its host is in `user_url_allowed_hosts`, and MCP OAuth and OpenAPI tool requests stop following redirects.",
+      "Custom code guardrails receive plain values without `user_api_key_auth`, and failed requests skip custom guardrail costs unless `bill_all_guardrail_entries_on_failure: true`.",
+      "Before you upgrade, allowlist internal identity providers, point `token_url` and `registration_url` at their final URLs, and update custom code guardrails that read `user_api_key_auth`.",
+      "Provider budget resets no longer move a month out each time a proxy restarts before Redis connects."
+    ]
+  },
+  {
+    "folders": [
       "v1.113.6",
       "v1.112.8"
     ],
@@ -203,27 +230,6 @@
       "Streamed SDK calls report their `response_cost` again after the stream ends, instead of 0.0.",
       "GitHub Copilot logins work with a custom GitHub App and on GHE.com tenants.",
       "`/v1beta/agents` now answers 400 when a request sets `api_base`, so set `GEMINI_API_BASE` on the proxy instead."
-    ]
-  },
-  {
-    "folders": [
-      "v1.112.1"
-    ],
-    "title": "LiteLLM v1.112.1 fixes MCP OAuth users getting stuck after token refresh failures",
-    "points": [
-      "MCP OAuth users no longer get stuck after concurrent token refreshes, provider outages or a dead refresh grant.",
-      "There are no new database migrations and no upgrade action."
-    ]
-  },
-  {
-    "folders": [
-      "v1.108.24"
-    ],
-    "title": "LiteLLM v1.108.24 (LTS) turns thinking off for reasoning_effort none on Claude 5 and adds Zoom Scribe",
-    "points": [
-      "`reasoning_effort: \"none\"` on Claude 5 now turns thinking off, so set `drop_params: true` on Opus 5.5, Fable and Mythos deployments that receive it to avoid a 400.",
-      "Bedrock Converse keeps `null` in tool schemas again, a regression since v1.80.10.",
-      "Zoom Scribe speech to text and ElevenLabs `scribe_v3_live` realtime transcription are added."
     ]
   }
 ]
