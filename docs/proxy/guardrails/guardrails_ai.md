@@ -64,14 +64,14 @@ curl -i http://localhost:4000/v1/chat/completions \
 <SinceVersion v="1.116.0" />
 
 :::warning Existing guardrails start validating tool outputs
-After the upgrade, an existing Guardrails AI guardrail also validates tool outputs, with no config change. A tool output can fail your guard, such as a file that holds a secret your guard rejects. That request and every later request in the conversation then get a 400. To keep the old behavior, set `skip_tool_message_in_guardrail: true` on the guardrail before you upgrade.
+After the upgrade, an existing Guardrails AI guardrail also validates tool outputs, with no config change. A tool output can fail your guard, such as a file that holds a secret your guard rejects. That request and every later request in the conversation then get a 400. To keep tool outputs unvalidated, set `skip_tool_message_in_guardrail: true` on the guardrail before you upgrade.
 :::
 
 On `pre_call`, the guard also validates each tool output a `/v1/chat/completions` request sends after the model's last reply, meaning its `role: tool` and `role: function` messages. Each text part of a tool output is one more call to your Guardrails AI server. These calls go out together once the user's message passes, so a request with both waits for two rounds of calls, and a user message that fails sends no tool output to the server. Like the user's message, tool outputs on `/v1/messages` and `/v1/responses` are not validated.
 
 Only the current turn is validated. Tool outputs that come before the last `assistant` message are not sent to Guardrails AI, even when the guardrail did not see them on an earlier request. A trailing `assistant` message that prefills the model's reply does not count, so the tool outputs before it are still validated.
 
-A tool output that fails the guard gets the same 400 as a user message, and the model is not called. The tool output stays in the conversation the client sends back, so later requests in that conversation get the same 400 until the client removes that tool output. When the guard passes a tool output but returns changed text, such as a masked secret, LiteLLM sends that text to the model in place of that part.
+A tool output that fails the guard gets the same 400 as a user message, and the model is not called. The tool output stays in the conversation the client sends back, so later requests in that conversation get the same 400 until the client removes that tool output. When the guard passes a tool output but returns changed text, such as a masked secret, LiteLLM sends that text to the model in place of that part. The changed text goes to the model on that request only. The client keeps the original tool output and sends it back on later requests, where it comes before the model's last reply, so the guard does not validate it again and the model gets the original text. Image parts of a tool output are not validated.
 
 A guardrail in `logging_only` mode validates the same tool outputs, one more call per text part, and logs the changed text in place of each part. A tool output that fails the guard is logged as the client sent it, and the user's message and the other tool outputs are still masked.
 
@@ -113,6 +113,8 @@ When the file fails the guard, the proxy answers with the Guardrails AI validati
 ```
 
 To stop validating tool outputs, set `skip_tool_message_in_guardrail: true` on the guardrail. The guard then validates the user's message only when the request ends with it. The request above ends with a tool output, so it then reaches the model unvalidated.
+
+Since 1.116.0, a user message that passes the guard unchanged reaches the model as the client sent it, images included, and a changed one keeps its images in order with the changed text where its first text part was. Before, LiteLLM replaced the user's message with its text, so images never reached the model. Now the model provider receives and bills them. `skip_tool_message_in_guardrail` does not change this.
 
 ```yaml
 guardrails:
