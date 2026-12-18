@@ -18,22 +18,22 @@ You do not have to choose exclusively: LiteLLM also supports [OpenRouter as a pr
 |---|---|---|
 | Deployment model | Self-hosted in your VPC / Kubernetes / Docker | Hosted SaaS (`openrouter.ai/api/v1`) |
 | Data path | Client -> Your LiteLLM Gateway -> Provider | Client -> OpenRouter servers -> Provider |
-| Provider billing | Direct to providers (use AWS EDP, Azure MACC, GCP CUD) | Prepaid credits or BYOK fee on OpenRouter |
-| Per-token / credit markup | None (open-source gateway) | Platform fee on credits / BYOK usage |
+| Provider billing | Direct to providers (use AWS EDP, Azure MACC, GCP CUD) | Prepaid credits or BYOK on OpenRouter |
+| Per-token / credit markup | None (open-source gateway) | Credit fee; BYOK has a $25,000/month free allowance on Pay-as-you-go (custom on Enterprise), then a 5% fee |
 | Private and self-hosted endpoints | Built-in (PrivateLink, VPC vLLM/SGLang, local Ollama) | Enterprise plan + private endpoints addon |
 | Multi-tenant governance | Virtual keys, users, teams, organizations, budgets, RPM/TPM | Account/key credit limits |
-| Observability and guardrails | PostgreSQL spend logs, S3, Prometheus, OpenTelemetry, Guardrails | OpenRouter dashboard and activity logs |
-| Protocol coverage | `/v1/chat/completions`, `/v1/messages`, `/v1/responses`, [MCP](/docs/mcp), [A2A](/docs/a2a) | OpenAI-compatible `/api/v1` |
+| Observability and guardrails | PostgreSQL spend logs, S3, Prometheus, OpenTelemetry, inline content/PII guardrails | Dashboard, activity logs, Broadcast trace export (OTel, Datadog, S3, Langfuse, etc.), and spending/access/ZDR Guardrails (no inline content/PII filters) |
+| Protocol coverage | `/v1/chat/completions`, `/v1/messages`, `/v1/responses`, [MCP](/docs/mcp), [A2A](/docs/a2a) | `/api/v1/chat/completions`, `/api/v1/messages`, `/api/v1/responses` (no MCP or A2A gateway) |
 | Operational overhead | You run and scale the proxy (Docker, Helm, Terraform) | Zero infrastructure to manage |
 
 ## Latency overhead
 
 Because OpenRouter is a hosted service, every request takes an extra hop across the public internet before reaching the upstream model provider. Self-hosted LiteLLM runs inside the same VPC or cluster as your application.
 
-In the November 2026 [Better Benchmarks](/blog/better-benchmarks) report, the team ran a separate 20-minute latency test from Azure `eastus` at 8 RPS (500-token prompts, 50% streaming) comparing OpenRouter against self-hosted gateways hitting a mock upstream in `eastus`. OpenRouter measured **61.8 ms p50** and **935 ms p99** added overhead, compared with **0.9 ms p50** and **1.8 ms p99** for LiteLLM Rust in the main 50 RPS Kubernetes sweep.
+In the November 2026 [Better Benchmarks](/blog/better-benchmarks) report, a separate 20-minute latency test from Azure `eastus` at 8 RPS (500-token prompts, 50% streaming) measured OpenRouter against a mock upstream in `eastus`. OpenRouter added **61.8 ms p50** overhead (minus a direct call to the same mock) and **935 ms p99** overhead. See [Better Benchmarks](/blog/better-benchmarks) for the separate 50 RPS in-cluster self-hosted gateway sweep.
 
 :::note Methodology caveat
-OpenRouter could not run inside the private AWS Kubernetes cluster because non-enterprise OpenRouter accounts cannot configure private mock endpoints. The Azure `eastus` test used OpenRouter's legacy Azure BYOK configuration to reach a public mock endpoint over the internet. As noted in [Better Benchmarks](/blog/better-benchmarks), network topology over the public internet introduces extra variance, so the OpenRouter numbers are directional rather than an apples-to-apples comparison with the 50 RPS in-cluster sweep.
+OpenRouter could not run inside the private AWS Kubernetes cluster because non-enterprise OpenRouter accounts cannot configure private mock endpoints. The Azure `eastus` test used OpenRouter's legacy Azure BYOK configuration to reach a public mock endpoint over the internet, and the 935 ms p99 figure is OpenRouter's own p99 overhead without subtracting a direct-to-mock floor. As noted in [Better Benchmarks](/blog/better-benchmarks), network topology over the public internet introduces extra variance, so these numbers are directional rather than an apples-to-apples comparison with the 50 RPS in-cluster sweep.
 :::
 
 ## When to choose LiteLLM vs OpenRouter

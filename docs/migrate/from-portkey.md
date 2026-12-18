@@ -14,7 +14,7 @@ Teams using Portkey's open-source gateway (`portkeyai/gateway`) often move to [L
 
 Portkey's open-source gateway focuses on stateless request routing via per-request `x-portkey-config` headers. Features such as API key management, budgets, rate limiting, spend logs, and metrics live in Portkey's managed platform rather than the open-source container. LiteLLM ships these capabilities in the self-hosted proxy.
 
-| Capability | Portkey OSS (`portkeyai/gateway`) | LiteLLM Gateway |
+| Capability | Portkey OSS (v1.15.2 tested) | LiteLLM Gateway |
 |---|---|---|
 | OpenAI-compatible API | Yes | Yes (`/v1/chat/completions`, `/v1/messages`, `/v1/responses`) |
 | Retries, fallbacks, load balancing | Yes (via `x-portkey-config` header) | Yes (centralized in `config.yaml` or database) |
@@ -101,7 +101,7 @@ For weighted load balancing (Portkey's `mode: "loadbalance"`), assign multiple d
 | `target.weight` | `litellm_params.weight` |
 | `retry.attempts` | `router_settings.num_retries` |
 | `request_timeout` | `litellm_params.timeout` or `router_settings.timeout` |
-| `x-portkey-trace-id` / `metadata` | `metadata` field in request body or `x-litellm-*` headers |
+| `x-portkey-trace-id` / `metadata` | `metadata` field in request body, `x-litellm-trace-id`, or `x-litellm-spend-logs-metadata` |
 | Virtual key (Portkey Cloud) | [LiteLLM Virtual Keys](/docs/proxy/virtual_keys) backed by PostgreSQL |
 
 ## Step 2: Start the LiteLLM Gateway

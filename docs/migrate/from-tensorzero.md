@@ -12,16 +12,16 @@ TensorZero archived its open-source repository in June 2026. Teams that relied o
 
 ## Concept mapping
 
-TensorZero organizes configuration in `tensorzero.toml` around named functions, variants, and models, backed by ClickHouse for inference and feedback storage. LiteLLM organizes deployments in `config.yaml` (or PostgreSQL via the Admin UI and Management API) around logical model groups (`model_name`), routing policies, virtual keys, and pluggable logging callbacks.
+TensorZero organizes configuration in `tensorzero.toml` around named functions, variants, and models, with optional ClickHouse or Postgres storage for inference and feedback logs. LiteLLM organizes deployments in `config.yaml` (or PostgreSQL via the Admin UI and Management API) around logical model groups (`model_name`), routing policies, virtual keys, and pluggable logging callbacks.
 
 | TensorZero concept | LiteLLM equivalent |
 |---|---|
 | `tensorzero.toml` | `config.yaml` or database-backed models ([Configuration](/docs/proxy/configs)) |
 | `[models.<name>]` + `[models.<name>.providers.<p>]` | `model_list` deployment entries under a shared `model_name` |
-| `[functions.<name>]` | Logical `model_name` (or [Auto Router](/docs/proxy/load_balancing)) |
+| `[functions.<name>]` | Logical `model_name` (or [Auto Router](/docs/proxy/auto_routing)) |
 | `[functions.<name>.variants.<v>]` | Weighted deployments or `fallbacks` in `router_settings` |
 | `routing = ["provider_a", "provider_b"]` | `router_settings.fallbacks` or `routing_strategy` |
-| ClickHouse inference logs | PostgreSQL spend logs + [Logging Callbacks](/docs/proxy/logging) (S3, OpenTelemetry, Langfuse, ClickHouse) |
+| ClickHouse / Postgres inference logs | PostgreSQL spend logs + [Logging Callbacks](/docs/proxy/logging) (S3, OpenTelemetry, Langfuse, ClickHouse) |
 | Evaluations and datasets | [LiteLLM Evals API](/docs/evals_api) |
 | Gateway HTTP endpoint (`/inference` or `/openai/v1`) | Standard `/v1/chat/completions`, `/v1/messages`, `/v1/responses` |
 
@@ -143,6 +143,6 @@ response = client.chat.completions.create(
 )
 ```
 
-## Step 4: Replace ClickHouse observability and add governance
+## Step 4: Replace observability storage and add governance
 
-TensorZero coupled gateway inference logging to a dedicated ClickHouse deployment. LiteLLM decouples inference from storage: enable PostgreSQL for built-in [Virtual Keys](/docs/proxy/virtual_keys), [Budgets and Rate Limits](/docs/proxy/budgets), and spend tables, then attach any external telemetry sink through [Logging Callbacks](/docs/proxy/logging) (including [OpenTelemetry](/docs/observability/opentelemetry_v2), [Prometheus](/docs/proxy/prometheus), S3, or Langfuse). For structured dataset evaluation workflows, see the [LiteLLM Evals API](/docs/evals_api).
+TensorZero stored gateway inference and feedback logs in ClickHouse (or Postgres) when observability was enabled. LiteLLM decouples inference from storage: enable PostgreSQL for built-in [Virtual Keys](/docs/proxy/virtual_keys), [Budgets and Rate Limits](/docs/proxy/budgets), and spend tables, then attach any external telemetry sink through [Logging Callbacks](/docs/proxy/logging) (including [OpenTelemetry](/docs/observability/opentelemetry_v2), [Prometheus](/docs/proxy/prometheus), S3, or Langfuse). For structured dataset evaluation workflows, see the [LiteLLM Evals API](/docs/evals_api).

@@ -28,25 +28,25 @@ The table below reflects the production gateway features tested in the [Better B
 
 | Capability | LiteLLM Gateway | Bifrost (v2.3.0 tested) |
 |---|---|---|
-| Multi-replica shared state | Yes (Redis) | No shared state across replicas |
+| Multi-replica shared state | Yes (Redis) | No in OSS (Enterprise adds P2P clustering) |
 | Virtual keys (1,000+ keys) | Yes | Yes |
 | Budgets: key, user, team, team member | All four in OSS | Key, team, customer (user/member enterprise-only) |
 | RPM/TPM limits: key, user, team, member | All four in OSS | Key, team, customer (user/member enterprise-only) |
 | `max_parallel_requests` per key | Yes | No |
 | Dynamic rate limiter | Yes | No |
-| Deployment cooldowns (e.g., 3 fails, 30 s) | Yes | No |
+| Deployment cooldowns (e.g., 3 fails, 30 s) | Yes | No in OSS (Enterprise adds header-based circuit breaker) |
 | Spend logs and spend tables | PostgreSQL spend logs + S3/GCS export | Built-in log store and budgets |
 | Prometheus metrics and S3 request logs | Yes | Yes |
 | Header forwarding, stripping, and team headers | Yes | Forward/strip yes; team upstream header no |
 | Provider coverage | 100+ LLM providers + Bedrock, Vertex, Azure | Core providers |
-| MCP and A2A gateway | Yes ([MCP](/docs/mcp), [A2A](/docs/a2a)) | MCP support |
+| MCP and A2A gateway | Yes ([MCP](/docs/mcp), [A2A](/docs/a2a)) | MCP and A2A (Agent Gateway) |
 | Python SDK (embedded, no proxy required) | Yes (`litellm.completion`) | Gateway-first (Go) |
 
 ## When to choose LiteLLM vs Bifrost
 
 Choose **LiteLLM** when you run multiple gateway replicas behind a load balancer and need Redis-backed shared rate limits and budgets, when you need per-user and per-team-member spend controls without enterprise gating, when your routing relies on automatic deployment cooldowns and dynamic rate limiting, or when you want 100+ providers, [Guardrails](/docs/proxy/guardrails/quick_start), [MCP](/docs/mcp), and [A2A](/docs/a2a) under one control plane. If latency and memory footprint are your primary constraints, deploy the [LiteLLM Rust fast path](/rust-migration), which holds 357 MiB peak memory vs. 2,809 MiB for Bifrost at 50 RPS.
 
-Choose **Bifrost** if your team prefers a Go codebase and single-replica deployment where per-user budgets, `max_parallel_requests`, deployment cooldowns, and Redis-synchronized multi-replica state are not required.
+Choose **Bifrost OSS** if your team prefers a Go codebase and single-replica deployment where per-user budgets, `max_parallel_requests`, deployment cooldowns, and cross-replica shared state are not required.
 
 ## Quickstart with LiteLLM
 
