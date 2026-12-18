@@ -153,7 +153,7 @@ curl -i http://0.0.0.0:4000/v1/messages \
 </TabItem>
 </Tabs>
 
-The response includes an `x-litellm-applied-guardrails: headroom-compression` header so the caller can confirm compression actually ran.
+The response includes an `x-litellm-applied-guardrails: headroom-compression` header whenever the guardrail is attached, even on requests that skip Headroom, so check `guardrail_information` on the spend log row to confirm compression ran.
 
 ### `x-headroom-bypass` only ever switches compression off
 
@@ -283,7 +283,7 @@ export ANTHROPIC_AUTH_TOKEN="sk-the-key-the-admin-issued"
 claude --model {{anthropic}}
 ```
 
-From here, the guardrail runs on Claude Code's `/v1/messages` requests before they go to Anthropic. Requests with no tools and no earlier turns, such as Claude Code's short background calls, skip Headroom. The developer sees no behavioral change other than lower token usage on their spend log. To verify compression ran, the admin can inspect `guardrail_information` on the corresponding spend log row, or check the response headers for `x-litellm-applied-guardrails: headroom-compression`.
+From here, the guardrail runs on Claude Code's `/v1/messages` requests before they go to Anthropic. Requests with no tools and no earlier turns, such as Claude Code's short background calls, skip Headroom. The developer sees no behavioral change other than lower token usage on their spend log. To verify compression ran, the admin can inspect `guardrail_information` on the corresponding spend log row, which stays empty for a request that skipped Headroom. The `x-litellm-applied-guardrails: headroom-compression` response header does not tell them apart, since LiteLLM sets it on skipped requests too.
 
 To confirm the gateway turn ran, rather than per-message compression, set `store_prompts_in_spend_logs: true` under `general_settings`, since without it the spend log keeps only the token counts from Headroom's answer. With it set, `transforms_applied` in `guardrail_information` lists `tool_schema_compaction` when a gateway turn trimmed the tool definitions, which per-message compression never does. High cache-read tokens from a session's second turn on show that the cache stayed warm, but per-message compression can show them too, so they do not tell you which one ran.
 
