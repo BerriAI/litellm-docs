@@ -35,8 +35,8 @@ import TabItem from '@theme/TabItem';
 
 ```bash
 docker run \
--e LITELLM_MASTER_KEY=sk-<paste-a-long-random-key> \
--e DATABASE_URL=postgresql://<user>:<password>@<host>:5432/<dbname> \
+-e LITELLM_MASTER_KEY="sk-<paste-a-long-random-key>" \
+-e DATABASE_URL="postgresql://<user>:<password>@<host>:5432/<dbname>" \
 -e STORE_MODEL_IN_DB=True \
 -p 4000:4000 \
 docker.litellm.ai/berriai/litellm:1.108.33
@@ -58,15 +58,15 @@ This release is published as [`ghcr.io/berriai/litellm:v1.108.33`](https://githu
 
 Changes from [`v1.108.32`](/release_notes/v1.108.32/v1-108-32) that need action when upgrading.
 
-**MCP OAuth sign-in reaches an internal identity provider only when you allowlist it.** LiteLLM now sends MCP OAuth token and registration requests to an internal address only when its host is in `user_url_allowed_hosts`. Until you add it, sign-in fails for MCP servers added before the upgrade, for servers that find their sign-in URLs automatically (including servers configured with an `issuer`), and for the Admin UI's Authorize & Fetch Token button. Add your identity provider's hostname to `litellm_settings.user_url_allowed_hosts` before you upgrade, for example `user_url_allowed_hosts: ["idp.corp.internal"]`. Identity providers on public addresses, such as Okta, Entra ID and Auth0, are not affected. See [PR #59551](https://github.com/BerriAI/litellm/pull/59551).
+**MCP OAuth sign-in reaches an internal identity provider only when you allowlist it.** LiteLLM now sends MCP OAuth token and registration requests to an internal address only when its host is in `user_url_allowed_hosts`. Until you add it, sign-in fails for MCP servers added before the upgrade, for servers that find their sign-in URLs automatically (including servers configured with an `issuer`), and for the Admin UI's Authorize & Fetch Token button. Add your identity provider's hostname to `general_settings.user_url_allowed_hosts` before you upgrade, for example `user_url_allowed_hosts: ["idp.corp.internal"]`. A list in `general_settings` replaces the whole list in `litellm_settings`, so copy over any hosts you already allow there. Identity providers on public addresses, such as Okta, Entra ID and Auth0, are not affected. See [PR #59551](https://github.com/BerriAI/litellm/pull/59551).
 
-**MCP OAuth sign-in looks up each hostname itself.** If your gateway reaches the internet only through an HTTP proxy, MCP OAuth sign-in fails with a 503, even for Okta, Entra ID or Auth0, and the allowlist does not help. Set `litellm_settings.user_url_validation: false`, or for a server that uses client credentials, set its `token_url` in `config.yaml`. See [PR #59551](https://github.com/BerriAI/litellm/pull/59551).
+**MCP OAuth sign-in looks up each hostname itself.** If your gateway reaches the internet only through an HTTP proxy, MCP OAuth sign-in fails with a 503, even for Okta, Entra ID or Auth0, and the allowlist does not help. Set `general_settings.user_url_validation: false`, or for a server that uses client credentials, set its `token_url` in `config.yaml`. See [PR #59551](https://github.com/BerriAI/litellm/pull/59551).
 
 **Outbound MCP requests no longer follow redirects.** OAuth token and registration requests fail on any redirect, even to the same host. OpenAPI tool calls no longer follow a redirect to a different host, and an MCP server whose URL redirects to a sign-in page on another host now shows no tools. Set the server's `token_url`, `registration_url` or base URL to the final URL. Browser redirects during sign-in, such as your OAuth callback, are not affected. See [PR #59551](https://github.com/BerriAI/litellm/pull/59551).
 
 **OpenAPI-based MCP tools call an internal address only when you approve it.** When the spec's `servers` field lists an internal address you did not set, set that address as the server's base URL or add its host to `user_url_allowed_hosts`. See [PR #59551](https://github.com/BerriAI/litellm/pull/59551).
 
-**`litellm_settings.user_url_validation: false` restores the old behavior for the MCP changes above.** It also turns off LiteLLM's address checks for every outbound URL, so prefer the allowlist. See [PR #59551](https://github.com/BerriAI/litellm/pull/59551).
+**`general_settings.user_url_validation: false` restores the old behavior for the MCP changes above.** It also turns off LiteLLM's address checks for every outbound URL, so prefer the allowlist. See [PR #59551](https://github.com/BerriAI/litellm/pull/59551).
 
 **Custom code guardrails receive plain values instead of LiteLLM's internal objects.** Request metadata now holds only text, numbers, lists and dictionaries, and values that were enums are plain strings. `request_data["metadata"]["user_api_key_auth"]` is no longer passed, so `metadata["user_api_key_auth"]` fails the request with a 500 and `metadata.get("user_api_key_auth")` returns `None`. Tool calls on streamed `/v1/messages` requests are dictionaries. Read the caller from `request_data["user_id"]`, `request_data["team_id"]` or `request_data["end_user_id"]` (the flat `metadata["user_api_key_*"]` keys still work), and read tool calls with dictionary access such as `tc["function"]["name"]`. To pass the metadata as before, set `full_request_metadata: true` on the guardrail. `user_api_key_auth` is still not passed with this setting. See [PR #59551](https://github.com/BerriAI/litellm/pull/59551).
 
