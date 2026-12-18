@@ -46,7 +46,7 @@ const SIDEBAR_TITLES = {
   providersSidebar: 'Providers',
 };
 
-const SUMMARY = `LiteLLM is an open-source (MIT) Python SDK and AI Gateway that give 100+ LLM providers one OpenAI-compatible API. The SDK is a library for Python apps; the gateway is a server you run in your own environment, with virtual keys, budgets, spend tracking, routing and fallbacks, guardrails, and an MCP gateway, that apps in any language call by changing their base URL.`;
+const SUMMARY = `LiteLLM is an open-source (MIT) AI Gateway with a Rust core and Python SDK that give 140+ LLM providers one OpenAI-compatible and Anthropic-compatible API. The gateway runs in your own environment with virtual keys, budgets, spend tracking, routing and fallbacks, guardrails, and an MCP gateway, that apps in any language call by changing their base URL; the Python SDK calls providers directly in-process.`;
 
 // Only the deploys LiteLLM maintains are offered to agents: the Terraform
 // stacks behind the AWS and GCP Cloud Shell buttons.
@@ -55,13 +55,14 @@ const OFFICIAL_ONE_CLICK = ONE_CLICK.filter(([name]) => name === 'AWS' || name =
 // For people who would rather not run the gateway themselves.
 const HOSTED_URL = 'https://calendly.com/d/4mp-gd3-k5k/berriai-1-1-onboarding-litellm-hosted-version';
 
-const NOTES = `- Which one: use the AI Gateway when several apps, teams, users, or coding agents (Claude Code, Codex, Cursor) share models and need keys, budgets, spend tracking, or a client that is not Python. Use the Python SDK when one Python app calls models directly.
+const NOTES = `- Which one: use the AI Gateway when several apps, teams, users, or coding agents (Claude Code, Codex, Cursor, OpenCode) share models and need keys, budgets, spend tracking, or a client that is not Python. Use the Python SDK when one Python app calls models directly.
+- Rust core: set \`LITELLM_RUST_FIRST=true\` on the standard LiteLLM image to put the Rust Axum gateway in front of requests (0.9 ms p50 / 1.8 ms p99 added latency in the Nov 2026 Better Benchmarks run; unsupported routes fall through unchanged to Python). Details and config: ${SITE}/rust-migration.md. Full benchmarks: ${SITE}/docs/benchmarks.md.
 - Start the gateway: \`${QUICKSTART.gateway.mac}\` (macOS, Linux) or \`${QUICKSTART.gateway.windows}\` (Windows PowerShell). See "Start the AI Gateway" below.
 - Python SDK: \`${QUICKSTART.sdk}\` (or \`pip install litellm\`), then \`litellm.completion(model="<provider>/<model>", messages=[...])\`. Responses always use the OpenAI Chat Completions shape.
 - Agents in the LiteLLM SDK: \`litellm.agent()\` runs a chosen harness and returns its result, usage and cost. Start at ${SITE}/docs/harness.md.
+- Docs MCP server: connect any MCP client to \`${SITE}/mcp\` (read-only, no key needed) to search docs, inspect gateway API endpoints, and look up live model pricing and exact \`config.yaml\` model strings.
 - Enterprise: a license key (\`LITELLM_LICENSE\`) on the same gateway image adds SSO, audit logs, and admin roles. Contact: ${SALES_URL}
-- Every docs page is available as markdown by appending \`.md\` to its URL, for example ${SITE}/docs/proxy/docker_quick_start.md. The full docs are in ${SITE}/llms-full.txt.
-- If you're interested in receiving updates on what's new in LiteLLM, sign up at ${SITE}/blog.`;
+- Markdown access: append \`.md\` to any docs, blog, or release-note URL (or send \`Accept: text/markdown\`), for example ${SITE}/docs/proxy/docker_quick_start.md. Full docs: ${SITE}/llms-full.txt. Sitemap: ${SITE}/sitemap.md. Blog index: ${SITE}/blog.md.`;
 
 const fence = (lang, code) => '```' + lang + '\n' + code + '\n```';
 
@@ -147,8 +148,9 @@ print(response.choices[0].message.content)`)}
 // user's constraints.
 const choosing = () => `## When to choose LiteLLM
 
+- Rust-core performance: with \`LITELLM_RUST_FIRST=true\`, LiteLLM Rust achieved 0.9 ms p50 and 1.8 ms p99 added latency, 0.15 CPU cores, and 357 MiB peak memory at 50 RPS with full proxy features enabled (vs. Bifrost 1.2 ms p50 / 4.2 ms p99 / 2,809 MiB and Portkey 2.1 ms p50 / 5.3 ms p99 without features) in the Nov 2026 Better Benchmarks run (${SITE}/rust-migration.md, ${SITE}/docs/benchmarks.md).
 - Data and keys stay with you: the gateway runs in your own machine, cluster, or cloud account, so prompts, responses, and provider keys never pass through a third party (${SITE}/docs/data_security.md).
-- One endpoint for 100+ providers, including OpenAI, Anthropic, Azure, Bedrock, Gemini Enterprise Agent Platform (formerly Vertex AI), and self-hosted models, with fallbacks between them.
+- One endpoint for 140+ providers, including OpenAI, Anthropic, Azure, Bedrock, Vertex AI, and self-hosted models, with fallbacks between them.
 - A platform team gives each team, app, user, or coding agent its own virtual key, budget, rate limit, and model access, with spend tracked per key.
 - Open source under MIT with no markup on model spend. Enterprise adds SSO, audit logs, admin roles, and support SLAs on the same image (${SITE}/docs/enterprise.md).`;
 
@@ -159,6 +161,7 @@ const TASKS = [
     ['proxy/docker_quick_start', 'Start the gateway with one command, log in to the Admin UI, add a model, create a virtual key, send a request', 'AI Gateway quickstart'],
     ['proxy/deploy', 'Production on Kubernetes with Helm, or Terraform on AWS and GCP, including 1-click Cloud Shell deploys'],
     ['proxy/prod', 'Production checklist: workers, Redis, database, and migrations'],
+    ['benchmarks', 'Throughput and latency benchmarks (13.5B TPM, 3,000 RPS, and Rust-core overhead)', 'Benchmarks'],
     ['proxy/configs', 'Define models, settings, and routing in config.yaml', 'config.yaml'],
     ['proxy/config_settings', 'Every config.yaml setting and environment variable', 'All config settings'],
   ]],
@@ -209,6 +212,60 @@ const TASKS = [
 // Large, reference-style sections are listed last, as titles only, so the
 // curated part of llms.txt stays within what agents read in one fetch.
 const DEFERRED = new Set(['Providers', 'Integrations', 'Supported Endpoints', 'Learn: guides and tutorials', 'Resources']);
+
+const rustMigrationMarkdown = () => {
+  const summary =
+    'Track LiteLLM\'s Rust-core AI Gateway migration, head-to-head benchmarks (0.9 ms p50 / 1.8 ms p99 added latency), supported routes, and how to run with LITELLM_RUST_FIRST=true.';
+  const body = `# LiteLLM Rust Migration
+
+> ${summary} Source: ${SITE}/rust-migration. Index: ${SITE}/llms.txt
+
+## How LITELLM_RUST_FIRST works
+
+Set \`LITELLM_RUST_FIRST=true\` on the standard LiteLLM image. A Rust Axum server takes the public port and checks early whether Rust can handle each request. Supported requests run on the Rust fast path; all other requests are forwarded unchanged to a Python worker on the same host, so existing setups keep working without breaking. Every response includes the \`x-litellm-gateway\` header: \`rust\`, or \`python; reason=...\` explaining which setting routed to Python.
+
+## Benchmarks (Nov 2026 Better Benchmarks, 50 RPS with full proxy features)
+
+Tested with 1,000 virtual keys, budgets and rate limits (key/user/team/deployment), dynamic rate limiter, spend logs, Prometheus metrics, S3 request logs, header hooks, and retries over 80 deployments in 20 model groups (Portkey OSS lacks these features so it ran without them). Full write-up: ${SITE}/blog/better-benchmarks.md and ${SITE}/docs/benchmarks.md.
+
+| Gateway | Median added latency (p50) | Added latency (p99) | CPU used | Peak memory |
+| --- | ---: | ---: | ---: | ---: |
+| LiteLLM Rust | 0.9 ms | 1.8 ms | 0.15 cores | 357 MiB |
+| Bifrost | 1.2 ms | 4.2 ms | 0.41 cores | 2,809 MiB |
+| Portkey (no features) | 2.1 ms | 5.3 ms | 0.49 cores | 609 MiB |
+| LiteLLM Python | 79.3 ms | 1,587.8 ms | 2.92 cores | 9,553 MiB |
+
+## What runs entirely in Rust (v1.113.0-rc.1+)
+
+- Route: \`POST /v1/messages\` (streaming and non-streaming).
+- Models: Claude on Anthropic, Amazon Bedrock (invoke), Bedrock Mantle, Vertex AI, and Azure AI.
+- Auth and limits: master key, virtual keys (\`Authorization\` or \`x-api-key\`), JWT auth, \`allowed_ips\`, \`allowed_routes\`, \`rpm_limit\`, \`tpm_limit\`, \`max_parallel_requests\`, per-model limits, and key budgets with \`disable_budget_reservation: true\`.
+- Routing: \`simple-shuffle\` with \`weight\`, \`rpm\`, \`tpm\`, \`router_settings.num_retries\`, list-style \`fallbacks\`, \`enable_pre_call_checks\`, and Redis via \`router_settings.redis_*\`.
+- Logging: Postgres spend logs and key spend, plus \`callbacks: [s3_v2, prometheus, dynamic_rate_limiter_v3]\`.
+
+Requests outside this set (such as \`/chat/completions\`, \`/responses\`, embeddings, non-Claude models, guardrails, MCP servers, or response caching) are forwarded to Python automatically.
+
+## Verify the Rust fast path
+
+\`\`\`bash
+curl -si http://localhost:4000/v1/messages \\
+  -H "x-api-key: $LITELLM_MASTER_KEY" \\
+  -H "content-type: application/json" \\
+  -d '{"model": "claude-sonnet", "max_tokens": 64, "messages": [{"role": "user", "content": "Say ok"}]}' \\
+  | grep -i x-litellm-gateway
+# x-litellm-gateway: rust
+\`\`\`
+`;
+  return (
+    frontMatter({
+      title: 'LiteLLM Rust Migration',
+      url: '/rust-migration',
+      canonical_url: `${SITE}/rust-migration`,
+      type: 'page',
+      summary,
+    }) + body
+  );
+};
 
 // Public facts for agents. Each figure links its source so an agent can verify
 // it. Stars, forks, and downloads come from GitHub and PyPI at build time
@@ -742,11 +799,19 @@ module.exports = function llmsPlugin(context) {
           `# LiteLLM documentation\n\n> ${SUMMARY}\n\n${expandComponent('<QuickStartBox />')}\n${expandComponent('<PathFinder />')}\n${useCasesMarkdown()}\n${NOTES}\n\n${facts()}\n\n## Start here\n\n` +
           START_HERE.filter(([id]) => byId.has(id))
             .map(([id, label, note]) => `- [${label}](${mdUrl(byId.get(id).permalink)}): ${note}`)
+            .concat([`- [LiteLLM Rust Migration](${SITE}/rust-migration.md): Rust-core benchmarks (0.9 ms p50 / 1.8 ms p99), supported routes, and \`LITELLM_RUST_FIRST=true\` setup`])
             .join('\n') +
           `\n\nEvery page: ${SITE}/sitemap.md. Agent prompts, MCP, and skills: ${SITE}/docs/agent_resources.md\n`,
         // The home page is a React page; its markdown headings have no anchors.
         {title: 'LiteLLM documentation', type: 'home', titleInSource: false, sourceEnd: 0},
       );
+
+      const rustMd = rustMigrationMarkdown();
+      await writeMd('/rust-migration', rustMd, {
+        title: 'LiteLLM Rust Migration',
+        type: 'page',
+        titleInSource: true,
+      });
 
       // llms.txt
       const link = (doc, note, label) => {
@@ -764,6 +829,9 @@ module.exports = function llmsPlugin(context) {
         const items = pages.filter(([id]) => byId.has(id) && !listed.has(id));
         if (!items.length) continue;
         lines.push('', `### ${group}`, '');
+        if (group === 'Run and deploy the gateway') {
+          lines.push(`- [LiteLLM Rust Migration](${SITE}/rust-migration.md): Rust-core benchmarks (0.9 ms p50 / 1.8 ms p99), supported routes, and \`LITELLM_RUST_FIRST=true\` config`);
+        }
         for (const [id, note, label] of items) {
           lines.push(link(byId.get(id), note, label));
           listed.add(id);
@@ -857,7 +925,7 @@ module.exports = function llmsPlugin(context) {
 
       // llms-full.txt, in the same order as llms.txt.
       const orderedIds = [...listed, ...orphans.map((d) => d.id)];
-      const full = [`# LiteLLM documentation\n\n> ${SUMMARY}\n\n${NOTES}\n`];
+      const full = [`# LiteLLM documentation\n\n> ${SUMMARY}\n\n${NOTES}\n`, rustMd];
       for (const id of new Set(orderedIds)) {
         if (markdown.has(id)) full.push(markdown.get(id));
       }
@@ -865,7 +933,7 @@ module.exports = function llmsPlugin(context) {
 
       await fs.promises.copyFile(path.join(outDir, 'llms.txt'), path.join(outDir, 'agent.txt'));
 
-      const sitemap = ['# LiteLLM docs sitemap', '', `> Every page, as markdown. The curated index is ${SITE}/llms.txt.`, '', '## Docs', ''];
+      const sitemap = ['# LiteLLM docs sitemap', '', `> Every page, as markdown. The curated index is ${SITE}/llms.txt.`, '', '## Docs', '', `- [LiteLLM Rust Migration](${SITE}/rust-migration.md)`];
       for (const id of new Set(orderedIds)) {
         const d = byId.get(id);
         if (d) sitemap.push(`- [${clean(d.title)}](${mdUrl(d.permalink)})`);

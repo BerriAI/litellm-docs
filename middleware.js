@@ -24,6 +24,8 @@ export const config = {
     '/agent.txt',
     '/sitemap.md',
     '/index.md',
+    '/blog.md',
+    '/rust-migration.md',
     '/docs/:path*.md',
     '/release_notes/:path*.md',
     '/blog/:path*.md',
@@ -45,6 +47,8 @@ export function classifyResourceType(pathname) {
   if (pathname === '/agent.txt') return 'agent_txt';
   if (pathname === '/sitemap.md') return 'sitemap_md';
   if (pathname === '/index.md') return 'index_md';
+  if (pathname === '/blog.md') return 'blog_index_md';
+  if (pathname === '/rust-migration.md') return 'rust_migration_md';
   if (pathname.startsWith('/docs/')) return 'doc_md';
   if (pathname.startsWith('/release_notes/')) return 'release_note_md';
   if (pathname.startsWith('/blog/')) return 'blog_md';

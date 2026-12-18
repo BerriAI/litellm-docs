@@ -69,6 +69,10 @@
         {
           "key": "Vary",
           "value": "Accept"
+        },
+        {
+          "key": "Link",
+          "value": "<https://docs.litellm.ai/llms.txt>; rel=\"llms-txt\""
         }
       ]
     }
