@@ -1069,7 +1069,70 @@ const sidebars = {
         {
           type: "category",
           label: "Troubleshooting",
-          items: ["proxy/debugging", "proxy/error_reference", "proxy/error_diagnosis"],
+          items: [
+            "proxy/debugging",
+            "proxy/error_reference",
+            "proxy/error_diagnosis",
+            {
+              type: "category",
+              label: "Provider Error Guides",
+              link: { type: "doc", id: "errors/index" },
+              items: [
+                {
+                  type: "category",
+                  label: "AWS Bedrock",
+                  items: [
+                    "errors/bedrock/throttling_exception",
+                    "errors/bedrock/access_denied_exception",
+                    "errors/bedrock/validation_exception",
+                    "errors/bedrock/service_unavailable_timeout",
+                  ],
+                },
+                {
+                  type: "category",
+                  label: "OpenAI",
+                  items: [
+                    "errors/openai/rate_limit_error",
+                    "errors/openai/context_length_exceeded",
+                    "errors/openai/invalid_api_key",
+                    "errors/openai/content_policy_violation",
+                    "errors/openai/server_error",
+                  ],
+                },
+                {
+                  type: "category",
+                  label: "Anthropic",
+                  items: [
+                    "errors/anthropic/overloaded_error",
+                    "errors/anthropic/rate_limit_error",
+                    "errors/anthropic/invalid_request_error",
+                    "errors/anthropic/authentication_error",
+                    "errors/anthropic/content_filtering_policy",
+                  ],
+                },
+                {
+                  type: "category",
+                  label: "Azure OpenAI",
+                  items: [
+                    "errors/azure/content_filter",
+                    "errors/azure/deployment_not_found",
+                    "errors/azure/rate_limit_error",
+                    "errors/azure/authentication_error",
+                  ],
+                },
+                {
+                  type: "category",
+                  label: "Google Vertex AI",
+                  items: [
+                    "errors/vertex_ai/resource_exhausted",
+                    "errors/vertex_ai/permission_denied",
+                    "errors/vertex_ai/invalid_argument",
+                    "errors/vertex_ai/not_found",
+                  ],
+                },
+              ],
+            },
+          ],
         },
       ],
     },

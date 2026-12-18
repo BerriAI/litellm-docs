@@ -18,6 +18,7 @@ ALL Bedrock models (Anthropic, Meta, Deepseek, Mistral, Amazon, etc.) are Suppor
 | Supported OpenAI Endpoints | `/chat/completions`, `/completions`, `/embeddings`, `/images/generations`, `/v1/realtime`|
 | Rerank Endpoint | `/rerank` |
 | Pass-through Endpoint | [Supported](../pass_through/bedrock.md) |
+| Error Guides | [ThrottlingException (429)](/docs/errors/bedrock/throttling-exception), [AccessDeniedException (403)](/docs/errors/bedrock/access-denied-exception), [ValidationException (400)](/docs/errors/bedrock/validation-exception), [ServiceUnavailable & Timeouts](/docs/errors/bedrock/service-unavailable-timeout) |
 
 
 LiteLLM requires `boto3` to be installed on your system for Bedrock requests

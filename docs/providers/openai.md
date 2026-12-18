@@ -16,6 +16,8 @@ LiteLLM supports OpenAI Chat + Embedding calls.
 
 For Fast mode on supported OpenAI models and Ultrafast on GPT-6 Astra, see [Fast & Ultrafast mode](./openai/ultrafast.md) for Admin UI setup, gateway configuration, and request examples.
 
+For common OpenAI troubleshooting and failover configs, see [429 RateLimitError](/docs/errors/openai/rate-limit-error), [context_length_exceeded](/docs/errors/openai/context-length-exceeded), [401 invalid_api_key](/docs/errors/openai/invalid-api-key), [content_policy_violation](/docs/errors/openai/content-policy-violation), and [500 & 503 Server Errors](/docs/errors/openai/server-error).
+
 ### Required API Keys
 
 ```python
