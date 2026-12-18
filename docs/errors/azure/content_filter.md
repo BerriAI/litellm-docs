@@ -95,8 +95,9 @@ try:
         messages=[{"role": "user", "content": "Analyze this incident report."}],
     )
 except ContentPolicyViolationError as e:
-    inner = (e.provider_specific_fields or {}).get("innererror", {})
-    filter_result = inner.get("content_filter_result", {})
+    fields = e.provider_specific_fields or {}
+    inner = fields.get("inner_error") or fields.get("innererror") or {}
+    filter_result = inner.get("content_filter_result") or {}
     print(f"Azure filter code: {inner.get('code')}, results: {filter_result}")
 ```
 
