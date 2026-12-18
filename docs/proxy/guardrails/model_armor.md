@@ -124,11 +124,11 @@ curl -i http://localhost:4000/v1/chat/completions \
 
 <SinceVersion v="1.116.0" />
 
-On `pre_call` and `during_call`, Model Armor also scans the tool outputs a request sends after the model's last reply, with the template's `sanitizeUserPrompt` endpoint. These are `role: tool` and `role: function` messages on `/v1/chat/completions` and `tool_result` blocks on `/v1/messages` (their text, `search_result` and text `document` content). Tool outputs on `/v1/responses` are not scanned.
+On `pre_call` and `during_call`, Model Armor also scans the tool outputs a request sends after the model's last reply, with the template's `sanitizeUserPrompt` endpoint. These are `role: tool` and `role: function` messages on `/v1/chat/completions` and `tool_result` blocks on `/v1/messages` (their text, a `search_result` block's title, source and content, and a `document` block's title, context and text). Tool outputs on `/v1/responses` are not scanned.
 
 Only the current turn is scanned. Tool outputs that come before the last `assistant` message are not sent to Model Armor, even when the guardrail did not see them on an earlier request.
 
-A tool output that matches the template gets the same 400 as a user message, and the model is not called. The tool output stays in the conversation the client sends back, so later requests in that conversation get the same 400 until the client removes that tool output. With `mask_request_content: true`, a tool output that only matches a de-identify filter goes to the model with Model Armor's sanitized text in its place, as one text part. When Model Armor reports that it skipped a filter on a tool output, LiteLLM treats that as a Model Armor error, so `fail_on_error: true` (the default) fails the request and `fail_on_error: false` sends the tool output on unscanned.
+A tool output that matches the template gets the same 400 as a user message, and the model is not called. The tool output stays in the conversation the client sends back, so later requests in that conversation get the same 400 until the client removes that tool output. With `mask_request_content: true`, a tool output that only matches a de-identify filter goes to the model with Model Armor's sanitized text in place of each text it changed, so its blocks keep their types and order. A tool output text over 40,000 characters is split at whitespace and scanned one piece at a time. When Model Armor reports that it skipped a filter on a tool output, LiteLLM treats that as a Model Armor error, so `fail_on_error: true` (the default) fails the request and `fail_on_error: false` sends the tool output on unscanned.
 
 For example, an agent sends back the page its `fetch_page` tool returned:
 
