@@ -1961,6 +1961,16 @@ const sidebars = {
       type: "category",
       label: "Resources",
       items: [
+        {
+          type: "category",
+          label: "Migrate & Compare",
+          items: [
+            "migrate/from-portkey",
+            "migrate/from-tensorzero",
+            "compare/litellm-vs-bifrost",
+            "compare/litellm-vs-openrouter",
+          ],
+        },
         "sdk_custom_pricing",
         "migration",
         { type: "ref", id: "data_security" },
