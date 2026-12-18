@@ -63,11 +63,13 @@ curl -i http://localhost:4000/v1/chat/completions \
 
 <SinceVersion v="1.116.0" />
 
-On `pre_call`, the guard also validates each tool output a `/v1/chat/completions` request sends after the model's last reply, meaning its `role: tool` and `role: function` messages. Each text part of a tool output is one more call to your Guardrails AI server, sent at the same time as the call for the user's message. Like the user's message, tool outputs on `/v1/messages` and `/v1/responses` are not validated.
+On `pre_call`, the guard also validates each tool output a `/v1/chat/completions` request sends after the model's last reply, meaning its `role: tool` and `role: function` messages. Each text part of a tool output is one more call to your Guardrails AI server. These calls go out together once the user's message passes, so a request with both waits for two rounds of calls, and a user message that fails sends no tool output to the server. Like the user's message, tool outputs on `/v1/messages` and `/v1/responses` are not validated.
 
-Only the current turn is validated. Tool outputs that come before the last `assistant` message are not sent to Guardrails AI, even when the guardrail did not see them on an earlier request.
+Only the current turn is validated. Tool outputs that come before the last `assistant` message are not sent to Guardrails AI, even when the guardrail did not see them on an earlier request. A trailing `assistant` message that prefills the model's reply does not count, so the tool outputs before it are still validated.
 
 A tool output that fails the guard gets the same 400 as a user message, and the model is not called. The tool output stays in the conversation the client sends back, so later requests in that conversation get the same 400 until the client removes that tool output. When the guard passes a tool output but returns changed text, such as a masked secret, LiteLLM sends that text to the model in place of that part.
+
+A guardrail in `logging_only` mode validates the same tool outputs, one more call per text part, and logs the changed text in place of each part. A tool output that fails the guard is logged as the client sent it, and the user's message and the other tool outputs are still masked.
 
 For example, an agent sends back the file its `read_file` tool returned:
 
