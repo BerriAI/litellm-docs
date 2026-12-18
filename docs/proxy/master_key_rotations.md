@@ -66,6 +66,16 @@ A few things are outside this migration. Virtual keys are stored hashed and keep
 
 If you are rotating because the salt key or the database may have been exposed, rotating the salt key is not enough on its own. Anyone holding the old key and a copy of the database can still read the provider credentials that were stored at that time, so also rotate those credentials with each provider, and rotate the master key and any virtual keys that may have been exposed.
 
+### Revoking Admin UI sessions and virtual keys {#revoking-ui-sessions-and-virtual-keys}
+
+Rotating the salt key and the master key does not end an Admin UI session that was already open. Each UI login creates a virtual key in the `litellm-dashboard` team that expires after 24 hours, and the proxy checks it like any other virtual key, so it keeps its access after both keys change. `GET /key/list` may not return these keys, so a pass that deletes every key it lists can leave them in place. Delete them in the database while every proxy instance is stopped, between steps 2 and 4 above. They are then rejected from the first boot, and everyone logs into the Admin UI again. The exception is a deployment with [`litellm_settings.enable_redis_auth_cache: true`](./caching_redis#virtual-key-authentication-cache-redis): cached keys are then also held in Redis, which a proxy restart does not clear, so a deleted key can be accepted until its entry expires. Keep the instances stopped for at least the cache period described below.
+
+```sql
+DELETE FROM "LiteLLM_VerificationToken" WHERE team_id = 'litellm-dashboard';
+```
+
+A running proxy instance caches each virtual key it has checked for 60 seconds by default (`general_settings.user_api_key_cache_ttl`). `POST /key/delete` takes effect at once on the instance that handles the call, and every other instance can keep accepting the deleted key until its cached entry expires. A row deleted directly in the database is accepted by every running instance for the same period. When you revoke keys on running instances, wait for that period to pass before you treat them as dead, or do the deletion while the instances are stopped. With `enable_redis_auth_cache` on, the period applies to the Redis entries as well.
+
 ## If the master key is your encryption key
 
 When no salt key is set, the master key doubles as the at-rest encryption key, so rotating it requires re-encrypting stored data.

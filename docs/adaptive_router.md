@@ -1,12 +1,12 @@
 ---
-sidebar_label: Adaptive Router (Beta)
+sidebar_label: Adaptive Router
 ---
 
-# [BETA] Adaptive Router
+# Adaptive Router
 
 :::info
 
-Beta feature. Share feedback on [Discord](https://discord.gg/wuPM9dRgDw) or [Slack](https://join.slack.com/t/litellmossslack/shared_invite/zt-3o7nkuyfr-p_kbNJj8taRfXGgQI1~YyA).
+Share feedback on [Discord](https://discord.gg/wuPM9dRgDw) or [Slack](https://join.slack.com/t/litellmossslack/shared_invite/zt-3o7nkuyfr-p_kbNJj8taRfXGgQI1~YyA).
 
 :::
 

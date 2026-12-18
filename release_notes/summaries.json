@@ -1,6 +1,52 @@
 [
   {
     "folders": [
+      "v1.113.6",
+      "v1.112.8"
+    ],
+    "title": "LiteLLM v1.113.6 and v1.112.8 fix access checks and add scheduled pricing",
+    "points": [
+      "Team guardrails now run only on requests from the team that submitted them, unless you set `team_guardrails_apply_to_all_teams: true`.",
+      "Cost map prices can switch on a set date with `scheduled_pricing`, and spend is logged again when `model_map_information` is excluded.",
+      "`v1.112.8` also stops MCP gateways set up in `config.yaml` from reloading the catalog on every request, and adds team and key folders for Azure Data Lake logs."
+    ]
+  },
+  {
+    "folders": [
+      "v1.115.0rc1"
+    ],
+    "title": "LiteLLM v1.115.0rc1 adds Gateway Chat, artifacts and per-key IP limits",
+    "points": [
+      "Gateway Chat keeps conversation history on the gateway with a dashboard UI, and agents can publish gateway-hosted artifacts once an admin enables them.",
+      "Virtual keys can be limited to specific networks, identity-aware proxy sign-in works across the proxy and dashboard, and Antigravity traffic can go through LiteLLM.",
+      "Before you upgrade, update the LiteLLM Terraform provider with the proxy, and set `drop_params` if `/v1/responses` calls send reasoning `mode` or `context` to providers that do not support them."
+    ]
+  },
+  {
+    "folders": [
+      "v1.108.32"
+    ],
+    "title": "LiteLLM v1.108.32 (LTS) adds salt key rotation and fixes access checks",
+    "points": [
+      "`LITELLM_MIGRATE_FROM_SALT_KEY` rotates `LITELLM_SALT_KEY` at startup, and stored credentials stay readable after a master key rotation.",
+      "Team guardrails now run only on requests from the team that submitted them, unless you set `team_guardrails_apply_to_all_teams: true`.",
+      "`/v1/messages` works again for OpenAI models that do not reason, such as `gpt-4o-mini`, and guarded `/v1/responses` streams accept null usage counts."
+    ]
+  },
+  {
+    "folders": [
+      "v1.114.0"
+    ],
+    "title": "LiteLLM v1.114.0 adds spend reconciliation against provider bills and a first-token timeout",
+    "points": [
+      "Recorded spend can be reconciled against OpenAI, Bedrock, Azure and Vertex AI bills, and `stream_ttft_timeout` falls back when the first streamed output is slow.",
+      "Okta agent bindings come to the agent API and dashboard, Lyceum is a new provider, and proxy pods stop exhausting Postgres connections.",
+      "Before you upgrade, add `/fal_ai` to `allowed_passthrough_routes` for keys that use it, and set access and budgets on versioned models instead of `latest` aliases.",
+      "Spend tracking for Python-served requests goes back to the spend queues unless `use_spend_logs_ledger: true`, and pip installs need the `proxy` extra for `meteorjson`."
+    ]
+  },
+  {
+    "folders": [
       "v1.113.5",
       "v1.112.7"
     ],
@@ -39,19 +85,7 @@
   },
   {
     "folders": [
-      "v1.114.0rc3"
-    ],
-    "title": "LiteLLM v1.114.0rc3 fixes /v1/messages stream spend and speeds up tools/list",
-    "points": [
-      "Streamed `/v1/messages` calls bill input and cache tokens when the final usage event sends them as null or 0.",
-      "MCP `tools/list` reads permissions once and skips the guardrail scan when no guardrail applies, so tool lists come back faster.",
-      "Before you upgrade with pip, request the `proxy` extra so `meteorjson` installs, or the proxy does not start."
-    ]
-  },
-  {
-    "folders": [
       "v1.113.2",
-      "v1.114.0rc2",
       "v1.108.30"
     ],
     "title": "LiteLLM v1.113.2, v1.114.0rc2 and v1.108.30 fix Fireworks router spend logs",
@@ -70,17 +104,6 @@
     "points": [
       "MCP `tools/list` reuses permission lookups instead of reading them per server.",
       "It skips the guardrail scan when no guardrail applies, so tool lists come back faster."
-    ]
-  },
-  {
-    "folders": [
-      "v1.114.0rc1"
-    ],
-    "title": "LiteLLM v1.114.0rc1 adds spend reconciliation against provider bills and a first-token timeout",
-    "points": [
-      "Recorded spend can be reconciled against OpenAI, Bedrock, Azure and Vertex AI bills, and `stream_ttft_timeout` falls back when the first streamed output is slow.",
-      "Okta agent bindings come to the agent API and dashboard, Lyceum is a new provider, and proxy pods stop exhausting Postgres connections.",
-      "Before you upgrade, add `/fal_ai` to `allowed_passthrough_routes` for keys that use it, and set access and budgets on versioned models instead of `latest` aliases."
     ]
   },
   {
@@ -201,28 +224,6 @@
       "`reasoning_effort: \"none\"` on Claude 5 now turns thinking off, so set `drop_params: true` on Opus 5.5, Fable and Mythos deployments that receive it to avoid a 400.",
       "Bedrock Converse keeps `null` in tool schemas again, a regression since v1.80.10.",
       "Zoom Scribe speech to text and ElevenLabs `scribe_v3_live` realtime transcription are added."
-    ]
-  },
-  {
-    "folders": [
-      "v1.108.23"
-    ],
-    "title": "LiteLLM v1.108.23 (LTS) fixes slow first byte on /v1/messages and stuck MCP OAuth tokens",
-    "points": [
-      "Streamed `/v1/messages` with retries on sends `message_start` while the model thinks again, a regression since v1.106.0.",
-      "MCP OAuth users no longer get stuck after concurrent token refreshes, provider outages or a dead refresh grant.",
-      "Adaptive thinking with no effort now runs at `high` on non-Claude models, so set a default `reasoning_effort` to keep `medium`."
-    ]
-  },
-  {
-    "folders": [
-      "v1.108.22"
-    ],
-    "title": "LiteLLM v1.108.22 (LTS) fixes Bedrock Converse extra_body, SDK fallbacks and cancelled request billing",
-    "points": [
-      "Bedrock Converse no longer returns 400 for requests that set `extra_body`.",
-      "SDK calls with `fallbacks=` or `model_list=` work again, a regression since v1.108.6.",
-      "Cancelled and timed-out requests are billed at the deployment's model price instead of $0."
     ]
   }
 ]
