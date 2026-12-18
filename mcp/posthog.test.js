@@ -109,7 +109,7 @@ test('Vercel middleware emits docs_agent_fetch via waitUntil and passes through 
   assert.equal(sent.event, 'docs_agent_fetch');
 
   let waited = false;
-  const res = mod.default(req, {
+  const res = await mod.default(req, {
     waitUntil(promise) {
       waited = promise instanceof Promise;
     },
@@ -133,6 +133,8 @@ test('Vercel middleware negotiates Accept: text/markdown to .md mirrors and leav
   assert.equal(mod.markdownTargetPath('/docs'), '/docs.md');
   assert.equal(mod.markdownTargetPath('/docs/proxy/docker_quick_start'), '/docs/proxy/docker_quick_start.md');
   assert.equal(mod.markdownTargetPath('/docs/proxy/docker_quick_start/'), '/docs/proxy/docker_quick_start.md');
+  assert.equal(mod.markdownTargetPath('/docs/tutorials/Docq.AI'), '/docs/tutorials/Docq.AI.md');
+  assert.equal(mod.markdownTargetPath('/release_notes/v1.65.0'), '/release_notes/v1.65.0.md');
   assert.equal(mod.markdownTargetPath('/release_notes/v1.111.0/v1-111-0'), '/release_notes/v1.111.0/v1-111-0.md');
   assert.equal(mod.markdownTargetPath('/blog'), '/blog.md');
   assert.equal(mod.markdownTargetPath('/blog/better-benchmarks'), '/blog/better-benchmarks.md');
@@ -144,21 +146,43 @@ test('Vercel middleware negotiates Accept: text/markdown to .md mirrors and leav
     method: 'GET',
     headers: {'user-agent': 'Claude-Agent/1.0', accept: 'text/markdown'},
   });
-  const mdRes = mod.default(mdReq, {
-    waitUntil(promise) {
-      mdWaited = promise instanceof Promise;
+  const mdRes = await mod.default(
+    mdReq,
+    {
+      waitUntil(promise) {
+        mdWaited = promise instanceof Promise;
+      },
     },
-  });
+    {fetchImpl: async () => ({ok: true, status: 200})},
+  );
   assert.equal(mdWaited, true);
   assert.equal(mdRes.headers.get('x-middleware-rewrite'), 'https://docs.litellm.ai/rust-migration.md');
   assert.equal(mdRes.headers.get('x-middleware-next'), null);
+
+  let redirectWaited = false;
+  const redirectReq = new Request('https://docs.litellm.ai/docs/proxy/users', {
+    method: 'GET',
+    headers: {'user-agent': 'Claude-Agent/1.0', accept: 'text/markdown'},
+  });
+  const redirectRes = await mod.default(
+    redirectReq,
+    {
+      waitUntil() {
+        redirectWaited = true;
+      },
+    },
+    {fetchImpl: async () => ({ok: false, status: 404})},
+  );
+  assert.equal(redirectWaited, false);
+  assert.equal(redirectRes.headers.get('x-middleware-next'), '1');
+  assert.equal(redirectRes.headers.get('x-middleware-rewrite'), null);
 
   let browserWaited = false;
   const browserReq = new Request('https://docs.litellm.ai/docs/proxy/docker_quick_start', {
     method: 'GET',
     headers: {'user-agent': 'Mozilla/5.0', accept: 'text/html,application/xhtml+xml,*/*;q=0.8'},
   });
-  const browserRes = mod.default(browserReq, {
+  const browserRes = await mod.default(browserReq, {
     waitUntil() {
       browserWaited = true;
     },

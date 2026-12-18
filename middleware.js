@@ -119,6 +119,9 @@ export function wantsMarkdown(acceptHeader) {
   return true;
 }
 
+const STATIC_ASSET_EXT_RE =
+  /\.(?:md|txt|html|htm|js|mjs|cjs|css|map|json|xml|rss|atom|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|eot|otf|pdf|mp4|webm|zip|gz|yaml|yml)$/i;
+
 export function markdownTargetPath(pathname) {
   if (pathname === '/') return '/index.md';
   const trimmed = pathname.replace(/\/+$/, '');
@@ -142,7 +145,7 @@ export function markdownTargetPath(pathname) {
     return null;
   }
   const lastSegment = trimmed.slice(trimmed.lastIndexOf('/') + 1);
-  if (!lastSegment || /\.[a-z0-9]+$/i.test(lastSegment)) {
+  if (!lastSegment || STATIC_ASSET_EXT_RE.test(lastSegment)) {
     return null;
   }
   return `${trimmed}.md`;
@@ -203,10 +206,29 @@ export function sendAgentFetch(request, {
     .catch(() => false);
 }
 
-export default function middleware(request, context) {
+export async function markdownMirrorExists(targetUrl, fetchImpl = globalThis.fetch) {
+  if (typeof fetchImpl !== 'function') return true;
+  try {
+    const res = await fetchImpl(targetUrl.toString(), {
+      method: 'HEAD',
+      redirect: 'manual',
+      headers: {'x-litellm-md-probe': '1'},
+      signal: typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(CAPTURE_TIMEOUT_MS) : undefined,
+    });
+    return Boolean(res && (res.ok || (res.status >= 300 && res.status < 400)));
+  } catch {
+    return false;
+  }
+}
+
+export default async function middleware(request, context, {fetchImpl = globalThis.fetch} = {}) {
+  if (request.headers.get('x-litellm-md-probe') === '1') {
+    return new Response(null, {headers: {'x-middleware-next': '1'}});
+  }
+
   const url = new URL(request.url);
   if (isAgentResourcePath(url.pathname)) {
-    const task = sendAgentFetch(request);
+    const task = sendAgentFetch(request, {fetchImpl});
     if (typeof context?.waitUntil === 'function') {
       context.waitUntil(task);
     }
@@ -217,15 +239,17 @@ export default function middleware(request, context) {
   if ((method === 'GET' || method === 'HEAD') && wantsMarkdown(request.headers.get('accept'))) {
     const mdPath = markdownTargetPath(url.pathname);
     if (mdPath) {
-      const task = sendAgentFetch(request, {targetPath: mdPath, negotiated: true});
-      if (typeof context?.waitUntil === 'function') {
-        context.waitUntil(task);
-      }
       const targetUrl = new URL(url.toString());
       targetUrl.pathname = mdPath;
-      return new Response(null, {
-        headers: {'x-middleware-rewrite': targetUrl.toString()},
-      });
+      if (await markdownMirrorExists(targetUrl, fetchImpl)) {
+        const task = sendAgentFetch(request, {fetchImpl, targetPath: mdPath, negotiated: true});
+        if (typeof context?.waitUntil === 'function') {
+          context.waitUntil(task);
+        }
+        return new Response(null, {
+          headers: {'x-middleware-rewrite': targetUrl.toString()},
+        });
+      }
     }
   }
 
