@@ -38,9 +38,9 @@ LiteLLM removes the `marin/` prefix and sends the rest of the model name to Mari
 | `marin/deepseek-v4.1-flash-1214` | 1M | images in |
 | `marin/deepseek-v4.1-flash-1214-uncensored` | 1M | images in |
 
-Both models support tool calls, JSON schema output, and reasoning that you can turn off. Marin caches prompt prefixes automatically and reports the hits in `usage.prompt_tokens_details.cached_tokens`, which LiteLLM bills at the cache read price.
+Both models support tool calls, JSON schema output, and reasoning that you can turn off. Marin caches prompt prefixes automatically and reports the hits in `usage.prompt_tokens_details.cached_tokens`.
 
-Marin can change a model's price from one day to the next. LiteLLM bills at the price in its model map, so check [Marin's pricing page](https://docs.marin.io/api/pricing) when spend has to match your invoice.
+When a Marin response states its cost in `usage.cost`, LiteLLM records that amount for the request. A response with no stated cost is priced from LiteLLM's model map, with cached tokens at the cache read price. Marin can change a model's price from one day to the next, so check [Marin's pricing page](https://docs.marin.io/api/pricing) when a map price has to match your invoice.
 
 ## LiteLLM Python SDK
 
