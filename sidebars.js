@@ -2173,6 +2173,7 @@ const providersSidebar = {
     "providers/aiml",
     "providers/aleph_alpha",
     "providers/amazon_nova",
+    "providers/amd_tokenlab",
     "providers/anyscale",
     "providers/apertis",
     "providers/aws_sagemaker",
