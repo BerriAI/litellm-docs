@@ -1850,6 +1850,7 @@ const sidebars = {
         { type: "doc", id: "projects/FastREPL", label: "FastREPL", customProps: { icon: "/img/projects/fastrepl.png" } },
         { type: "doc", id: "projects/SAEF", label: "SAEF", customProps: { icon: "/img/projects/saef.png" } },
         { type: "doc", id: "projects/CompatCanary", label: "CompatCanary", customProps: { icon: "/img/projects/compatcanary.png" } },
+        "projects/url-date-slash-restore",
         "projects/PROMPTMETHEUS",
         "projects/Softgen",
         "projects/GPTLocalhost",
