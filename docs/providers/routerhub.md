@@ -6,6 +6,8 @@ description: "Use RouterHub (routerhub.si) through LiteLLM with one API key, aut
 
 # RouterHub
 
+<SinceVersion v="1.117.0" />
+
 Use [RouterHub](https://routerhub.si) through LiteLLM with the `routerhub/` model prefix. LiteLLM routes each model to its native upstream protocol on `https://routerhub.si/v1` and tracks token usage and costs from the RouterHub catalog.
 
 ## Connect your RouterHub account
