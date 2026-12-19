@@ -7,12 +7,30 @@ keywords: [admin ui, proxy dashboard, admin console]
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # Quick Start
 
 Create keys, track spend, add models without worrying about the config / CRUD endpoints.
 
 <Image img={require('../../img/litellm_ui_create_key.png')} dark={require('../../img/litellm_ui_create_key_dark.png')} alt="The Virtual Keys page with the Create New Key button" />
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'Admin UI Source',
+      path: 'litellm/ui/litellm-dashboard',
+      description: 'Explore the Next.js dashboard components, virtual key flows, and UI build scripts.',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/ui/litellm-dashboard',
+    },
+    {
+      title: 'Proxy Backend Endpoints',
+      path: 'litellm/proxy',
+      description: 'Inspect the FastAPI gateway server, authentication handlers, and admin endpoints.',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/proxy',
+    },
+  ]}
+/>
 
 ## Quick Start
 

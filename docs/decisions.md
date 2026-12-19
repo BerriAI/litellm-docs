@@ -4,6 +4,7 @@ title: "/v1/decisions and /v1/systemone"
 ---
 
 import Image from '@theme/IdealImage';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # /v1/decisions and /v1/systemone
 
@@ -17,6 +18,13 @@ Decision models answer typed questions about an input and return probabilities i
 The [Python SDK](#sdk-usage) calls the same models without the proxy, [TypeSafe images and box questions](#typesafe-images-box-questions-and-long-context) covers TypeSafe's opt-in headers, [the Admin UI](#try-it-in-the-admin-ui) adds decision models and tests them in a playground, and [the benchmarks](./decisions/benchmark.md) compare decision models as guardrails, Auto Router classifiers and Lens judges
 
 Extraction models such as Cloudflare Clairic, which fill in typed fields like dates, numbers and lists instead of answering questions, are served on [/v1/extraction](./extraction.md).
+
+<GitHubSourceCard
+  title="Decisions API Implementation"
+  path="litellm/decisions"
+  description="Read the /v1/decisions and /v1/systemone translation layer and provider adapters in the LiteLLM repository."
+  href="https://github.com/BerriAI/litellm/tree/main/litellm/decisions"
+/>
 
 ## Use decision models with the LiteLLM proxy {#proxy-setup}
 

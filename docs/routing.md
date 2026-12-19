@@ -18,6 +18,7 @@ sidebar_label: "Routing Strategies"
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 
 # Router - Load Balancing
@@ -35,10 +36,26 @@ If you want a server to load balance across different LLM APIs, use our [LiteLLM
 
 :::
 
+<GitHubSourceCard
+  items={[
+    {
+      title: 'Router Implementation',
+      path: 'litellm/router.py',
+      description: 'Inspect load balancing, retries, cooldowns, and fallback execution in the core Router class.',
+      href: 'https://github.com/BerriAI/litellm/blob/main/litellm/router.py',
+    },
+    {
+      title: 'Routing Strategies',
+      path: 'litellm/router_strategy',
+      description: 'Explore latency-based, usage-based, cost-based, and tag-based deployment selection strategies.',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/router_strategy',
+    },
+  ]}
+/>
+
 
 ## Load Balancing
 (s/o [@paulpierre](https://www.linkedin.com/in/paulpierre/) and [sweep proxy](https://docs.sweep.dev/blogs/openai-proxy) for their contributions to this implementation)
-[**See Code**](https://github.com/BerriAI/litellm/blob/main/litellm/router.py)
 
 ### Quick Start
 
