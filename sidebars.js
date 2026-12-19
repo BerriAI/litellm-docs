@@ -2352,6 +2352,7 @@ const providersSidebar = {
     "providers/voyage",
     "providers/wally",
     "providers/wandb_inference",
+    "providers/wormgpt",
     { type: "category", label: "WatsonX", className: "sidebar-provider", link: { type: "doc", id: "providers/watsonx/index" }, items: [
       "providers/watsonx/audio_transcription",
     ] },
