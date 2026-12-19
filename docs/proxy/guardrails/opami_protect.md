@@ -85,3 +85,23 @@ The other `litellm_params` (`api_base`, `api_key`, `mode`, `default_on`) are the
 The guardrail fails closed. If the Opami Protect API cannot be reached or returns an error, LiteLLM refuses the request and nothing reaches the model.
 
 Leave `num_retries` at `0`: a retried call is a second, billed call to Opami Protect.
+
+## Restore the answer and keep labels across a conversation
+
+The setup above masks the request and keeps nothing between calls. To put the real values back in the answer, and to keep the same label for the same person from the first message to the last, use the Opami Protect plugin for LiteLLM. It is a custom guardrail in one Python file:
+
+```shell
+pip install opami-protect-litellm
+```
+
+```yaml
+guardrails:
+  - guardrail_name: "opami-protect"
+    litellm_params:
+      guardrail: opami_guardrail.OpamiProtect
+      mode: [pre_call, post_call]
+      api_key: os.environ/OPAMI_API_KEY
+      default_on: true
+```
+
+It restores plain and streamed answers and tool-call arguments, sends only new text to the API, and keeps the label table in your gateway (in memory, or encrypted in your Redis). Source and guide: [opamiai/opami-protect-litellm](https://github.com/opamiai/opami-protect-litellm).
