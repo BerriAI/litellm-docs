@@ -939,6 +939,27 @@ class LitellmUserRoles(str, enum.Enum):
 ```
 
 
+### Bulk generate keys for team members
+
+<SinceVersion v="1.114.0" />
+
+Call `POST /team/key/bulk_generate` to create one virtual key per member of a team, owned by each member. Pass `team_id` with either an explicit `user_ids` list or `all_members_without_key: true`. Optional `key_fields` are applied to every generated key, `key_alias_template` names each key (must contain `{user_id}` and may contain `{team_id}`), and `send_invite_email: true` emails each member their key and reports per-member `email_status`.
+
+```bash
+curl --location 'http://0.0.0.0:4000/team/key/bulk_generate' \
+  --header "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "team_id": "my-team",
+    "all_members_without_key": true,
+    "key_fields": {"duration": "90d", "rpm_limit": 100},
+    "key_alias_template": "my-team-{user_id}",
+    "send_invite_email": true
+  }'
+```
+
+Each member goes through the same checks as `/key/generate`, and one member failing does not stop the rest. With `all_members_without_key: true`, members who already own an active (non-blocked, non-expired) key in the team are skipped, and at most 500 members are processed per call (`members_remaining` reports how many remain so you can repeat the call). Proxy admins can call this endpoint directly; team admins can call it when a proxy admin adds `create_member_keys` to `team_admin_editable_team_fields`.
+
 ## **Next Steps - Set Budgets, Rate Limits per Virtual Key**
 
 See [Key budgets](./key_budgets.md) and [Rate limits](./rate_limits.md) to set budgets and rate limits on a virtual key.

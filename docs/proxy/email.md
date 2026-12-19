@@ -334,7 +334,7 @@ LiteLLM allows you to customize various aspects of your email notifications. Bel
 | Include API Key | `EMAIL_INCLUDE_API_KEY` | boolean | true | `"false"` | Whether to include the actual API key in emails (set to false for enhanced security) |
 | Proxy Base URL | `PROXY_BASE_URL` | string | http://0.0.0.0:4000 | `"https://proxy.your-company.com"` | Base URL for the LiteLLM Proxy (used in email links) |
 
-Set the message and instructions independently for each event. An unset, empty, or whitespace-only value uses the built-in copy. Custom instructions replace the stock guide and documentation links. The invitation button, key visibility setting, and rotation warning still apply.
+Set the message and instructions independently for each event <SinceVersion v="1.114.0" />. An unset, empty, or whitespace-only value uses the built-in copy. Custom instructions replace the stock guide and documentation links. The invitation button, key visibility setting, and rotation warning still apply.
 
 For example, a proxy administrator can configure the key creation email with:
 
