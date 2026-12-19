@@ -20,28 +20,6 @@
     {
       "source": "/api/docs/ask",
       "destination": "/api/docs/ask"
-    },
-    {
-      "source": "/",
-      "has": [
-        {
-          "type": "header",
-          "key": "accept",
-          "value": "(.*)text/markdown(.*)"
-        }
-      ],
-      "destination": "/index.md"
-    },
-    {
-      "source": "/:path((?:.*/)?[^./]+){/}?",
-      "has": [
-        {
-          "type": "header",
-          "key": "accept",
-          "value": "(.*)text/markdown(.*)"
-        }
-      ],
-      "destination": "/:path.md"
     }
   ],
   "headers": [
@@ -60,6 +38,10 @@
         {
           "key": "Content-Type",
           "value": "text/markdown; charset=utf-8"
+        },
+        {
+          "key": "Vary",
+          "value": "Accept"
         }
       ]
     },
@@ -69,6 +51,10 @@
         {
           "key": "Vary",
           "value": "Accept"
+        },
+        {
+          "key": "Link",
+          "value": "<https://docs.litellm.ai/llms.txt>; rel=\"llms-txt\""
         }
       ]
     }

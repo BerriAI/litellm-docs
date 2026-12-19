@@ -322,17 +322,34 @@ These examples are from LiteLLM's model catalog. GitHub is what controls which m
 
 To serve up Responses or Embeddings, simply add a model for that endpoint using the same `github-copilot` credential (e.g. `github_copilot/gpt-5.3-codex` or `github_copilot/text-embedding-3-small`).
 
-## API version
+## Client headers
 
-Set `GITHUB_COPILOT_API_VERSION` in the gateway or SDK process to set the `x-github-api-version` header on every Copilot request. LiteLLM reads this environment variable at request time.
+<SinceVersion v="1.116.0" />
 
-When the variable is unset, empty, or contains only whitespace, LiteLLM uses `2025-04-01` for Chat Completions, Responses, and Embeddings, and `2026-06-01` for `/v1/messages`.
+LiteLLM identifies itself to Copilot with a set of client headers. Set these environment variables in the gateway or SDK process to change them. LiteLLM reads them on every request. An unset variable keeps the default, and a variable set to an empty string leaves its header out of the request. LiteLLM ignores spaces and newlines around a value, so a value of only whitespace also leaves its header out.
 
-For example, set the version before you start the gateway or your SDK application.
+| Variable | Header | Default |
+|-------|-------|-------|
+| `GITHUB_COPILOT_INTEGRATION_ID` | `copilot-integration-id` | `vscode-chat`, or `copilot-developer-cli` when `GITHUB_COPILOT_CLIENT_ID` names your own GitHub App |
+| `GITHUB_COPILOT_EDITOR_VERSION` | `editor-version` | `vscode/1.95.0` |
+| `GITHUB_COPILOT_EDITOR_PLUGIN_VERSION` | `editor-plugin-version` | `copilot-chat/0.26.7` |
+| `GITHUB_COPILOT_USER_AGENT` | `user-agent` | `GitHubCopilotChat/0.26.7` |
+| `GITHUB_COPILOT_OPENAI_INTENT` | `openai-intent` | `conversation-panel` |
+| `GITHUB_COPILOT_API_VERSION` | `x-github-api-version` | `2025-04-01` |
+| `GITHUB_COPILOT_USER_AGENT_LIBRARY_VERSION` | `x-vscode-user-agent-library-version` | `electron-fetch` |
+
+For example, set these before you start the gateway or your SDK application.
 
 ```bash
-export GITHUB_COPILOT_API_VERSION=2026-08-01
+export GITHUB_COPILOT_EDITOR_VERSION=vscode/1.105.0
+export GITHUB_COPILOT_USER_AGENT_LIBRARY_VERSION=
 ```
+
+Every Copilot request then carries `editor-version: vscode/1.105.0` and no `x-vscode-user-agent-library-version` header, with the other client headers at their defaults.
+
+An empty `GITHUB_COPILOT_USER_AGENT` leaves LiteLLM's value out, so the request carries the HTTP client's own `User-Agent` instead, which still names LiteLLM or the OpenAI Python SDK. On Chat Completions, Responses, and Anthropic Messages, a request's `extra_headers` still take precedence over these values for that request. Embeddings ignore `headers` and `extra_headers`, so these variables always apply there. Anthropic Messages always sends its own `openai-intent` and `x-github-api-version`, and GitHub App deployments always send `copilot-developer-cli` as `copilot-integration-id`, as [Request headers](#authentication-details) describes. These variables cover requests to the Copilot API only, so GitHub sign-in and the Copilot plan lookup keep sending their own fixed headers.
+
+When `GITHUB_COPILOT_CLIENT_ID` names your own GitHub App, leave `GITHUB_COPILOT_INTEGRATION_ID` unset. Copilot serves that App's logins only as `copilot-developer-cli`, so Copilot rejects calls made with any other value.
 
 ## Latest model aliases
 
@@ -490,6 +507,8 @@ LiteLLM just sends the GitHub OAuth token over to the Copilot API as a Bearer to
 | `GITHUB_COPILOT_ACCESS_TOKEN_URL` | `https://github.com/login/oauth/access_token` | Access-token endpoint for gateway and SDK sign-in |
 | `GITHUB_COPILOT_API_BASE` | `https://api.githubcopilot.com`, or `https://copilot-api.SUBDOMAIN.ghe.com` on a GHE.com sign-in | Shared sign-in only. Fallback API base for Chat Completions, Responses, and Embeddings |
 
+The variables that set the client headers are listed under [Client headers](#client-headers).
+
 ## Authentication details
 
 <details>
@@ -536,7 +555,7 @@ LiteLLM adds these headers for Chat Completions, Responses, and Embeddings:
 | `x-request-id` | A new UUID for each request |
 | `x-vscode-user-agent-library-version` | `electron-fetch` |
 
-You can pass `extra_headers` to merge headers with the defaults. On the gateway `Authorization` will always use the connected user's Copilot token.
+The [Client headers](#client-headers) variables change the client identity headers. You can pass `extra_headers` to merge headers with the defaults. On the gateway `Authorization` will always use the connected user's Copilot token.
 
 GitHub App deployments always send the installation token as `Authorization` and `copilot-developer-cli` as `copilot-integration-id`, because GitHub rejects App tokens with any other integration ID. Request headers cannot override either value.
 
