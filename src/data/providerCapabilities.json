@@ -555,6 +555,12 @@
       "chat"
     ]
   },
+  "providers/haryai": {
+    "prefix": "haryai",
+    "capabilities": [
+      "chat"
+    ]
+  },
   "providers/heroku": {
     "prefix": "heroku",
     "capabilities": [
