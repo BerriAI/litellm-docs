@@ -20,9 +20,9 @@ Enterprise is a license key on the same Gateway image you may already run. Nothi
   items={[
     {
       title: 'Enterprise Gateway Modules',
-      path: 'litellm/proxy/enterprise',
+      path: 'litellm/enterprise',
       description: 'Review the enterprise hooks, UI modules, and licensing built on the open-source gateway.',
-      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/proxy/enterprise',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/enterprise',
     },
     {
       title: 'Unified Gateway Releases',
