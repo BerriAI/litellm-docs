@@ -849,6 +849,12 @@
       "rerank"
     ]
   },
+  "providers/scrokroad": {
+    "prefix": "scrokroad",
+    "capabilities": [
+      "chat"
+    ]
+  },
   "providers/scx_ai": {
     "prefix": "scx-ai",
     "capabilities": [
