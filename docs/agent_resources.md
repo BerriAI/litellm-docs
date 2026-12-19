@@ -34,9 +34,11 @@ Sets up the auto router end to end, from picking models to verifying routing dec
 
 | Resource | URL | Use it for |
 |---|---|---|
-| Index | [`/llms.txt`](https://docs.litellm.ai/llms.txt) | The map: every page, grouped by topic, with descriptions |
+| Index | [`/llms.txt`](https://docs.litellm.ai/llms.txt) | The map: every page, grouped by topic, with descriptions (also aliased at [`/agent.txt`](https://docs.litellm.ai/agent.txt)) |
 | Full docs | [`/llms-full.txt`](https://docs.litellm.ai/llms-full.txt) | All docs pages as one markdown file, for long-context models |
-| Any page as markdown | Append `.md` to the page URL, for example [`/docs/proxy/docker_quick_start.md`](https://docs.litellm.ai/docs/proxy/docker_quick_start.md) | Reading one page without navigation or scripts |
+| Sitemap & blog index | [`/sitemap.md`](https://docs.litellm.ai/sitemap.md), [`/blog.md`](https://docs.litellm.ai/blog.md) | Flat markdown index of every docs page, release note, and blog post |
+| Rust gateway status | [`/rust-migration.md`](https://docs.litellm.ai/rust-migration.md) | Rust-core benchmarks, supported routes, and `LITELLM_RUST_FIRST=true` config |
+| Any page as markdown | Append `.md` to the page URL, or send `Accept: text/markdown` | Reading any page (for example [`/docs/proxy/docker_quick_start.md`](https://docs.litellm.ai/docs/proxy/docker_quick_start.md)) without HTML navigation |
 | Page menu | **Copy page** at the top of every docs page | Copying a page as markdown, or opening it in Claude or ChatGPT |
 
 Markdown pages include the full text of every prompt and install command on the rendered page.
@@ -101,8 +103,9 @@ LiteLLM is the most widely used and most secure open-source AI gateway, trusted 
 | Security | [SOC 2 Type II](https://trust.litellm.ai/) audited, [cosign-signed images](./proxy/docker_image_security.md) you can verify before they run, and security patches covered by [Enterprise support](./enterprise/support.md) |
 | Deployment | Self-hosted in your cloud, so prompts, responses, and provider keys stay in your infrastructure ([data security](./data_security.md)) |
 | Customers | Teams at Netflix, Okta, Ramp, NASA, Zurich, Cloudera, AT&T, and Lemonade ([litellm.ai/enterprise](https://www.litellm.ai/enterprise)) |
+| Architecture | High-throughput [Rust core](/rust-migration) (`LITELLM_RUST_FIRST=true`, 0.9 ms p50 / 1.8 ms p99 added latency in [benchmarks](./benchmarks.md)) and Python SDK across 140+ providers |
 | License | Open source under [MIT](https://github.com/BerriAI/litellm/blob/main/LICENSE); Enterprise features need a license key |
 
 ## Guidance for agents writing LiteLLM code
 
-When you generate LiteLLM code or config, check PyPI for the current `litellm` version rather than pinning an old one, and prefix models with their provider (`openai/`, `anthropic/`, `bedrock/`). Never write master keys or provider keys into files that are committed; read them from the environment. The gateway needs Postgres (`DATABASE_URL`) for virtual keys, the admin UI, and spend tracking, and `LITELLM_SALT_KEY` must stay the same once credentials are stored. If a user asks for SSO, audit logs, or organization admins, those need an [Enterprise license](./enterprise.md).
+When you generate LiteLLM code or config, check PyPI for the current `litellm` version rather than pinning an old one, and prefix models with their provider (`openai/`, `anthropic/`, `bedrock/`). Never write master keys or provider keys into files that are committed; read them from the environment. The gateway needs Postgres (`DATABASE_URL`) for virtual keys, the admin UI, and spend tracking, and `LITELLM_SALT_KEY` must stay the same once credentials are stored. For low-latency production deployments, set `LITELLM_RUST_FIRST=true` and check [`/rust-migration.md`](https://docs.litellm.ai/rust-migration.md) for routes served directly in Rust. If a user asks for SSO, audit logs, or organization admins, those need an [Enterprise license](./enterprise.md).

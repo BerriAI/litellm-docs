@@ -9,7 +9,7 @@ import TabItem from '@theme/TabItem';
 
 # Deploy with Helm
 
-For new model prices, [reload pricing without upgrading the image or Helm chart](../sync_models_github).
+For new model prices, [reload pricing without upgrading the image or Helm chart](../keep_prices_up_to_date).
 
 {/* keep-version-note */}
 

@@ -669,7 +669,7 @@ export const ENDPOINTS = [
     name: 'Fine Tuning',
     method: 'POST · GET',
     path: '/v1/fine_tuning/jobs',
-    description: 'Create and track fine tuning jobs on OpenAI, Azure OpenAI and Gemini Enterprise Agent Platform.',
+    description: 'Create and track fine tuning jobs on Azure OpenAI and the Gemini Enterprise Agent Platform.',
     category: 'files',
     format: 'openai',
     bridged: false,

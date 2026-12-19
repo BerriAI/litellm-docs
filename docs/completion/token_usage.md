@@ -1,7 +1,7 @@
 # Completion Token Usage & Cost
 By default LiteLLM returns token usage in all completion requests ([See here](https://litellm.readthedocs.io/en/latest/output/))
 
-LiteLLM returns `response_cost` in all calls. 
+LiteLLM is now returning `response_cost` in all calls. 
 
 ```python
 from litellm import completion 
@@ -15,23 +15,40 @@ response = litellm.completion(
 print(response._hidden_params["response_cost"])
 ```
 
+A streamed call's `response_cost` is final once the stream has ended. It will retain its initial value (`0.0` for a priced model, `None` for a model with no price) whilst the chunks are being received and will then hold the value of the total call cost once the final chunk has arrived. A stream which you stop reading mid-way will never actually reach the end so it will retain its initial value. <SinceVersion v="1.114.0" />
+
+```python
+from litellm import completion
+
+stream = completion(
+    model="{{openai_small}}",
+    messages=[{"role": "user", "content": "Hey, how's it going?"}],
+    stream=True,
+    stream_options={"include_usage": True},
+)
+for chunk in stream:
+    pass
+
+print(stream._hidden_params["response_cost"])
+```
+
 LiteLLM also exposes some helper functions:
 
 - `encode`: This encodes the text passed in, using the model-specific tokenizer. [**Jump to code**](#1-encode)
 
 - `decode`: This decodes the tokens passed in, using the model-specific tokenizer. [**Jump to code**](#2-decode)
 
-- `token_counter`: This returns the number of tokens for a given input - it uses the tokenizer based on the model, and defaults to tiktoken if no model-specific tokenizer is available. [**Jump to code**](#3-token_counter)
+- `token_counter`: Returns the number of tokens for a given input. Uses the tokenizer that's appropriate to the model (defaults to tiktoken if no model specific tokenizer is available). [**Jump to code**](#3-token_counter)
 
-- `create_pretrained_tokenizer` and `create_tokenizer`: LiteLLM provides default tokenizer support for OpenAI, Cohere, Anthropic, Llama2, and Llama3 models. If you are using a different model, you can create a custom tokenizer and pass it as `custom_tokenizer` to the `encode`, `decode`, and `token_counter` methods. [**Jump to code**](#4-create_pretrained_tokenizer-and-create_tokenizer)
+- `create_pretrained_tokenizer` and `create_tokenizer`: LiteLLM has built in default tokenizer support for OpenAI, Cohere, Anthropic, Llama2 and Llama3 models. If you're using a different model you can create a custom tokenizer and pass that in as `custom_tokenizer` to the `encode`, `decode` and `token_counter` methods. [**Jump to code**](#4-create_pretrained_tokenizer-and-create_tokenizer)
 
-- `cost_per_token`: This returns the cost (in USD) for prompt (input) and completion (output) tokens. Uses the live list from `api.litellm.ai`. [**Jump to code**](#5-cost_per_token)
+- `cost_per_token`: This is the cost (in USD) for the prompt (input) and completion (output) tokens. Uses the live list from `api.litellm.ai`. [**Jump to code**](#5-cost_per_token)
 
-- `completion_cost`: This returns the overall cost (in USD) for a given LLM API Call. It combines `token_counter` and `cost_per_token` to return the cost for that query (counting both cost of input and output). [**Jump to code**](#6-completion_cost)
+- `completion_cost`: Returns the total cost (in USD) for a given LLM API call. It combines `token_counter` and `cost_per_token` to give you the cost of that query (i.e. the cost of the input plus the cost of the output). [**Jump to code**](#6-completion_cost)
 
 - `get_max_tokens`: This returns the maximum number of tokens allowed for the given model. [**Jump to code**](#7-get_max_tokens)
 
-- `model_cost`: This returns a dictionary for all models, with their max_tokens, input_cost_per_token and output_cost_per_token. It uses the `api.litellm.ai` call shown below. [**Jump to code**](#8-model_cost)
+- `model_cost`: Returns a dict of all models with their max_tokens, input_cost_per_token and output_cost_per_token. Uses the `api.litellm.ai` call below. [**Jump to code**](#8-model_cost)
 
 - `register_model`: This registers new / overrides existing models (and their pricing details) in the model cost dictionary. [**Jump to code**](#9-register_model)
 
@@ -42,7 +59,7 @@ LiteLLM also exposes some helper functions:
 ## Example Usage 
 
 ### 1. `encode`
-Encoding has model-specific tokenizers for anthropic, cohere, llama2 and openai. If an unsupported model is passed in, it'll default to using tiktoken (openai's tokenizer).
+Encoding has model specific tokenizers for anthropic, cohere, llama2 and openai. If you pass in an unsupported model it will fall back to using tiktoken (OpenAI's tokenizer).
 
 ```python
 from litellm import encode, decode
@@ -134,7 +151,7 @@ print(formatted_string)
 ```
 ### 7. `get_max_tokens`
 
-Input: Accepts a model name - e.g., gpt-5.6-luna (to get a complete list, call litellm.model_list).
+Accepts a model name - for example gpt-5.6-luna (to get a full list, call litellm.model_list)
 Output: Returns the maximum number of tokens allowed for the given model
 
 ```python 
@@ -158,7 +175,7 @@ print(model_cost) # {'{{openai_small}}': {'max_tokens': 128000, 'input_cost_per_
 ### 9. `register_model`
 
 * Input: Provide EITHER a model cost dictionary or a url to a hosted json blob
-* Output: Returns updated model_cost dictionary + updates litellm.model_cost with model details.  
+* Output: Returns the updated model_cost dictionary + updates litellm.model_cost with the model details.  
 
 **Dictionary**
 ```python
@@ -184,9 +201,9 @@ litellm.register_model(model_cost=
 ```
 
 **Don't pull hosted model_cost_map**  
-If you have firewalls, and want to just use the local copy of the model cost map, you can do so like this:
+If you've got firewalls and just want to use the local copy of the model cost map then you can do that like so:
 ```bash
 export LITELLM_LOCAL_MODEL_COST_MAP="True"
 ```
 
-Note: this means you will need to upgrade to get updated pricing, and newer models. 
+Note: this means you'll need to upgrade to get the updated pricing and newer models. 
