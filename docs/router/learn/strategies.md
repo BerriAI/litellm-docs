@@ -156,7 +156,7 @@ A request for that deployment's `model_name` runs the sub-router.
 | quality router | the prompt's complexity mapped to a quality tier, then the model whose routing preferences match that tier |
 | adaptive router | the kind of request (code, writing, reasoning and so on) and a bandit that learns from past responses which model serves each kind best, weighed against cost |
 | [Switchyard](../../auto_router/optimize_classifier.md#use-nvidia-nemo-switchyard) | the agent's recent tool calls and results, with an optional judge for uncertain turns |
-| [Emissary](../../auto_router/emissary.md) | a ranking from Emissary's hosted router, over the model groups you map to its models |
+| [Emissary](../../auto_router/optimize_classifier.md#use-emissary) | a ranking from Emissary's hosted router, over the model groups you map to its models |
 
 ![A request for smart goes to the auto router, which classifies the prompt and
 returns gpt-4o-mini, and the router picks within that
