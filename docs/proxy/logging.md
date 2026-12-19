@@ -1,6 +1,7 @@
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # Logging
 
@@ -19,6 +20,13 @@ Log Proxy input, output, and exceptions using:
 - Azure Sentinel
 - DynamoDB
 - etc.
+
+<GitHubSourceCard
+  title="Observability & Callback Integrations"
+  path="litellm/integrations"
+  description="Inspect Langfuse, OpenTelemetry, Datadog, S3, Prometheus, and custom callback implementations."
+  href="https://github.com/BerriAI/litellm/tree/main/litellm/integrations"
+/>
 
 
 
