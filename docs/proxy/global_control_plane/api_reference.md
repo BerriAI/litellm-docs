@@ -50,8 +50,8 @@ Both fields are required. The username accepts 1 to 256 characters. The password
 | Scope | Grants | Default roles |
 | --- | --- | --- |
 | `dataplanes:read` | Read registry entries, check data plane health, and inspect effective identity. | `admin`, `editor`, `viewer` |
-| `fleet:read` | List models and teams across data planes and read adopted team status. | `admin`, `editor`, `viewer` |
-| `fleet:write` | Adopt existing teams and set their desired budgets. | `admin` |
+| `fleet:read` | Read fleet inventories, managed configuration, and reconciliation status. | `admin`, `editor`, `viewer` |
+| `fleet:write` | Adopt teams, models, and virtual keys, and set their desired configuration. | `admin` |
 | `usage:read` | Read usage summaries, daily usage, and top spenders. | `admin`, `editor`, `viewer`, `usage_viewer` |
 | `proxy:read` | Forward `GET` and `HEAD` requests to supported data plane management routes. | `admin`, `editor`, `viewer` |
 | `proxy:write` | Forward `POST`, `PUT`, `PATCH`, and `DELETE` requests to supported data plane management routes. | `admin`, `editor` |
@@ -185,9 +185,11 @@ A successful PUT or DELETE confirms persistence, but live reads and permission c
 
 ## Fleet
 
-A fleet is the collection of data planes registered with the control plane. These endpoints show models, teams, and usage across the fleet.
+A fleet is the collection of data planes registered with the control plane. Use inventory endpoints to inspect regional resources and managed endpoints to set configuration that the control plane reconciles across selected data planes.
 
-Add `?dataplane=us-prod` to select one data plane. Without this parameter, the API queries all registered data planes visible to the caller.
+For inventory and usage queries, add `?dataplane=us-prod` to select one data plane. Without this parameter, the API queries all registered data planes visible to the caller.
+
+In the control-plane dashboard, use **Fleet Models** to define or adopt models, edit their desired settings, and view per-target status. Its **Regional model inventory** lists deployments visible to your signed-in identity. When a data plane uses service-token impersonation, that identity must exist on the data plane. Use **Fleet Keys** to adopt existing keys, edit their desired limits, and view per-target status. Generate the keys on the individual data planes first.
 
 ### Models and teams
 
@@ -218,9 +220,82 @@ If a registered URL changes, the control plane stops reconciling the affected li
 
 Omit a budget field to leave it unmanaged. Use `null` to clear a field; `max_budget: 0` is a zero budget. The reconciler reads each team and updates only the fields that differ. Keeping the same `budget_duration` preserves the existing reset schedule. Regional budget validation still applies.
 
-Status reports `pending` until the revision applies, `unreachable` if the data plane cannot be read, `applied` when the managed values match, and `drifted` if a local edit changed a managed value after application. Drift is report-only. Submit a new PUT to reapply the desired values. There is no fleet team creation, deletion, or spend reconciliation.
+Status reports `pending` until the revision applies, `unreachable` if the data plane cannot be read, `applied` when the managed values match, and `drifted` if a local edit changed a managed value after application. The reconciler checks applied revisions and restores `max_budget` and `budget_duration` when those fields are set in the fleet definition. Make changes to managed budget fields in the fleet definition rather than on individual data planes. Adopted teams without a desired budget and omitted fields are unaffected. There is no fleet team creation, deletion, or spend reconciliation.
+
+**Breaking change on upgrade:** Periodic reconciliation now restores already-applied fleet team budgets, overwriting direct edits to managed `max_budget` and `budget_duration` on data planes. To preserve those values, move them into the fleet team definition before upgrading. See [LiteLLM PR #55606](https://github.com/BerriAI/litellm/pull/55606).
 
 If the control plane stops after a regional update commits but before it records progress, it reads the team again on retry and skips the write when the values match. A local edit made in that window can be overwritten once on retry.
+
+### Managed models
+
+Enable [runtime configuration](./configuration.md#runtime-configuration) and configure a service token on each target data plane. Send a non-empty `dataplanes` array of distinct registered IDs when you adopt a model or set its desired configuration.
+
+| Method | Path | Required scope | Behavior |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/fleet/models/managed` | `fleet:read` | List centrally managed models and their targets. Use `GET /api/v1/fleet/models` for regional inventory instead. |
+| `POST` | `/api/v1/fleet/models/adopt` | `fleet:write` | Send an exact `model_name` and the target IDs to link existing regional deployments. The response contains the fleet model ID. |
+| `PUT` | `/api/v1/fleet/models/{fleet_model_id}` | `fleet:write` | Create or replace the desired `model_name`, `litellm_params`, optional top-level `tpm` and `rpm`, and target IDs. |
+| `GET` | `/api/v1/fleet/models/{fleet_model_id}/desired` | `fleet:read` | Read the saved configuration and targets. `desired` is `null` until a PUT defines the configuration for an adopted model. |
+| `GET` | `/api/v1/fleet/models/{fleet_model_id}/status` | `fleet:read` | Read reconciliation progress for each target. The response excludes credential settings. |
+
+Adoption requires exactly one deployment with the given name on every target. A missing or ambiguous match, a deployment that's already managed, or a target that the control plane cannot inspect returns `409` with per-target conflicts. A failed adoption does not create any links.
+
+Example body for a PUT:
+
+```json
+{
+  "model_name": "fleet-example-chat",
+  "litellm_params": {
+    "model": "openai/gpt-4.1",
+    "api_key": "os.environ/OPENAI_API_KEY"
+  },
+  "tpm": 10000,
+  "rpm": 100,
+  "dataplanes": ["us-east", "us-west"]
+}
+```
+
+Set `litellm_params.model` to the provider model. Never submit raw credential values. Use `os.environ/VARIABLE_NAME` in credential fields or set `litellm_credential_name` to a credential configured on each target. Numeric prices such as `input_cost_per_token` and boolean flags such as `oauth_client_credentials` remain valid settings. The desired configuration can return references or names, but the control plane does not resolve them to credential values.
+
+On each new, unlinked target, the reconciler uses deployment ID `fleet-<fleet_model_id>` so that a retry does not create a duplicate. It updates only the managed model name and parameter fields, leaving other regional settings intact. Omit a rate limit to leave it unmanaged or set it to `null` to clear it. Set `use_in_pass_through` to `null` in `litellm_params` to clear it; the reconciler does not keep patching an already cleared field. Removing a target stops reconciliation without deleting the regional deployment. Adding it back reuses its original deployment ID, including for an adopted model.
+
+If a registered URL changes, refresh the model link by sending another adoption request with the existing `fleet_model_id`, the same `model_name`, and the affected IDs in `dataplanes`. The control plane refreshes the URL only if the new endpoint returns the same regional deployment ID. The desired configuration and revision stay the same.
+
+### Managed virtual keys
+
+Enable [runtime configuration](./configuration.md#runtime-configuration) and configure a service token on each target data plane. Generate virtual keys separately on each data plane before adoption. Assign the same exact `key_alias` to the intended key on each target. Each key keeps its own regional credential. The control plane manages limits without copying, creating, or rotating credentials.
+
+| Method | Path | Required scope | Behavior |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/fleet/keys` | `fleet:read` | List adopted fleet keys and active targets. |
+| `POST` | `/api/v1/fleet/keys/adopt` | `fleet:write` | Send the exact `key_alias` and a non-empty `dataplanes` array of distinct IDs. The response contains the fleet key ID. |
+| `PUT` | `/api/v1/fleet/keys/{fleet_key_id}` | `fleet:write` | Replace the desired limits and active targets. Include at least one of `tpm_limit`, `rpm_limit`, `models`, or `max_budget`. |
+| `GET` | `/api/v1/fleet/keys/{fleet_key_id}/desired` | `fleet:read` | Read the saved limits, active targets, and visible adopted targets. `desired` is `null` before the first PUT. |
+| `GET` | `/api/v1/fleet/keys/{fleet_key_id}/status` | `fleet:read` | Read reconciliation progress for each active target. |
+
+Adoption requires exactly one key with the requested `key_alias` on each target. If a data plane has no matching key or more than one, the adoption API returns `409` and lists that data plane in `conflicts`. Rename or delete duplicate keys on that data plane until only the intended key has the alias. If no key matches, assign the alias to the intended key. Then retry adoption.
+
+Already managed or unavailable keys also cause per-target conflicts. A failed adoption does not create any links. The reconciler updates adopted keys by regional ID, so it continues to manage the same key after an alias change.
+
+If a registered URL changes, reconciliation checks the original adoption alias at the new URL before writing. It resumes only if there is exactly one match and its regional key ID equals the stored ID. The control plane saves the new URL after successful reconciliation. If that check fails, it does not write to the new endpoint.
+
+Omit a field to leave it unmanaged. Use `null` to clear a numeric limit and `[]` to set an empty model list. The value `0` is a configured limit. Select only previously adopted targets. Removing a target stops reconciliation without deleting its key and preserves the link for later re-selection. Fleet reads, status, and control-plane audit events do not include plaintext keys or key hashes.
+
+When [proxy audit logging](../audit_logs.md) is enabled on the target data plane, each successful fleet limit write emits the standard key-update audit record there. The record identifies the key by its hash and includes before and after values only for the managed limits written. It does not include the plaintext key or unrelated key settings.
+
+### Model and key reconciliation status
+
+The list endpoints include only resources for which you can access every active target. A desired or status read returns `404` for a missing resource or one with an active target that you cannot access.
+
+A successful PUT commits a desired revision before all data planes apply it. The control plane retries unavailable targets and repairs changes to managed fields after a data plane reconnects, without a new PUT. Each target reports its desired, applied, and attempted revisions and its last error, if any.
+
+| State | Meaning |
+| --- | --- |
+| `pending` | No desired configuration exists yet, or the target has not applied the current revision. |
+| `unreachable` | The control plane cannot reach or use the configured data plane. |
+| `applied` | The target applied the current revision and its managed values match. |
+| `drifted` | The target applied the current revision, but a managed value differs. The reconciler repairs it. |
+| `error` | A regional read or write failed for a reason other than reachability. Check `last_error`. |
 
 ### Usage {#usage}
 
