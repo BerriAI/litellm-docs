@@ -31,6 +31,8 @@ docker compose -f docker-compose.quickstart.yml up -d
 
 The [compose file](https://github.com/BerriAI/litellm/blob/main/litellm/deploy/docker/docker-compose.quickstart.yml) starts the full LiteLLM proxy on port 4000 and PostgreSQL. Pin a tested release tag or digest before production.
 
+For Kubernetes, see the [Helm guide](./deploy/helm.md).
+
 <GitHubSourceCard
   items={[
     {
@@ -47,8 +49,6 @@ The [compose file](https://github.com/BerriAI/litellm/blob/main/litellm/deploy/d
     },
   ]}
 />
-
-For Kubernetes, see the [Helm guide](./deploy/helm.md).
 
 ### Where did the `litellm-non_root` Docker image go? {#non-root-docker-image}
 
