@@ -743,6 +743,7 @@ const sidebars = {
           label: "Spend Tracking",
           items: [
             "proxy/cost_tracking",
+            "proxy/agent_cost_tracking",
             "proxy/model_cost_map",
             "proxy/keep_prices_up_to_date",
             "proxy/model_cost_map_fields",
