@@ -8,12 +8,30 @@ import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import SinceVersion from '@site/src/components/SinceVersion';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # YAML configuration {#configyaml}
 
 Use `config.yaml` to define models, provider credentials, routing, logging, and server settings. Keep the file with your deployment configuration. Use environment variables for secrets.
 
 This guide covers the main sections and examples. The [settings reference](./config_settings.md) lists all options. Use [file management](./config_management.md) to split the configuration into files. See the [CLI reference](./cli.md) for startup flags. The [Configuration overview](./configuration/overview.md) helps you choose YAML, the Admin UI, the Management API, or Terraform.
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'Example config.yaml Files',
+      path: 'litellm/proxy/example_config_yaml',
+      description: 'Browse working YAML templates for providers, routing, caching, and auth.',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/proxy/example_config_yaml',
+    },
+    {
+      title: 'Proxy Config Types',
+      path: 'litellm/types/proxy',
+      description: 'Inspect the Pydantic schemas that validate proxy configuration fields.',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/types/proxy',
+    },
+  ]}
+/>
 
 | Param Name           | Description                                                   |
 |----------------------|---------------------------------------------------------------|
@@ -675,6 +693,7 @@ general_settings:
 **Notes:**
 - `database_socket_timeout` is the main knob for capping idle DB connections from LiteLLM.
 - `database_connect_timeout` and `database_socket_timeout` are omitted from the URL when unset, so Prisma's defaults apply.
+- <SinceVersion v="1.112.7" /> `database_connect_timeout` also bounds a new connection on the native (Rust) database pool. When it is unset, that pool uses a `connect_timeout` pinned on the URL, or 5 seconds.
 - `database_extra_connection_params` is an untyped passthrough: any key you set here **overrides** the LiteLLM-set defaults for that key (e.g. you can override `pool_timeout` from this dict). Use it for `sslmode`, `pgbouncer`, `statement_cache_size`, or any other Prisma URL param.
 - To verify the database server certificate against a custom CA (e.g. AWS RDS), set `sslmode: "verify-full"` and `sslrootcert: "/certs/global-bundle.pem"` here or on the URL; LiteLLM translates them into Prisma's `sslcert` + `sslaccept=strict`. See [Verify the database server certificate](./prod.md#verify-the-database-server-certificate-custom-ca-eg-aws-rds).
 

@@ -44,4 +44,8 @@ Start with the guide for your identity provider. Each guide walks through the id
 | Microsoft Entra | v1.105.0 (v1.108.28 LTS) | Entra API app (v2 tokens), agent app, `service_principal_id`, Microsoft SSO, `config.yaml`, and test call | [Microsoft Entra setup](./entra_setup.md) |
 | Okta | v1.114.0 (dev releases) | Okta custom authorization server, agent app, `config.yaml`, registration, and test call | [Okta setup](./okta_setup.md) |
 | Subagents and MCP | v1.114.0 (Okta chains/ID-JAG) | Multi-agent chains (Okta `act` tokens), MCP server credential modes, and inbound Okta ID-JAG | [Subagents and MCP](./subagents_and_mcp.md) |
-| Production and errors | v1.105.0+ | Security checklist, blocking new calls from a managed agent, common pitfalls, and exact error fixes | [Best practices and troubleshooting](./best_practices.md) |
+| Production and errors | Microsoft Entra v1.105.0+; Okta v1.114.0+ | Security checklist, blocking new calls from a managed agent, common pitfalls, and exact error fixes | [Best practices and troubleshooting](./best_practices.md) |
+
+## Track agent spend
+
+For model requests authenticated with Okta Agent Identity, [track customer spend](./spend_tracking_customers.md) in Customer Management or [track employee spend](./spend_tracking_internal_users.md) from a delegated Okta token. A delegated request can record both a customer and the verified employee.

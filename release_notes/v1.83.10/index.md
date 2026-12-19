@@ -57,7 +57,7 @@ pip install litellm==1.83.10
 - **Claude Opus 4.7 day-0 support** — Opus 4.7 across [Anthropic](../../docs/providers/anthropic), [Bedrock](../../docs/providers/bedrock), [Vertex AI](../../docs/providers/vertex), [Azure AI](../../docs/providers/azure_ai), and [Perplexity](../../docs/providers/perplexity), with reasoning, vision, prompt caching, computer use, and 1M-token context.
 - **`litellm.compress()`** — [BM25-based prompt compression with a retrieval tool](../../docs/completion/prompt_compression) for trimming long context before it hits the model.
 - **Multi-Threshold Budget Alerts** — [virtual keys can fire alerts at multiple configurable spend thresholds](../../docs/proxy/alerting) (e.g. 50% / 80% / 95%) instead of a single soft-budget level.
-- **Concurrent Budget Windows** — [keys and teams can run multiple budget periods (daily + monthly) simultaneously](../../docs/proxy/users), each with its own reset cadence.
+- **Concurrent Budget Windows** — [keys and teams can run multiple budget periods (daily + monthly) simultaneously](../../docs/proxy/budget_windows), each with its own reset cadence.
 - **Per-Team Guardrail Opt-Out** — [teams can opt out of specific global guardrails from team settings](../../docs/proxy/guardrails/quick_start) without touching config files.
 - **PromptGuard Guardrail Integration** — [first-class pre/post-call guardrail for prompt-injection detection](../../docs/proxy/guardrails/promptguard).
 - **uv Packaging Migration** — [Poetry replaced by uv across packaging, CI, and Docker](../../docs/extras/code_quality) for faster, reproducible builds.

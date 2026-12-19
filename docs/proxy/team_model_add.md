@@ -6,7 +6,7 @@ Allow team to add a their own models/key for that project - so any OpenAI call t
 
 Useful for teams that want to call their own finetuned models.
 
-## Specify Team ID in `/model/add` endpoint
+## Specify Team ID in `/model/new` endpoint
 
 
 ```bash

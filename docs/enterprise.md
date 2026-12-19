@@ -6,6 +6,7 @@ description: LiteLLM Enterprise is the open-source AI Gateway plus SSO, audit lo
 
 import {EnterpriseHero, TierStack} from '@site/src/components/Conversion/Enterprise';
 import {Tiles, SalesBand} from '@site/src/components/Conversion';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 <EnterpriseHero />
 
@@ -15,6 +16,23 @@ Enterprise is a license key on the same Gateway image you may already run. Nothi
 
 <TierStack />
 
+<GitHubSourceCard
+  items={[
+    {
+      title: 'Enterprise Gateway Modules',
+      path: 'litellm/enterprise',
+      description: 'Review the enterprise hooks, UI modules, and licensing built on the open-source gateway.',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/enterprise',
+    },
+    {
+      title: 'Unified Gateway Releases',
+      path: 'BerriAI/litellm/releases',
+      description: 'Track version tags, signed container images, and changelogs shared by OSS and Enterprise.',
+      href: 'https://github.com/BerriAI/litellm/releases',
+    },
+  ]}
+/>
+
 ## What changes for your organization
 
 <Tiles size="lg" columns={3} items={[
@@ -23,7 +41,7 @@ Enterprise is a license key on the same Gateway image you may already run. Nothi
   {icon: 'audit', title: 'Every admin action is on record', text: 'Audit logs of key, team, and model changes, with retention policies your compliance team sets.', to: '/docs/proxy/audit_logs'},
   {icon: 'budget', title: 'Teams run their own keys and budgets', text: 'Team admins manage keys, models, and budgets per project, tag, and model without the master key, with alerts before anyone hits a cap.', to: '/docs/proxy/access_control'},
   {icon: 'secrets', title: 'Provider keys stay in your vault', text: 'AWS, Azure, Google, HashiCorp Vault, and CyberArk secret managers, with automatic virtual key rotation.', to: '/docs/secret_managers/overview'},
-  {icon: 'support', title: 'Engineers on call', text: 'A shared Slack Connect channel with the people who build LiteLLM, and 24/7 SLAs down to one hour.', to: '/docs/enterprise/support'},
+  {icon: 'support', title: 'Engineers on call', text: 'A shared Slack Connect channel with the people who build LiteLLM, and optional 24/7 production support with response-time SLAs.', to: '/docs/enterprise/support'},
 ]} />
 
 <SalesBand source="enterprise-page-mid" title="See it running on your own infrastructure" text="Talk to the team about your rollout and security review, and start a 30-day trial with a full license." />
@@ -53,9 +71,9 @@ Everything below is enabled by the license key. Each item links to its setup gui
 - **[Multi-tenant Architecture](./proxy/multi_tenant_architecture.md)**. Organizations, teams, projects, and keys
 - **[Project Management](./proxy/project_management.md)**. Group keys by application or use-case, with a budget, owners, rate limits, a model allowlist, and an isolated spend view. See the [UI walkthrough](./proxy/ui_project_management.md)
 - **[Tag-based Budgets](./proxy/provider_budget_routing.md)**. Budgets and spend tracking by custom tag
-- **[Model-specific Budgets per Virtual Key](./proxy/users.md)**. Different limits per model, per key
+- **[Model-specific Budgets per Virtual Key](./proxy/per_model_budgets.md)**. Different limits per model, per key
 - **[Temporary Budget Increases](./proxy/temporary_budget_increase.md)**. Time-boxed spend bumps without permanent changes
-- **[Soft Budget Email Alerts](./proxy/ui_team_soft_budget_alerts.md)**. Warn teams before they hit hard limits
+- **[Soft Budget Email Alerts](./proxy/budget_alerts.md#team-soft-budget-alerts)**. Warn teams before they hit hard limits
 - **[Generate Spend Reports](./proxy/cost_tracking.md#-enterprise-generate-spend-reports)**. Programmatic access to spend by key, team, tag, or model
 
 ### Observability and compliance
@@ -91,7 +109,7 @@ Pricing depends on your deployment size. [Get in touch](https://enterprise.litel
 
 ## Support {#professional-support}
 
-Every license includes a shared Slack Connect channel with the engineering team, or support by email at [support@berri.ai](mailto:support@berri.ai). With the optional 24/7 SLAs, the response time is 1 hour for Sev 0 and 72 hours for security patches. See [Support and SLA](/docs/enterprise/support) for hours, the full severity table, and custom SLAs.
+Every license includes a shared Slack Connect channel with the engineering team, or support by email at [support@berri.ai](mailto:support@berri.ai). 24/7 production support with response-time SLAs is available as an add-on. See [Support and SLA](/docs/enterprise/support) for hours and how to get it.
 
 ## Version support
 
@@ -167,7 +185,7 @@ Pricing is based on usage. [Contact us](https://enterprise.litellm.ai/demo) for 
 
 </summary>
 
-Use [Auto Sync New Models](./proxy/sync_models_github.md) to pull the latest pricing and context-window data from GitHub on demand or on a schedule, with no restart required. Trigger a manual sync with `POST /reload/model_cost_map`, or schedule periodic syncs with `POST /schedule/model_cost_map_reload?hours=6`.
+Use [scheduled price reloads](./proxy/keep_prices_up_to_date.md) to pull the latest pricing and context-window data from GitHub on demand or on a schedule, with no restart required. Trigger a manual sync with `POST /reload/model_cost_map`, or schedule periodic syncs with `POST /schedule/model_cost_map_reload?hours=6`.
 
 </details>
 

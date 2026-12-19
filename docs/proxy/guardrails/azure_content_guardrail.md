@@ -17,6 +17,76 @@ LiteLLM supports Azure Content Safety guardrails via the [Azure Content Safety A
 - [Prompt Shield](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/quickstart-jailbreak?pivots=programming-language-rest)
 - [Text Moderation](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/quickstart-text?tabs=visual-studio%2Clinux&pivots=programming-language-rest)
 
+## Authentication
+
+Both guardrails reach Azure Content Safety with either an API key or Microsoft Entra ID
+
+<Tabs>
+<TabItem value="api-key" label="API key">
+
+Set `api_key` to one of the resource keys. LiteLLM sends it as the `Ocp-Apim-Subscription-Key` header
+
+```yaml
+guardrails:
+  - guardrail_name: azure-text-moderation
+    litellm_params:
+      guardrail: azure/text_moderations
+      mode: [pre_call, post_call]
+      api_key: os.environ/AZURE_GUARDRAIL_API_KEY
+      api_base: os.environ/AZURE_GUARDRAIL_API_BASE
+```
+
+</TabItem>
+<TabItem value="entra-id" label="Microsoft Entra ID">
+
+Leave `api_key` out, or leave it blank. LiteLLM gets a token from the Azure credential chain and sends it as `Authorization: Bearer`. Use this when your organisation blocks key based access to Azure AI resources
+
+```yaml
+guardrails:
+  - guardrail_name: azure-text-moderation
+    litellm_params:
+      guardrail: azure/text_moderations
+      mode: [pre_call, post_call]
+      api_base: os.environ/AZURE_GUARDRAIL_API_BASE
+```
+
+#### Setup
+
+1. Set `api_base` to the resource's custom subdomain, such as `https://your-resource.cognitiveservices.azure.com`. Regional endpoints like `https://australiaeast.api.cognitive.microsoft.com` do not accept Entra ID tokens
+2. Give the proxy an identity. Any source in the Azure credential chain works:
+   - a service principal, from `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` and `AZURE_TENANT_ID`
+   - workload identity on AKS
+   - a managed identity on Azure VMs, Container Apps and App Service
+   - `az login`, on a developer machine
+3. Give that identity the **Cognitive Services User** role on the resource
+
+```shell
+az role assignment create \
+  --assignee <principal-id> \
+  --role "Cognitive Services User" \
+  --scope $(az cognitiveservices account show --name <your-resource> --resource-group <your-rg> --query id -o tsv)
+```
+
+The token is requested for `https://cognitiveservices.azure.com/.default`. On another Azure cloud, set `AZURE_SCOPE`, for example `https://cognitiveservices.azure.us/.default`
+
+Entra ID authentication needs the `azure-identity` package, which ships with the `litellm[proxy]` install
+
+#### When something is misconfigured
+
+| Problem | What happens |
+| --- | --- |
+| `api_base` is not an HTTPS Azure endpoint (`*.cognitiveservices.azure.com`, `.azure.us`, `.azure.cn` or `*.services.ai.azure.com`) | The proxy starts without this guardrail and logs `Skipping guardrail` |
+| `azure-identity` is missing, or the `AZURE_*` variables cannot build a credential | The proxy starts without this guardrail and logs `Skipping guardrail` |
+| No identity is available when a request arrives | Requests that use the guardrail fail with a 500 |
+| The identity does not have the role on the resource | Requests that use the guardrail fail with Azure's 401 |
+
+An Entra ID token works on every Cognitive Services resource the identity can reach, so LiteLLM only sends it to the Azure hosts above. If you put your own gateway in front of Content Safety, set `api_key` on that guardrail instead, since a resource key only works on its own resource
+
+To stop keys working at all, [disable local authentication](https://learn.microsoft.com/en-us/azure/ai-services/disable-local-auth) on the resource
+
+</TabItem>
+</Tabs>
+
 ## Quick Start
 ### 1. Define Guardrails on your LiteLLM config.yaml 
 
@@ -80,8 +150,8 @@ curl -i http://localhost:4000/v1/chat/completions \
 
 ### Common Params
 
-- `api_key` - str - Azure Content Safety API key
-- `api_base` - str - Azure Content Safety API base URL
+- `api_key` - Optional[str] - Azure Content Safety API key. Omit it or leave it blank to authenticate with Microsoft Entra ID, see [Authentication](#authentication)
+- `api_base` - str - Azure Content Safety API base URL. Required
 - `default_on` - bool - Whether to run the guardrail by default. Default is `false`.
 - `mode` - Union[str, list[str]] - Mode to run the guardrail. Either `pre_call` or `post_call`. Default is `pre_call`.
 

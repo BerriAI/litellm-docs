@@ -2,7 +2,7 @@
 
 Every failed request through the LiteLLM AI Gateway returns a JSON error body and an HTTP status code. The OpenAI-shaped routes return an OpenAI-compatible body, and the Anthropic Messages routes return Anthropic's error body, described in [Errors on the Anthropic Messages routes](#errors-on-the-anthropic-messages-routes), with the streaming exceptions covered in [Streaming errors](#streaming-errors). This page is the reference for reading them: what the payload contains, which errors come from the gateway versus the upstream provider, what each status code and error type means, and what the gateway returns when a fallback chain runs out of targets
 
-If you only need the quick provider-versus-gateway rule, see [Diagnosing Errors](/docs/proxy/error_diagnosis). For the Python SDK exception classes and the per-provider mapping table, see [Exception Mapping](/docs/exception_mapping)
+If you only need the quick provider-versus-gateway rule, see [Diagnosing Errors](/docs/proxy/error_diagnosis). For per-provider error codes and copy-paste failover fixes (AWS Bedrock, OpenAI, Anthropic, Azure OpenAI, and Vertex AI), see [Provider Error Guides](/docs/errors). For the Python SDK exception classes and the per-provider mapping table, see [Exception Mapping](/docs/exception_mapping)
 
 ## The error payload
 
@@ -238,7 +238,7 @@ These `error.type` values are produced by the gateway itself. Seeing one of them
 | `key_vector_store_access_denied`, `team_vector_store_access_denied`, `user_vector_store_access_denied`, `org_vector_store_access_denied` | 401 | The caller may not use the requested vector store | Add the store to `object_permission.vector_stores` on the object named by the type |
 | `team_member_permission_error` | 401 | The caller lacks the team-member permission for this management action | Ask a team admin to perform it or to grant the permission |
 | `key_search_tool_access_denied`, `team_search_tool_access_denied`, `user_search_tool_access_denied` | 403 | `search_tool_deny_by_default` is on and the key, team, or user named by the type does not grant the requested search tool | Add the tool to `object_permission.search_tools` on the object named by the type |
-| `budget_exceeded` | 422 | A key, team, user, or per-session spend cap was reached. The message reports current cost and max budget. Set `litellm_settings.budget_exceeded_status_code: 429` to return 429 instead | Raise the budget, or wait for the budget window to reset |
+| `budget_exceeded` | 422 | A key, team, user, or other spend cap was reached. The message reports current cost and max budget. Set `litellm_settings.budget_exceeded_status_code: 429` to return 429 instead. An agent session cap (`max_budget_per_session`) returns a 429 `throttling_error` | Raise the budget, or wait for the budget window to reset |
 | `throttling_error` | 429 | An RPM, TPM, or max-parallel-requests ceiling was exceeded. Also used for provider 429s, so check the headers to tell them apart | Back off using `retry-after` |
 | `invalid_request_error` | 400 | A required parameter is missing or malformed. `error.param` names it | Fix the request body |
 | `bad_request_error` | 400 | Generic gateway-side request rejection | Read the message |

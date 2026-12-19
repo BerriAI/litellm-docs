@@ -109,7 +109,7 @@ config:
 
 ### AWS-only architecture with in-cluster pods {#eks-with-kubernetes-computers}
 
-Moyai runs each active workspace as a Kubernetes Job in a separate sandbox namespace. Choose this option if agent commands must stay inside your cluster.
+Moyai runs each active workspace as a Kubernetes Job in a separate sandbox namespace. Choose this option if agent commands must stay inside your cluster. To manage the release with Terraform, see [Deploy Moyai on EKS with Terraform](./terraform.md) for a 16 GiB workspace example.
 
 <span id="eks-prerequisites" />
 
@@ -150,3 +150,5 @@ To test recovery, wait for Moyai to accept a checkpoint in S3. Terminate the tes
 <span id="execution-and-recovery-evidence" />
 
 We verified recovery with in-cluster Jobs in [v0.2.1](https://github.com/BerriAI/moyai/releases/tag/v0.2.1). EKS + Lambda recovery still needs a live test for this release.
+
+To add workers as your Temporal queues grow, [configure a worker pool on your HA release](./high_availability.md#scale-workers-independently).

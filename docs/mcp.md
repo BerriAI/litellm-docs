@@ -5,6 +5,7 @@ keywords: [mcp gateway, model context protocol gateway]
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import Image from '@theme/IdealImage';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # MCP Overview
 
@@ -15,6 +16,23 @@ LiteLLM Proxy provides an MCP Gateway that allows you to use a fixed endpoint fo
   style={{width: '100%', display: 'block', margin: '2rem auto'}}
 />
 <p style={{textAlign: 'left', color: '#666'}}>LiteLLM MCP Architecture: Use MCP tools with all LiteLLM supported models</p>
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'MCP Gateway Source',
+      path: 'litellm/proxy/mcp_server',
+      description: 'Inspect the MCP server manager, tool routing, OAuth discovery, and transport handlers.',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/proxy/mcp_server',
+    },
+    {
+      title: 'Built-In MCP Registry',
+      path: 'litellm/proxy/mcp_registry.json',
+      description: 'Browse preconfigured MCP server definitions and metadata shipped with the proxy.',
+      href: 'https://github.com/BerriAI/litellm/blob/main/litellm/proxy/mcp_registry.json',
+    },
+  ]}
+/>
 
 ## Overview
 | Feature | Description |

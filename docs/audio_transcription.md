@@ -177,3 +177,32 @@ Starting in LiteLLM Proxy v1.85.0, `mock_testing_fallbacks` is stripped from inc
 :::
 
 To validate audio transcription fallbacks through the Proxy, trigger an actual provider error in a non-production environment and send a normal request with the fallback configuration.
+
+## Enterprise LiteLLM Proxy - Set Max Request File Size
+
+Use `max_file_size_mb` on a deployment's `litellm_params` to limit the uploaded file size for requests sent to `/v1/audio/transcriptions`. Requires a LiteLLM Enterprise license.
+
+```yaml
+- model_name: gpt-transcribe
+  litellm_params:
+    model: gpt-transcribe
+    api_key: os.environ/OPENAI_API_KEY
+    max_file_size_mb: 0.00001 # max file size in MB (set very small for testing)
+  model_info:
+    mode: audio_transcription
+```
+
+Send a test request with a file that exceeds the limit:
+
+```shell
+curl --location 'http://localhost:4000/v1/audio/transcriptions' \
+--header "Authorization: Bearer $LITELLM_API_KEY" \
+--form 'file=@"gettysburg.wav"' \
+--form 'model="gpt-transcribe"'
+```
+
+Expected response (HTTP 400):
+
+```json
+{"error":{"message":"File size is too large. Please check your file size. Passed file size: 0.7392807006835938 MB. Max file size: 0.0001 MB","type":"bad_request","param":"file","code":400}}
+```
