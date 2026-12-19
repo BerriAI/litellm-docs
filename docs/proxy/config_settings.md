@@ -2,6 +2,25 @@
 displayed_sidebar: tutorialSidebar
 ---
 
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'Proxy Config Schemas',
+      path: 'litellm/types/proxy',
+      description: 'Inspect the Pydantic definitions behind router_settings, litellm_settings, and general_settings.',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/types/proxy',
+    },
+    {
+      title: 'Example config.yaml Files',
+      path: 'litellm/proxy/example_config_yaml',
+      description: 'Copy complete YAML templates directly from BerriAI/litellm.',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/proxy/example_config_yaml',
+    },
+  ]}
+/>
+
 ```yaml
 environment_variables: {}
 

@@ -1,6 +1,7 @@
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import Image from '@theme/IdealImage';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # Spend Tracking
 
@@ -9,6 +10,13 @@ For customer and end-user spend tracking from v1.111, start with [Customer Manag
 Track spend for keys, users, and teams across 100+ LLMs.
 
 LiteLLM automatically tracks spend for all known models. See how the [model cost map](./model_cost_map) prices each request
+
+<GitHubSourceCard
+  title="Model Pricing & Context Window Map"
+  path="model_prices_and_context_window.json"
+  description="Inspect or PR live token pricing, cache rates, and context limits for every supported model."
+  href="https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json"
+/>
 
 Provider-specific cost tracking (e.g., [Vertex AI PayGo / priority pricing](../providers/vertex.md#paygo--priority-cost-tracking), [Bedrock service tiers](../providers/bedrock.md#usage---service-tier), [Azure base model mapping](./custom_pricing.md#set-base_model-for-cost-tracking-eg-azure-deployments)) is applied automatically when the response includes tier metadata.
 
