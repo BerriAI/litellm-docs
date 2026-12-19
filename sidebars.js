@@ -233,6 +233,7 @@ const sidebars = {
             "observability/phoenix_integration",
             "observability/athina_integration",
             "observability/braintrust",
+            "observability/corveil",
             "observability/grafana_cloud",
             "observability/opik_integration",
             "observability/deepeval_integration",
