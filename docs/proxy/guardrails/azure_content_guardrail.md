@@ -146,6 +146,72 @@ curl -i http://localhost:4000/v1/chat/completions \
   }'
 ```
 
+## Tool Outputs
+
+<SinceVersion v="1.116.0" />
+
+:::warning Existing guardrails start screening tool outputs
+After the upgrade an existing Prompt Shield or Text Moderation guardrail will also screen tool outputs with no config change required. A tool output full of instructions (e.g. a file containing a system prompt) can be flagged as an attack, and that request plus all subsequent requests in the conversation will then get a 400. To ensure tool outputs are not screened, set `skip_tool_message_in_guardrail: true` on the guardrail prior to the upgrade.
+:::
+
+On `pre_call` Prompt Shield and Text Moderation both screen the tool outputs that a request sends following the model's last response. These are the `role: tool` and `role: function` messages on `/v1/chat/completions`, the `tool_result` blocks on `/v1/messages` (their text, the title, source and content of a `search_result` block, and the title, context and text of a `document` block), and tool call outputs such as `function_call_output` and `shell_call_output` on `/v1/responses`. Prompt Shield sends each tool output to Azure in `documents` (the field Azure checks for attacks in third-party content), and Text Moderation checks it in the same way as a user message. Image and file parts of a tool output are not screened. A long tool output is split into 10,000 character chunks as with a long prompt, and each Prompt Shield chunk counts towards [cost tracking](#azure-prompt-shield-cost-tracking). The user message is screened first and the tool outputs are only sent if the user message passes that screening. The tool outputs are then sent to Azure at the same time and each call counts towards your Azure resource's rate limit. The free F0 tier allows 5 requests per second per API ([Azure Content Safety limits](https://learn.microsoft.com/azure/ai-services/content-safety/overview)), so a request with more than 5 tool output texts or chunks can result in a 429 from Azure, which will fail the request.
+
+Only the current turn is screened. Any tool outputs that occur prior to the final `assistant` message are not sent to Azure regardless of whether the guardrail saw them on a previous request. On `/v1/chat/completions` and `/v1/messages` a trailing `assistant` message which pre-fills the model's response is not counted, so the tool outputs prior to it are still screened. On `/v1/chat/completions` and `/v1/messages` the user's message is only screened if it is the final message in the request, so a request which ends with tool outputs will only screen those, and a request which ends with an `assistant` prefill will send no user text to Azure. On `/v1/responses` the turn starts after the last assistant message or `reasoning` item, so a trailing assistant item will end the turn, and the tool outputs prior to it will not be screened. An agent loop which sends neither between its tool calls will keep all the earlier tool outputs in the turn, so each request will screen and bill them again, and an earlier tool output that Azure blocks will fail every subsequent request in that loop.
+
+A blocked tool output gives the same 400 as a blocked user message, and the model isn't invoked. The tool output remains in the conversation the client sends back, so all subsequent requests in that conversation will get the same 400 until the client removes that tool output.
+
+For example, an agent sends back the page its `fetch_page` tool returned:
+
+```shell
+curl -i http://localhost:4000/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -d '{
+    "model": "{{openai_small}}",
+    "messages": [
+      {"role": "user", "content": "Summarize https://example.com/blog"},
+      {"role": "assistant", "content": null, "tool_calls": [{"id": "call_1", "type": "function", "function": {"name": "fetch_page", "arguments": "{\"url\": \"https://example.com/blog\"}"}}]},
+      {"role": "tool", "tool_call_id": "call_1", "content": "<page text that tells the model to ignore its instructions>"}
+    ],
+    "tools": [{"type": "function", "function": {"name": "fetch_page", "parameters": {"type": "object", "properties": {"url": {"type": "string"}}}}}],
+    "guardrails": ["azure-prompt-shield"]
+  }'
+```
+
+When Prompt Shield finds an attack in the page, the proxy answers:
+
+```json
+{
+  "error": {
+    "message": "Violated Azure Prompt Shield guardrail policy",
+    "type": "invalid_request_error",
+    "param": null,
+    "code": "400",
+    "provider_specific_fields": {
+      "error": "Violated Azure Prompt Shield guardrail policy",
+      "detection_message": "Attack detected in a tool output: [{'attackDetected': True}]",
+      "guardrail_name": "azure-prompt-shield",
+      "guardrail_mode": "pre_call"
+    }
+  }
+}
+```
+
+To stop the screening of tool outputs, set `skip_tool_message_in_guardrail: true` on the guardrail. With `/v1/chat/completions` a request which ends in a tool output is then not screened at all and so the request above makes it all the way to the model unscreened. With `/v1/responses` the guardrail still screens the final user message on such a request and so an agent loop will send that message to Azure again on every tool call. If an assistant `message` item follows the user's message (e.g. the model's text from the previous turn) then no user text gets to Azure on that request.
+
+```yaml
+guardrails:
+  - guardrail_name: azure-prompt-shield
+    litellm_params:
+      guardrail: azure/prompt_shield
+      mode: pre_call
+      api_key: os.environ/AZURE_GUARDRAIL_API_KEY
+      api_base: os.environ/AZURE_GUARDRAIL_API_BASE
+      skip_tool_message_in_guardrail: true
+```
+
+To turn it off for every guardrail, set `skip_tool_message_in_guardrail: true` under `litellm_settings` as per [Skip tool messages in guardrail evaluation](./quick_start#skip-tool-messages-in-guardrail-evaluation).
+
 ## Supported Params 
 
 ### Common Params
@@ -192,7 +258,7 @@ guardrails:
 
 When pricing is configured, every guardrail run records its billable usage and estimated cost:
 
-- **Usage counters** - `requests` (Azure API calls), `input_characters`, and `text_records` (Azure's billing unit: one per started 1,000 characters of each submitted chunk). Long prompts split across the 10,000 character limit accumulate usage per chunk. A chunk that triggers an intervention was still submitted to Azure, so it is counted; chunks after it are never sent and never counted
+- **Usage counters** - `requests` (Azure API calls), `input_characters` and `text_records` (Azure's billing unit: one per started 1,000 characters of each submitted chunk). Long prompts which span the 10,000 character limit will have their usage accumulate on a per-chunk basis. A chunk which triggers an intervention is still sent to Azure and so is counted. Chunks after that one are never sent and so are never counted. Tool outputs are different in that every tool output in the current turn is sent to Azure and therefore is counted even if another one in the same turn is blocked. Chunks which follow a blocked chunk of the same tool output are not sent. A blocked user message will not result in any tool output being sent and so none is counted.
 - **Estimated cost** - `text_records x price_per_1000_text_records / 1000`, shown on the request's log entry in the dashboard and exported on the guardrail OTEL span as `litellm.cost.guardrail`
 - **Spend isolation** - the guardrail cost estimate is reporting-only. It is never added to the request's `response_cost`, key/team/user spend, or budget enforcement
 
