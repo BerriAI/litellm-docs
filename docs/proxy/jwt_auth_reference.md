@@ -121,7 +121,9 @@ JWKS and discovery responses are cached for `public_key_ttl` seconds, using Redi
 
 For transport failures such as DNS, TLS, or timeouts, LiteLLM retries up to three times, then caches the outage for 30 seconds. It can use a previously successful response until its age exceeds `public_key_ttl + public_key_stale_ttl`. Otherwise authentication fails with `503`. Set `public_key_stale_ttl: 0` to reject requests as soon as the normal cache expires during an outage.
 
-Non-200 responses and invalid response bodies do not use retries or stale keys and result in `401`. A provider failure also stops a shared-JWKS-list search; LiteLLM does not continue to later URLs after that error.
+When the cached keys expire, the first request refreshes them and waits for the identity provider. Requests that arrive while that refresh runs use the previously successful response under the same `public_key_ttl + public_key_stale_ttl` limit instead of waiting. These requests accept a key the provider has just removed and reject a token whose `kid` is new until the refresh finishes. `public_key_stale_ttl: 0` also turns this off.
+
+Non-200 responses and invalid response bodies do not use retries and result in `401`. Only requests that arrived while that refresh was running use the stale keys. After it, every request waits for the identity provider again until a refresh succeeds. A provider failure also stops a shared-JWKS-list search; LiteLLM does not continue to later URLs after that error.
 
 ## Claim mappings {#tracking-end-users--internal-users--team--org}
 
