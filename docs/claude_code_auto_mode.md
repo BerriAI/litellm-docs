@@ -56,7 +56,7 @@ Every virtual key that runs Claude Code requires access to the classifier model.
 
 ### Use a Decisions Model as the Classifier
 
-`safeguards_classifier_model` can also name a deployment whose `model_info.mode` is `decisions`, such as `typesafe/jev-latest`. The proxy then makes one decisions call instead of a chat completions call, with the policy, the context and the transcript as the input and one yes or no question per tool call:
+`safeguards_classifier_model` can also name a deployment whose `model_info.mode` is `decisions`, such as `typesafe/jev-latest`. The proxy then makes a decisions call instead of a chat completions call, with the policy, the context and the transcript as the input and one yes or no question per tool call:
 
 ```yaml
 model_list:
