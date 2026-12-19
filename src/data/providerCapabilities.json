@@ -518,6 +518,12 @@
       "chat"
     ]
   },
+  "providers/fronset": {
+    "prefix": "fronset",
+    "capabilities": [
+      "chat"
+    ]
+  },
   "providers/galadriel": {
     "prefix": "galadriel",
     "capabilities": [
