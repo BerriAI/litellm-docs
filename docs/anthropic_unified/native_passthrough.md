@@ -71,7 +71,7 @@ The opt-in only matters for providers LiteLLM would otherwise translate, such as
 
 ## Thinking and effort
 
-Clients like Claude Code send `thinking` and `output_config.effort` on every request. By default LiteLLM checks the deployment's model against its own list of Anthropic models that accept those fields, and an open model behind the passthrough is not on that list, so both are dropped before the request is forwarded. Declare what the upstream model supports in `model_info` to keep them
+Clients like Claude Code send `thinking` and `output_config.effort` on every request. By default LiteLLM checks the deployment's model against its own list of Anthropic models that accept those fields, and an open model behind the passthrough is not on that list, so both are dropped before the request is forwarded. Declare in `model_info` that the upstream model accepts them to keep them
 
 `supports_adaptive_thinking: true` forwards `thinking: {"type": "adaptive"}`, `output_config.effort` and `temperature` exactly as the client sent them. This is the flag that gets the client's effort level to the upstream. vLLM, for example, decides how much to think from `output_config.effort` (vLLM 0.23 or newer, and 0.31 or newer for a typed `thinking: {"type": "adaptive"}`)
 
@@ -87,9 +87,7 @@ model_list:
       supports_adaptive_thinking: true
 ```
 
-`supports_reasoning: true` on its own is for an upstream that only understands the older `thinking: {"type": "enabled", "budget_tokens": N}` form. LiteLLM turns an adaptive request into that form, with a budget picked from the effort level, and drops `output_config.effort`. The upstream then gets a token budget but not the effort level itself, and a `temperature` other than 1 is dropped, since Anthropic rejects one under legacy thinking. `supports_adaptive_thinking: true` keeps the temperature
-
-A request that sends `thinking: {"type": "enabled", "budget_tokens": N}` with no effort level is forwarded as sent whichever flag the deployment declares. The flags apply only to the deployment that declares them, so two deployments of the same model in one config can behave differently
+Other flags such as `supports_reasoning` do not change this. Without `supports_adaptive_thinking: true` the passthrough keeps dropping adaptive thinking and the effort level. A request that sends `thinking: {"type": "enabled", "budget_tokens": N}` with no effort level is forwarded as sent. The flag applies only to the deployment that declares it, so two deployments of the same model in one config can behave differently
 
 ## Native `/v1/responses` passthrough
 
