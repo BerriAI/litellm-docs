@@ -1248,6 +1248,13 @@ Size for the total number of waiting requests across deployments and workers. Te
 | GITHUB_COPILOT_ACCESS_TOKEN_URL | URL for GitHub Copilot access token retrieval. For GitHub Enterprise subscriptions with custom host, it is similar to https://my-company.ghe.com/login/oauth/access_token. Default is https://github.com/login/oauth/access_token
 | GITHUB_COPILOT_API_KEY_URL | Legacy.  LiteLLM no longer calls that URL.  If GITHUB_COPILOT_ACCESS_TOKEN_URL is unset or names neither github.com nor a GHE.com host then a URL on api.my-company.ghe.com will point the shared sign-in's Copilot user lookup at that GitHub Enterprise Cloud tenant.
 | GITHUB_COPILOT_CLIENT_ID | Client ID for GitHub Copilot device flow authentication. This is used by the `github_copilot` provider for device code authentication. Default is "Iv1.b507a08c87ecfe98"
+| GITHUB_COPILOT_API_VERSION | <SinceVersion v="1.116.0" /> `x-github-api-version` header on GitHub Copilot requests. Default is 2025-04-01. Set to an empty string to leave the header out. Anthropic Messages always sends 2026-06-01
+| GITHUB_COPILOT_EDITOR_PLUGIN_VERSION | <SinceVersion v="1.116.0" /> `editor-plugin-version` header on GitHub Copilot requests. Default is copilot-chat/0.26.7. Set to an empty string to leave the header out
+| GITHUB_COPILOT_EDITOR_VERSION | <SinceVersion v="1.116.0" /> `editor-version` header on GitHub Copilot requests. Default is vscode/1.95.0. Set to an empty string to leave the header out
+| GITHUB_COPILOT_INTEGRATION_ID | <SinceVersion v="1.116.0" /> `copilot-integration-id` header on GitHub Copilot requests. Default is vscode-chat, or copilot-developer-cli when GITHUB_COPILOT_CLIENT_ID names your own GitHub App. Set to an empty string to leave the header out. GitHub App deployments always send copilot-developer-cli
+| GITHUB_COPILOT_OPENAI_INTENT | <SinceVersion v="1.116.0" /> `openai-intent` header on GitHub Copilot requests. Default is conversation-panel. Set to an empty string to leave the header out. Anthropic Messages always sends messages-proxy
+| GITHUB_COPILOT_USER_AGENT | <SinceVersion v="1.116.0" /> `user-agent` header on GitHub Copilot requests. Default is GitHubCopilotChat/0.26.7. Set to an empty string to send the HTTP client's own User-Agent instead
+| GITHUB_COPILOT_USER_AGENT_LIBRARY_VERSION | <SinceVersion v="1.116.0" /> `x-vscode-user-agent-library-version` header on GitHub Copilot requests. Default is electron-fetch. Set to an empty string to leave the header out
 | GREENSCALE_API_KEY | API key for Greenscale service
 | GREENSCALE_ENDPOINT | Endpoint URL for Greenscale service
 | GRAYSWAN_API_BASE | Base URL for GraySwan API. Default is https://api.grayswan.ai
