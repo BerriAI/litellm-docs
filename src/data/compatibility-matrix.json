@@ -1,7 +1,7 @@
 {
   "schema_version": "1",
-  "generated_at": "2026-12-18T20:11:34Z",
-  "litellm_version": "v1.114.1",
+  "generated_at": "2026-12-19T06:32:59Z",
+  "litellm_version": "v1.114.2",
   "claude_code_version": "2.1.348",
   "providers": [
     "anthropic",
