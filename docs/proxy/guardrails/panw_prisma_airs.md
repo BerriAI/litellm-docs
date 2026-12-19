@@ -119,7 +119,7 @@ On success, the guardrail name appears in the `x-litellm-applied-guardrails` res
 | Parameter | Required | Description | Default |
 |-----------|----------|-------------|---------|
 | `api_key` | Yes | Your PANW Prisma AIRS API key from Strata Cloud Manager | - |
-| `profile_name` | No | Security profile name configured in Strata Cloud Manager. Optional if API key has linked profile | - |
+| `profile_name` | No | Security profile name configured in Strata Cloud Manager. Optional if the API key has a linked profile. If unset and the guardrail is using the `PANW_PRISMA_AIRS_API_KEY` key, then LiteLLM will use `PANW_PRISMA_AIRS_PROFILE_NAME` | - |
 | `app_name` | No | Application identifier for tracking in Prisma AIRS analytics (prefixed with "LiteLLM-") | `LiteLLM` |
 | `api_base` | No | Regional API endpoint. US: `https://service.api.aisecurity.paloaltonetworks.com`, EU: `https://service-de.api.aisecurity.paloaltonetworks.com`, India: `https://service-in.api.aisecurity.paloaltonetworks.com`, Singapore: `https://service-sg.api.aisecurity.paloaltonetworks.com` | US |
 | `mode` | No | When to run the guardrail (see mode table above) | `pre_call` |
@@ -143,11 +143,13 @@ export PANW_PRISMA_AIRS_PROFILE_NAME="your-security-profile"
 export PANW_PRISMA_AIRS_API_BASE="https://custom-endpoint.com"
 ```
 
+`PANW_PRISMA_AIRS_PROFILE_NAME` only applies to a guardrail with no `profile_name` whose key is the `PANW_PRISMA_AIRS_API_KEY` value (either because it has no `api_key` or because its `api_key` is that same value, e.g. `os.environ/PANW_PRISMA_AIRS_API_KEY`). A guardrail on a different key will maintain that key's linked profile unless it explicitly names one in `profile_name`.
+
 ### Per-Request Metadata Overrides
 
 | Field | Description | Priority |
 |-------|-------------|----------|
-| `profile_name` | PANW AI security profile name | Per-request > config |
+| `profile_name` | PANW AI security profile name | Per-request > config > `PANW_PRISMA_AIRS_PROFILE_NAME` |
 | `profile_id` | PANW AI security profile ID (takes precedence over `profile_name`) | Per-request only |
 | `user_ip` | User IP address for tracking in Prisma AIRS | Per-request only |
 | `app_name` | Application identifier (prefixed with "LiteLLM-") | Per-request > config > "LiteLLM" |
