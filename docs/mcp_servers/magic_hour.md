@@ -73,18 +73,22 @@ Storing MCP servers in the database also requires `store_model_in_db: true`, cov
 
 ### Step 2: Connect from an agent
 
-The gateway serves each server at `http://localhost:4000/{server_name}/mcp`, so `magic_hour_mcp` is reachable at `http://localhost:4000/magic_hour_mcp/mcp`.
+The following examples assume the client and LiteLLM run on the same machine. LiteLLM serves this entry at `http://localhost:4000/magic_hour_mcp/mcp`. For a remote client, use the HTTPS URL of your gateway. A [Claude Desktop remote connector](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) connects from Anthropic's servers and cannot reach your laptop's loopback address.
+
+Set `LITELLM_VIRTUAL_KEY` in the client process's environment to a LiteLLM key with access to this server. Keep `MAGIC_HOUR_API_KEY` on the gateway. Merge the entry into your client's existing `mcpServers` object if you already have one.
 
 <Tabs>
-<TabItem value="cursor" label="Claude Desktop / Cursor">
+<TabItem value="cursor" label="Cursor">
 
-```json title="Claude Desktop / Cursor" showLineNumbers
+[Cursor](https://cursor.com/docs/context/mcp) expands environment variables in HTTP headers using the `${env:NAME}` syntax.
+
+```json title=".cursor/mcp.json" showLineNumbers
 {
   "mcpServers": {
     "magic-hour": {
       "url": "http://localhost:4000/magic_hour_mcp/mcp",
       "headers": {
-        "x-litellm-api-key": "Bearer sk-<your-litellm-api-key>"
+        "x-litellm-api-key": "Bearer ${env:LITELLM_VIRTUAL_KEY}"
       }
     }
   }
@@ -94,15 +98,30 @@ The gateway serves each server at `http://localhost:4000/{server_name}/mcp`, so 
 </TabItem>
 <TabItem value="claude-code" label="Claude Code">
 
-```bash showLineNumbers
-claude mcp add --transport http magic-hour http://localhost:4000/magic_hour_mcp/mcp \
-  --header "x-litellm-api-key: Bearer $LITELLM_API_KEY"
+[Claude Code](https://code.claude.com/docs/en/mcp#environment-variable-expansion-in-mcp-json) reads this file from the project root. Review the server configuration before enabling it.
+
+```json title=".mcp.json" showLineNumbers
+{
+  "mcpServers": {
+    "magic-hour": {
+      "type": "http",
+      "url": "http://localhost:4000/magic_hour_mcp/mcp",
+      "headers": {
+        "x-litellm-api-key": "Bearer ${LITELLM_VIRTUAL_KEY}"
+      }
+    }
+  }
+}
 ```
 
 </TabItem>
 </Tabs>
 
-After connecting, call `get_account_info` to verify that the upstream Magic Hour API key is valid and check available credits before launching a generation job.
+### Step 3: Verify access without creating media
+
+Open the client's tool list and call `get_account_info`. Listing the tools is public at Magic Hour. A successful account lookup checks the upstream key. If you only need to recover images, restrict the entry to `allowed_tools: ["get_account_info", "wait_for_image_project"]` in the [server configuration](../mcp_control.md).
+
+For an existing image, call `wait_for_image_project` with the original `id` and `timeout_seconds` set to 30. If the wait times out, check the same ID again. For a new image, use `estimate_image` with `tool` set to `ai-image-generator` and the intended model, resolution, and image count. Get approval for the credit cost before calling `generate_image`. Save the returned ID before waiting.
 
 ***
 
@@ -120,7 +139,7 @@ Magic Hour publishes its tool definitions at runtime through `tools/list`, so na
 | Audio & music | Audio/music generation and existing audio project retrieval |
 | Files & completion | Signed asset uploads, async completion polling, and finished media downloads |
 
-LiteLLM prefixes tool names with the server name, so `get_account_info` is exposed to models as `magic_hour_mcp-get_account_info`; see [Tool naming](../mcp_rest_api.md#tool-naming).
+Use the names shown by your gateway. In the global tool list, the default name for `get_account_info` is `magic_hour_mcp-get_account_info`. A custom separator or short prefix changes it. See [Tool naming](../mcp_rest_api.md#tool-naming).
 
 ### Restricting spend and permissions
 
@@ -130,4 +149,4 @@ Media generation consumes Magic Hour credits. Grant the server only to approved 
 
 ## Companion LiteLLM custom provider package
 
-If you also want to call Magic Hour image generation directly from the LiteLLM Python SDK or an OpenAI-compatible LiteLLM Proxy route (outside MCP), Magic Hour maintains an open-source custom provider package on PyPI: [magichourhq/magic-hour-litellm](https://github.com/magichourhq/magic-hour-litellm) (`pip install magic-hour-litellm`). See [Custom API Server](../providers/custom_llm_server.md) for how LiteLLM loads custom providers.
+For image generation through the Python SDK or an OpenAI-compatible proxy, use the separate [Magic Hour custom provider](https://github.com/magichourhq/magic-hour-litellm). Its [setup guide](https://docs.magichour.ai/integration/litellm) covers the [PyPI package](https://pypi.org/project/magic-hour-litellm/), credit estimates, and recovery by project ID. See [Custom API Server](../providers/custom_llm_server.md) for how LiteLLM loads custom providers.
