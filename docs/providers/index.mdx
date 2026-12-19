@@ -7,11 +7,29 @@ hide_table_of_contents: true
 ---
 
 import ProviderCatalog from '@site/src/components/ProviderCatalog';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # AI Providers
 
 LiteLLM calls every provider below through one OpenAI-format API. Set the model as `<prefix>/<model-name>`, for example `anthropic/claude-sonnet-5`, and the same request works from the Python SDK and the Gateway. Open a provider for its keys, setup, and supported parameters. Prices and context windows for each model are on [Models & Pricing](https://models.litellm.ai).
 
 Browse community plugins in the [Provider Directory](./plugins.mdx).
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'Provider Integrations',
+      path: 'litellm/llms',
+      description: 'View request and response transformations for every supported model provider.',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/llms',
+    },
+    {
+      title: 'Model Pricing and Context Map',
+      path: 'model_prices_and_context_window.json',
+      description: 'Check token pricing, context windows, and supported capabilities across models.',
+      href: 'https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json',
+    },
+  ]}
+/>
 
 <ProviderCatalog />
