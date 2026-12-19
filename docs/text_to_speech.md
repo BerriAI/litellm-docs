@@ -107,6 +107,7 @@ litellm --config /path/to/config.yaml
 | ElevenLabs  |   [Usage](../docs/providers/elevenlabs#text-to-speech-tts)                 |
 | MiniMax     |   [Usage](/docs/providers/minimax)                 |
 | Mistral     |   [Usage](/docs/providers/mistral#text-to-speech)                 |
+| Giggy       |   [Usage](#giggy-text-to-speech)                 |
 
 ## `/audio/speech` to `/chat/completions` Bridge
 
@@ -256,3 +257,56 @@ curl http://0.0.0.0:4000/v1/audio/speech \
 AWS Polly provides neural and standard text-to-speech engines with support for multiple voices and languages.
 
 See the [AWS Polly provider documentation](../docs/providers/aws_polly) for detailed usage examples.
+
+### Giggy Text-to-Speech
+
+[Giggy](https://giggy.ai) provides an OpenAI-compatible `/v1/audio/speech` endpoint across 230+ languages. Set `model` to `openai/giggyspeech`, `api_base` to `https://api.giggy.ai/v1`, and `voice` to a Giggy voice UUID (discoverable via `GET https://api.giggy.ai/v1/voices` or the [Giggy Voice Library](https://giggy.ai/voice-library)).
+
+#### Python SDK Usage
+
+```python showLineNumbers title="Giggy Text-to-Speech SDK Usage"
+import os
+from pathlib import Path
+from litellm import speech
+
+os.environ["GIGGY_API_KEY"] = "giggy_sk_..."
+
+speech_file_path = Path(__file__).parent / "giggy_speech.mp3"
+response = speech(
+    model="openai/giggyspeech",
+    api_base="https://api.giggy.ai/v1",
+    api_key=os.environ["GIGGY_API_KEY"],
+    voice=os.environ["GIGGY_VOICE_ID"],
+    input="Hello from Giggy via LiteLLM.",
+)
+response.stream_to_file(speech_file_path)
+```
+
+#### LiteLLM Proxy Usage
+
+**Setup Config:**
+
+```yaml showLineNumbers title="Giggy Proxy Configuration"
+model_list:
+- model_name: giggy-tts
+  litellm_params:
+    model: openai/giggyspeech
+    api_base: https://api.giggy.ai/v1
+    api_key: os.environ/GIGGY_API_KEY
+```
+
+**Make Request:**
+
+```bash showLineNumbers title="Giggy TTS Request"
+curl http://0.0.0.0:4000/v1/audio/speech \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "giggy-tts",
+    "input": "Hello from Giggy via LiteLLM.",
+    "voice": "<your-giggy-voice-uuid>"
+  }' \
+  --output giggy_speech.mp3
+```
+
+See the [Giggy Speech API documentation](https://giggy.ai/docs/speech-api) for voice discovery and pricing details.
