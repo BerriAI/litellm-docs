@@ -143,6 +143,25 @@ guardrails:
       }
 ```
 
+`plugins_used` replaces the [default plugin list](#default-config-used). A config without `plugins_used` keeps the default list.
+
+To turn off only some detectors and keep the rest of the defaults, list them under `plugins_removed`:
+
+```yaml
+guardrails:
+  - guardrail_name: "hide-secrets"
+    litellm_params:
+      guardrail: "hide-secrets"
+      mode: "pre_call"
+      detect_secrets_config: {
+        "plugins_removed": [
+          {"name": "Base64HighEntropyString"}
+        ]
+      }
+```
+
+`plugins_removed` applies to `plugins_used` when both are set. Each entry is a `{"name": ...}` object. The proxy logs a warning when the guardrail loads for a name that matches no detector in the list, and ignores a `plugins_removed` in any other shape with a warning.
+
 **2. Start proxy**
 
 Run with `--detailed_debug` for more detailed logs. Use in dev only. 
@@ -236,7 +255,7 @@ _default_detect_secrets_config = {
         },
         {
             "name": "BittrexDetector",
-            "path": _custom_plugins_path + "/beamer_api_token.py",
+            "path": _custom_plugins_path + "/bittrex.py",
         },
         {
             "name": "BitbucketDetector",
@@ -244,7 +263,7 @@ _default_detect_secrets_config = {
         },
         {
             "name": "BeamerApiTokenDetector",
-            "path": _custom_plugins_path + "/bittrex.py",
+            "path": _custom_plugins_path + "/beamer_api_token.py",
         },
         {
             "name": "ClojarsApiTokenDetector",
