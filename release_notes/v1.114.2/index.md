@@ -2,7 +2,7 @@
 title: "LiteLLM v1.114.2 puts spend reconciliation and prompt cache alerts behind flags"
 description: "Spend reconciliation and prompt cache alerts stay off unless their experimental flag is set, customer creation accepts per-model limits again, and Entra SCIM can use the LiteLLM user ID."
 slug: "v1-114-2"
-date: 2026-12-19T02:40:00
+date: 2026-12-19T02:35:59
 authors:
   - name: Krrish Dholakia
     title: CEO, LiteLLM
