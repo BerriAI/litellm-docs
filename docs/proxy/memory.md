@@ -11,13 +11,13 @@ Save a fact once and find it in a later session without knowing its key. Facts a
 
 This beta requires a gateway build that includes [LiteLLM #59860](https://github.com/BerriAI/litellm/pull/59860). Apply the gateway database migration before you enable it. The migration adds columns and indexes to the existing PostgreSQL memory table. Existing key-value entries stay separate and keep their current API.
 
-### Enable scoped memory
+### Enable memory search
 
 Add this setting to `config.yaml` and restart the gateway workers. PostgreSQL handles keyword search without an embedding model or an AWS account.
 
 ```yaml
 litellm_settings:
-  memory_v2_enabled: true
+  memory_search_enabled: true
 ```
 
 Use a virtual key tied to a gateway user, or a JWT that your gateway maps to that user. Set `LITELLM_PROXY_API_BASE` to the gateway root URL and `LITELLM_API_KEY` to the credential.
@@ -52,7 +52,7 @@ The gateway exposes four tools. Include `"litellm_tool_target":"litellm_memory"`
 
 Open **Memory** as an admin. Older builds only show the key-value table (top). With the beta enabled, **Memory settings** appears above the table (bottom).
 
-![Memory page before and after enabling scoped memory](/img/memory-settings-upgrade.png)
+![Memory page before and after enabling memory search](/img/memory-settings-upgrade.png)
 
 ### Add semantic search (optional)
 
@@ -78,7 +78,7 @@ Grant the gateway role `s3vectors:PutVectors`, `s3vectors:QueryVectors`, `s3vect
 
 ```yaml
 litellm_settings:
-  memory_v2_enabled: true
+  memory_search_enabled: true
   memory_embedding_model: memory-embeddings
   memory_s3_vector_index: "example-memory-vectors:facts"
 ```
