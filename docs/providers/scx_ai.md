@@ -29,9 +29,10 @@ import TabItem from '@theme/TabItem';
 | Model | Description | Context Window | Max Output |
 |-------|-------------|----------------|------------|
 | `scx-ai/GLM-5.2` | Z.ai GLM-5.2, a 753B sparse MoE for long-horizon agentic coding | 1,048,576 tokens | 131,072 tokens |
+| `scx-ai/GLM-5.4` | Z.ai GLM-5.4, a 750B Loop Transformer for coding and agent work taking text and image input | 1,048,576 tokens | 131,072 tokens |
 | `scx-ai/Qwen3.8-Max` | Alibaba Qwen3.8 Max, a 2.4T sparse MoE taking text and image input | 1,000,000 tokens | 131,072 tokens |
 
-Both models support reasoning, function calling, JSON mode and JSON schema output. `scx-ai/Qwen3.8-Max` additionally accepts image input. Prompt caching is applied automatically on both, and cache hits are reported in `usage.prompt_tokens_details.cached_tokens` and billed at the cached input rate.
+All three models support reasoning, function calling, JSON mode and JSON schema output. `scx-ai/GLM-5.4` and `scx-ai/Qwen3.8-Max` additionally accept image input. Prompt caching is applied automatically on all three, and cache hits are reported in `usage.prompt_tokens_details.cached_tokens` and billed at the cached input rate.
 
 ## Required Variables
 
