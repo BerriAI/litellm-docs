@@ -633,6 +633,7 @@ model_list:
     litellm_params:
       model: auto_router/emissary
       api_key: os.environ/EMISSARY_API_KEY
+      drop_params: true
       emissary_router_config:
         router_model: emissary-model-router-shared-v4
         default: claude-sonnet-5.5
@@ -655,6 +656,8 @@ router_settings:
 ```
 
 Set `EMISSARY_API_KEY` and the provider keys on the gateway, start `litellm --config config.yaml`, and send requests with `model: emissary-coding`.
+
+`drop_params: true` matters when the mapped groups span providers. Coding agents that use OpenAI's API send parameters such as `prompt_cache_key` that Anthropic rejects. Without it, a request Emissary sends to an Anthropic group fails with `UnsupportedParamsError`. The dashboard form has no field for it, so for a router created there, set `drop_params: true` under `litellm_settings`, which applies it to the whole gateway.
 
 The labels are Emissary's names for the models of the router model you choose. The dashboard form shows them, and so does `GET https://api.withemissary.com/v1/router-models` with your Emissary key, which also lists the presets of each router model.
 
