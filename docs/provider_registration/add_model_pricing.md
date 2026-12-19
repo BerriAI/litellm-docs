@@ -88,7 +88,7 @@ When a provider announces a price change ahead of time, such as a promotion that
         "output_cost_per_token": 5e-06,
         "scheduled_pricing": [
             {
-                "effective_at": "2026-12-01",
+                "effective_at": "2026-12-01T00:00:00Z",
                 "source": "https://example.com/pricing",
                 "input_cost_per_token": 2e-06,
                 "output_cost_per_token": 1e-05
@@ -98,9 +98,9 @@ When a provider announces a price change ahead of time, such as a promotion that
 }
 ```
 
-`effective_at` is either a calendar date (`YYYY-MM-DD`), read as 00:00 UTC on that day, or a timestamp to the second with `Z` or a UTC offset, such as `2026-12-01T00:00:00-08:00`. Use the timestamp whenever the provider states an hour. `source` is an optional link to the announcement.
+`effective_at` must be a timestamp to the second with `Z` or a UTC offset, such as `2026-12-01T00:00:00Z` or `2026-12-01T00:00:00-08:00`. A bare date without a time (such as `2026-12-01`) is refused by the cost map schema check and skipped at runtime. `source` is an optional link to the announcement.
 
-LiteLLM checks the schedule once per UTC hour, on the first price or model info lookup of that hour. Every entry whose `effective_at` has passed is then written onto the entry in memory, oldest first, so a later entry wins for a key that two entries change. A price key set to `null` is removed. A date or an on-the-hour time switches on time, and any other time switches at the start of the next UTC hour. From then on requests are billed at the new price, and `get_model_info`, `/model/info` and the Admin UI show it. The price used is the one in the cost map when the cost is computed, so a batch that finishes after the switch is billed at the new price. The switch needs no cost map reload, so a proxy that runs on the bundled cost map with no outbound network access still switches once it runs a release that carries the entry. The standalone Rust gateway does not read `scheduled_pricing` yet.
+LiteLLM checks the schedule once per UTC hour, on the first price or model info lookup of that hour. Every entry whose `effective_at` has passed is then written onto the entry in memory, oldest first, so a later entry wins for a key that two entries change. A price key set to `null` is removed. An on-the-hour time switches on time, and any other time switches at the start of the next UTC hour. From then on requests are billed at the new price, and `get_model_info`, `/model/info` and the Admin UI show it. The price used is the one in the cost map when the cost is computed, so a batch that finishes after the switch is billed at the new price. The switch needs no cost map reload, so a proxy that runs on the bundled cost map with no outbound network access still switches once it runs a release that carries the entry. The standalone Rust gateway does not read `scheduled_pricing` yet.
 
 A promotion needs two entries, one for the start with the promotional prices and one for the end that restores the regular prices. Prices set through `register_model`, a deployment's `model_info` or per-request custom pricing still win over the schedule.
 
