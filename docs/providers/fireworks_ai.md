@@ -165,6 +165,8 @@ The proxy returns the `model_name` you configured, such as `auto`, in the respon
 
 <SinceVersion v="1.113.2" /> Successful FireRouter calls on chat completions, `/v1/messages`, and `/v1/responses` record the served model from Fireworks' `x-firerouter-served-model` response header in `SpendLogs` and `StandardLoggingPayload` (`model`), while `model_group` keeps the configured router alias such as `auto`. The value is logged as the bare header string, for example `glm-5p3-flash`, whereas a direct call to the same model logs its full `fireworks_ai/accounts/fireworks/models/...` path, so per-model spend views show two names when you use both routes. `/v1/completions` (text completions), failed or blocked requests, and Prometheus spend metrics keep the router name. Per-model budgets (`model_max_budget`) on direct FireRouter calls still count against the requested router model name.
 
+<SinceVersion v="1.112.9" /> FireRouter calls through `/v1/messages`, `generateContent`, `streamGenerateContent`, and `/v1beta/interactions` return the `llm_provider-x-firerouter-served-model` and `llm_provider-x-firerouter-trace-id` response headers on both streaming and non-streaming requests, matching `/v1/chat/completions` and `/v1/responses`.
+
 ### Closed-model credentials
 
 Fireworks does not resell closed models. When a `firerouter` route includes Claude or GPT, Fireworks calls that provider under your own account, using either [Provider Keys](https://docs.fireworks.ai/nexus/provider-keys) stored on your Fireworks account or an `x-anthropic-api-key` or `x-openai-api-key` header on the request. A header takes precedence over a stored Provider Key
