@@ -830,7 +830,7 @@ All supported models can be found here: https://studio.nebius.ai/models/embeddin
 
 ## Voxell Forge Embedding Models
 
-[Voxell Forge](https://voxell.ai/forge/) exposes an OpenAI-compatible `/v1/embeddings` endpoint at `https://api.voxell.ai/v1`, so LiteLLM routes to it directly with the `openai/` model prefix and `api_base="https://api.voxell.ai/v1"` with no extra SDK dependencies. Both tiers support server-side L2-normalized Matryoshka truncation via `dimensions` and asymmetric retrieval conditioning via `input_type` (`"document"` or `"query"`).
+[Voxell Forge](https://voxell.ai/forge/) exposes an OpenAI-compatible `/v1/embeddings` endpoint at `https://api.voxell.ai/v1`, so LiteLLM routes to it directly with the `openai/` model prefix and `api_base="https://api.voxell.ai/v1"` with no extra SDK dependencies. Tiers support server-side L2-normalized Matryoshka truncation via `dimensions` and asymmetric retrieval conditioning via `input_type` (`"document"` or `"query"`). Published primary-source retrieval receipts (`87%` answer@1 across `980,885` passages) and zero-install Streamable HTTP MCP docs are available at [voxell.ai/retrieval](https://voxell.ai/retrieval/) and [voxell.ai/mcp](https://voxell.ai/mcp/).
 
 <Tabs>
 <TabItem value="sdk" label="SDK">
@@ -841,8 +841,17 @@ from litellm import embedding
 
 os.environ["FORGE_API_KEY"] = "your-forge-api-key"
 
+# Free sandbox tier (1024d)
 response = embedding(
     model="openai/turbo",
+    api_base="https://api.voxell.ai/v1",
+    api_key=os.environ["FORGE_API_KEY"],
+    input=["good morning from litellm"],
+)
+
+# Compact production default: Preon (384d, $0.04 / 1M tokens)
+preon_response = embedding(
+    model="openai/preon",
     api_base="https://api.voxell.ai/v1",
     api_key=os.environ["FORGE_API_KEY"],
     input=["good morning from litellm"],
@@ -861,13 +870,18 @@ pro_response = embedding(
 </TabItem>
 <TabItem value="proxy" label="PROXY">
 
-Configure `openai/turbo` and `openai/pro` in your LiteLLM Proxy `config.yaml`:
+Configure `openai/turbo`, `openai/preon`, and `openai/pro` in your LiteLLM Proxy `config.yaml`:
 
 ```yaml
 model_list:
   - model_name: voxell-turbo
     litellm_params:
       model: openai/turbo
+      api_base: https://api.voxell.ai/v1
+      api_key: os.environ/FORGE_API_KEY
+  - model_name: voxell-preon
+    litellm_params:
+      model: openai/preon
       api_base: https://api.voxell.ai/v1
       api_key: os.environ/FORGE_API_KEY
   - model_name: voxell-pro
@@ -887,9 +901,8 @@ curl -X POST 'http://0.0.0.0:4000/v1/embeddings' \
   -H "Authorization: Bearer $LITELLM_API_KEY" \
   -H 'Content-Type: application/json' \
   -d '{
-    "model": "voxell-pro",
-    "input": ["good morning from litellm"],
-    "dimensions": 1024
+    "model": "voxell-preon",
+    "input": ["good morning from litellm"]
   }'
 ```
 
@@ -903,6 +916,8 @@ API keys (`FORGE_API_KEY`) can be created at https://dash.voxell.ai (`turbo` is 
 | Model Name | Dimensions | Pricing | Function Call |
 |---|---|---|---|
 | `openai/turbo` | `1024` (MRL `256..1024`) | `$0` free tier | `embedding(model="openai/turbo", api_base="https://api.voxell.ai/v1", api_key=os.environ["FORGE_API_KEY"], input=input)` |
-| `openai/pro` | `2560` (MRL `256..2560`) | `$0.25 / 1M` tokens | `embedding(model="openai/pro", api_base="https://api.voxell.ai/v1", api_key=os.environ["FORGE_API_KEY"], input=input)` |
+| `openai/preon` | `384` (Smart Dictionary conditioning) | `$0.04 / 1M` tokens | `embedding(model="openai/preon", api_base="https://api.voxell.ai/v1", api_key=os.environ["FORGE_API_KEY"], input=input)` |
+| `openai/pro` | `2560` (MRL `256..2560`) | `$0.12 / 1M` tokens | `embedding(model="openai/pro", api_base="https://api.voxell.ai/v1", api_key=os.environ["FORGE_API_KEY"], input=input)` |
+| `openai/ingot` | `4096` (Ultra tier) | `$0.40 / 1M` tokens | `embedding(model="openai/ingot", api_base="https://api.voxell.ai/v1", api_key=os.environ["FORGE_API_KEY"], input=input)` |
 
 
