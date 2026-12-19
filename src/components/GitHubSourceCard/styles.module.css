@@ -1,11 +1,13 @@
 .wrap {
   display: grid;
   gap: 0.85rem;
+  max-width: 50rem;
   margin: 1.25rem 0 1.5rem;
 }
 
 .single {
   grid-template-columns: minmax(0, 1fr);
+  max-width: 42rem;
 }
 
 .pair {
