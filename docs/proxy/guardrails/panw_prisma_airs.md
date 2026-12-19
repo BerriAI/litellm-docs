@@ -151,7 +151,7 @@ export PANW_PRISMA_AIRS_API_BASE="https://custom-endpoint.com"
 | `profile_id` | PANW AI security profile ID (takes precedence over `profile_name`) | Per-request only |
 | `user_ip` | User IP address for tracking in Prisma AIRS | Per-request only |
 | `app_name` | Application identifier (prefixed with "LiteLLM-") | Per-request > config > "LiteLLM" |
-| `app_user` | Custom user identifier for tracking in Prisma AIRS | `app_user` > `user` > "litellm_user" |
+| `app_user` | Custom user identifier for tracking in Prisma AIRS. A value over 100 bytes is shortened as per [Transaction Tracking](#transaction-tracking) and a non-text value is sent as its JSON text | `app_user` > `user` > "litellm_user" |
 
 ```json
 {
@@ -273,6 +273,7 @@ guardrails:
 | Network Error | Block (500) | Allow (`:unscanned`) |
 | 5xx Server Error | Block (500) | Allow (`:unscanned`) |
 | Content Blocked | Block (400) | Block (400) |
+| Request metadata the scan cannot send as JSON, like `NaN` | Refuse (400) | Refuse (400) |
 
 Authentication and configuration errors (401, 403, invalid profile) always block. Only transient errors (429, timeout, network) trigger fail-open.
 
@@ -301,7 +302,7 @@ guardrails:
 
 ### Transaction Tracking
 
-For standard request/response scans, `tr_id` maps to `litellm_call_id`. MCP tool scans use the parent `litellm_call_id` when available; if missing, PANW synthesizes a fallback MCP transaction ID. The real limitation is correlation loss: synthesized MCP `tr_id` values are not grouped with the parent request's prompt/response scans in AIRS dashboards.
+For standard request/response scans, `tr_id` maps to `litellm_call_id`. Prisma AIRS will reject a `tr_id` or `app_user` that is longer than 100 bytes, so LiteLLM will send a longer value as its start (at most 83 bytes, never cut in the middle of a character), a dash and the first 16 hex characters of its SHA-256. The same call id will always give the same `tr_id`, so a call's prompt and response scans will remain paired, but a shortened `tr_id` will no longer match the `x-litellm-call-id` response header. MCP tool scans will use the parent `litellm_call_id` if available. Otherwise, PANW will synthesize a fallback MCP transaction ID. The real constraint is the loss of correlation: the synthesized MCP `tr_id` values are not correlated to the parent request's prompt/response scans in the AIRS dashboards.
 
 By default, LiteLLM generates a UUID for `litellm_call_id`. To provide your own:
 
