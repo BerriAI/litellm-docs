@@ -2319,6 +2319,7 @@ const providersSidebar = {
       "providers/perplexity_embedding",
       "providers/perplexity_orchestrator",
     ] },
+    "providers/portweights",
     "providers/predibase",
     "providers/prism",
     "providers/publicai",
