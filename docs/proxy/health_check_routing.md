@@ -337,7 +337,7 @@ The value is the number of failures **tolerated** before cooldown. `0` means coo
 
 - **If all deployments are unhealthy, the filter is bypassed.** Traffic keeps flowing rather than returning no deployment at all. Requests will fail, but the router keeps trying.
 
-- **Health check failures and request failures share the same counters.** When `allowed_fails_policy` is set, both sources increment the same `failed_calls` counter. A deployment at 1 health check failure that then receives 1 failing request will hit the threshold for `AllowedFails: 1` and enter cooldown.
+- **Health check failures and request failures share the same counters.** When `allowed_fails_policy` is set, both sources increment the same `failed_calls` counter. A deployment at 1 health check failure that then receives 1 failing request will hit the threshold for `AllowedFails: 1` and enter cooldown. For a deployment with [Kubernetes pod discovery](./cache_aware_routing.md#session-affinity-and-retries), the failures of all its pods add to this counter, and past the threshold only the failing pod cools down while another of the deployment's pods is available. <SinceVersion v="1.116.0" />
 
 
 ## Debugging
