@@ -514,11 +514,11 @@ Top-level key. Set it on a [Global Control Plane](./global_control_plane.md) to 
 
 ### scim_settings - Reference
 
-<SinceVersion v="1.114.2" /> Top-level key for SCIM 2.0 provisioning behavior. See [SCIM with LiteLLM](../tutorials/scim_litellm.md#map-scim-username-to-user_id-microsoft-entra-id).
+Top-level key for SCIM 2.0 provisioning behavior. See [SCIM with LiteLLM](../tutorials/scim_litellm.md#map-scim-username-to-user_id-microsoft-entra-id).
 
 | Name | Type | Default | Description |
 |------|------|---------|-------------|
-| attribute_mapping.userName | string | unset | Set to `user_id` to return `user_id` as SCIM `userName` on reads, match `userName eq` filters only against `user_id`, mark `userName` immutable in the SCIM User schema, require `userName` on create, and reject conflicting email re-keys (`409`) or `userName` mutations (`400`, `scimType: "mutability"`). Does not migrate existing accounts; reconcile mismatched user IDs before enabling |
+| attribute_mapping.userName | string | unset | <SinceVersion v="1.114.2" /> Set to `user_id` to return `user_id` as SCIM `userName` on reads, match `userName eq` filters only against `user_id`, mark `userName` immutable in the SCIM User schema, require `userName` on create, and reject conflicting email re-keys (`409`) or `userName` mutations (`400`, `scimType: "mutability"`). Does not migrate existing accounts; reconcile mismatched user IDs before enabling |
 
 ### router_settings - Reference
 
