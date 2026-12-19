@@ -19,6 +19,7 @@ Extraction models read a text, and optionally images, and fill in the typed fiel
 | Provider | Model | Credentials | Images |
 |----------|-------|-------------|--------|
 | [Cloudflare Clairic](https://developers.cloudflare.com/workers-ai/models/clairic/) | `cloudflare/@cf/cloudflare/clairic` or `cloudflare/clairic` | `CLOUDFLARE_API_KEY` and `CLOUDFLARE_ACCOUNT_ID`, or `api_base` | Yes |
+| [Levanto Sage](./providers/levanto.md#sage-extraction) | `levanto/levanto-sage-2` or `levanto/sage-latest` | `LEVANTO_API_KEY`, optional `LEVANTO_BASE_URL` | No |
 
 Both model names call the `@cf/cloudflare/clairic` run URL on Cloudflare. The key comes from `api_key` or `CLOUDFLARE_API_KEY`. The API base comes from `api_base`, then `CLOUDFLARE_API_BASE`, then `https://api.cloudflare.com/client/v4/accounts/<CLOUDFLARE_ACCOUNT_ID>/ai/run`. An `api_base` can be the account URL `https://api.cloudflare.com/client/v4/accounts/<account_id>`, with or without `/ai/run` or `/ai/v1` on the end. Without a key, or without an account ID or `api_base`, LiteLLM answers 400 before calling Cloudflare.
 
