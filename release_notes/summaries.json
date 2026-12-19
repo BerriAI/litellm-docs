@@ -1,6 +1,17 @@
 [
   {
     "folders": [
+      "v1.114.2"
+    ],
+    "title": "LiteLLM v1.114.2 puts spend reconciliation and prompt cache alerts behind flags",
+    "points": [
+      "Spend reconciliation and prompt cache alerts stay off unless `LITELLM_ENABLE_EXPERIMENTAL_SPEND_RECONCILIATION=true` or `LITELLM_ENABLE_EXPERIMENTAL_PROMPT_CACHE_ALERTS=true` is set.",
+      "Before you upgrade, set the flag for each of the two features you use, or `GET /spend/capture_rate` returns 404 and prompt cache alerts stop firing.",
+      "`POST /customer/new` accepts per-model `model_rpm_limit` and `model_tpm_limit` again, and Entra SCIM can return the LiteLLM user ID as `userName`."
+    ]
+  },
+  {
+    "folders": [
       "v1.114.1",
       "v1.113.7",
       "v1.112.9",
@@ -218,17 +229,6 @@
     "points": [
       "Key auth works again behind a self-managed PgBouncer, broken since v1.112.0.",
       "The proxy starts on pods with a read-only root filesystem and no writable temp directory.",
-      "`/v1beta/agents` now answers 400 when a request sets `api_base`, so set `GEMINI_API_BASE` on the proxy instead."
-    ]
-  },
-  {
-    "folders": [
-      "v1.108.25"
-    ],
-    "title": "LiteLLM v1.108.25 (LTS) fixes streamed SDK cost and GitHub Copilot logins",
-    "points": [
-      "Streamed SDK calls report their `response_cost` again after the stream ends, instead of 0.0.",
-      "GitHub Copilot logins work with a custom GitHub App and on GHE.com tenants.",
       "`/v1beta/agents` now answers 400 when a request sets `api_base`, so set `GEMINI_API_BASE` on the proxy instead."
     ]
   }
