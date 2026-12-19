@@ -18,16 +18,16 @@ Create keys, track spend, add models without worrying about the config / CRUD en
 <GitHubSourceCard
   items={[
     {
-      title: 'Admin UI Source',
-      path: 'litellm/ui/litellm-dashboard',
-      description: 'Explore the Next.js dashboard components, virtual key flows, and UI build scripts.',
-      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/ui/litellm-dashboard',
+      title: 'LiteLLM on GitHub',
+      path: 'BerriAI/litellm',
+      description: 'Explore the open-source AI Gateway repository, quickstart setup, and issue tracker.',
+      href: 'https://github.com/BerriAI/litellm',
     },
     {
-      title: 'Proxy Backend Endpoints',
-      path: 'litellm/proxy',
-      description: 'Inspect the FastAPI gateway server, authentication handlers, and admin endpoints.',
-      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/proxy',
+      title: 'Latest Releases',
+      path: 'BerriAI/litellm/releases',
+      description: 'Check recent Admin UI updates, container image tags, and release notes.',
+      href: 'https://github.com/BerriAI/litellm/releases',
     },
   ]}
 />
