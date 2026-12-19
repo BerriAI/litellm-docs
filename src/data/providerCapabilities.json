@@ -910,6 +910,12 @@
       "images"
     ]
   },
+  "providers/uplinkswitch": {
+    "prefix": "uplinkswitch",
+    "capabilities": [
+      "chat"
+    ]
+  },
   "providers/v0": {
     "prefix": "v0",
     "capabilities": [
