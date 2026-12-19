@@ -259,6 +259,7 @@ const sidebars = {
             "observability/datadog",
             "observability/hex",
             { type: "doc", id: "observability/gcs_bucket_integration", className: "sidebar-enterprise" },
+            "observability/logbrew",
             "observability/newrelic",
             "observability/parseable",
             "observability/posthog_integration",
