@@ -2314,6 +2314,7 @@ const providersSidebar = {
     "providers/nvidia_riva",
     "providers/oci",
     "providers/openinfer",
+    "providers/openrelay",
     "providers/ovhcloud",
     { type: "category", label: "Perplexity AI", className: "sidebar-provider", link: { type: "doc", id: "providers/perplexity" }, items: [
       "providers/perplexity_embedding",
