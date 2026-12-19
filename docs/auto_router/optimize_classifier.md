@@ -597,7 +597,7 @@ If the judge fails, Switchyard uses the picker's default. If LiteLLM cannot tran
 
 [Emissary](https://withemissary.com) ranks which of your model groups should serve each request. The Emissary auto router sends the request to Emissary's routing API, serves Emissary's top pick from your own deployments with your own provider keys, and then reports the served model and its token usage back to Emissary. Emissary only makes the routing decision; LiteLLM still makes every provider call. The router supports Chat Completions, Anthropic Messages, and Responses, with or without streaming.
 
-The Emissary auto router is a separate Auto Router strategy. Use `model: auto_router/emissary` and `emissary_router_config` under `litellm_params`. It needs an Emissary API key, which you can set as `EMISSARY_API_KEY` on the gateway or store with the router.
+The Emissary auto router is a separate Auto Router strategy. Use `model: auto_router/emissary` and `emissary_router_config` under `litellm_params`. It needs an Emissary platform API key. Create an Emissary account at [withemissary.com](https://www.withemissary.com), then create the key under **Settings > Credentials** in the Emissary dashboard. Set it as `EMISSARY_API_KEY` on the gateway, or store it with the router. Emissary doesn't need your provider keys, because LiteLLM makes every provider call.
 
 ### Set up in the dashboard
 
