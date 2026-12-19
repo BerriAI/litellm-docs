@@ -10,7 +10,7 @@ import TabItem from '@theme/TabItem';
 
 Redis is LiteLLM's default cache and the only one shared across workers and replicas. Valkey, AWS
 ElastiCache and GCP Memorystore all speak the Redis protocol, so everything on this page applies to
-them too.
+them too. [Dragonfly](https://www.dragonflydb.io/) is Redis-compatible as well, with one server flag to set for rate limiting; see [Dragonfly](#dragonfly).
 
 ## Connect the proxy to Redis
 
@@ -73,6 +73,22 @@ Then run the proxy:
 ```shell
 $ litellm --config /path/to/config.yaml
 ```
+
+## Dragonfly
+
+[Dragonfly](https://www.dragonflydb.io/) ([source on GitHub](https://github.com/dragonflydb/dragonfly)) is a Redis-compatible in-memory data store. Point `REDIS_HOST` and `REDIS_PORT`, or `cache_params`, at it the same way you would for Redis. Start it with `--default_lua_flags=allow-undeclared-keys`:
+
+```bash
+docker run -d --name dragonfly -p 6379:6379 --ulimit memlock=-1 \
+  docker.dragonflydb.io/dragonflydb/dragonfly \
+  --default_lua_flags=allow-undeclared-keys
+```
+
+The proxy's rate limiter runs a Lua script that reads and writes keys it derives inside the script, such as `<key>:tokens`, without listing them in `KEYS`. Redis allows that. Dragonfly rejects it by default with `script tried accessing undeclared key`, and the proxy logs `Redis Lua script failed for slot group 0`. Requests still succeed, but the limit loosens. With an `rpm_limit` of 2 across two workers, the third and fourth requests returned 200 on Dragonfly without the flag, while Redis and Dragonfly with the flag returned 429 from the third.
+
+Do not start Dragonfly with `--cache_mode=true`. Cache mode evicts keys when memory runs low, and the same instance holds rate limit counters and spend state next to the response cache. See [Keep embeddings from evicting rate limits and spend](#keep-embeddings-from-evicting-rate-limits-and-spend).
+
+Tested with LiteLLM v1.111.1 and Dragonfly v2.1 against Redis 8 as a control, on a proxy with two workers and Postgres. The checks were response caching (an identical request returns a cache hit), `/cache/ping`, virtual key creation, and an `rpm_limit` enforced across both workers. In the SDK, `RedisCache` set, get, TTL expiry, pipelined writes, batch reads, increment, delete and list push and pop, plus `Cache(type="redis")` hits for completions and embeddings, matched Redis. A single standalone server without authentication or TLS was used. Dragonfly clusters, Sentinel, IAM authentication, and the `redis-semantic` and `valkey-semantic` caches were not tested.
 
 ## Namespace
 
