@@ -93,7 +93,7 @@ litellm --config /path/to/config.yaml
 ```bash
 curl -L -X POST 'http://0.0.0.0:4000/v1/images/generations' \
 -H 'Content-Type: application/json' \
--H 'Authorization: Bearer $LITELLM_VIRTUAL_KEY' \
+-H "Authorization: Bearer $LITELLM_VIRTUAL_KEY" \
 -d '{
     "model": "amazon.nova-canvas-v1:0",
     "prompt": "A cute baby sea otter"
@@ -105,7 +105,7 @@ curl -L -X POST 'http://0.0.0.0:4000/v1/images/generations' \
 ```bash
 curl -L -X POST 'http://0.0.0.0:4000/v1/images/generations' \
 -H 'Content-Type: application/json' \
--H 'Authorization: Bearer $LITELLM_VIRTUAL_KEY' \
+-H "Authorization: Bearer $LITELLM_VIRTUAL_KEY" \
 -d '{
     "model": "amazon.nova-canvas-v1:0",
     "prompt": "A cute baby sea otter",

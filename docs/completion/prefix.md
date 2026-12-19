@@ -117,7 +117,7 @@ Call the `/model/info` endpoint to get a list of models + their supported params
 
 ```bash
 curl -X GET 'http://0.0.0.0:4000/v1/model/info' \
--H 'Authorization: Bearer $LITELLM_KEY' \
+-H "Authorization: Bearer $LITELLM_KEY" \
 ```
 </TabItem>
 </Tabs>
