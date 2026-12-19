@@ -27,7 +27,7 @@ On Responses requests, Lakera v2 also treats `instructions` as a system message 
 
 For non-streaming Chat Completions, `post_call` reads assistant text from `choices[].message.content`. Native Responses `output[]` and Anthropic Messages response `content[]` are outside that output check. MCP tool calls and A2A agent messages are outside the verified coverage above.
 
-The older `lakera` guardrail (Lakera v1) sends only system, user and assistant messages to Lakera, so tool outputs (`role: tool` messages) reach the model without being screened. Use `lakera_v2` to screen tool outputs.
+The older `lakera` guardrail (Lakera v1) sends Lakera only the last system, user and assistant message, so earlier messages and tool outputs (`role: tool` messages) reach the model without being screened. Use `lakera_v2` to screen tool outputs.
 
 ## Quick Start
 ### 1. Define Guardrails on your LiteLLM config.yaml 
