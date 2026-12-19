@@ -855,6 +855,12 @@
       "chat"
     ]
   },
+  "providers/sinfano": {
+    "prefix": "sinfano",
+    "capabilities": [
+      "chat"
+    ]
+  },
   "providers/snowflake": {
     "prefix": "snowflake",
     "capabilities": [
