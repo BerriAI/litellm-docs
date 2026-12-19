@@ -65,6 +65,7 @@ Decision routes are available <SinceVersion v="1.104.2" />, except the `v1.105.0
 | [Image input on Nace](./providers/nace.md#images), every model id except `drex-v2.0` | `v1.111.0-rc.1` |
 | [JSON input](#json-input) on OpenAI | `v1.112.0-rc.1`, and `v1.108.14` on the 1.108.x LTS line |
 | [Another LiteLLM proxy](#send-decision-calls-through-a-litellm-proxy) as a provider, with `litellm_proxy/` models | `v1.112.0-rc.1`, and `v1.108.15` on the 1.108.x LTS line |
+| [Gemini Decision 2 on Vertex AI](#vertex-ai) | `v1.116.0-rc.1` |
 
 | Feature | Supported | Notes |
 |---------|-----------|-------|
@@ -72,7 +73,7 @@ Decision routes are available <SinceVersion v="1.104.2" />, except the `v1.105.0
 | Logging | Yes | Works across all integrations |
 | Virtual keys, budgets, rate limits | Yes | Normal proxy key auth |
 | Load balancing, fallbacks | Yes | Goes through the router like `/chat/completions` |
-| Image input | OpenAI, Gemini, Cloudflare Clef, Nace (every model id except `drex-v2.0`) and TypeSafe | TypeSafe needs the `TypeSafe-Danger-Zone-Images: true` header. Other providers return a 400, or drop the images under `drop_params` |
+| Image input | OpenAI, Gemini, Vertex AI, Cloudflare Clef, Nace (every model id except `drex-v2.0`) and TypeSafe | TypeSafe needs the `TypeSafe-Danger-Zone-Images: true` header. Other providers return a 400, or drop the images under `drop_params` |
 | JSON input | OpenAI | `azure/` deployments send the parts on as OpenAI does. Other providers, Microsoft Foundry included, return a 400 that names `input_json`, or drop the parts under `drop_params` |
 | Audio and video input | Gemini Decision 1, Gemini Decision 2 and Cloudflare Clef-omni | Other models return a 400, or drop the clips under `drop_params`, unless a [deployment flag](#audio-and-video-on-other-deployments) turns clips on. `openai/` and `azure/` deployments refuse clips whatever the flag says |
 | Streaming | No | |
@@ -83,6 +84,7 @@ Decision routes are available <SinceVersion v="1.104.2" />, except the `v1.105.0
 |----------|---------------|-------------|------------------|--------|
 | [OpenAI](https://developers.openai.com/api/docs/guides/decisions) | `openai/gpt-6-luna` | `OPENAI_API_KEY`, optional `OPENAI_BASE_URL` | `/v1/decisions` | Yes |
 | [Gemini](./providers/gemini.md#decisions) | `gemini/gemini-decision-2` or `gemini/gemini-decision-1` | `GEMINI_API_KEY` | `/v1/decisions`, `/v1/systemone` | Yes |
+| [Vertex AI](#vertex-ai) | `vertex_ai/gemini-decision-2` | `vertex_credentials` or Google Application Default Credentials | `/v1/decisions`, `/v1/systemone` | Yes |
 | [TypeSafe Jev](https://docs.typesafe.ai/api) | `typesafe/jev-latest` | `TYPESAFE_API_KEY`, optional `TYPESAFE_API_BASE` | `/v1/systemone` | With the [images header](#typesafe-images-box-questions-and-long-context) |
 | [OpenRouter](./providers/openrouter.md#decisions-jev) | `openrouter/typesafe/jev-1.14` | `OPENROUTER_API_KEY`, optional `OPENROUTER_API_BASE` | `/v1/systemone` | No |
 | [Fireworks AI](https://docs.fireworks.ai) (private preview) | `fireworks_ai/accounts/fireworks/routers/rune` | `FIREWORKS_AI_API_KEY` or `FIREWORKS_API_KEY`, optional `FIREWORKS_API_BASE` | `/v1/systemone` | No |
@@ -102,7 +104,7 @@ Some of these providers need a newer LiteLLM release than the decision routes, a
 
 The host matters as well as the model. A decision model works only on a provider that LiteLLM has a Decisions integration for. GPT-6 Luna serves decisions on `openai/gpt-6-luna` and on Azure OpenAI as `azure/gpt-6-luna`. AWS Bedrock is not a Decisions provider, so `bedrock/` deployments, `bedrock/converse/` included, and `bedrock_mantle/` deployments of GPT-6 Luna answer chat requests but return `Unknown Decisions provider` on `/v1/decisions`, as an Auto Router decision classifier and in the Decision Model guardrail. Amazon's Decisions endpoint on Bedrock does not accept GPT-6 Luna yet. To classify Auto Router requests with a Bedrock-hosted GPT-6 Luna, use the [LLM classifier](./proxy/auto_routing.md) with `classifier_type: llm`, which calls the model over chat
 
-LiteLLM translates between the two formats, so the route you call does not limit which provider you can use. OpenAI receives OpenAI-format bodies, Gemini receives its native Decisions format and the other providers receive System One bodies. The answers come back in the format of the route you called. Text parts of an OpenAI `input` are joined into the System One `state`, and System One questions are named by their keys when they go to OpenAI
+LiteLLM translates between the two formats, so the route you call does not limit which provider you can use. OpenAI receives OpenAI-format bodies, Gemini and Vertex AI receive Google's native Decisions format and the other providers receive System One bodies. The answers come back in the format of the route you called. Text parts of an OpenAI `input` are joined into the System One `state`, and System One questions are named by their keys when they go to OpenAI
 
 Gemini Decision 1 and Gemini Decision 2 will answer yes/no, choice and rubric score questions with text, images and inline audio/video input. Each request will accept up to 16 images and 20 MiB of decoded image data in total (including remote images downloaded by LiteLLM). Message inputs will preserve the text and image order. Box questions return 400. PDFs and remote audio/video URLs are not mapped by LiteLLM's Decisions input schema. Per-request `api_base` or `base_url` overrides will require an explicit `api_key` in the same request or will return 400 even if the deployment has a key. You can configure custom deployment URLs with their own key. See the [Gemini setup](./providers/gemini.md#decisions).
 
@@ -120,6 +122,26 @@ model_list:
 ```
 
 [Strands Decider](./providers/strands_decider.md) has no default host, so set `STRANDS_DECIDER_API_BASE` or pass `api_base`. vLLM needs v0.32.0 or later, which includes [vllm-project/vllm#59299](https://github.com/vllm-project/vllm/pull/59299), and answers `choice`, `noul` and `score` questions as described in vLLM's [Structured Decisions](https://github.com/vllm-project/vllm/blob/v0.32.0/docs/serving/online_serving/structured_decisions.md) docs. It serves the model architectures listed in its [`READ_STRATEGIES`](https://github.com/vllm-project/vllm/blob/v0.32.0/vllm/entrypoints/generate/structured_decisions/strategies.py#L812), Qwen3 and Qwen3.5 among them. To use vLLM as the Auto Router classifier, see [vLLM](./auto_router/decision_classifiers.md#vllm)
+
+### Vertex AI {#vertex-ai}
+
+Gemini Decision 2 also runs on Vertex AI as `vertex_ai/gemini-decision-2` <SinceVersion v="1.116.0" />, on both routes, with the same questions and inline audio/video input as on the Gemini API. LiteLLM does not apply the Gemini API's 16-image limit on Vertex AI, but the 20 MiB limit on decoded image data per request still applies. LiteLLM signs each request with Google Cloud OAuth, like other `vertex_ai/` models. Set `vertex_credentials` to a service account key file, its JSON, or a Workload Identity Federation config, or leave it out to use Application Default Credentials.
+
+Vertex AI serves the model only in the `global`, `us`, and `eu` locations. The location comes from `vertex_location` on the deployment, then `litellm.vertex_location` in the SDK, then the `VERTEXAI_LOCATION` or `VERTEX_LOCATION` environment variable, and defaults to `global`. LiteLLM moves any `us-` region to `us` and any `europe-` region to `eu`, so `us-central1` calls `us` and `europe-west4` calls `eu`. That includes `europe-west2` (London) and `europe-west6` (Zurich), but Google's `eu` location [covers only EU member states](https://docs.cloud.google.com/gemini/platform/resources/data-residency), so those deployments run in the EU, not in the UK or Switzerland. Any other location, such as `asia-northeast1`, moves to `global` with a warning in the proxy logs. Calls in `us` and `eu` cost 10% more than in `global`, and spend tracking includes that uplift.
+
+The project comes from `vertex_project` on the deployment, then `litellm.vertex_project` in the SDK, then `VERTEXAI_PROJECT`. When none of these is set and `vertex_credentials` or `VERTEXAI_CREDENTIALS` is, the project comes from the credentials' `project_id` or `quota_project_id`, then `GOOGLE_CLOUD_PROJECT`. Without `vertex_credentials`, it comes from `GOOGLE_CLOUD_PROJECT`, then the key file that `GOOGLE_APPLICATION_CREDENTIALS` points to, then the project that Application Default Credentials finds through gcloud or the metadata server. A request with no project from any of these returns 400. LiteLLM sends the same project in the `x-goog-user-project` header, so quota and billing go to the project in the request URL. An `x-goog-user-project` header in `extra_headers` is replaced with it.
+
+```yaml showLineNumbers
+model_list:
+  - model_name: gemini-decision-2
+    litellm_params:
+      model: vertex_ai/gemini-decision-2
+      vertex_project: my-project
+      vertex_location: us
+      vertex_credentials: /path/to/service_account.json
+```
+
+`api_base` on the deployment points it at a Private Service Connect endpoint or a gateway in front of Vertex AI, using the deployment's credentials. LiteLLM adds `/v1` to the base unless it already ends in `/v1` or `/v1beta1`, then adds `/projects/<project>/locations/<location>/decisions`. The proxy rejects a request that sends its own `api_base` or `base_url` unless the admin [allows client-side credentials](./proxy/clientside_auth.md#pass-user-llm-api-keys--api-base). Even then, the request must also send its own Google access token as `api_key`, or it returns 400, so the proxy's Google credentials never go to a host the client picked.
 
 ### Self-hosted Laya and Nimble
 
@@ -235,7 +257,7 @@ A question the model will not answer comes back as `{"type": "refusal", "name": 
 
 ### Image input
 
-OpenAI, Gemini, Cloudflare Clef, Nace and TypeSafe models take `input_image` parts, TypeSafe only with the [images header](#typesafe-images-box-questions-and-long-context) and [Nace](./providers/nace.md#images) only as data URLs, on every model id except `drex-v2.0`. `image_url` is an image URL or a data URL, and `detail` is optional and only used by OpenAI.
+OpenAI, Gemini, Vertex AI, Cloudflare Clef, Nace and TypeSafe models take `input_image` parts, TypeSafe only with the [images header](#typesafe-images-box-questions-and-long-context) and [Nace](./providers/nace.md#images) only as data URLs, on every model id except `drex-v2.0`. `image_url` is an image URL or a data URL, and `detail` is optional and only used by OpenAI.
 
 ```bash showLineNumbers
 curl -X POST 'http://0.0.0.0:4000/v1/decisions' \
@@ -480,7 +502,7 @@ curl -X POST 'http://0.0.0.0:4000/v1/systemone' \
 -d @request.json
 ```
 
-LiteLLM looks at the cost map to work out which models get the clips, and the cost map marks `gemini/gemini-decision-1`, `gemini/gemini-decision-2` and `cloudflare/clef-omni`. The map bundled in versions prior to `v1.116.0-rc.1` doesn't include `gemini/gemini-decision-2` so a proxy using that map would need [the deployment flags on the Gemini page](./providers/gemini.md#decisions). Clips being sent to another model get a 400 that names `audio` or `videos` before the provider is even called. With `drop_params` on LiteLLM just drops the clips (malformed or not) and passes on the rest of the request. Deployments on `openai/` and `azure/` will simply reject the clips regardless of what the flags say.
+LiteLLM looks at the cost map to work out which models get the clips, and the cost map marks `gemini/gemini-decision-1`, `gemini/gemini-decision-2`, `vertex_ai/gemini-decision-2` and `cloudflare/clef-omni`. The map bundled in versions prior to `v1.116.0-rc.1` doesn't include `gemini/gemini-decision-2` so a proxy using that map would need [the deployment flags on the Gemini page](./providers/gemini.md#decisions). Clips being sent to another model get a 400 that names `audio` or `videos` before the provider is even called. With `drop_params` on LiteLLM just drops the clips (malformed or not) and passes on the rest of the request. Deployments on `openai/` and `azure/` will simply reject the clips regardless of what the flags say.
 
 ### Audio and video on other deployments
 
