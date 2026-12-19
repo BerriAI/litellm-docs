@@ -133,7 +133,7 @@ model_list:
       vertex_credentials: /path/to/service_account.json
 ```
 
-`api_base` on the deployment points it at a Private Service Connect endpoint or a gateway in front of Vertex AI, using the deployment's credentials. LiteLLM adds `/v1` to the base unless it already ends in `/v1` or `/v1beta1`, then adds `/projects/<project>/locations/<location>/decisions`. A request to the proxy that sends its own `api_base` or `base_url` must also send its own Google access token as `api_key`, or it returns 400, so the proxy's Google credentials never go to a host the client picked.
+`api_base` on the deployment points it at a Private Service Connect endpoint or a gateway in front of Vertex AI, using the deployment's credentials. LiteLLM adds `/v1` to the base unless it already ends in `/v1` or `/v1beta1`, then adds `/projects/<project>/locations/<location>/decisions`. The proxy rejects a request that sends its own `api_base` or `base_url` unless the admin [allows client-side credentials](./proxy/clientside_auth.md#pass-user-llm-api-keys--api-base). Even then, the request must also send its own Google access token as `api_key`, or it returns 400, so the proxy's Google credentials never go to a host the client picked.
 
 ### Self-hosted Laya and Nimble
 
@@ -494,7 +494,7 @@ curl -X POST 'http://0.0.0.0:4000/v1/systemone' \
 -d @request.json
 ```
 
-LiteLLM looks at the cost map to work out which models get the clips, and the cost map marks `gemini/gemini-decision-1`, `gemini/gemini-decision-2` and `cloudflare/clef-omni`. The map bundled in versions prior to `v1.116.0-rc.1` doesn't include `gemini/gemini-decision-2` so a proxy using that map would need [the deployment flags on the Gemini page](./providers/gemini.md#decisions). Clips being sent to another model get a 400 that names `audio` or `videos` before the provider is even called. With `drop_params` on LiteLLM just drops the clips (malformed or not) and passes on the rest of the request. Deployments on `openai/` and `azure/` will simply reject the clips regardless of what the flags say.
+LiteLLM looks at the cost map to work out which models get the clips, and the cost map marks `gemini/gemini-decision-1`, `gemini/gemini-decision-2`, `vertex_ai/gemini-decision-2` and `cloudflare/clef-omni`. The map bundled in versions prior to `v1.116.0-rc.1` doesn't include `gemini/gemini-decision-2` so a proxy using that map would need [the deployment flags on the Gemini page](./providers/gemini.md#decisions). Clips being sent to another model get a 400 that names `audio` or `videos` before the provider is even called. With `drop_params` on LiteLLM just drops the clips (malformed or not) and passes on the rest of the request. Deployments on `openai/` and `azure/` will simply reject the clips regardless of what the flags say.
 
 ### Audio and video on other deployments
 
