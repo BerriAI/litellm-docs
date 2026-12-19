@@ -9,7 +9,7 @@ Store user preferences and feedback so your LLM remembers them across sessions. 
 
 Save a fact once and find it in a later session without knowing its key. Facts are private by default. You can also share a fact with a team or organization.
 
-This beta requires a gateway build that includes [LiteLLM #59348](https://github.com/BerriAI/litellm/pull/59348). Apply the gateway database migration before you enable it. The migration adds columns and indexes to the existing PostgreSQL memory table. Existing key-value entries stay separate and keep their current API.
+This beta requires a gateway build that includes [LiteLLM #59860](https://github.com/BerriAI/litellm/pull/59860). Apply the gateway database migration before you enable it. The migration adds columns and indexes to the existing PostgreSQL memory table. Existing key-value entries stay separate and keep their current API.
 
 ### Enable scoped memory
 
