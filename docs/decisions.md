@@ -119,9 +119,9 @@ model_list:
 
 Gemini Decision 2 also runs on Vertex AI as `vertex_ai/gemini-decision-2` <SinceVersion v="1.116.0" />, on both routes, with the same questions and inline audio/video input as on the Gemini API. LiteLLM does not apply the Gemini API's 16-image limit on Vertex AI, but the 20 MiB limit on decoded image data per request still applies. LiteLLM signs each request with Google Cloud OAuth, like other `vertex_ai/` models. Set `vertex_credentials` to a service account key file, its JSON, or a Workload Identity Federation config, or leave it out to use Application Default Credentials.
 
-Vertex AI serves the model only in the `global`, `us`, and `eu` locations. The location comes from `vertex_location`, then `VERTEXAI_LOCATION`, and defaults to `global`. A single region moves to the multi-region that contains it, so `us-central1` calls `us` and `europe-west4` calls `eu`, and the data stays in that geography. Any other location, such as `asia-northeast1`, moves to `global` with a warning in the proxy logs. Calls in `us` and `eu` cost 10% more than in `global`, and spend tracking includes that uplift.
+Vertex AI serves the model only in the `global`, `us`, and `eu` locations. The location comes from `vertex_location` on the deployment, then `litellm.vertex_location` in the SDK, then the `VERTEXAI_LOCATION` or `VERTEX_LOCATION` environment variable, and defaults to `global`. LiteLLM moves any `us-` region to `us` and any `europe-` region to `eu`, so `us-central1` calls `us` and `europe-west4` calls `eu`. That includes `europe-west2` (London) and `europe-west6` (Zurich), but Google's `eu` location [covers only EU member states](https://docs.cloud.google.com/gemini/platform/resources/data-residency), so those deployments run in the EU, not in the UK or Switzerland. Any other location, such as `asia-northeast1`, moves to `global` with a warning in the proxy logs. Calls in `us` and `eu` cost 10% more than in `global`, and spend tracking includes that uplift.
 
-The project comes from `vertex_project`, then `VERTEXAI_PROJECT`. When neither is set and `vertex_credentials` is, the project comes from the credentials' `project_id` or `quota_project_id`, then `GOOGLE_CLOUD_PROJECT`. Without `vertex_credentials`, it comes from `GOOGLE_CLOUD_PROJECT`, then the key file that `GOOGLE_APPLICATION_CREDENTIALS` points to, then the project that Application Default Credentials finds through gcloud or the metadata server. A request with no project from any of these returns 400. LiteLLM sends the same project in the `x-goog-user-project` header, so quota and billing go to the project in the request URL. An `x-goog-user-project` header in `extra_headers` is replaced with it.
+The project comes from `vertex_project` on the deployment, then `litellm.vertex_project` in the SDK, then `VERTEXAI_PROJECT`. When none of these is set and `vertex_credentials` or `VERTEXAI_CREDENTIALS` is, the project comes from the credentials' `project_id` or `quota_project_id`, then `GOOGLE_CLOUD_PROJECT`. Without `vertex_credentials`, it comes from `GOOGLE_CLOUD_PROJECT`, then the key file that `GOOGLE_APPLICATION_CREDENTIALS` points to, then the project that Application Default Credentials finds through gcloud or the metadata server. A request with no project from any of these returns 400. LiteLLM sends the same project in the `x-goog-user-project` header, so quota and billing go to the project in the request URL. An `x-goog-user-project` header in `extra_headers` is replaced with it.
 
 ```yaml showLineNumbers
 model_list:
@@ -133,7 +133,7 @@ model_list:
       vertex_credentials: /path/to/service_account.json
 ```
 
-`api_base` on the deployment points it at a Private Service Connect endpoint or a gateway in front of Vertex AI, using the deployment's credentials. LiteLLM adds `/v1` to the base unless it already ends in `/v1` or `/v1beta1`, then adds `/projects/<project>/locations/<location>/decisions`. A request that sends its own `api_base` or `base_url` must also send its own Google access token as `api_key`, or it returns 400, so the proxy's Google credentials never go to a host the client picked.
+`api_base` on the deployment points it at a Private Service Connect endpoint or a gateway in front of Vertex AI, using the deployment's credentials. LiteLLM adds `/v1` to the base unless it already ends in `/v1` or `/v1beta1`, then adds `/projects/<project>/locations/<location>/decisions`. A request to the proxy that sends its own `api_base` or `base_url` must also send its own Google access token as `api_key`, or it returns 400, so the proxy's Google credentials never go to a host the client picked.
 
 ### Self-hosted Laya and Nimble
 
@@ -249,7 +249,7 @@ A question the model will not answer comes back as `{"type": "refusal", "name": 
 
 ### Image input
 
-OpenAI, Gemini, Cloudflare Clef, Nace and TypeSafe models take `input_image` parts, TypeSafe only with the [images header](#typesafe-images-box-questions-and-long-context) and [Nace](./providers/nace.md#images) only as data URLs, on every model id except `drex-v2.0`. `image_url` is an image URL or a data URL, and `detail` is optional and only used by OpenAI.
+OpenAI, Gemini, Vertex AI, Cloudflare Clef, Nace and TypeSafe models take `input_image` parts, TypeSafe only with the [images header](#typesafe-images-box-questions-and-long-context) and [Nace](./providers/nace.md#images) only as data URLs, on every model id except `drex-v2.0`. `image_url` is an image URL or a data URL, and `detail` is optional and only used by OpenAI.
 
 ```bash showLineNumbers
 curl -X POST 'http://0.0.0.0:4000/v1/decisions' \
