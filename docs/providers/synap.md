@@ -10,7 +10,7 @@ description: Call Synap402 and Linkrra AI open models through LiteLLM with the P
 
 [Synap402](https://synap402.com) is an OpenAI-compatible inference API for open models. [Linkrra AI](https://linkrra.ai) is the same platform from the same operator, with its own endpoint, and one account and API key work on both. Use the `synap/` prefix with a model ID from the model list.
 
-Provider support was added in [PR #56545](https://github.com/BerriAI/litellm/pull/56545). Use a release or build that includes it.
+Provider support was added in [PR #59668](https://github.com/BerriAI/litellm/pull/59668). Use a release or build that includes it.
 
 ## Overview
 
@@ -41,8 +41,10 @@ Some model IDs keep their vendor prefix, so a LiteLLM model name can have two sl
 | `synap/qwen3-coder-30b` | 128K | |
 | `synap/gpt-oss-20b` | 128K | reasoning, `reasoning_effort` low, medium or high |
 | `synap/meta/muse-glimmer-30b` | 128K | reasoning |
-| `synap/gemma-4-26b-a4b-it` | 128K | |
 | `synap/qwen/qwen3-30b-a3b-instruct-2507` | 128K | |
+| `synap/qwen/qwen4-35b-a3b` | 32K | reasoning |
+| `synap/huihui-ai/qwen3.8-27b-abliterated` | 64K | reasoning |
+| `synap/qwen/qwen3-vl-30b-a3b-instruct` | 64K | images in |
 | `synap/deepseek/deepseek-v4-pro` | 1M | reasoning |
 | `synap/deepseek/deepseek-v4-flash` | 1M | reasoning |
 | `synap/deepseek/deepseek-v4-flash-0731` | 1M | reasoning |
@@ -51,9 +53,9 @@ Some model IDs keep their vendor prefix, so a LiteLLM model name can have two sl
 | `synap/z-ai/glm-5.3` | 1M | reasoning |
 | `synap/z-ai/glm-5.3-flash` | 1M | reasoning, images in |
 | `synap/cognitivecomputations/dolphin-mistral-24b-venice-edition` | 128K | no tool calls |
-| `synap/qwen3-embedding-0.6b` | | embeddings, 1024 dimensions |
+| `synap/qwen3-embedding-0.6b` | 16K input | embeddings, 1024 dimensions |
 
-All chat models except `dolphin-mistral-24b-venice-edition` support tool calls.
+All chat models except `dolphin-mistral-24b-venice-edition` support tool calls. Other model IDs in `GET /v1/models` also work with the `synap/` prefix, but LiteLLM has no price entry for them. Self-hosted models can be temporarily unavailable; on synap402.com, `GET /v1/models` marks them with `is_ready`.
 
 ## LiteLLM Python SDK
 
