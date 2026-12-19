@@ -108,13 +108,13 @@ general_settings:
   spend_capture_rate_check:
     providers: ["bedrock"]
     settle_days: 3
-    bedrock_cost_explorer_services: ["Amazon Bedrock"]
+    bedrock_cost_explorer_services: []
     bedrock_linked_account_ids: []
 ```
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `bedrock_cost_explorer_services` | `["Amazon Bedrock"]` | Cost Explorer `SERVICE` names summed as the Bedrock bill. AWS bills models sold through AWS Marketplace under their own service name, so list each one LiteLLM calls or the rate reads high |
+| `bedrock_cost_explorer_services` | `[]` | Cost Explorer `SERVICE` names to limit the Bedrock bill to. Empty sums every Bedrock service: `Amazon Bedrock`, `Amazon Bedrock Service`, and each `<model> (Amazon Bedrock Edition)` service that AWS bills a third-party model such as Claude under. In v1.114 and v1.115 the default is `["Amazon Bedrock"]`, which leaves those models out, so list each service there or the rate reads high |
 | `bedrock_linked_account_ids` | `[]` | AWS account ids to scope the bill to. Empty means every account the billing identity can see. Captured spend is never scoped, so list every account LiteLLM's Bedrock traffic uses |
 
 | Environment variable | Meaning |
