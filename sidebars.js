@@ -1960,6 +1960,7 @@ const sidebars = {
             "tutorials/model_fallbacks",
             "tutorials/fallbacks",
             "tutorials/prompt_caching",
+            "tutorials/prompt_cache_audit",
           ],
         },
         {
