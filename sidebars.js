@@ -2327,6 +2327,7 @@ const providersSidebar = {
     "providers/recraft",
     "providers/refuseless",
     "providers/reka",
+    "providers/relace",
     "providers/replicate",
     "providers/resetdata",
     { type: "category", label: "RunwayML", className: "sidebar-provider", link: { type: "doc", id: "providers/runwayml/images" }, items: [
