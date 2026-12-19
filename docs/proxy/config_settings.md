@@ -722,6 +722,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | ARGILLA_DATASET_NAME | Dataset name for Argilla logging
 | ARGILLA_BASE_URL | Base URL for Argilla service
 | ARK_API_BASE | Base URL for Volcengine Ark responses, read after `VOLCENGINE_API_BASE`
+| ARK_API_KEY | <SinceVersion v="1.76.3" /> Volcengine Ark API key, the name the Volcengine SDK uses. Read for Volcengine embeddings, image generation and editing, responses, and videos alongside `VOLCENGINE_API_KEY`. Chat completions read only `VOLCENGINE_API_KEY`
 | ATHINA_API_KEY | API key for Athina service
 | ATHINA_BASE_URL | Base URL for Athina service (defaults to `https://log.athina.ai`)
 | AUTO_REDIRECT_UI_LOGIN_TO_SSO | Flag to enable automatic redirect of UI login page to SSO when SSO is configured. Default is **false**
@@ -852,6 +853,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | CUSTOM_TIKTOKEN_CACHE_DIR | Custom directory for Tiktoken cache
 | CONFIDENT_API_KEY | API key for Confident AI (Deepeval) Logging service
 | COHERE_API_BASE | Base URL for Cohere API. Default is https://api.cohere.com
+| CO_API_KEY | <SinceVersion v="0.1.415" /> API key for Cohere, read after `COHERE_API_KEY`
 | COMPETITOR_LLM_TEMPERATURE | Temperature setting for the LLM used in competitor discovery. Default is 0.3
 | CURSOR_API_BASE | API base URL for Cursor AI provider integration. Default is https://api.cursor.com
 | DASHSCOPE_API_BASE_IMAGE | Base URL for DashScope image generation. Default is https://dashscope-intl.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation
@@ -960,6 +962,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | OVHCLOUD_API_BASE | Base URL for OVHcloud AI Endpoints
 | PARALLEL_AI_API_BASE | Base URL for the Parallel AI search provider
 | PERPLEXITY_API_BASE | Base URL for Perplexity. Default is https://api.perplexity.ai
+| PERPLEXITY_API_KEY | <SinceVersion v="1.44.7" /> API key for Perplexity, read after `PERPLEXITYAI_API_KEY`
 | PG_VECTOR_API_BASE | Base URL for a pgvector vector store
 | PG_VECTOR_API_KEY | API key for a pgvector vector store
 | PINSTRIPES_API_KEY | API key for Pinstripes
@@ -977,6 +980,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | REDIS_AZURE_AD_TOKEN | Flag enabling Azure AD authentication for Redis. Set it to `true`, not to a token. Ignored with a warning when a GCP IAM service account is configured as well. **Default is False**
 | REDUCTO_API_KEY | API key for Reducto OCR
 | REPLICATE_API_BASE | Base URL for Replicate. Default is https://api.replicate.com/v1
+| REPLICATE_API_TOKEN | <SinceVersion v="0.1.2" /> API key for Replicate, read after `REPLICATE_API_KEY`. Replicate's own client uses this name
 | RUNWAYML_API_BASE | Base URL for RunwayML
 | RUNWAYML_API_SECRET | API key for RunwayML, read before `RUNWAYML_API_KEY`
 | SAMBANOVA_API_BASE | Base URL for SambaNova. Default is https://api.sambanova.ai/v1
