@@ -424,7 +424,7 @@ model_list:
       mode: realtime
 ```
 
-The ElevenLabs key needs Text to Speech permissions. `voice` is an ElevenLabs voice ID or a LiteLLM voice name such as `alloy`, and defaults to the `alloy` mapping. The deployment also accepts `language_code`, `seed`, `apply_text_normalization` and `enable_logging`, and `api_base` takes a regional HTTPS or WSS host. Set `drop_params: true` to drop settings ElevenLabs cannot apply with a warning instead of refusing them.
+The ElevenLabs key needs Text to Speech permissions. `voice` is an ElevenLabs voice ID or a LiteLLM voice name such as `alloy`, and defaults to the `alloy` mapping, the ElevenLabs voice Rachel. `session.created` reports the voice ID in use. The deployment also accepts `language_code`, `seed`, `apply_text_normalization` and `enable_logging`, and `api_base` takes a regional HTTPS or WSS host. Set `drop_params: true` to drop settings ElevenLabs cannot apply with a warning instead of refusing them.
 
 ### 2. Connect
 
@@ -467,7 +467,7 @@ LiteLLM keeps the ElevenLabs socket alive while the client is quiet, and closes 
 
 ### Guardrails
 
-When a guardrail screens the session's typed input, LiteLLM holds a turn's text until the client sends something other than text, usually `response.create` or `session.close`, and screens the turn as one message. A blocked phrase split across messages is caught, and a masking guardrail masks the whole turn, but audio for that turn starts only after that event. A blocked turn gets an `error` event with `guardrail_violation`, and nothing from it is spoken or billed. Sessions without such a guardrail still stream audio before the turn ends. Eleven v4 performs text in square brackets as an audio tag, so a masking guardrail's bracketed placeholder such as `[EMAIL]` comes out as a sound instead of being read aloud.
+When a guardrail screens the session's typed input, LiteLLM holds a turn's text until the client sends something other than text, usually `response.create` or `session.close`, and screens the turn as one message. A blocked phrase split across messages is caught, and a masking guardrail masks the whole turn, but audio for that turn starts only after that event. A blocked turn gets an `error` event with `guardrail_violation`, and nothing from it is spoken or billed. A held turn is capped at 10 MB, and a text item past that cap gets a `held_text_too_large` error and is not added. Sessions without such a guardrail still stream audio before the turn ends. Eleven v4 performs text in square brackets as an audio tag, so a masking guardrail's bracketed placeholder such as `[EMAIL]` comes out as a sound instead of being read aloud.
 
 ### Health checks
 
