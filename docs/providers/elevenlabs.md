@@ -467,7 +467,7 @@ LiteLLM keeps the ElevenLabs socket alive while the client is quiet, and closes 
 
 ### Guardrails
 
-When a guardrail screens the session's typed input, LiteLLM holds a turn's text until the client sends something other than text, usually `response.create` or `session.close`, and screens the turn as one message. A blocked phrase split across messages is caught, and a masking guardrail masks the whole turn, but audio for that turn starts only after that event. A blocked turn gets an `error` event with `guardrail_violation`, and nothing from it is spoken or billed. Sessions without such a guardrail still stream audio before the turn ends.
+When a guardrail screens the session's typed input, LiteLLM holds a turn's text until the client sends something other than text, usually `response.create` or `session.close`, and screens the turn as one message. A blocked phrase split across messages is caught, and a masking guardrail masks the whole turn, but audio for that turn starts only after that event. A blocked turn gets an `error` event with `guardrail_violation`, and nothing from it is spoken or billed. Sessions without such a guardrail still stream audio before the turn ends. Eleven v4 performs text in square brackets as an audio tag, so a masking guardrail's bracketed placeholder such as `[EMAIL]` comes out as a sound instead of being read aloud.
 
 ### Health checks
 
@@ -475,7 +475,7 @@ With `model_info.mode: realtime`, health checks open the ElevenLabs socket, regi
 
 ### Pricing and usage
 
-Eleven v4 Turbo is priced per character (`input_cost_per_character` in the model cost map). LiteLLM counts the characters it forwards, spaces included, since the socket returns no billing receipt, so spend is an estimate and can differ from ElevenLabs' own usage by a few characters. When a client disconnects mid turn, the estimate includes text already sent with `response.create` or `session.close` and unflushed text ElevenLabs had started speaking, and leaves out unflushed text that produced no audio. Characters do not count toward a key's tokens per minute limit, and the key budget is checked when the session opens.
+Eleven v4 Turbo is priced per character (`input_cost_per_character` in the model cost map). LiteLLM counts the characters it forwards, spaces included, since the socket returns no billing receipt, so spend is an estimate and can differ from ElevenLabs' own usage by a few characters. When a client disconnects mid turn, the estimate includes text already sent with `response.create` or `session.close` and unflushed text ElevenLabs had started speaking or that reached about 40 characters and 8 words, where ElevenLabs starts generating audio. Shorter unflushed text that produced no audio is left out. Characters do not count toward a key's tokens per minute limit, and the key budget is checked when the session opens.
 
 ### Example Python client
 
