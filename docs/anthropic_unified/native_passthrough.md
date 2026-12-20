@@ -87,7 +87,7 @@ model_list:
       supports_adaptive_thinking: true
 ```
 
-Other flags such as `supports_reasoning` do not change this. Without `supports_adaptive_thinking: true` the passthrough keeps dropping adaptive thinking and the effort level. A request that sends `thinking: {"type": "enabled", "budget_tokens": N}` with no effort level is forwarded as sent. The flag applies only to the deployment that declares it, so two deployments of the same model in one config can behave differently
+Other flags such as `supports_reasoning` do not change this. Without `supports_adaptive_thinking: true` the passthrough keeps dropping adaptive thinking and the effort level. A request that sends `thinking: {"type": "enabled", "budget_tokens": N}` with no effort level keeps its thinking block, but a `temperature` other than 1 is dropped from it, with or without the flag, since Anthropic only accepts a temperature of 1 with that form of thinking. The flag applies only to the deployment that declares it, so two deployments of the same model in one config can behave differently
 
 ## Native `/v1/responses` passthrough
 
