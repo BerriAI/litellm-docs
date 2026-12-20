@@ -73,6 +73,8 @@ Set `litellm_settings.memory_embedding_model` to the name of an embedding model 
 
 LiteLLM embeds each new or edited fact once. A search embeds only the query and combines keyword and vector rankings. If embeddings are unavailable, keyword search still works. Enabling embeddings or switching indexes does not backfill existing facts. Save an edit to index a fact again.
 
+Memory embedding calls can still incur charges after the caller reaches their key budget. Leave `memory_embedding_model` unset to use keyword search without embedding costs.
+
 ### Store vectors in Amazon S3 Vectors (optional)
 
 By default PostgreSQL stores the vectors too. To move vector search to AWS, choose a supported AWS region and use the same region for the gateway and AWS CLI. Create a dedicated **vector bucket** and a cosine index. Replace the example bucket name and set the dimension to match your embedding model.
