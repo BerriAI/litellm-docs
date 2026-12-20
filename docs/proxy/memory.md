@@ -5,6 +5,107 @@ import TabItem from '@theme/TabItem';
 
 Store user preferences and feedback so your LLM remembers them across sessions. Scoped per user and team, with built-in access control.
 
+## Search memories by content (beta)
+
+Save a fact once and find it in a later session without knowing its key. By default, a user saves personal facts and an authenticated agent saves its own facts. You can also share a fact with a team or organization.
+
+This beta requires a gateway build that includes [LiteLLM #59860](https://github.com/BerriAI/litellm/pull/59860). Apply the gateway database migration before you enable it. The migration adds columns and indexes to the existing PostgreSQL memory table. Existing key-value entries stay separate and keep their current API.
+
+### Enable memory content search
+
+Add this setting to `config.yaml` and restart the gateway workers. PostgreSQL handles keyword search without an embedding model or an AWS account.
+
+```yaml
+litellm_settings:
+  memory_content_search_enabled: true
+```
+
+Use a virtual key tied to a gateway user, or a JWT that your gateway maps to that user. Set `LITELLM_PROXY_API_BASE` to the gateway root URL and `LITELLM_API_KEY` to the credential.
+
+```shell
+curl -fsS "$LITELLM_PROXY_API_BASE/v1/memory" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"content":"We release the mobile app on Fridays."}'
+
+curl -fsSG "$LITELLM_PROXY_API_BASE/v1/memory" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  --data-urlencode 'query=mobile release'
+```
+
+Look for the saved text in `memories[0].value`. Use the returned `key` with `GET`, `PUT` or `DELETE` on `/v1/memory/{key}`. To edit the text, send `{"content":"We release on Mondays."}` with `PUT`. Use `query` to search saved text. The existing `search` parameter still matches key prefixes and exact memory IDs, even with the flag off.
+
+To share a fact, call `GET /v1/memory?query=` and pick a destination from `spaces`. Include its `scope` (`team` or `org`) and `scope_id` in the POST body. Search checks current memberships. Only the author or a scope admin can edit or delete a shared fact.
+
+### Use MCP
+
+The gateway exposes four tools. Include `"litellm_tool_target":"litellm_memory"` in each call. Use the `id` from a search result in `entries` to edit or delete a fact.
+
+| Tool | Arguments |
+| --- | --- |
+| `save_knowledge` | `content`, optionally `scope` and `scope_id` |
+| `search_knowledge` | `query`, optionally `scope` and `scope_id` |
+| `update_knowledge` | `id` and `content` |
+| `delete_knowledge` | `id` |
+
+### Give an agent its own memory
+
+Register the agent on the gateway and grant access to the users or teams that can run it. Choose the credential that matches your setup.
+
+- For a [direct JWT](./jwt_auth_reference.md#bind-jwts-to-registered-agents), map the user, active team, and agent with `user_id_jwt_field`, `team_id_jwt_field`, and `agent_id_jwt_field`. Use a trusted claim that identifies the calling agent. A virtual key labeled with an agent ID cannot access agent memory.
+- For [managed agents](./agent_identity/overview.md), grant access to the `litellm_memory` MCP server. Delegated calls also require the user's MCP grant. An autonomous agent has its own memory without a user or team.
+
+Call `save_knowledge` without a scope, then call `search_knowledge` from another session. The saved entry has `"scope":"agent"`. Teammates running the same agent can recall it. Other agents and other teams cannot. Without an active team, each user has a separate history with that agent.
+
+Search includes shared facts from the active team. If the user also belongs to that team’s organization, search includes its shared facts too. It excludes the user's personal facts. To share a fact with other agents, save it with `"scope":"team"` or `"scope":"org"`.
+
+### Check the gateway version
+
+Open **Memory** as an admin. Older builds only show the key-value table (top). With the beta enabled, **Memory settings** appears above the table (bottom).
+
+![Memory page before and after enabling memory content search](/img/memory-settings-upgrade.png)
+
+### Add semantic search (optional)
+
+Set `litellm_settings.memory_embedding_model` to the name of an embedding model on your gateway and restart. Open **Memory → Memory settings** as an admin to check the model and storage backend.
+
+![Memory settings with semantic search and PostgreSQL vector storage](/img/memory-settings-beta.png)
+
+LiteLLM embeds each new or edited fact once. A search embeds only the query and combines keyword and vector rankings. If embeddings are unavailable, keyword search still works. Enabling embeddings or switching indexes does not backfill existing facts. Save an edit to index a fact again.
+
+Memory embedding calls can still incur charges after the caller reaches their key budget. Leave `memory_embedding_model` unset to use keyword search without embedding costs.
+
+### Store vectors in Amazon S3 Vectors (optional)
+
+By default PostgreSQL stores the vectors too. To move vector search to AWS, choose a supported AWS region and use the same region for the gateway and AWS CLI. Create a dedicated **vector bucket** and a cosine index. Replace the example bucket name and set the dimension to match your embedding model.
+
+```shell
+export BUCKET="example-memory-vectors"
+export DIMENSIONS=1536
+aws s3vectors create-vector-bucket --vector-bucket-name "$BUCKET"
+aws s3vectors create-index --vector-bucket-name "$BUCKET" --index-name facts \
+  --data-type float32 --dimension "$DIMENSIONS" --distance-metric cosine
+```
+
+Grant the gateway role `s3vectors:PutVectors`, `s3vectors:QueryVectors`, `s3vectors:GetVectors` and `s3vectors:DeleteVectors` on the index. Keep the `space` metadata field filterable. Set `memory_s3_vector_index` to `bucket:index` and restart the workers.
+
+```yaml
+litellm_settings:
+  memory_content_search_enabled: true
+  memory_embedding_model: memory-embeddings
+  memory_s3_vector_index: "example-memory-vectors:facts"
+```
+
+Save a new fact. With `s3vectors:ListVectors` permission, confirm the index contains a vector.
+
+```shell
+aws s3vectors list-vectors --vector-bucket-name "$BUCKET" --index-name facts --query 'length(vectors)'
+```
+
+PostgreSQL still stores the text, checks permissions and runs keyword search. If the index is unavailable during a write, the fact remains searchable by keyword.
+
+## Key-value memory
+
 <SinceVersion v="1.83.10" />
 
 **Requires:** PostgreSQL connected. No config changes needed.
