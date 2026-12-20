@@ -7,7 +7,7 @@ Store user preferences and feedback so your LLM remembers them across sessions. 
 
 ## Search memories by content (beta)
 
-Save a fact once and find it in a later session without knowing its key. Facts are private by default. You can also share a fact with a team or organization.
+Save a fact once and find it in a later session without knowing its key. By default, a user saves personal facts and an authenticated agent saves its own facts. You can also share a fact with a team or organization.
 
 This beta requires a gateway build that includes [LiteLLM #59860](https://github.com/BerriAI/litellm/pull/59860). Apply the gateway database migration before you enable it. The migration adds columns and indexes to the existing PostgreSQL memory table. Existing key-value entries stay separate and keep their current API.
 
@@ -47,6 +47,17 @@ The gateway exposes four tools. Include `"litellm_tool_target":"litellm_memory"`
 | `search_knowledge` | `query`, optionally `scope` and `scope_id` |
 | `update_knowledge` | `id` and `content` |
 | `delete_knowledge` | `id` |
+
+### Give an agent its own memory
+
+Register the agent on the gateway and grant access to the users or teams that can run it. Choose the credential that matches your setup.
+
+- For a [direct JWT](./jwt_auth_reference.md#bind-jwts-to-registered-agents), map the user, active team, and agent with `user_id_jwt_field`, `team_id_jwt_field`, and `agent_id_jwt_field`. Use a trusted claim that identifies the calling agent. A virtual key labeled with an agent ID cannot access agent memory.
+- For [managed agents](./agent_identity/overview.md), grant access to the `litellm_memory` MCP server. Delegated calls also require the user's MCP grant. An autonomous agent has its own memory without a user or team.
+
+Call `save_knowledge` without a scope, then call `search_knowledge` from another session. The saved entry has `"scope":"agent"`. Teammates running the same agent can recall it. Other agents and other teams cannot. Without an active team, each user has a separate history with that agent.
+
+Search includes shared facts from the active team. If the user also belongs to that team’s organization, search includes its shared facts too. It excludes the user's personal facts. To share a fact with other agents, save it with `"scope":"team"` or `"scope":"org"`.
 
 ### Check the gateway version
 
