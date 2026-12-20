@@ -454,7 +454,7 @@ Send each fragment as a user message with `input_text` content, including the sp
 
 ElevenLabs starts speaking once it has enough buffered text. Send `response.create` to speak the rest of a turn right away, and the next text starts a new turn. Send `session.close` to speak whatever is left and end the connection, then keep reading until the socket closes to receive the last audio. There is no way to stop a turn once `response.create` was sent, since the ElevenLabs socket has no cancel message, so close the connection to stop speech.
 
-LiteLLM keeps the ElevenLabs socket alive while the client is quiet, and closes the session the same way `session.close` does after five minutes without a client message.
+LiteLLM keeps the ElevenLabs socket alive while the client is quiet, and after five minutes without a client message it sends ElevenLabs the same close as `session.close`. ElevenLabs drops text that has waited about a minute without `response.create` or `flush`, so closing after that, by the client or by the idle limit, ends the turn with a `something_went_wrong` error and that text is neither spoken nor billed.
 
 ### 5. Read audio
 
