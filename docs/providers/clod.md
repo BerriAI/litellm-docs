@@ -37,12 +37,12 @@ CLōD model IDs include a `clod/` prefix of their own, so a LiteLLM model name h
 
 | LiteLLM model name | Context | Notes |
 |---|---|---|
-| `clod/clod/gemma-4-31b-it` | 256K | images in |
+| `clod/clod/gemma-4-31b-it` | 256K | images in, tool calls |
 | `clod/clod/nemotron-3p5-super-vl` | 262K | images in, tool calls |
-| `clod/clod/qwen3p5-9b` | 262K | images in |
-| `clod/clod/trinity-mini` | 128K | |
+| `clod/clod/qwen3p5-9b` | 262K | images in, tool calls |
+| `clod/clod/trinity-mini` | 128K | tool calls |
 
-CLōD's free models (`gemma-4-31b-it`, `qwen3p5-9b` and `trinity-mini`) do not accept `tools` today and return a 400 error, which LiteLLM raises as `BadRequestError`. Use a paid model with tool support, such as `clod/clod/nemotron-3p5-super-vl`, for tool calls. The `supports_tools` field in `GET /v1/models` shows which models accept tools.
+CLōD's free models (`gemma-4-31b-it`, `qwen3p5-9b` and `trinity-mini`) accept `tools` and `tool_choice`, so tool calls work on them as well as on paid models such as `clod/clod/nemotron-3p5-super-vl`. The `supports_tools` field in `GET /v1/models` shows which models accept tools.
 
 The catalog has more models than the table. Any ID from `/v1/models` can be called with the `clod/` prefix, and LiteLLM tracks spend for the models that have a price entry.
 
