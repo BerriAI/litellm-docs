@@ -9,7 +9,7 @@ Store user preferences and feedback so your LLM remembers them across sessions. 
 
 Save a fact once and find it in a later session without knowing its key. By default, a user saves personal facts and an authenticated agent saves its own facts. You can also share a fact with a team or organization.
 
-This beta requires a gateway build that includes [LiteLLM #59860](https://github.com/BerriAI/litellm/pull/59860). Apply the gateway database migration before you enable it. The migration adds columns and indexes to the existing PostgreSQL memory table. Existing key-value entries stay separate and keep their current API.
+Use a gateway build that includes [LiteLLM #60050](https://github.com/BerriAI/litellm/pull/60050). Apply the [memory migration](https://github.com/BerriAI/litellm/pull/59860) before you enable the beta. The migration adds columns and indexes to the existing PostgreSQL memory table. Existing key-value entries stay separate and keep their current API.
 
 ### Enable memory content search
 
@@ -17,7 +17,7 @@ Add this setting to `config.yaml` and restart the gateway workers. PostgreSQL ha
 
 ```yaml
 litellm_settings:
-  memory_content_search_enabled: true
+  beta_memory_features_enabled: true
 ```
 
 Use a virtual key tied to a gateway user, or a JWT that your gateway maps to that user. Set `LITELLM_PROXY_API_BASE` to the gateway root URL and `LITELLM_API_KEY` to the credential.
@@ -50,14 +50,30 @@ The gateway exposes four tools. Include `"litellm_tool_target":"litellm_memory"`
 
 ### Give an agent its own memory
 
-Register the agent on the gateway and grant access to the users or teams that can run it. Choose the credential that matches your setup.
+Register the agent and grant access to the users or teams who can manage its notes. Everyone with access to the same agent can read, edit and delete those notes across teams. Save team-only information with `"scope":"team"`.
 
-- For a [direct JWT](./jwt_auth_reference.md#bind-jwts-to-registered-agents), map the user, active team, and agent with `user_id_jwt_field`, `team_id_jwt_field`, and `agent_id_jwt_field`. Use a trusted claim that identifies the calling agent. A virtual key labeled with an agent ID cannot access agent memory.
-- For [managed agents](./agent_identity/overview.md), grant access to the `litellm_memory` MCP server. Delegated calls also require the user's MCP grant. An autonomous agent has its own memory without a user or team.
+With a user JWT, LiteLLM checks grants on the user and the active team. The JWT doesn't need an agent claim. With a user-bound virtual key, LiteLLM checks explicit agent grants on the key and its teams. Permission to invoke agents by default doesn't grant access to their notes.
 
-Call `save_knowledge` without a scope, then call `search_knowledge` from another session. The saved entry has `"scope":"agent"`. Teammates running the same agent can recall it. Other agents and other teams cannot. Without an active team, each user has a separate history with that agent.
+Call `GET /v1/memory?scope=agent` and choose an agent from `spaces`. Replace `<agent_id>` with its `scope_id` in both requests.
 
-Search includes shared facts from the active team. If the user also belongs to that team’s organization, search includes its shared facts too. It excludes the user's personal facts. To share a fact with other agents, save it with `"scope":"team"` or `"scope":"org"`.
+```shell
+curl -fsS "$LITELLM_PROXY_API_BASE/v1/memory" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"scope":"agent","scope_id":"<agent_id>","content":"Run the release checklist on Fridays."}'
+
+curl -fsSG "$LITELLM_PROXY_API_BASE/v1/memory" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  --data-urlencode 'scope=agent' \
+  --data-urlencode 'scope_id=<agent_id>' \
+  --data-urlencode 'query=release'
+```
+
+Use the same `scope` and `scope_id` with `save_knowledge` and `search_knowledge`. A user's general search excludes agent notes.
+
+When you [authenticate as an agent](./jwt_auth_reference.md#bind-jwts-to-registered-agents), you can omit the scope to save notes for that agent. Searches also include shared facts from the active team and its organization if you belong to both. They exclude personal notes.
+
+[Managed agents](./agent_identity/overview.md) still require their bound identity. Grant the agent access to the `litellm_memory` MCP server. Delegated calls also require the user's MCP grant.
 
 ### Check the gateway version
 
@@ -67,7 +83,15 @@ Open **Memory** as an admin. Older builds only show the key-value table (top). W
 
 ### Add semantic search (optional)
 
-Set `litellm_settings.memory_embedding_model` to the name of an embedding model on your gateway and restart. Open **Memory → Memory settings** as an admin to check the model and storage backend.
+Replace `memory-embeddings` with the name of an embedding model on your gateway. This configuration stores embeddings in PostgreSQL.
+
+```yaml
+litellm_settings:
+  beta_memory_features_enabled: true
+  memory_embedding_model: memory-embeddings
+```
+
+Restart the gateway. Open **Memory → Memory settings** as an admin to check the model and storage backend.
 
 ![Memory settings with semantic search and PostgreSQL vector storage](/img/memory-settings-beta.png)
 
@@ -87,11 +111,11 @@ aws s3vectors create-index --vector-bucket-name "$BUCKET" --index-name facts \
   --data-type float32 --dimension "$DIMENSIONS" --distance-metric cosine
 ```
 
-Grant the gateway role `s3vectors:PutVectors`, `s3vectors:QueryVectors`, `s3vectors:GetVectors` and `s3vectors:DeleteVectors` on the index. Keep the `space` metadata field filterable. Set `memory_s3_vector_index` to `bucket:index` and restart the workers.
+Grant the gateway role `s3vectors:PutVectors`, `s3vectors:QueryVectors`, `s3vectors:GetVectors` and `s3vectors:DeleteVectors` on the index. Keep the `space` metadata field filterable. Set `memory_s3_vector_index` to `bucket:index` using your vector bucket and index names. Use the same gateway model name as above and restart the workers.
 
 ```yaml
 litellm_settings:
-  memory_content_search_enabled: true
+  beta_memory_features_enabled: true
   memory_embedding_model: memory-embeddings
   memory_s3_vector_index: "example-memory-vectors:facts"
 ```
