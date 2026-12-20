@@ -1106,7 +1106,7 @@ resp = completion(
                     "text": "What are the key terms and conditions in this agreement?",
                     "cache_control": {
                         "type": "ephemeral",
-                        "ttl": "3600s"  # This TTL will be ignored (first one is used)
+                        "ttl": "3600s"  # Shorter than 7200s, so the cache keeps the longest TTL
                     },
                 }
             ],
