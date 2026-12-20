@@ -1,7 +1,7 @@
 ---
 title: "Meteroid Usage Billing for LiteLLM AI Gateway"
 sidebar_label: "Meteroid"
-description: "Bill LiteLLM AI Gateway token usage in Meteroid per customer and token class, with idempotent batched events, and optionally refuse calls once a customer runs out of credit or reaches a plan limit."
+description: "Bill LiteLLM AI Gateway usage in Meteroid per customer, by token class, unit and pricing tier, with idempotent batched calls, and optionally refuse calls once a customer runs out of credit or reaches a plan limit."
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -10,25 +10,26 @@ import TabItem from '@theme/TabItem';
 
 <SinceVersion v="1.116.0" />
 
-LiteLLM can bill every successful call in [Meteroid](https://meteroid.com), an open source billing platform. Each call becomes one usage event per token class (input, output, cache read, cache write, reasoning) on the customer that made it. Events are batched in the background, and each one carries an id made from LiteLLM's call id and the call's start time, so a batch sent again after a timeout is billed once, and two calls sharing a call id are billed separately. Optionally, LiteLLM asks Meteroid before each call and refuses it when the customer is out of credit or over a limit of their plan.
+LiteLLM can bill every successful call in [Meteroid](https://meteroid.com), an open source billing platform. LiteLLM sends the usage of each call, and Meteroid bills it on the customer that made it: one usage event per token class (input, output, cache read and write, reasoning, audio, image, video), one per unit for a model priced by the unit (seconds transcribed, images generated, web searches), and one with the cost no catalog rate covers. Calls are batched in the background, and each event's id is made from LiteLLM's call id and the call's start time, so a batch sent again after a timeout is billed once, and two calls sharing a call id are billed separately. Optionally, LiteLLM asks Meteroid before each call and refuses it when the customer is out of credit or over a limit of their plan.
 
 ## Overview
 
 | Property | Details |
 |----------|---------|
-| Destination | Meteroid's event ingestion API, `POST /api/v2/events/ingest` |
-| Events | One per token class with tokens, on the event code `METEROID_EVENT_CODE` |
-| Idempotency | Event id `<litellm_call_id>:<start time in microseconds>:<token_class>` |
+| Destination | Meteroid's LiteLLM endpoint, `POST /api/v2/events/litellm` |
+| Events | Per call: `llm_tokens` per token class, `llm_units` per unit, `llm_cost` for the cost beyond them. See [Events](#events) |
+| Idempotency | Event id `<litellm_call_id>:<start time in microseconds>:<token_class>`, `…:unit:<unit>` or `…:cost` |
 | Delivery | Batched, retried while Meteroid is unreachable, refused the key (`401`, `403`), rate limits (`429`) or answers `5xx` |
-| Privacy | Usage metadata only. No prompt, completion, key or IP address leaves the gateway |
+| Privacy | Usage metadata, and only the identities `METEROID_CUSTOMER_FROM` names. No prompt, completion, key or IP address leaves the gateway |
 
 ## Quick start
 
 In Meteroid:
 
-1. **AI models → Set up LLM billing** creates the `llm_tokens` metric and a price card with each provider's prices plus your markup, kept up to date as prices change. On the open source edition, create the metric yourself: code `llm_tokens`, a sum of the property `tokens`, priced by `model` and `token_class`.
-2. Put the price card in a plan and subscribe your customers to it. Each customer's **alias** is the identity LiteLLM sends for it (see [Customer resolution](#customer-resolution)).
-3. **Developers → API keys** creates the key LiteLLM sends.
+1. **Settings → AI** turns on the AI module, which receives LiteLLM's calls.
+2. **AI models → Set up LLM billing** creates the metrics `llm_tokens`, `llm_units` and `llm_cost`, with price cards holding each provider's prices plus your markup, kept up to date as prices change.
+3. Put the price cards in a plan and subscribe your customers to it. Each customer's **alias** is the identity LiteLLM sends for it (see [Customer resolution](#customer-resolution)).
+4. **Developers → API keys** creates the key LiteLLM sends.
 
 <Tabs>
 <TabItem value="sdk" label="SDK">
@@ -119,9 +120,9 @@ litellm_settings:
 |-------------------|----------|---------|-------------|
 | `api_key` | `METEROID_API_KEY` | required | The Meteroid API key. The callback refuses to start without it |
 | `api_base` | `METEROID_API_BASE` | `https://api.meteroid.com` | Meteroid's REST API |
-| `event_code` | `METEROID_EVENT_CODE` | `llm_tokens` | Event code of the events. If you change it, your Meteroid metric must read the same code, or nothing is billed |
+| `event_code` | `METEROID_EVENT_CODE` | `llm_tokens` | Event code of the token events. If you change it, your Meteroid metric must read the same code, or tokens are not billed |
 | `customer_from` | `METEROID_CUSTOMER_FROM` | `customer_org_alias,team_id` | Ordered identity sources for the customer, see below. The variable is comma separated, the param a list |
-| `batch_size` | `METEROID_BATCH_SIZE` | `100` | Events per request, at most 500. A full batch is sent at once |
+| `batch_size` | `METEROID_BATCH_SIZE` | `100` | Calls per request, at most 100. A full batch is sent at once |
 | `flush_interval` | `METEROID_FLUSH_INTERVAL` | `5` | Seconds between flushes of a partial batch |
 | `access_check` | `METEROID_ACCESS_CHECK` | `off` | What to check before each call: `off`, `balance`, `balance:<currency>` or `feature:<feature code>`. See [Refusing calls](#refusing-calls) |
 | `access_timeout` | `METEROID_ACCESS_TIMEOUT` | `1` | Seconds to wait for Meteroid's answer |
@@ -129,21 +130,30 @@ litellm_settings:
 
 ## Events
 
+Meteroid turns each call into events on its customer:
+
+| Event code | One per | Properties |
+|------------|---------|------------|
+| `llm_tokens`, or `METEROID_EVENT_CODE` | Token class with tokens | `token_class`: `input`, `output`, `cache_read`, `cache_write`, `reasoning`, `audio_input`, `audio_output`, `image_input`, `image_output` or `video_input`. `tokens`: the count as text |
+| `llm_units` | Unit the model is priced by | `unit`, such as `input_second` for a transcription. `quantity` |
+| `llm_cost` | Call costing more than its tokens and units at the catalog's rates | `cost_class`: `transcription`, `speech`, `image`, `video`, `ocr`, `search` or `other`. `cost`: the rest, in USD |
+
+Cache reads and writes, audio, image and video tokens are taken out of `input`, and reasoning, audio and image tokens out of `output`, so no token is counted twice. Every event of a call also carries:
+
 | Property | Value |
 |----------|-------|
 | `model` | The model group the client asked for, else the model |
 | `provider` | LiteLLM's `custom_llm_provider` |
-| `token_class` | `input`, `output`, `cache_read`, `cache_write` or `reasoning` |
-| `tokens` | The count as text. Cache reads and writes are taken out of `input` and reasoning tokens out of `output`, so no token is counted twice |
+| `pricing_tier` | The provider's service tier, such as `priority` or `flex`, when not the standard one |
 | `request_id` | LiteLLM's call id |
 | `cost_reported`, `cost_currency` | LiteLLM's computed cost of the call in USD, as plain decimal text, on the first event of the call only |
 | `payer` | `metadata.payer` of the request, when set |
 
-Events older than 23 hours when sent, after an outage, are sent with backfilling allowed. A batch Meteroid refuses with another `4xx` is dropped and logged. Events Meteroid rejects one by one, such as one naming an unknown customer, are logged and the rest of the batch is kept. The queue holds 50,000 events and drops the oldest unsent ones beyond that, never the batch being sent. Calls sent with `no-log` are billed too: only their logging is skipped. On LiteLLM Enterprise, callers can turn callbacks off with the `x-litellm-disable-callbacks` header, so set `allow_dynamic_callback_disabling: false` under `litellm_settings` to keep every call billed. Calls made with the synchronous SDK never wait on Meteroid: their events are batched and sent from a background thread, and what is still queued when the process exits is sent then.
+A call LiteLLM answers from its own cache is not billed: the provider charged nothing for it. A batch Meteroid refuses with another `4xx` is dropped and logged. Calls Meteroid rejects one by one, such as one naming an unknown customer, are logged with Meteroid's reason, and the rest of the batch is kept. The queue holds 50,000 calls and drops the oldest unsent ones beyond that, never the batch being sent. Calls sent with `no-log` are billed too: only their logging is skipped. On LiteLLM Enterprise, callers can turn callbacks off with the `x-litellm-disable-callbacks` header, so set `allow_dynamic_callback_disabling: false` under `litellm_settings` to keep every call billed. Calls made with the synchronous SDK never wait on Meteroid: their usage is batched and sent from a background thread, and what is still queued when the process exits is sent then.
 
 ## Customer resolution
 
-The customer is the first identity found among `METEROID_CUSTOMER_FROM`, sent to Meteroid as the customer's alias. A call that carries none of them is not billed, and LiteLLM logs a warning.
+The customer is the first identity found among `METEROID_CUSTOMER_FROM`, which Meteroid reads as the customer's alias. Only these identities are sent with the call. A call that carries none of them is not billed, and LiteLLM logs Meteroid's reason.
 
 By default, the customer is the customer organization, else the key's team id. A team's id can't be changed or taken by another team, unlike its alias, which whoever manages the team can set to another customer's alias. Set the id when you create the team, as above, or use the generated one as the customer's alias in Meteroid. `end_user` reads the request's `user` field, which any caller can set to another customer's alias: add it only when your own app is the only caller, as with the SDK. A customer organization named in the request headers comes from the caller too: if your customers call the proxy directly, map it from a signed claim instead (see [Customer identity from JWT claims](../proxy/customer_management/jwt-customer-identity.md)).
 
@@ -166,7 +176,7 @@ LiteLLM can ask Meteroid before each call whether the customer may make it, and 
 | The same, in another currency than the customer's | `balance:EUR` | That currency's balance is used up |
 | Plan limits, or plans priced in credits | `feature:<feature code>` | The customer has used up the plan's limit, or the credit paying for it |
 
-Refusing calls needs Meteroid Cloud or Enterprise. In Meteroid, set the plan's **When credit runs out** (or one customer's wallet) to **Deny access**: with **Invoice the overage**, calls go on and the extra usage is invoiced.
+In Meteroid, set the plan's **When credit runs out** (or one customer's wallet) to **Deny access**: with **Invoice the overage**, calls go on and the extra usage is invoiced.
 
 For `feature:`, create a feature in Meteroid counted from the `llm_tokens` metric, for example `llm_access`, and **add it to every plan**, with a limit where you want one. A customer whose plan lacks the feature is refused. As with LiteLLM's own budgets, calls are refused once the limit is used up, not when the next call might go past it.
 
