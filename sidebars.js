@@ -2359,6 +2359,7 @@ const providersSidebar = {
     "providers/strands_decider",
     "providers/synthetic",
     "providers/tencent",
+    "providers/tensorgrid",
     "providers/tensormesh",
     "providers/togetherai",
     "providers/topaz",
