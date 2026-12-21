@@ -138,6 +138,15 @@ const sidebars = {
         },
         {
           type: "category",
+          label: "Goose",
+          link: { type: "doc", id: "integrations/coding_tools/goose" },
+          customProps: { icon: "/img/projects/goose.png" },
+          items: [
+            { type: "ref", id: "tutorials/goose_integration", label: "Through the LiteLLM Gateway", className: "sidebar-xlink" },
+          ],
+        },
+        {
+          type: "category",
           label: "OpenClaw",
           link: { type: "doc", id: "integrations/coding_tools/openclaw" },
           customProps: { icon: "/img/integrations/openclaw.png" },
@@ -650,6 +659,11 @@ const sidebars = {
               type: "category",
               label: "GitHub Copilot",
               items: [{ type: "doc", id: "tutorials/github_copilot_integration", label: "Setup" }],
+            },
+            {
+              type: "category",
+              label: "Goose",
+              items: [{ type: "doc", id: "tutorials/goose_integration", label: "Setup" }],
             },
             {
               type: "category",
