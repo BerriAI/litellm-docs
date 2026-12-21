@@ -6,7 +6,7 @@ description: Call Vora Compute's EU-hosted open models through LiteLLM with the 
 
 # Vora Compute
 
-<SinceVersion v="1.114.0" />
+<SinceVersion v="1.116.0" />
 
 [Vora Compute](https://voracompute.com) runs open-weight inference on GPUs in the European Union with zero API prompt retention and an OpenAI-compatible API. Use the `vora/` prefix with a model ID from Vora Compute's live model catalog.
 
@@ -36,8 +36,9 @@ LiteLLM strips the `vora/` prefix before sending the request, so `vora/qwen4-35b
 | LiteLLM model name | Precision | Context | Max output | Capabilities |
 |---|---|---|---|---|
 | `vora/qwen4-35b-a3b` | FP8 | 1,000,000 | 32,768 | Chat, streaming, tool calling, JSON schema, adjustable reasoning, vision |
+| `vora/muse-glimmer-1.5-30b` | NVFP4 | 1,048,576 | 32,768 | Chat, streaming, tool calling, JSON schema, reasoning always on, vision |
 
-Vora Compute runs `qwen4-35b-a3b` on GPUs in the European Union with zero API prompt retention (see the [Vora Compute privacy documentation](https://inference.voracompute.com/docs/privacy)). Because paid plans are flat-rate subscriptions with unlimited tokens (subject to [individual](https://inference.voracompute.com/docs/models) or [team](https://inference.voracompute.com/docs/teams) concurrency limits), LiteLLM lists per-token input and output rates as `0.0`.
+Vora Compute runs both models on GPUs in the European Union with zero API prompt retention (see the [Vora Compute privacy documentation](https://inference.voracompute.com/docs/privacy)). Because paid plans are flat-rate subscriptions with unlimited tokens (subject to [individual](https://inference.voracompute.com/docs/models) or [team](https://inference.voracompute.com/docs/teams) concurrency limits), LiteLLM lists per-token input and output rates as `0.0`.
 
 ## LiteLLM Python SDK
 
@@ -69,7 +70,7 @@ for chunk in response:
     print(chunk.choices[0].delta.content or "", end="")
 ```
 
-Reasoning is enabled at `medium` by default on `qwen4-35b-a3b`, and reasoning tokens count toward `max_tokens` and `max_completion_tokens` (up to 32,768 tokens total, default 8,192). Pass `reasoning_effort` with `none`, `low`, `medium`, or `high` to control thinking depth. Passing `reasoning_effort="none"` skips reasoning for a direct answer.
+Both models reason at `high` by default, and reasoning tokens count toward `max_tokens` and `max_completion_tokens` (up to 32,768 tokens total, default 8,192). Pass `reasoning_effort` to control thinking depth. `qwen4-35b-a3b` takes `none`, `low`, `high`, or `xhigh`, and `reasoning_effort="none"` skips reasoning for a direct answer. `muse-glimmer-1.5-30b` always reasons and takes `low`, `medium`, `high`, or `xhigh`.
 
 ## LiteLLM Gateway
 
