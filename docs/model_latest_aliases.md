@@ -93,9 +93,9 @@ Each of these mappings keeps a `-latest` name on the model you chose, on `/chat/
 | Team model | A [team model](./proxy/team_model_add.md) whose public name is the `-latest` name |
 | Config model | A `model_list` entry named after the `-latest` name whose `model` is a different model |
 
-An alias whose target is another `-latest` name, such as a key alias from `gpt-mini-latest` to `gpt-terra-latest`, is served by the model that the target name points to.
+An alias whose target is another `-latest` name, such as a key alias from `gpt-mini-latest` to `gpt-terra-latest`, is served by the model that the target name points to. When a config model, team model, router alias, or routing group answers to the target name, the alias is served by that mapping instead. LiteLLM checks model access on the alias name and on the model that serves it.
 
-Per-model rate limits (`model_rpm_limit`, `model_tpm_limit`), per-model budgets (`model_max_budget`), and batch token limits set on the alias's target no longer count a request that your mapping sends to another model. A mapping that points at the alias's own target, such as a routing group for `gpt-mini-latest` whose only model is that target, still counts against the target's limits. Model access follows your mapping too, so a key that may only call the alias's target gets a `403` on a `-latest` name you map to another model.
+Per-model rate limits (`model_rpm_limit`, `model_tpm_limit`), per-model budgets (`model_max_budget`), and batch token limits set on the alias's target no longer count a request that your mapping sends to another model. A mapping whose every deployment serves the alias's own target still counts against the target's limits, whichever provider hosts it, such as a routing group for `gpt-mini-latest` whose only deployment is that model on Azure. So does a deployment whose model LiteLLM can't identify. Model access follows your mapping too, so a key that may only call the alias's target gets a `403` on a `-latest` name you map to another model.
 
 With [JWT auth](./proxy/token_auth.md), LiteLLM resolves the `-latest` name before it reads the caller's team. A JWT team's own model named after a `-latest` name, or a team alias from a `-latest` name, is still served by the alias's target. The global alias, router alias, routing group, and config model mappings work with JWT auth.
 
