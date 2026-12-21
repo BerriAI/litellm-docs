@@ -7,19 +7,29 @@ authors:
   - kerry
 description: "Claude Opus 5.6 costs $4 / $20 per 1M tokens and Claude Sonnet 5.6 costs $2 / $10, the same as the 5.5 models. LiteLLM tracks both on the Claude API and Bedrock."
 card_title: "Claude Opus 5.6 and Sonnet 5.6"
-card_summary: "Same prices as 5.5, 1M context, 256 strict tools. Edited history and nullable schemas now return a 400."
+card_summary: "Same prices as the 5.5 models and a 1M-token context, on the Claude API and Amazon Bedrock."
 image: ./hero.png
 tags: [anthropic, claude, opus 5.6, sonnet 5.6, bedrock, pricing, day 0 support]
 hide_table_of_contents: false
 ---
 
+import Head from '@docusaurus/Head';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import ClaudeHero from './Hero';
 import {PricingCard} from './visuals';
 
-![LiteLLM x Claude Opus 5.6 and Claude Sonnet 5.6](./hero.png)
+<Head>
+  <meta property="og:video" content="https://docs.litellm.ai/img/blog/claude-opus-sonnet-5-6/hero.mp4" />
+  <meta property="og:video:secure_url" content="https://docs.litellm.ai/img/blog/claude-opus-sonnet-5-6/hero.mp4" />
+  <meta property="og:video:type" content="video/mp4" />
+  <meta property="og:video:width" content="1280" />
+  <meta property="og:video:height" content="720" />
+</Head>
 
-LiteLLM now supports [Claude Opus 5.6 and Claude Sonnet 5.6](https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6) on Day 0, on the Claude API and on Amazon Bedrock. Both keep the prices of the 5.5 models they replace. Opus 5.6 is built for long-running agentic coding and knowledge work, and Sonnet 5.6 for well-scoped coding, agent and enterprise workloads. Both reject a few requests that the 5.5 models accept, so check the changes below before you move traffic. No LiteLLM upgrade is needed: reload prices on `v1.76.0` or later to start tracking cost for both models.
+export const Hero = ClaudeHero;
+
+LiteLLM's live cost map now tracks [Claude Opus 5.6 and Claude Sonnet 5.6](https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6) on the Claude API and Amazon Bedrock. Both keep the prices of the 5.5 models. Opus 5.6 is built for long-running agentic coding and knowledge work, and Sonnet 5.6 for well-scoped coding, agent and enterprise workloads. Restart a proxy that fetches the default remote map to pick up both models, or reload pricing as an admin on a proxy with a database. The map bundled in `v1.114.2` does not include them, and no stable release does yet.
 
 {/* truncate */}
 
@@ -27,15 +37,17 @@ LiteLLM now supports [Claude Opus 5.6 and Claude Sonnet 5.6](https://www.anthrop
 
 <PricingCard />
 
-Bedrock `us.` profiles cost 10% more. See every rate on [models.litellm.ai](https://models.litellm.ai/models/claude-opus-5-6).
+Bedrock `us.` profiles cost 10% more. See every rate for [Opus 5.6](https://models.litellm.ai/models/claude-opus-5-6) and [Sonnet 5.6](https://models.litellm.ai/models/claude-sonnet-5-6) on models.litellm.ai.
 
 ## What changes from the 5.5 models
 
-Both models return a 400 for some requests that the 5.5 models accept, such as an edited conversation history or a `nullable` schema keyword, and Sonnet 5.6 can no longer turn thinking off. Read Anthropic's what's new pages for [Opus 5.6](https://platform.claude.com/docs/en/models/opus-5-6/whats-new-opus-5-6) and [Sonnet 5.6](https://platform.claude.com/docs/en/models/sonnet-5-6/whats-new-sonnet-5-6) before you move traffic. On Bedrock, `bedrock/claude-opus-latest` and `bedrock/claude-sonnet-latest` now point at the 5.6 models ([PR #60228](https://github.com/BerriAI/litellm/pull/60228)).
+Both models return a 400 for some requests that the 5.5 models accept. If you resend a thinking block, keep the preceding messages, system prompt and tools unchanged. With structured outputs or strict tool use, remove nonstandard schema keywords such as `nullable`. Both models use adaptive thinking, and Sonnet 5.6 no longer accepts the `between_tools` setting that turned thinking off on Sonnet 5.5. Anthropic lists every change for [Opus 5.6](https://platform.claude.com/docs/en/models/opus-5-6/whats-new-opus-5-6) and [Sonnet 5.6](https://platform.claude.com/docs/en/models/sonnet-5-6/whats-new-sonnet-5-6).
 
 ## Use Claude Opus 5.6 and Claude Sonnet 5.6 with LiteLLM
 
-No upgrade needed: open **Price Data** under **Models + Endpoints** in the UI and click **Reload Price Data** (or `POST /reload/model_cost_map`), on `v1.76.0` and above. The `bedrock/claude-*-latest` aliases move to 5.6 only on `v1.110.0` and above. With `LITELLM_LOCAL_MODEL_COST_MAP=true` the cost map is baked into the image, so you need an image built after both pricing PRs merged.
+A proxy reads the live cost map when it starts, so a restart picks up both models. To update a running proxy, open **Price Data** under **Models + Endpoints** in the UI and click **Reload Price Data** (or `POST /reload/model_cost_map`). Reload needs `v1.76.0` or later, a database and an admin key.
+
+On `v1.110.0` and above, `bedrock/claude-opus-latest` and `bedrock/claude-sonnet-latest` move to the 5.6 models once the proxy loads the new map ([PR #60228](https://github.com/BerriAI/litellm/pull/60228)). With `LITELLM_LOCAL_MODEL_COST_MAP=true`, the proxy uses only the bundled map, so wait for a release that includes both pricing PRs.
 
 <Tabs>
 <TabItem value="anthropic" label="Claude API">
@@ -103,10 +115,10 @@ docker run -d \
 
 **3. Test it**
 
-The request is the same for both providers:
+Run this against either config. If your proxy requires authentication, set `LITELLM_KEY` and include the Authorization header:
 
 ```bash
-curl -X POST "http://0.0.0.0:4000/v1/chat/completions" \
+curl -X POST "http://localhost:4000/v1/chat/completions" \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $LITELLM_KEY" \
   -d '{
@@ -120,7 +132,7 @@ curl -X POST "http://0.0.0.0:4000/v1/chat/completions" \
 
 ### How much do Claude Opus 5.6 and Claude Sonnet 5.6 cost?
 
-Claude Opus 5.6 costs $4 per 1M input tokens and $20 per 1M output tokens. Claude Sonnet 5.6 costs $2 and $10. Both match the 5.5 models, and the Batch API halves input and output.
+Claude Opus 5.6 costs $4 per 1M input tokens and $20 per 1M output tokens. Claude Sonnet 5.6 costs $2 and $10. Both match the 5.5 models, and the Claude Batch API halves input and output.
 
 ### What are the context window and max output?
 
@@ -128,15 +140,15 @@ Both models have a 1M-token context window and 128K max output tokens.
 
 ### Why does my request to Claude Opus 5.6 return a 400?
 
-The common causes are an edited or trimmed conversation history, a `nullable` or other nonstandard schema keyword, an MCP server name with a colon, and, on the Claude API, an organization that has not turned on 30-day data retention.
+The common causes are a resent thinking block after the preceding messages, system prompt or tools changed, a nonstandard keyword such as `nullable` in a structured output or strict tool schema, and an MCP connector server name with a colon. On the Claude API, Opus 5.6 also requires 30-day data retention, except for organizations that are eligible to use it with zero data retention.
 
 ### Does claude-opus-latest point at Claude Opus 5.6?
 
-Not yet on the Claude API, where `claude-opus-latest` and `claude-sonnet-latest` stay on the 5.5 models. On Bedrock, `bedrock/claude-opus-latest` and `bedrock/claude-sonnet-latest` move to the `global.` 5.6 ids after a price reload on `v1.110.0` and above.
+Not yet on the Claude API, where `claude-opus-latest` and `claude-sonnet-latest` stay on the 5.5 models. On Bedrock, `bedrock/claude-opus-latest` and `bedrock/claude-sonnet-latest` move to the `global.` 5.6 ids on `v1.110.0` and above, once the proxy loads the new cost map.
 
 ### Do Claude Opus 5.6 and Claude Sonnet 5.6 support fast mode?
 
-Anthropic does not list Opus 5.6 for fast mode yet, so `speed: "fast"` can return an error. Keep fast mode traffic on Claude Opus 5.5.
+Not on the Claude API or Amazon Bedrock. Anthropic [lists Opus 5.6 fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode#feature-availability) only on Google Cloud, which this post does not cover, and does not list Sonnet 5.6. On the Claude API, Claude Opus 5.5 supports fast mode.
 
 ## Feedback
 
