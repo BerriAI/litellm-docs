@@ -2264,6 +2264,7 @@ const providersSidebar = {
     "providers/compactifai",
     "providers/coralbricks",
     "providers/coreweave",
+    "providers/wandb_inference",
     "providers/crusoe",
     "providers/dashscope",
     "providers/databricks",
@@ -2352,7 +2353,6 @@ const providersSidebar = {
     "providers/volcano",
     "providers/voyage",
     "providers/wally",
-    "providers/wandb_inference",
     { type: "category", label: "WatsonX", className: "sidebar-provider", link: { type: "doc", id: "providers/watsonx/index" }, items: [
       "providers/watsonx/audio_transcription",
     ] },

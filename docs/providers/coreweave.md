@@ -12,6 +12,19 @@ Create an API key in [CoreWeave Forge settings](https://forge.coreweave.com/sett
 
 Add `coreweave/` to a [CoreWeave model ID](https://docs.coreweave.com/products/inference/serverless/models). For Qwen 4, set `model="coreweave/Qwen/Qwen4-35B-A3B"`. LiteLLM sends `Qwen/Qwen4-35B-A3B` to CoreWeave.
 
+## List available models
+
+Set `check_provider_endpoint=True` to query [CoreWeave's models endpoint](https://docs.coreweave.com/products/inference/serverless/api-reference). LiteLLM caches the result. Without this option, LiteLLM uses its bundled catalog.
+
+```python
+from litellm import get_valid_models
+
+models = get_valid_models(custom_llm_provider="coreweave", check_provider_endpoint=True)
+print(*models, sep="\n")
+```
+
+Each ID includes the `coreweave/` prefix. Pass it directly to `completion`.
+
 ## Python SDK
 
 ```python
@@ -24,7 +37,7 @@ response = completion(
 print(response.choices[0].message.content)
 ```
 
-The SDK uses an explicit `api_key` argument first, then `FORGE_API_KEY`, then `COREWEAVE_API_KEY`. If you use `WANDB_API_KEY`, see [Weights & Biases Inference](./wandb_inference.md) for the `wandb/` prefix.
+The SDK uses an explicit `api_key` argument first, then `FORGE_API_KEY`, then `COREWEAVE_API_KEY`. If you use `WANDB_API_KEY`, see [CoreWeave with the `wandb/` prefix](./wandb_inference.md).
 
 ## LoRA adapters
 
@@ -33,6 +46,21 @@ For a [CoreWeave LoRA adapter](https://docs.coreweave.com/products/inference/ser
 If the adapter supports tool calls, pass `tools` and `tool_choice` as you would for the base model. LiteLLM forwards both even when the adapter is absent from its model list.
 
 ## LiteLLM Proxy
+
+### Discover models through the proxy
+
+To list the current catalog at `GET /v1/models`, use a [wildcard deployment](../proxy/model_discovery.md) and set `check_provider_endpoint` on that deployment. The wildcard also routes requests to new models. Use the individual aliases below if you only want to offer specific models.
+
+```yaml
+model_list:
+  - model_name: coreweave/*
+    litellm_params:
+      model: coreweave/*
+      api_key: os.environ/FORGE_API_KEY
+      check_provider_endpoint: true
+```
+
+### Configure individual models
 
 Save this as `config.yaml`. The proxy reads the Forge key from its environment. Clients can use `qwen4-35b-a3b` or `glm-5.3-flash` as the model name.
 
