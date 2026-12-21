@@ -17,7 +17,7 @@ Policies merge from broadest to narrowest scope: `legacy_global < global < org <
 
 Objects merge recursively by key. Lists concatenate and deduplicate while preserving first-seen order. Scalar values override parent scalars unless the parent locked the path, and a child scalar or `null` cannot replace an inherited object or list.
 
-Parent layers can list dot-notation paths in `locked_keys` (such as `claude_code.disableBypassPermissionsMode`, `claude_code.env.ANTHROPIC_BASE_URL`, or `claude_code.hooks`). Once a layer locks a path, lower-precedence layers cannot modify that path or any of its descendants, including when a child layer introduces a new enclosing object.
+Parent layers can list dot-notation paths in `locked_keys` (such as `claude_code.permissions.disableBypassPermissionsMode`, `claude_code.env.ANTHROPIC_BASE_URL`, or `claude_code.hooks`). Once a layer locks a path, lower-precedence layers cannot modify that path or any of its descendants, including when a child layer introduces a new enclosing object.
 
 ## Management API
 
@@ -33,9 +33,9 @@ curl --fail-with-body -X PUT "$PROXY_BASE_URL/agent_policies" \
     "scope_type": "global",
     "config": {
       "claude_code": {
-        "disableBypassPermissionsMode": "disable",
         "allowManagedHooksOnly": true,
         "permissions": {
+          "disableBypassPermissionsMode": "disable",
           "defaultMode": "plan",
           "deny": ["Bash(rm -rf *)", "Bash(curl *)"]
         },
@@ -46,7 +46,7 @@ curl --fail-with-body -X PUT "$PROXY_BASE_URL/agent_policies" \
       }
     },
     "locked_keys": [
-      "claude_code.disableBypassPermissionsMode",
+      "claude_code.permissions.disableBypassPermissionsMode",
       "claude_code.allowManagedHooksOnly",
       "claude_code.env.ANTHROPIC_BASE_URL",
       "claude_code.env.OPENAI_API_KEY"
@@ -128,7 +128,7 @@ Locking `claude_code.env.ANTHROPIC_BASE_URL` and blanking direct provider key va
 
 Claude Code evaluates `permissions.deny` and `PreToolUse` hooks locally on the developer's machine. Prefix deny rules such as `Bash(gh pr merge:*)` or `Bash(npx vercel:*)` can be missed by absolute paths (`/usr/bin/gh pr merge`), intermediate flags (`npx -y vercel`), or pinned package versions (`npx vercel@59.17.0`). In addition, Claude Code fails open if a `PreToolUse` hook exits with an unhandled exception, allowing the tool call to proceed.
 
-Pair readable `permissions.deny` rules with a globally locked `PreToolUse` hook (lock both `claude_code.hooks` and `claude_code.allowManagedHooksOnly`) that parses command basenames, wraps all logic in `try/except` so any error returns `deny`, and logs any tool that no rule covers so uncovered tools do not pass silently behind an all-rules-passed summary:
+Pair readable `permissions.deny` rules with a globally locked `PreToolUse` hook (lock both `claude_code.hooks` and `claude_code.allowManagedHooksOnly`) that parses command basenames, wraps all logic in `try/except` so any error returns `deny`, and logs any tool that no rule covers so uncovered tools do not pass silently behind an all-rules-passed summary. Keep in mind that a `PreToolUse` hook inspects the command text before execution rather than enforcing OS-level process controls, so pair it with OS or container sandboxing when hard execution boundaries are required:
 
 ```python
 #!/usr/bin/env python3
