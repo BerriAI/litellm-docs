@@ -182,7 +182,7 @@ https://vault.example.com:8200/v1/admin/secret/data/litellm/AZURE_API_KEY
 
 ### Expected Secret Format
 
-LiteLLM expects all secrets to be stored as a JSON object with a `key` field containing the secret value. If your secrets hold the value under another field, such as `api_key`, set `HCP_VAULT_DATA_KEY` to that field name, and LiteLLM reads and writes that field instead.
+LiteLLM expects all secrets to be stored as a JSON object with a `key` field containing the secret value. If your secrets hold the value under another field, such as `api_key`, set `HCP_VAULT_DATA_KEY` to that field name, and LiteLLM reads and writes that field instead. Virtual keys that LiteLLM already stored stay under the old field, so regenerate them once after you change this setting.
 
 For example, for `AZURE_API_KEY`, the secret should be stored as:
 
