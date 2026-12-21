@@ -43,6 +43,7 @@ HCP_VAULT_TOKEN="hvs.CAESIG52gL6ljBSdmq*****"
 HCP_VAULT_REFRESH_INTERVAL="86400" # defaults to 86400, frequency of cache refresh for Hashicorp Vault
 HCP_VAULT_MOUNT_NAME="secret" # OPTIONAL. defaults to "secret", set this if your KV engine is mounted elsewhere
 HCP_VAULT_PATH_PREFIX="litellm" # OPTIONAL. defaults to None, set this if your secrets live under a custom prefix like secret/data/litellm/OPENAI_API_KEY
+HCP_VAULT_DATA_KEY="key" # OPTIONAL. defaults to "key", set this if your secrets hold the value under another field
 ```
 
 **Step 2.** Add to proxy config.yaml
@@ -181,7 +182,7 @@ https://vault.example.com:8200/v1/admin/secret/data/litellm/AZURE_API_KEY
 
 ### Expected Secret Format
 
-LiteLLM expects all secrets to be stored as a JSON object with a `key` field containing the secret value.
+LiteLLM expects all secrets to be stored as a JSON object with a `key` field containing the secret value. If your secrets hold the value under another field, such as `api_key`, set `HCP_VAULT_DATA_KEY` to that field name, and LiteLLM reads and writes that field instead.
 
 For example, for `AZURE_API_KEY`, the secret should be stored as:
 
@@ -228,6 +229,6 @@ Use the following structure for the JSON payload:
 - `namespace` – overrides the secret namespace (`HCP_VAULT_SECRET_NAMESPACE`, or `HCP_VAULT_NAMESPACE` when that is unset) in the secret URL. Login always uses the login namespace.
 - `mount` – which KV engine mount to use (defaults to `secret`).
 - `path_prefix` – additional path segments between the mount and the secret name.
-- `data` – the field name inside the KV payload (defaults to `key`).
+- `data` – the field name inside the KV payload (defaults to `HCP_VAULT_DATA_KEY`, or `key` when that is unset).
 
 Whenever LiteLLM stores or deletes virtual keys for that team, these overrides are applied so you can keep each team’s credentials in its own namespace, mount, or field layout without changing the global Vault configuration.
