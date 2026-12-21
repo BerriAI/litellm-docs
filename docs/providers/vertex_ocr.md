@@ -1,3 +1,9 @@
+---
+title: "Vertex AI Mistral OCR with LiteLLM"
+sidebar_label: "Vertex AI OCR"
+description: "Extract text from PDFs and images with Mistral OCR on Gemini Enterprise Agent Platform (formerly Vertex AI) via LiteLLM from the Python SDK or AI Gateway."
+---
+
 # Vertex AI OCR
 
 ## Overview
@@ -34,7 +40,7 @@ response = litellm.ocr(
 
 # Access extracted text
 for page in response.pages:
-    print(page.text)
+    print(page.markdown)
 ```
 
 ### **LiteLLM PROXY**
@@ -179,8 +185,8 @@ response.usage_info     # Token usage information
 
 # Access page content
 for page in response.pages:
-    print(f"Page {page.page_number}:")
-    print(page.text)
+    print(f"Page {page.index}:")
+    print(page.markdown)
 ```
 
 ## Async Support
@@ -218,11 +224,11 @@ print(f"Cost: ${response._hidden_params.get('response_cost', 0)}")
 
 ## Important Notes
 
-:::info URL Conversion
+:::info[URL Conversion]
 Vertex AI Mistral OCR endpoints don't have internet access. LiteLLM automatically converts public URLs to base64 data URIs before sending requests to Vertex AI.
 :::
 
-:::tip Regional Availability
+:::tip[Regional Availability]
 Mistral OCR is available in multiple regions. Specify `vertex_location` to use a region closer to your data:
 - `us-central1` (default)
 - `europe-west1`
@@ -234,7 +240,7 @@ Deepseek OCR is only available in global region.
 ## Supported Models
 
 - `mistral-ocr-2505` - Latest Mistral OCR model on Vertex AI
-- `deepseek-ocr-maas` - Lates Deepseek OCR model on Vertex AI
+- `deepseek-ocr-maas` - Latest DeepSeek OCR model on Vertex AI
 
 Use the Vertex AI provider prefix: `vertex_ai/<model-name>`
 

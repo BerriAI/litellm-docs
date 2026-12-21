@@ -2,7 +2,7 @@ import Image from '@theme/IdealImage';
 
 # Claude Code - WebSearch Across All Providers
 
-Enable Claude Code's web search tool to work with any provider (Bedrock, Azure, Vertex, etc.). LiteLLM automatically intercepts web search requests and executes them server-side.
+Enable Claude Code's web search tool to work with any provider (Bedrock, Azure, Vertex etc). LiteLLM will automatically intercept the web search requests and run them server side.
 
 <Image img={require('../../img/claude_code_websearch.png')} />
 
@@ -14,7 +14,7 @@ Add WebSearch interception to your `litellm_config.yaml`:
 model_list:
   - model_name: bedrock-sonnet
     litellm_params:
-      model: bedrock/us.anthropic.claude-sonnet-4-5-20250929-v1:0
+      model: bedrock/us.anthropic.{{anthropic}}
       aws_region_name: us-east-1
 
 # Enable WebSearch interception for providers
@@ -45,7 +45,7 @@ Create `config.yaml`:
 model_list:
   - model_name: bedrock-sonnet
     litellm_params:
-      model: bedrock/us.anthropic.claude-sonnet-4-5-20250929-v1:0
+      model: bedrock/us.anthropic.{{anthropic}}
       aws_region_name: us-east-1
 
 litellm_settings:
@@ -88,11 +88,11 @@ litellm --config config.yaml
 
 ```bash showLineNumbers title="Configure Claude Code"
 export ANTHROPIC_BASE_URL=http://localhost:4000
-export ANTHROPIC_API_KEY=sk-1234
+export ANTHROPIC_API_KEY=sk-<your-api-key>
 claude
 ```
 
-Now use web search in Claude Code - it works with any provider!
+Now use web search in Claude Code - works with any provider!
 
 ## How It Works
 
@@ -135,21 +135,35 @@ sequenceDiagram
 
 ## Search Providers
 
-Configure which search provider to use. LiteLLM supports multiple search providers:
+Any search provider LiteLLM supports can run Claude Code's web searches. Set its `search_provider` value in `search_tools`:
 
 | Provider | `search_provider` Value | Environment Variable |
 |----------|------------------------|----------------------|
-| **Perplexity AI** | `perplexity` | `PERPLEXITYAI_API_KEY` |
-| **Tavily** | `tavily` | `TAVILY_API_KEY` |
-| **Exa AI** | `exa_ai` | `EXA_API_KEY` |
-| **Parallel AI** | `parallel_ai` | `PARALLEL_AI_API_KEY` |
-| **Google PSE** | `google_pse` | `GOOGLE_PSE_API_KEY`, `GOOGLE_PSE_ENGINE_ID` |
-| **DataForSEO** | `dataforseo` | `DATAFORSEO_LOGIN`, `DATAFORSEO_PASSWORD` |
-| **Firecrawl** | `firecrawl` | `FIRECRAWL_API_KEY` |
-| **SearXNG** | `searxng` | `SEARXNG_API_BASE` (required) |
-| **Linkup** | `linkup` | `LINKUP_API_KEY` |
+| [**Perplexity AI**](../search/perplexity.md) | `perplexity` | `PERPLEXITYAI_API_KEY` |
+| [**Tavily**](../search/tavily.md) | `tavily` | `TAVILY_API_KEY` |
+| [**Exa AI**](../search/exa_ai.md) | `exa_ai` | `EXA_API_KEY` |
+| [**Parallel AI**](../search/parallel_ai.md) | `parallel_ai` | `PARALLEL_AI_API_KEY` |
+| [**Google PSE**](../search/google_pse.md) | `google_pse` | `GOOGLE_PSE_API_KEY`, `GOOGLE_PSE_ENGINE_ID` |
+| [**DataForSEO**](../search/dataforseo.md) | `dataforseo` | `DATAFORSEO_LOGIN`, `DATAFORSEO_PASSWORD` |
+| [**Firecrawl**](../search/firecrawl.md) | `firecrawl` | `FIRECRAWL_API_KEY` |
+| [**SearXNG**](../search/searxng.md) | `searxng` | `SEARXNG_API_BASE` (required) |
+| [**Linkup**](../search/linkup.md) | `linkup` | `LINKUP_API_KEY` |
+| [**Brave Search**](../search/brave.md) | `brave` | `BRAVE_API_KEY` |
+| [**fastCRW**](https://fastcrw.com/docs/rest-api) | `fastcrw` | `CRW_API_KEY` |
+| [**DuckDuckGo**](https://duckduckgo.com/api) | `duckduckgo` | None |
+| [**SearchAPI.io**](../search/searchapi.md) | `searchapi` | `SEARCHAPI_API_KEY` |
+| [**Serper**](../search/serper.md) | `serper` | `SERPER_API_KEY` |
+| [**You.com**](../search/you_com.md) | `you_com` | `YOUCOM_API_KEY` (optional) |
+| [**APISerpent**](../search/apiserpent.md) | `apiserpent` | `APISERPENT_API_KEY` |
+| [**TinyFish**](https://docs.tinyfish.ai/search-api) | `tinyfish` | `TINYFISH_API_KEY` |
+| [**Bedrock AgentCore**](../search/agentcore.md) | `agentcore` | `AGENTCORE_GATEWAY_URL`, AWS credentials or `AGENTCORE_GATEWAY_TOKEN` |
+| [**Nimble**](../search/nimble.md) | `nimble` | `NIMBLE_API_KEY` |
+| [**Grounding with Bing**](../search/bing_grounding.md) | `bing_grounding` | `BING_GROUNDING_PROJECT_ENDPOINT`, `BING_GROUNDING_MODEL`, Azure credentials or `BING_GROUNDING_TOKEN` |
+| [**DeepSeek**](../search/deepseek.md) | `deepseek` | `DEEPSEEK_API_KEY` |
+| [**xAI X Search**](https://docs.x.ai/developers/tools/x-search) (from v1.109.0) | `xai` | `XAI_API_KEY` |
+| [**Seltz**](../search/seltz.md) | `seltz` | `SELTZ_API_KEY` |
 
-See [all supported search providers](../search/index.md) for detailed setup instructions and provider-specific parameters.
+See [all supported search providers](../search/index.md) for full setup instructions and provider specific parameters.
 
 ## Configuration Options
 
@@ -157,8 +171,8 @@ See [all supported search providers](../search/index.md) for detailed setup inst
 
 | Parameter | Type | Required | Description | Example |
 |-----------|------|----------|-------------|---------|
-| `enabled_providers` | List[String] | Yes | List of providers to enable web search interception for | `[bedrock, azure, vertex_ai]` |
-| `search_tool_name` | String | No | Specific search tool from `search_tools` config. If not set, uses first available search tool. | `perplexity-search` |
+| `enabled_providers` | List[String] | No | Providers to intercept web search for. Omit to intercept Bedrock only. From v1.114.0 `[]` also means Bedrock only and `["*"]` intercepts all providers (Anthropic included) ([details](../integrations/websearch_interception.md#intercept-every-provider)). Prior to v1.114.0, setting either one in `config.yaml` intercepts nothing. | `[bedrock, azure, vertex_ai]` |
+| `search_tool_name` | String | No | Specific search tool from `search_tools` config. If not set then the first available search tool will be used. | `perplexity-search` |
 
 ### Supported Provider Values
 
@@ -177,12 +191,12 @@ Use these values in `enabled_providers`:
 model_list:
   - model_name: bedrock-sonnet
     litellm_params:
-      model: bedrock/us.anthropic.claude-sonnet-4-5-20250929-v1:0
+      model: bedrock/us.anthropic.{{anthropic}}
       aws_region_name: us-east-1
 
-  - model_name: azure-gpt4
+  - model_name: azure-gpt
     litellm_params:
-      model: azure/gpt-4
+      model: azure/{{openai_large}}
       api_base: https://my-azure.openai.azure.com
       api_key: os.environ/AZURE_API_KEY
 

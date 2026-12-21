@@ -4,22 +4,17 @@ import Image from '@theme/IdealImage';
 
 # UI - Custom Root Path 
 
-💥 Use this when you want to serve LiteLLM on a custom base url path like `https://localhost:4000/api/v1` 
+Use this when you want to serve LiteLLM on a custom base url path like `https://localhost:4000/api/v1`
 
-:::info
+<SinceVersion v="1.72.3" />
 
-Requires v1.72.3 or higher.
-
-:::
-
-Limitations:
-- This does not work in [litellm non-root](./docker_image_security) images, as it requires write access to the UI files.
+The proxy rewrites the UI files at startup to use the custom path, so the UI directory must be writable. Before v1.111.0, the `litellm-non_root` image used `/var/lib/litellm/ui` by default; the standard image used its packaged UI directory. The v1.111.0 consolidation moved the writable UI default to the [standard image](./docker_quick_start.md#non-root-docker-image). On a read-only root filesystem, point `LITELLM_UI_PATH` at a writable volume (e.g. a Kubernetes `emptyDir`), otherwise the proxy logs `Cannot apply server_root_path replacements` and the UI assets fail to load under the custom path
 
 ## Usage
 
 ### 1. Set `SERVER_ROOT_PATH` in your .env
 
-👉 Set `SERVER_ROOT_PATH` in your .env and this will be set as your server root path
+Set `SERVER_ROOT_PATH` in your .env and this will be set as your server root path
 
 ```
 export SERVER_ROOT_PATH="/api/v1"

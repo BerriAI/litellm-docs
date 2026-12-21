@@ -1,5 +1,6 @@
 ---
-title: "v1.73.0-stable - Set default team for new users"
+title: "LiteLLM v1.73.0-stable - Set default team for new users"
+description: "Adds a default team for new users, Passthrough Endpoints v2 with custom cost tracking and a model health check dashboard."
 slug: "v1-73-0-stable"
 date: 2025-06-21T10:00:00
 authors:
@@ -245,7 +246,7 @@ This allows Proxy Admins to immediately identify which specific models are in a 
     - Correctly return user email - [PR](https://github.com/BerriAI/litellm/pull/11783)
 - **[Model Management](../../docs/proxy/model_management)**
     - Allow editing model access group for existing model - [PR](https://github.com/BerriAI/litellm/pull/11783)
-- **[Team Management](/docs/proxy/user_management_heirarchy)**
+- **[Team Management](/docs/proxy/multi_tenant_architecture)**
     - Allow setting default team for new users - [PR](https://github.com/BerriAI/litellm/pull/11874), [PR](https://github.com/BerriAI/litellm/pull/11877)
     - Fix default team settings - [PR](https://github.com/BerriAI/litellm/pull/11887)
 - **[SCIM](/docs/tutorials/scim_litellm)**
@@ -332,6 +333,6 @@ Here's a Demo Instance to test changes:
 - Instance: https://demo.litellm.ai/
 - Login Credentials:
     - Username: admin
-    - Password: sk-1234
+    - Password: `sk-<your-master-key>`
 
 ## [Git Diff](https://github.com/BerriAI/litellm/compare/v1.72.6-stable...v1.73.0.rc)

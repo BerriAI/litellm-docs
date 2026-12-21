@@ -1,3 +1,8 @@
+---
+title: "Custom Callbacks in LiteLLM: Log Any LLM Event"
+sidebar_label: "Custom Callbacks"
+description: "Write a LiteLLM custom callback class or function to log success, failure and pre-call events from the Python SDK and track API costs per call."
+---
 # Custom Callbacks
 
 :::info
@@ -39,7 +44,7 @@ customHandler = MyCustomHandler()
 litellm.callbacks = [customHandler]
 
 ## sync 
-response = completion(model="gpt-3.5-turbo", messages=[{ "role": "user", "content": "Hi 👋 - i'm openai"}],
+response = completion(model="{{openai_small}}", messages=[{ "role": "user", "content": "Hi - i'm openai"}],
                               stream=True)
 for chunk in response: 
     continue
@@ -48,8 +53,8 @@ for chunk in response:
 ## async
 import asyncio 
 
-def async completion():
-    response = await acompletion(model="gpt-3.5-turbo", messages=[{ "role": "user", "content": "Hi 👋 - i'm openai"}],
+async def completion():
+    response = await acompletion(model="{{openai_small}}", messages=[{ "role": "user", "content": "Hi - i'm openai"}],
                               stream=True)
     async for chunk in response: 
         continue
@@ -154,11 +159,11 @@ from litellm import completion
 litellm.success_callback = [custom_callback]
 
 response = completion(
-    model="gpt-3.5-turbo",
+    model="{{openai_small}}",
     messages=[
         {
             "role": "user",
-            "content": "Hi 👋 - i'm openai"
+            "content": "Hi - i'm openai"
         }
     ]
 )
@@ -191,8 +196,8 @@ customHandler = MyCustomHandler()
 
 litellm.callbacks = [customHandler]
 
-def async completion():
-    response = await acompletion(model="gpt-3.5-turbo", messages=[{ "role": "user", "content": "Hi 👋 - i'm openai"}],
+async def completion():
+    response = await acompletion(model="{{openai_small}}", messages=[{ "role": "user", "content": "Hi - i'm openai"}],
                               stream=True)
     async for chunk in response: 
         continue
@@ -215,10 +220,10 @@ async def test_chat_openai():
     try:
         # litellm.set_verbose = True
         litellm.success_callback = [async_test_logging_fn]
-        response = await litellm.acompletion(model="gpt-3.5-turbo",
+        response = await litellm.acompletion(model="{{openai_small}}",
                               messages=[{
                                   "role": "user",
-                                  "content": "Hi 👋 - i'm openai"
+                                  "content": "Hi - i'm openai"
                               }],
                               stream=True)
         async for chunk in response: 
@@ -257,6 +262,20 @@ def custom_callback(kwargs, completion_response, start_time, end_time):
 - `cache_hit` - Whether response was cached
 - `litellm_params.metadata` - Your custom metadata
 
+### Read the model reported by the provider
+
+In a Python SDK chat completion success hook, `response_obj.model` and `kwargs["standard_logging_object"]["response"]["model"]` can contain the requested model on a streamed call even when the provider returns a different name. On a non-streamed call, those fields can contain the name the provider returned.
+
+To read the provider's model in `log_success_event` or `async_log_success_event`, use the same lookup for both call modes. It returns `None` when LiteLLM has no provider model in the callback metadata.
+
+```python
+def provider_response_model(kwargs):
+    params = kwargs.get("litellm_params") or {}
+    metadata = params.get("metadata") or {}
+    hidden = metadata.get("hidden_params") or {}
+    return hidden.get("provider_response_model")
+```
+
 ## Practical Examples
 
 ### Track API Costs
@@ -267,7 +286,7 @@ def track_cost_callback(kwargs, completion_response, start_time, end_time):
 
 litellm.success_callback = [track_cost_callback]
 
-response = completion(model="gpt-3.5-turbo", messages=[{"role": "user", "content": "Hello"}])
+response = completion(model="{{openai_small}}", messages=[{"role": "user", "content": "Hello"}])
 ```
 
 ### Log Inputs to LLMs
@@ -278,7 +297,7 @@ def get_transformed_inputs(kwargs):
 
 litellm.input_callback = [get_transformed_inputs]
 
-response = completion(model="claude-2", messages=[{"role": "user", "content": "Hello"}])
+response = completion(model="{{anthropic}}", messages=[{"role": "user", "content": "Hello"}])
 ```
 
 ### Send to External Service

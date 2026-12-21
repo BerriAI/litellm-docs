@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="578" viewBox="0 0 920 578" role="img" aria-labelledby="gke-title gke-desc">
+  <title id="gke-title">Moyai on Google Kubernetes Engine with gVisor workspaces</title>
+  <desc id="gke-desc">HTTPS ingress connects the user to the Moyai application pod in the moyai namespace on a regular GKE node pool. The application connects to PostgreSQL, Temporal, the LiteLLM gateway, and a private S3-compatible bucket. Its worker controls a separate Job for each active workspace over TLS on port 8443. Each Job runs on the gVisor pool in the moyai-workspaces namespace and transfers checkpoints using signed HTTPS URLs.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#767386"/></marker>
+    <marker id="workspace-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#7052a6"/></marker>
+    <style>
+      text { font-family: Geist, Arial, Helvetica, sans-serif; fill: #292337; }
+      .region { fill: #faf9fc; stroke: #c7c4d2; stroke-width: 1.5; }
+      .box { fill: #fff; stroke: #c7c4d2; stroke-width: 1.5; }
+      .sandbox { fill: #f4f0fa; stroke: #9b87bf; stroke-width: 1.5; }
+      .heading { font-size: 24px; font-weight: 600; }
+      .name { font-size: 22px; font-weight: 600; }
+      .label { font-size: 19px; font-weight: 600; }
+      .detail { font-size: 17px; fill: #514d5d; }
+      .path, .flow, .workspace-flow { fill: none; stroke: #767386; stroke-width: 2; stroke-linejoin: round; }
+      .flow { marker-end: url(#arrow); }
+      .workspace-flow { stroke: #7052a6; stroke-width: 2.5; marker-end: url(#workspace-arrow); }
+    </style>
+  </defs>
+  <rect width="920" height="578" rx="14" fill="#fff"/>
+  <rect x="16" y="100" width="508" height="462" rx="14" class="region"/>
+  <text x="38" y="138" class="heading">GKE Standard cluster</text>
+  <rect x="590" y="100" width="314" height="462" rx="14" class="region"/>
+  <text x="612" y="138" class="heading">Services you provide</text>
+
+  <rect x="38" y="18" width="158" height="58" rx="9" class="box"/>
+  <text x="117" y="54" text-anchor="middle" class="label">User browser</text>
+  <path d="M196 47H249" class="flow"/>
+  <rect x="250" y="12" width="252" height="70" rx="9" class="box"/>
+  <text x="376" y="41" text-anchor="middle" class="name">HTTPS ingress</text>
+  <text x="376" y="65" text-anchor="middle" class="detail">UI and broker routes</text>
+
+  <rect x="38" y="159" width="464" height="160" rx="10" class="box"/>
+  <text x="57" y="189" class="label">Regular pool · namespace moyai</text>
+  <rect x="57" y="204" width="426" height="76" rx="8" class="box"/>
+  <text x="270" y="235" text-anchor="middle" class="name">Moyai application pod</text>
+  <text x="270" y="263" text-anchor="middle" class="detail">API · coordinator · broker · worker</text>
+  <text x="57" y="305" class="detail">Kubernetes Secrets and a retained state volume</text>
+  <path d="M461 82V203" class="flow"/>
+
+  <path d="M106 319V392" class="workspace-flow"/>
+  <text x="125" y="363" class="detail">Worker to workspace · TLS on TCP 8443</text>
+  <rect x="38" y="394" width="464" height="147" rx="10" class="sandbox"/>
+  <text x="57" y="426" class="label">gVisor pool · namespace moyai-workspaces</text>
+  <rect x="57" y="443" width="426" height="79" rx="8" class="box"/>
+  <text x="270" y="475" text-anchor="middle" class="name">One Job per active workspace</text>
+  <text x="270" y="504" text-anchor="middle" class="detail">Shell and Chromium run inside the gVisor pod.</text>
+
+  <path d="M483 242H555M555 197V462" class="path"/>
+  <path d="M555 197H611" class="flow"/>
+  <path d="M555 275H611" class="flow"/>
+  <path d="M555 353H611" class="flow"/>
+  <path d="M555 462H611" class="flow"/>
+  <path d="M483 499H611" class="workspace-flow"/>
+
+  <rect x="612" y="162" width="270" height="66" rx="8" class="box"/>
+  <text x="629" y="190" class="label">PostgreSQL</text>
+  <text x="629" y="214" class="detail">Sessions and application data</text>
+  <rect x="612" y="240" width="270" height="66" rx="8" class="box"/>
+  <text x="629" y="268" class="label">Temporal</text>
+  <text x="629" y="292" class="detail">Workflows and history</text>
+  <rect x="612" y="318" width="270" height="66" rx="8" class="box"/>
+  <text x="629" y="346" class="label">LiteLLM gateway</text>
+  <text x="629" y="370" class="detail">Model requests</text>
+  <rect x="612" y="414" width="270" height="127" rx="8" class="sandbox"/>
+  <text x="629" y="446" class="label">S3-compatible bucket</text>
+  <text x="629" y="474" class="detail">Private files and checkpoints</text>
+  <text x="629" y="508" class="detail">Jobs use signed HTTPS URLs.</text>
+</svg>

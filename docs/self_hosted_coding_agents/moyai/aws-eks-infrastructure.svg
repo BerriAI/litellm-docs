@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="880" viewBox="0 0 1120 880" role="img" aria-labelledby="eks-title eks-desc">
+  <title id="eks-title">Moyai AWS-only target with EKS-hosted agent computers</title>
+  <desc id="eks-desc">Authenticated HTTPS ingress reaches a trusted Moyai application Pod inside EKS. API, coordinator, broker and worker share that Pod. The worker controls one isolated Kubernetes Job per active computer in a separate sandbox namespace. Supporting services are PostgreSQL, retained encrypted application state, private S3, Temporal on AWS, and LiteLLM on AWS routing to Bedrock. Modal and Lambda MicroVMs are not used in this topology. Published artifacts currently use GHCR; ECR and the AWS-only model route still need qualification.</desc>
+  <defs>
+    <marker id="eks-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10Z" fill="#767386"/>
+    </marker>
+    <style>
+      .eks-label{font-size:24px;font-weight:600}
+      .eks-small{font-size:19px;fill:#5b586b}
+      .eks-heading{font-size:18px;font-weight:600;letter-spacing:1px}
+      .eks-wire{fill:none;stroke:#767386;stroke-width:2;marker-end:url(#eks-arrow)}
+      .eks-box{fill:#fff;stroke:#c7c4d2;stroke-width:1.5}
+    </style>
+  </defs>
+  <rect width="1120" height="880" rx="16" fill="#fff"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#292337">
+    <text x="32" y="34" class="eks-heading">MOYAI / EKS / AWS-ONLY TARGET</text>
+    <rect x="40" y="60" width="312" height="60" rx="10" class="eks-box"/>
+    <text x="196" y="97" text-anchor="middle" class="eks-label">Browser / optional Slack</text>
+    <text x="374" y="90" class="eks-small">Slack and other enabled integrations remain external</text>
+    <rect x="24" y="144" width="1072" height="662" rx="14" fill="#faf9fc" stroke="#c7c4d2" stroke-width="1.5"/>
+    <text x="48" y="178" class="eks-heading">AWS ACCOUNT / TARGET RUNTIME</text>
+    <rect x="48" y="202" width="644" height="464" rx="12" fill="#f0ecfb" stroke="#8c7bb8" stroke-width="1.5"/>
+    <text x="72" y="234" class="eks-heading">EKS CLUSTER</text>
+    <rect x="72" y="254" width="596" height="60" rx="9" class="eks-box"/>
+    <text x="370" y="292" text-anchor="middle" class="eks-label">Authenticated HTTPS ingress</text>
+    <path d="M196 120V132H620V254" class="eks-wire"/>
+    <rect x="72" y="350" width="596" height="114" rx="9" class="eks-box"/>
+    <text x="96" y="379" class="eks-heading">TRUSTED APPLICATION NAMESPACE</text>
+    <text x="370" y="412" text-anchor="middle" class="eks-label">One Moyai application Pod</text>
+    <text x="370" y="442" text-anchor="middle" class="eks-small">API · coordinator · broker · worker</text>
+    <path d="M370 314V350" class="eks-wire"/>
+    <rect x="72" y="524" width="596" height="116" rx="9" class="eks-box"/>
+    <text x="96" y="554" class="eks-heading">DEDICATED SANDBOX NAMESPACE</text>
+    <text x="370" y="586" text-anchor="middle" class="eks-label">One Kubernetes Job per active computer</text>
+    <text x="370" y="615" text-anchor="middle" class="eks-small">isolated-sandbox runtime · enforced network policy</text>
+    <path d="M370 464V524" class="eks-wire"/>
+    <text x="386" y="501" class="eks-small">Authenticated TLS</text>
+    <rect x="736" y="202" width="336" height="104" rx="9" class="eks-box"/>
+    <text x="904" y="235" text-anchor="middle" class="eks-label">PostgreSQL + state</text>
+    <text x="904" y="264" text-anchor="middle" class="eks-small">Application records in PostgreSQL</text>
+    <text x="904" y="291" text-anchor="middle" class="eks-small">Keys on retained encrypted storage</text>
+    <rect x="736" y="350" width="336" height="88" rx="9" class="eks-box"/>
+    <text x="904" y="385" text-anchor="middle" class="eks-label">Temporal on AWS</text>
+    <text x="904" y="414" text-anchor="middle" class="eks-small">Durable workflows and history</text>
+    <path d="M668 388H710V254H736" class="eks-wire"/>
+    <path d="M668 410H736" class="eks-wire"/>
+    <rect x="736" y="524" width="336" height="116" rx="9" class="eks-box"/>
+    <text x="904" y="558" text-anchor="middle" class="eks-label">Private S3</text>
+    <text x="904" y="587" text-anchor="middle" class="eks-small">Application objects + checkpoints</text>
+    <text x="904" y="615" text-anchor="middle" class="eks-small">Guests use scoped temporary URLs</text>
+    <path d="M668 581H736" class="eks-wire"/>
+    <path d="M668 438H700V547H736" class="eks-wire"/>
+    <rect x="72" y="706" width="596" height="72" rx="9" class="eks-box"/>
+    <text x="370" y="737" text-anchor="middle" class="eks-label">LiteLLM gateway hosted on AWS</text>
+    <text x="370" y="763" text-anchor="middle" class="eks-small">Broker-authorized model requests</text>
+    <path d="M88 464H58V685H370V706" class="eks-wire"/>
+    <rect x="736" y="706" width="336" height="72" rx="9" class="eks-box"/>
+    <text x="904" y="750" text-anchor="middle" class="eks-label">Amazon Bedrock</text>
+    <path d="M668 742H736" class="eks-wire"/>
+    <text x="32" y="837" class="eks-small">Signed EKS compute and recovery verified; AWS-only inference and ECR distribution need qualification.</text>
+    <text x="32" y="865" class="eks-small">The Helm chart does not provision the AWS services shown. The fresh application chart is single-instance.</text>
+  </g>
+</svg>
