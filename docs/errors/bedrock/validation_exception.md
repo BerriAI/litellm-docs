@@ -19,7 +19,7 @@ import TabItem from '@theme/TabItem';
 
 # AWS Bedrock `ValidationException` (400)
 
-AWS Bedrock returns `ValidationException` (HTTP `400`) when a request exceeds the model's context window, includes parameters that the target Bedrock model does not support, uses an invalid model identifier for the chosen region, or violates strict message-ordering rules (such as Claude `thinking` blocks or `tool_use` / `tool_result` pairs).
+AWS Bedrock returns `ValidationException` (HTTP `400`) when a request exceeds the model's context window, includes parameters that the target Bedrock model does not support, uses an invalid model identifier for the chosen region, calls a model that the account's data retention mode does not allow, or violates strict message-ordering rules (such as Claude `thinking` blocks or `tool_use` / `tool_result` pairs).
 
 ## Error payload
 
@@ -109,6 +109,16 @@ except litellm.BadRequestError as e:
 
 </TabItem>
 </Tabs>
+
+## Fix: data retention mode 'default' is not available for this model
+
+If the error says `data retention mode 'default' is not available for this model`, the model requires an AWS data retention mode that your account has not set. AWS lists Claude Fable 5, Fable 5.1, Fable 5.2 and Opus 5.6 as models that need it. Set the mode to `aws_review` in AWS in each region that LiteLLM calls; no LiteLLM setting changes this. See [Data retention mode for newer Claude models](/docs/providers/bedrock#data-retention-mode-for-newer-claude-models) for the command and what it means for your data.
+
+```bash
+aws bedrock put-account-data-retention --mode aws_review --region us-east-1
+```
+
+## Fix: on-demand throughput isn't supported
 
 If the error mentions `on-demand throughput isn't supported` for a newer Bedrock model, use the cross-region inference profile ID (`bedrock/us.anthropic.<model>` or `bedrock/eu.anthropic.<model>`) rather than the bare regional foundation model ID.
 
