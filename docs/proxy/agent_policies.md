@@ -5,6 +5,8 @@ description: Manage global, org, team, and user coding-agent policies with paren
 
 # Layered Coding-Agent Policies
 
+<SinceVersion v="1.116.0" />
+
 Layered Coding-Agent Policies let proxy admins define coding-agent settings across scopes (`global`, `org`, `team`, `user`) in PostgreSQL (`LiteLLM_AgentPolicyTable`), merge them deterministically, lock critical parent settings against child overrides, and deliver the effective policy to coding-agent harnesses starting with Claude Code.
 
 The policy store and merge engine are harness-agnostic. Each policy row is keyed by `(scope_type, scope_id)` and stores a JSON `config` object alongside a `locked_keys` list. Client adapters read the merged policy and translate it to the wire format the agent expects; `GET /claude_code_gateway/managed/settings` is the first adapter and reads the `claude_code` namespace. Any existing `general_settings.claude_code_gateway_managed_settings` configuration continues to work as the lowest-precedence `legacy_global` base layer.
