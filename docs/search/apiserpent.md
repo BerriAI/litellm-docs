@@ -14,7 +14,7 @@ description: "Add APISerpent SERP results to LiteLLM: call search() in the Pytho
 | **Quick search** (default) | `https://apiserpent.com/api/search/quick` | `False` | `num` 1–100 |
 | **Deep search** | `https://apiserpent.com/api/search` | `True` | `num` 10–100 |
 
-Both modes are billed at $0.60 per 1k searches.
+For standard web searches, Quick uses one unit per call and Deep uses one unit per requested page. See [APISerpent pricing](https://apiserpent.com/pricing).
 
 ## LiteLLM Python SDK
 
@@ -121,6 +121,7 @@ os.environ["APISERPENT_API_KEY"] = "your-api-key"
 
 response = search(
     query="elektroauto reichweite",
+    deep=True,
     search_provider="apiserpent",
     max_results=10,
     # APISerpent-specific parameters
