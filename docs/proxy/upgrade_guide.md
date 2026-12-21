@@ -60,6 +60,34 @@ Skip this step without a database. Helm runs schema changes through a separate m
 
 Run one migration job with the **target image** before application rollout. Require successful schema migration and request-log indexing. Helm and the official Terraform modules provide this job; custom deployments use [`litellm --skip_server_startup`](./database_migrations.md#run-the-migration-job). See [dry runs](./database_migrations.md#dry-run-the-migrations-before-the-upgrade) and [job timeouts](./database_migrations.md#migration-duration-and-timeouts).
 
+### Check what the migrations do to old pods {#migration-impact-report}
+
+During a rolling upgrade, the migration job changes the shared database while pods on the installed version still serve traffic. Before you upgrade, run the migration impact report from a clone of the LiteLLM repository. It needs Python, the repository's git history, and its release tags. It does not connect to a database.
+
+```bash
+git clone https://github.com/BerriAI/litellm && cd litellm
+python3 litellm/scripts/ci_cd/migration_impact.py --base v1.93.0 --head v1.99.0
+```
+
+`--base` is the version you run today and `--head` is the version you upgrade to. The report reads every migration between the two versions and rates each statement by its effect on pods that still run `--base`. Act on the worst rating in the report.
+
+| Rating | Effect on old pods | What to do |
+| --- | --- | --- |
+| `breaking` | A table, column, or type they use is gone or unreadable, or their writes fail a new `NOT NULL`. They do not recover on their own. | Do not overlap the two versions. Stop the old pods before the migration job runs. |
+| `write-reject` | A new foreign key, check, or unique rule can refuse rows they write. | Confirm your data already meets the rule. If you cannot, do not overlap the two versions. |
+| `prepared-plan` | Cached queries fail with `cached plan must not change result type` until their connections are recreated. | Set [`database_disable_prepared_statements: true`](./config_settings.md) before you upgrade, or drain the old pods before the migration job runs. |
+| `lock` | Writes to a table wait while an index builds or rows are rewritten. | Run the migration job in a maintenance window or at low traffic, and watch for lock waits. |
+| `unrated` | The report has no rule for the statement. | Read the statement and decide yourself. |
+| `info` | No effect. | Safe for a rolling upgrade. |
+
+To stop a deploy pipeline on a risky upgrade, add `--fail-on <rating>`. The command exits with code 1 when a statement has that rating or a worse one. `--format json` prints the same report for a program to read.
+
+```bash
+python3 litellm/scripts/ci_cd/migration_impact.py --base v1.93.0 --head v1.99.0 --fail-on write-reject
+```
+
+The report is a forecast from the SQL text of the migrations. It does not run them, and it does not see a query that the old version builds from variables or runs from Rust code. `unrated` ranks below `lock`, so `--fail-on lock` does not stop on a statement that has no rule. Use `--fail-on unrated` to stop on those too. Rehearse the upgrade on a copy of production when the report shows any rating other than `info`.
+
 ## 3. Roll out the new version {#upgrade-with-helm-or-terraform}
 
 | Deployment | Action |
