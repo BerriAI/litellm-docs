@@ -2017,6 +2017,7 @@ const sidebars = {
       items: [
         "troubleshoot/ui_issues",
         "troubleshoot/cost_discrepancy",
+        "troubleshoot/budget_reset",
         "troubleshoot/missing_model",
         {
           type: "category",
