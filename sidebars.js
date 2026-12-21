@@ -49,6 +49,7 @@ const sidebars = {
             "tutorials/claude_responses_api",
             "tutorials/claude_code_okta_sso",
             { type: "ref", id: "tutorials/claude_code_gateway", className: "sidebar-xlink" },
+            { type: "ref", id: "proxy/agent_policies", label: "Layered Agent Policies", className: "sidebar-xlink" },
             "tutorials/claude_code_byok",
             "tutorials/claude_code_customer_tracking",
             "tutorials/claude_code_budget_statusline",
@@ -936,6 +937,7 @@ const sidebars = {
           type: "category",
           label: "Policies",
           items: [
+            "proxy/agent_policies",
             "proxy/guardrails/guardrail_policies",
             "proxy/guardrails/policy_flow_builder",
             "proxy/guardrails/policy_templates",
