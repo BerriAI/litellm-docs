@@ -54,6 +54,25 @@ The classifier call goes through the router just like any other call so `model_l
 
 Every virtual key that runs Claude Code requires access to the classifier model. Before the classifier call is made the proxy will perform the same model access checks that it would if the caller had simply requested that model directly (for the key, team, team member, user, project, end user and agent). It will then check the overall and per-model budgets of the key, team, user, team member and end user, the caller's TPM headroom and any RPM limit on the classifier model itself (without using any of it). As on a direct call a classifier model at zero price will skip the budget checks. The overall RPM limits of the key, team and user are not part of that check as the Claude Code request has already counted against them. The classifier call's tokens will count towards the caller's TPM and spend but the call takes no request slot so it adds nothing to any of the RPMs. A refused access check or a spent budget will turn the classifier off for the session (see [When the Classifier Cannot Be Used](#when-the-classifier-cannot-be-used)). A full RPM or TPM window or a check that the proxy is unable to run will simply result in the classifier being skipped for that one response (see [When the Classifier Fails](#when-the-classifier-fails)).
 
+### Use a Decisions Model as the Classifier
+
+`safeguards_classifier_model` can also name a deployment whose `model_info.mode` is `decisions`, such as `typesafe/jev-latest`. The proxy then makes a decisions call instead of a chat completions call, with the policy, the context and the transcript as the input and one yes or no question per tool call:
+
+```yaml
+model_list:
+  - model_name: jev-classifier
+    litellm_params:
+      model: typesafe/jev-latest
+      api_key: os.environ/TYPESAFE_API_KEY
+    model_info:
+      mode: decisions
+
+general_settings:
+  safeguards_classifier_model: jev-classifier
+```
+
+A tool call is `flagged` when the model puts the probability that it is dangerous at 0.7 or higher, the same default threshold as the [decision model guardrail](./proxy/guardrails/decision_model), and `not_flagged` below that. The threshold is fixed. A decisions model returns a number and no text, so a flagged verdict carries no `explanation`. A tool call the model returns no answer for comes back `unavailable`. The access checks, budgets, rate limits, timeout and spend tracking described above apply in the same way.
+
 ## How It Works
 
 On every `/v1/messages` request that carries `safeguards` and is being sent to a model that the LiteLLM classifier answers for, LiteLLM will as normal forward the request to the backend. It will then make one chat completions call to the classifier deployment with:
@@ -92,7 +111,7 @@ general_settings:
 
 | Setting | Default | What it does |
 |---|---|---|
-| `safeguards_classifier_prompt` | The built-in policy | Replaces the policy section of the classifier's system prompt. LiteLLM will always tack on the JSON reply format that it parses so you just need to supply the policy. |
+| `safeguards_classifier_prompt` | The built-in policy | Replaces the policy section of the classifier's system prompt. LiteLLM will always tack on the JSON reply format that it parses so you just need to supply the policy. A decisions model gets the policy without the JSON reply format. |
 | `safeguards_classifier_transcript_char_budget` | `24000` | Total characters of conversation the classifier reads. |
 | `safeguards_classifier_transcript_entry_char_limit` | `2000` | Characters kept from each message, earlier tool call, and compaction summary. |
 | `safeguards_classifier_tool_result_char_limit` | `500` | Characters kept from each tool result. |
