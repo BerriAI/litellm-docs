@@ -101,4 +101,4 @@ LiteLLM also accepts [Anthropic Messages](/docs/anthropic_unified) and [Response
 
 ## Embeddings
 
-Hopscotch does not serve embeddings. Use another provider for embedding models.
+This integration covers chat models. Hopscotch also serves embeddings at `/v1/embeddings` (for example `cohere/embed-english-v3.0`), but the `hopscotch/` provider does not route embeddings to it yet.
