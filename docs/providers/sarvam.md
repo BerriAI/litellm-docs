@@ -24,7 +24,7 @@ LiteLLM supports Sarvam's OpenAI-compatible chat API, including Sarvam 105B and 
 | `sarvam/gemma4` | 256K | 256K | Text, image | $0.37 / $0.96 |
 | `sarvam/deepseekv4.1-flash-1017` | 1M | 1M | Text, image | $0.15 / $0.59 |
 | `sarvam/deepseekv4.1-flash-1017-interactive` | 1M | 1M | Text, image | $0.27 / $1.12 |
-| `sarvam/qwen38-27b` <SinceVersion v="1.114.0" /> | 256K | 256K | Text, image | $0.19 / $2.45 |
+| `sarvam/qwen38-27b` <SinceVersion v="1.115.0" /> | 256K | 256K | Text, image | $0.19 / $2.45 |
 
 Except on `sarvam-105b-conversations`, Max output is the whole context window, which the prompt and `max_tokens` share. Sarvam rejects a request whose prompt tokens plus `max_tokens` exceed the context.
 
@@ -36,7 +36,7 @@ Sarvam retired the legacy `sarvam-m` model on both `/v1` and `/v2`. If you are u
 
 On `/v1`, `sarvam-105b-conversations` returns at most 8,192 output tokens, and Sarvam rejects a larger `max_tokens` with a 400 error.
 
-All models support tool calling, streaming, structured output (`response_format`), system messages, `tool_choice`, and parallel tool calls. Prompt caching is supported on all eight models: `sarvam-105b`, `sarvam-105b-conversations`, `glm5.3`, `glm5.3-flash`, `gemma4`, `deepseekv4.1-flash-1017`, `deepseekv4.1-flash-1017-interactive`, and `qwen38-27b`. Before v1.114.0, LiteLLM has no cost map entry for `qwen38-27b`, so it rejects `tools`, `tool_choice`, and `reasoning_effort` on it unless you list them in `allowed_openai_params`, and it records no spend for its calls.
+All models support tool calling, streaming, structured output (`response_format`), system messages, `tool_choice`, and parallel tool calls. Prompt caching is supported on all eight models: `sarvam-105b`, `sarvam-105b-conversations`, `glm5.3`, `glm5.3-flash`, `gemma4`, `deepseekv4.1-flash-1017`, `deepseekv4.1-flash-1017-interactive`, and `qwen38-27b`. Before v1.115.0, the bundled cost map has no entry for `qwen38-27b`. With that bundled map (offline, or with `LITELLM_LOCAL_MODEL_COST_MAP=true`), LiteLLM rejects `tools`, `tool_choice`, and `reasoning_effort` on it unless you list them in `allowed_openai_params`, and the proxy records no spend for its calls (the SDK's `completion_cost` raises `ModelNotMappedError`). With the remote map, LiteLLM fetches the current entry at startup.
 
 ## Usage
 
