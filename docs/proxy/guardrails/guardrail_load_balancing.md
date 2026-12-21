@@ -62,7 +62,7 @@ guardrails:
   # First Bedrock guardrail - AWS Account 1
   - guardrail_name: "content-filter"
     litellm_params:
-      guardrail: bedrock/guardrail
+      guardrail: bedrock
       mode: "pre_call"
       guardrailIdentifier: "abc123"
       guardrailVersion: "1"
@@ -73,7 +73,7 @@ guardrails:
   # Second Bedrock guardrail - AWS Account 2
   - guardrail_name: "content-filter"
     litellm_params:
-      guardrail: bedrock/guardrail
+      guardrail: bedrock
       mode: "pre_call"
       guardrailIdentifier: "def456"
       guardrailVersion: "1"
@@ -169,7 +169,7 @@ guardrails:
   # 80% of traffic
   - guardrail_name: "content-filter"
     litellm_params:
-      guardrail: bedrock/guardrail
+      guardrail: bedrock
       mode: "pre_call"
       guardrailIdentifier: "primary-guard"
       guardrailVersion: "1"
@@ -178,7 +178,7 @@ guardrails:
   # 20% of traffic
   - guardrail_name: "content-filter"
     litellm_params:
-      guardrail: bedrock/guardrail
+      guardrail: bedrock
       mode: "pre_call"
       guardrailIdentifier: "secondary-guard"
       guardrailVersion: "1"
@@ -227,7 +227,7 @@ guardrails:
   # AWS Account 1 - US East
   - guardrail_name: "bedrock-content-filter"
     litellm_params:
-      guardrail: bedrock/guardrail
+      guardrail: bedrock
       mode: "during_call"
       guardrailIdentifier: "guard-us-east"
       guardrailVersion: "DRAFT"
@@ -238,7 +238,7 @@ guardrails:
   # AWS Account 2 - US West
   - guardrail_name: "bedrock-content-filter"
     litellm_params:
-      guardrail: bedrock/guardrail
+      guardrail: bedrock
       mode: "during_call"
       guardrailIdentifier: "guard-us-west"
       guardrailVersion: "DRAFT"
@@ -249,7 +249,7 @@ guardrails:
   # AWS Account 3 - EU West
   - guardrail_name: "bedrock-content-filter"
     litellm_params:
-      guardrail: bedrock/guardrail
+      guardrail: bedrock
       mode: "during_call"
       guardrailIdentifier: "guard-eu-west"
       guardrailVersion: "DRAFT"

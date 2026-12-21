@@ -1,4 +1,12 @@
-# LiteLLM Proxy CLI
+---
+keywords: [cli, lite, lite cli, litellm cli, command line, terminal, lite claude, lite codex, lite opencode, lite login, coding agent cli]
+description: Use the lite CLI to manage models, keys, teams, users, and credentials on your LiteLLM gateway, and to run Claude Code, Codex, or OpenCode through it.
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# lite CLI
 
 The `lite` CLI is a command-line tool for managing your LiteLLM proxy
 server and for running coding agents through it. It manages models, credentials,
@@ -6,17 +14,20 @@ API keys, teams, and users, runs chat and HTTP requests against the proxy,
 migrates at-rest credential encryption, and launches coding agents (Claude Code,
 Codex, OpenCode) with their LLM traffic routed through the proxy.
 
-| Feature                | What you can do                                            |
-|------------------------|-----------------------------------------------------------|
-| Coding Agents          | Run Claude Code, Codex, or OpenCode through the proxy      |
-| Models Management      | List, add, update, and delete models                      |
-| Credentials Management | Manage provider credentials                               |
-| Keys Management        | Generate, list, delete, and import API keys               |
-| Teams Management       | List teams, list joinable teams, assign your key to a team |
-| User Management        | Create, list, and delete users                            |
-| Chat Completions       | Run chat completions                                      |
-| HTTP Requests          | Make custom HTTP requests to the proxy server             |
-| Encryption Migration   | Re-encrypt at-rest credentials to AES-256-GCM             |
+| Feature | What you can do | Try |
+|---|---|---|
+| [Coding Agents](#run-coding-agents-through-the-proxy) | Run Claude Code, Codex, or OpenCode through the proxy | `lite claude` |
+| [Sign In](#authentication-using-cli) | Sign in with SSO, or use a virtual key | `lite login` |
+| [Models Management](#models-management) | List, add, update, and delete models | `lite models list` |
+| [Credentials Management](#credentials-management) | Manage provider credentials | `lite credentials list` |
+| [Keys Management](#keys-management) | Generate, list, delete, and import API keys | `lite keys list` |
+| [Teams Management](#teams-management) | List teams, list joinable teams, assign your key to a team | `lite teams available` |
+| [User Management](#user-management) | Create, list, and delete users | `lite users list` |
+| [Chat Completions](#chat-completions) | Run chat completions | `lite chat <model>` |
+| [HTTP Requests](#general-http-requests) | Make custom HTTP requests to the proxy server | `lite http request` |
+| [Encryption Migration](#encryption-migration) | Re-encrypt at-rest credentials to AES-256-GCM | `lite encryption migrate --check` |
+
+`lite` connects to a gateway that is already running. It does not start one. To start a gateway, see [Quickstart (Docker)](./docker_quick_start) or [Quickstart (litellm CLI)](./quick_start).
 
 ## Quick Start
 
@@ -40,14 +51,30 @@ Codex, OpenCode) with their LLM traffic routed through the proxy.
    lite
    ```
 
-2. **Set up environment variables**
+2. **Connect to your gateway**
+
+   <Tabs>
+   <TabItem value="self" label="I run the gateway" default>
 
    ```bash
    export LITELLM_PROXY_URL=http://localhost:4000
-   export LITELLM_PROXY_API_KEY=sk-your-key
+   export LITELLM_PROXY_API_KEY=sk-<your-litellm-api-key>   # your master key or a virtual key
    ```
 
-   *(Replace with your actual proxy URL and API key)*
+   No gateway yet? Start one with the [Docker quick start](./docker_quick_start).
+
+   </TabItem>
+   <TabItem value="company" label="My company runs the gateway">
+
+   ```bash
+   lite config set base_url https://litellm.example.com
+   lite login        # sign in with SSO
+   ```
+
+   No SSO? Use `export LITELLM_PROXY_API_KEY=sk-your-key` instead of `lite login`.
+
+   </TabItem>
+   </Tabs>
 
 3. **Make your first request (list models)**
 
@@ -55,11 +82,13 @@ Codex, OpenCode) with their LLM traffic routed through the proxy.
    lite models list
    ```
 
-   If the CLI is set up correctly, you should see a list of available models or a table output.
+   You see the models that you can use.
 
 4. **Troubleshooting**
 
-   - If you see an error, check your environment variables and proxy server status.
+   - **Connection refused on `localhost:4000`:** your local gateway is not running, or you use a company gateway and did not save its URL.
+   - **The wrong gateway answers:** `LITELLM_PROXY_URL` in your shell overrides the saved URL. Unset it.
+   - **SSO sign-in fails:** your admin needs to turn on CLI sign-in. See [Authentication using CLI](#authentication-using-cli).
 
 ## Authentication using CLI
 

@@ -94,7 +94,7 @@ $ litellm --config /path/to/config.yaml
 ```bash
 curl -X POST 'http://0.0.0.0:4000/chat/completions' \
 -H 'Content-Type: application/json' \
--H 'Authorization: Bearer sk_sujEQQEjTRxGUiMLN3TJh2KadRX4pw2TLWRoIKeoYZ0' \
+-H "Authorization: Bearer $LITELLM_API_KEY" \
 -d '{
   "model": "deepseek-r1-turbo",
   "messages": [

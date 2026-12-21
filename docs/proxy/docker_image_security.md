@@ -187,7 +187,9 @@ Avoid `latest` in production. This rolling tag points to the most recent build a
 
 ### Runtime user and entrypoint
 
-The [consolidated source image](https://github.com/BerriAI/litellm/blob/f52f26d9c636038c6e3609cc7d17cf625d434c3e/Dockerfile#L212) runs as UID/GID `65532:65532`. Its entrypoint accepts `proxy`, `gateway`, `backend`, `ui`, `migrations`, `metrics`, or `collector` as the first argument. No argument, or a CLI flag such as `--config`, starts the full proxy. Keep this entrypoint. Select a component in Kubernetes through `args`.
+[LiteLLM v1.111.0](/release_notes/v1.111.0/v1-111-0) consolidated the Docker images. From that release onward, the standard `litellm` image runs as UID/GID `65532:65532` by default. Before v1.111.0, use the separate `litellm-non_root` image where available for a non-root default. See the [Docker Quickstart](./docker_quick_start.md#non-root-docker-image) for tags and upgrade guidance.
+
+The consolidated image's entrypoint accepts `proxy`, `gateway`, `backend`, `ui`, `migrations`, `metrics`, or `collector` as the first argument. No argument, or a CLI flag such as `--config`, starts the full proxy. Keep this entrypoint. Select a component in Kubernetes through `args`.
 
 Check the exact image you use before relying on that non-root default. Older published images use a different entrypoint and can run as root:
 

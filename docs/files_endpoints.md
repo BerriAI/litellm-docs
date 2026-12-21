@@ -4,7 +4,7 @@ import Tabs from '@theme/Tabs';
 
 # Provider Files Endpoints
 
-Files are used to upload documents that can be used with features like Assistants, Fine-tuning, and Batch API.
+Files are used to upload documents that can be used with features like Fine-tuning and the Batch API.
 
 Use this to call the provider's `/files` endpoints directly, in the OpenAI format. 
 

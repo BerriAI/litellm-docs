@@ -19,6 +19,12 @@ Use [Customer Management](./customers.md), available from v1.111, to track custo
 
 Keep this reference for `/customer/*`, legacy identity fields, budgets, model restrictions, and object permissions. For the existing dashboard, see [Legacy customer usage](./customer_usage.md).
 
+:::info Customers and internal users
+
+The customer ID fields on this page never make a request run as a LiteLLM internal user, even when the ID matches one. See [Customers and internal users](./multi_tenant_architecture.md#customers-vs-internal-users).
+
+:::
+
 ## Tracking Customer Spend + Permissions
 
 ### 1. Make LLM API call w/ Customer ID
@@ -509,7 +515,7 @@ curl -X POST 'http://localhost:4000/chat/completions' \
 
 The customer will be subject to the default budget limits (RPM, TPM, and $ budget). Customers with explicit budgets are unaffected, and the default also applies to customers that don't exist in the database yet. LiteLLM caches the budget object for 60 seconds, so edits to it take up to a minute to apply.
 
-The float setting `max_end_user_budget` is no longer enforced; if you have it in your config, replace it with `max_end_user_budget_id` as shown above.
+If your config sets `max_end_user_budget`, see [customer budgets](./access_management/inheritance.md#customer-budget-resolution).
 
 The default applies to every ID that reaches customer tracking, including per-session IDs sent by agent clients. See [Restricting Which IDs Become Customers](#restricting-which-ids-become-customers) if you want those kept out of the customer table while real customers keep the default budget.
 
