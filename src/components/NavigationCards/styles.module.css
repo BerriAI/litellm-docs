@@ -69,6 +69,10 @@
   filter: invert(1);
 }
 
+:global([data-theme='dark']) .icon img[src$="litellm-monogram-blue.svg"] {
+  filter: brightness(0) invert(1);
+}
+
 .title {
   font-size: 14px;
   font-weight: 600;

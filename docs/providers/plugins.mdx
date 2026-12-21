@@ -1,0 +1,98 @@
+---
+title: Provider Directory
+description: Find community provider plugins for LiteLLM, inspect tested versions, and configure a Python package in the SDK or gateway.
+---
+
+import ProviderDirectory from '@site/src/components/ProviderDirectory';
+
+# Provider Directory
+
+<SinceVersion v="1.116.0" />
+
+Provider plugins target LiteLLM 1.116.0. Use this guide once you install a release that includes [#59245](https://github.com/BerriAI/litellm/pull/59245). The 1.115.0 release candidate lacks plugin support.
+
+Browse community Python packages for the LiteLLM SDK and gateway. For built-in providers, see [All providers](./index.mdx).
+
+Plugins run inside LiteLLM and can access prompts and credentials. Check the source and dependencies before you install a package. Use a LiteLLM build with `litellm.providers.v1` support.
+
+<ProviderDirectory />
+
+## Submit a plugin {#submit}
+
+Publish a versioned package on PyPI. Export a handler through the `litellm.providers.v1` entry point and supply display metadata for Add Model. Test the package in a clean environment.
+
+Open a [pull request in litellm-docs](https://github.com/BerriAI/litellm-docs/compare) with a PNG at `static/img/provider-plugins/<prefix>.png` and an entry in [providerPlugins.json](https://github.com/BerriAI/litellm-docs/blob/main/src/data/providerPlugins.json). Replace these example values with your own.
+
+```json
+{
+  "name": "Example Cloud",
+  "prefix": "examplecloud",
+  "distribution": "examplecloud-provider",
+  "version": "1.0.0",
+  "maintainer": "Example Cloud team",
+  "source": "https://example.com/source/v1.0.0",
+  "logo": "/img/provider-plugins/examplecloud.png",
+  "litellm": "1.116.0",
+  "models": ["chat"],
+  "features": ["Chat", "Streaming"],
+  "setup": "Set EXAMPLE_API_KEY on the gateway. Example Cloud receives prompts and bills per token."
+}
+```
+
+Use the exact entry point name as the prefix. List model IDs without that prefix. Include the tested LiteLLM version, supported features, credential setup, data destination and billing terms. Run `node scripts/check-provider-plugins.cjs` from the docs repository root.
+
+Include a reproducible request and its result in the PR. LiteLLM maintainers check the package owner, source, logo, version and test evidence before merging. The next docs build publishes the listing. Update the same entry by PR for each new release. Report bugs to the package maintainer.
+
+## Local example {#local-example}
+
+This example counts words in the last plain text message. It needs no external account. Save the two files below in an empty directory
+
+`pyproject.toml`
+
+```toml
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "local-wordcount"
+version = "0.1.0"
+dependencies = ["litellm>=1.116.0"]
+
+[project.entry-points."litellm.providers.v1"]
+wordcount = "wordcount:handler"
+```
+
+`wordcount.py`
+
+```python
+from litellm import CustomLLM, ModelResponse
+
+
+class WordCount(CustomLLM):
+    def completion(self, model, messages, **kwargs):
+        count = len(messages[-1]["content"].split())
+        return ModelResponse(
+            model=model,
+            choices=[{"message": {"role": "assistant", "content": str(count)}}],
+        )
+
+    async def acompletion(self, **kwargs):
+        return self.completion(**kwargs)
+
+
+handler = WordCount()
+```
+
+Run `python -m pip install .` in the environment that runs LiteLLM. From another directory, run this SDK example. Both calls print `3`
+
+```python
+import asyncio
+import litellm
+from litellm.provider_plugins import register_provider_plugin
+
+register_provider_plugin("wordcount", "local-wordcount")
+params = dict(model="wordcount/local", messages=[{"role":"user","content":"one two three"}])
+print(litellm.completion(**params).choices[0].message.content)
+print(asyncio.run(litellm.acompletion(**params)).choices[0].message.content)
+```

@@ -23,7 +23,6 @@
   --workshop-muted: #a7b3c3;
   --workshop-line: #2c3746;
   --workshop-blue: #425ee8;
-  --workshop-button-hover: #516df0;
   --workshop-surface: #131c28;
   --workshop-detail: #9aacc3;
   --workshop-label: #d8e4f2;
@@ -48,8 +47,7 @@
 .workshop .hero h1 { color: var(--workshop-ink); font-size: clamp(40px, 5.3cqw, 64px); letter-spacing: -.055em; line-height: 1.09; font-weight: 500; margin: 0; }
 .workshop .heroLead { max-width: 640px; font-size: 18px; line-height: 1.6; color: var(--workshop-muted); margin: 24px 0 0; }
 .heroActions { display: flex; align-items: center; flex-wrap: wrap; gap: 22px 30px; margin-top: 28px; }
-.workshop .signup { display: inline-flex; align-items: center; justify-content: space-between; gap: 32px; min-height: 55px; padding: 14px 24px; border: 1px solid var(--workshop-blue); border-radius: 8px; background: var(--workshop-blue); color: #fff; font: inherit; font-weight: 500; line-height: 1.3; text-decoration: none; white-space: nowrap; cursor: pointer; }
-.workshop .signup:hover { background: var(--workshop-button-hover, #142cc3); color: #fff; text-decoration: none; }
+.workshop .signup { display: inline-flex; align-items: center; min-height: 55px; padding: 14px 24px; border: 1px solid var(--workshop-edge, #dde5ef); border-radius: 8px; background: var(--workshop-soft, #f8faff); font-weight: 500; line-height: 1.3; white-space: nowrap; }
 .workshop .facts { color: var(--workshop-detail, #52617a); font-size: 14px; margin: 0; }
 .facts span { padding: 0 8px; color: var(--workshop-detail, #8d97a5); }
 .harnessRow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 18px 30px; margin-top: 40px; padding: 24px 0; border-top: 1px solid var(--workshop-line); }
@@ -92,7 +90,6 @@
 .closing { display: flex; justify-content: space-between; align-items: center; gap: 40px; margin-top: 52px; padding: 40px 0 25px; border-top: 1px solid var(--workshop-line); }
 .workshop section.closing > div > h2 { font-size: 29px; font-weight: 500; line-height: 1.2; letter-spacing: -.04em; color: var(--workshop-ink); margin: 0 0 14px; }
 .workshop .closing p { max-width: 680px; font-size: 14px; line-height: 1.7; color: var(--workshop-muted); margin: 0; }
-.workshop .closing .signupNote { margin-top: 10px; }
 
 .visual { width: 100%; min-width: 0; margin: 0; padding: 20px; background: var(--workshop-surface, #fff); border: 1px solid var(--workshop-edge, #dce3ec); border-radius: 12px; color: var(--workshop-label, #26384e); font-size: 12px; line-height: 1.4; }
 .visualHeading { display: flex; align-items: center; gap: 8px; margin: 0 0 18px; color: var(--workshop-label, #26384e); font-size: 12px; font-weight: 500; line-height: 1.4; }
@@ -205,7 +202,7 @@
   .workshop .hero h1 { font-size: 32px; }
   .workshop .timelineItem { padding-left: 0; padding-top: 44px; }
   .timelineItem::before { display: none; }
-  .workshop .signup { white-space: normal; gap: 12px; padding-inline: 16px; }
+  .workshop .signup { white-space: normal; padding-inline: 16px; }
   .harnesses { gap: 16px 10px; }
   .visualHeading { flex-wrap: wrap; }
   .visualBadge { margin-left: 0; }
