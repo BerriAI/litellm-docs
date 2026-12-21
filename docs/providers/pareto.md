@@ -7,7 +7,7 @@ description: Call GLM 5.3 Flash and DeepSeek V4.1 Flash on Pareto Inference thro
 
 [Pareto Inference](https://paretoinference.com) serves open models on an OpenAI-compatible API. Use the `pareto/` prefix with a model id from the Pareto API.
 
-Provider support was added in [PR #42789](https://github.com/BerriAI/litellm/pull/42789). Use a build that includes it.
+The `pareto` provider works <SinceVersion v="1.117.0" />.
 
 ## Overview
 
@@ -20,9 +20,9 @@ Provider support was added in [PR #42789](https://github.com/BerriAI/litellm/pul
 | Upstream endpoint | `/chat/completions` |
 | Provider documentation | [Pareto Inference docs](https://docs.paretoinference.com) |
 
-:::info Streaming only
+:::info Streaming by default
 
-Pareto only serves streamed requests. Pass `stream=True` (SDK) or `"stream": true` (Gateway). A non-streaming request returns a 400 error with code `streaming_only`, and so does a LiteLLM health check, since it sends a non-streaming request.
+Pareto serves streamed requests by default. A non-streamed request returns a 400 error with code `streaming_only` until Pareto turns non-streamed requests on for your account, which it does on request. LiteLLM health checks and the Admin UI test call send non-streamed requests, so ask Pareto to turn them on if you use either.
 
 :::
 
@@ -38,12 +38,13 @@ LiteLLM removes the `pareto/` prefix before it sends the model value to Pareto, 
 
 ## Models
 
-| Model | Input / 1M tokens | Output / 1M tokens | Cached input / 1M tokens |
-|-------|-------------------|--------------------|--------------------------|
-| `pareto/z-ai/glm-5.3-flash` | $0.06 | $0.20 | $0.012 |
-| `pareto/deepseek/deepseek-v4.1-flash` | $0.21 | $0.84 | $0.0042 |
+| Model | Notes |
+|-------|-------|
+| `pareto/z-ai/glm-5.3-flash` | GLM 5.3 Flash |
+| `pareto/deepseek/deepseek-v4.1-flash` | DeepSeek V4.1 Flash, October checkpoint |
+| `pareto/deepseek/deepseek-v4.1-flash-1214` | DeepSeek V4.1 Flash, December checkpoint, accepts images |
 
-DeepSeek V4.1 Flash bills half the listed rates off-peak. Peak hours are 01:00 to 04:00 and 06:00 to 10:00 UTC, Monday to Friday; all other hours are off-peak. LiteLLM applies the matching rate when it records spend.
+Current prices are on [Pareto's pricing page](https://docs.paretoinference.com/pricing). DeepSeek V4.1 Flash bills half its peak rate off-peak. Peak hours are 01:00 to 04:00 and 06:00 to 10:00 UTC, Monday to Friday, and all other hours are off-peak. LiteLLM applies the matching rate when it records spend.
 
 ## LiteLLM Python SDK
 
@@ -63,7 +64,7 @@ for chunk in response:
         print(chunk.choices[0].delta.content or "", end="")
 ```
 
-Both models reason before they answer, and reasoning tokens count toward `max_tokens`. Leave enough room for both, or the response can end before any visible text.
+Every model reasons before it answers, and reasoning tokens count toward `max_tokens`. Leave enough room for both, or the response can end before any visible text.
 
 ## LiteLLM Gateway
 
