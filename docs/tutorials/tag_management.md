@@ -12,7 +12,7 @@ Add the following to your litellm proxy config yaml file.
 
 ```yaml showLineNumbers title="litellm proxy config.yaml"
 router_settings:
-  enable_tag_filtering: True # 👈 Key Change
+  enable_tag_filtering: True # Key Change
 ```
 
 ## 1. Create a tag
@@ -141,5 +141,5 @@ curl -L -X POST 'http://0.0.0.0:4000/v1/chat/completions' \
 - [Sending tags in request headers](https://docs.litellm.ai/docs/proxy/tag_routing#calling-via-request-header)
 - [Tag based routing](https://docs.litellm.ai/docs/proxy/tag_routing)
 - [Track spend per tag](/docs/proxy/cost_tracking#custom-tags)
-- [Setup Budgets per Virtual Key, Team](/docs/proxy/users)
+- [Setup Budgets per Virtual Key, Team](/docs/proxy/budgets)
 

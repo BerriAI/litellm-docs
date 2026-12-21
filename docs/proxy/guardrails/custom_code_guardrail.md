@@ -1,3 +1,8 @@
+---
+title: "Custom Code Guardrails on LiteLLM AI Gateway"
+sidebar_label: "Custom Code Guardrail"
+description: "Write guardrail logic as sandboxed Python-like code on the LiteLLM AI Gateway, with built-in regex and JSON helpers to block or flag requests."
+---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
@@ -228,14 +233,14 @@ Every URL, redirect hops included, goes through the proxy's SSRF validation befo
     "body": None,
     "headers": {},
     "success": False,
-    "error": "Blocked URL: URL targets a blocked address (169.254.169.254). If this is a legitimate internal service, add the host to `user_url_allowed_hosts` in litellm_settings."
+    "error": "Blocked URL: URL targets a blocked address (10.0.0.12). For a trusted internal service, add the URL hostname to `general_settings.user_url_allowed_hosts`."
 }
 ```
 
-To let a guardrail call an internal service, list its host (as written in the URL, with the port when the URL carries one) under `litellm_settings`:
+To let a guardrail call a trusted internal service, add its URL hostname to `general_settings.user_url_allowed_hosts`. You can include the port to allow only that port.
 
 ```yaml
-litellm_settings:
+general_settings:
   user_url_allowed_hosts:
     - moderation.corp.internal
     - 10.0.0.12:8080
@@ -386,7 +391,7 @@ Custom code runs in a restricted environment:
 - ❌ No `exec()` or `eval()`
 - ✅ HTTP requests via built-in `http_request`, `http_get`, `http_post` primitives, to public addresses or hosts listed in `user_url_allowed_hosts` (see [Blocked destinations](#blocked-destinations))
 - ✅ Only LiteLLM-provided primitives available
-- ⏱ Each run is bounded by the guardrail's `timeout` (see [Execution timeout](#execution-timeout))
+- Each run is bounded by the guardrail's `timeout` (see [Execution timeout](#execution-timeout))
 
 ## Per-Request Usage
 

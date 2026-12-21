@@ -6,33 +6,43 @@ slug: "/proxy/lens/investigations"
 
 # Investigations
 
-## Run your first investigation
+:::warning Removed in Lens 0.13.0
+[Lens 0.13.0](https://github.com/BerriAI/lens/releases/tag/v0.13.0) removed **Investigations** from the Developer view, and links to it open **Traces**. This page applies to Lens 0.12.0 and earlier.
+:::
 
-### Connect the analyzer
+An investigation reviews a selection of traces, groups related observations, and saves [Findings](./findings.md) with supporting evidence. Open it through **Findings > View all investigations**, or choose **History** in a selected agent’s schedule bar
 
-Sign in as a proxy administrator and open **Lens > Investigations** under **Observability**. Once activity is available, click **Connect worker**. Choose an **Analysis model** and a **Monthly limit**, then click **Get install command**. The default limit is $100 per month. This creates a virtual key restricted to your chosen model; analysis spend appears under that key in **Virtual Keys**. To use an existing virtual key or change the proxy URL, open **Advanced options**. Existing workers can change their virtual key through the worker's **Settings** without replacing their worker token.
+Lens creates a daily investigation for each agent that is not already covered. Its first run waits for 10 eligible production traces. Use **Settings** in Findings to adjust that review, or **New investigation** in the investigation list for a custom question
 
-Run the Docker command on a server that can reach your LiteLLM deployment. Keep the command private because it contains the worker token. Wait for **Worker connected**. Investigation creation unlocks when the worker is ready.
+![Investigation history with run status, reviewed activity, and timing](/img/lens/investigations-demo.png)
 
-![Lens worker setup with an analysis model and a monthly limit.](/img/lens/worker-setup.png)
+*Demo data from the Lens UI preview*
 
-This worker runs on your infrastructure. It checks LiteLLM for scheduled or requested investigations and sends the results back. It calls your chosen model through LiteLLM and keeps running when you close the dashboard.
+## Run a custom investigation
 
-The generated command starts one worker process, which runs one investigation at a time. Its concurrency setting controls how many traces it reviews within that investigation. Running more worker processes allows more simultaneous investigations; their analysis costs share the assigned virtual key's budget.
+You need a [running Lens installation](./deployment.md), administrator access to standalone Lens or its connected gateway, and at least one [recorded agent trace](./first-trace.md)
 
-### Choose the traces
+### 1. Enable investigations {#connect-the-analyzer}
+
+Configure an analysis model and its provider credential on the Lens server using [Configure analysis models](https://github.com/BerriAI/lens/blob/main/docs/analysis.md). Then open **Settings > Models & analysis** and select **Check configuration**. The configured model should appear with **Analysis is configured** when the investigation worker is ready
+
+Provider credentials stay on the Lens server. You choose the analysis model and monthly spending limit for each investigation. Lens can call a provider directly or use an explicitly configured LiteLLM model endpoint. Readiness confirms configuration; the first investigation verifies actual provider access
+
+### 2. Choose the traces {#choose-the-traces}
 
 Click **New investigation**. In **Activity**, name the investigation and choose an **Agent**. The dropdown lists recorded agent names; leave it blank to include all accessible activity. Open **Advanced filters** to choose agent traces, LLM requests, or both, restrict the selection to a team, or add metadata conditions. Request analysis uses the request logs stored in ClickHouse. Metadata conditions match recorded keys and values exactly.
 
-### Describe what to check
+Set **Review the last** and **Sample (%)** to choose the time window and percentage of matching runs. The defaults review 100% of matching activity from the last day. The preview updates as you change the selection and lets you inspect a matching run
 
-Click **Continue** to open **Expectations**. Describe what your agent should do in **What should the agent be doing?**.
+### 3. Describe what to check {#describe-what-to-check}
+
+Click **Continue** to open **Criteria**. Describe what your agent should do in **What should the agent be doing?**
 
 For example:
 
 > The research agent answers the user's question with sources. It checks the sources before writing the final answer and states when it cannot verify a claim.
 
-Under **What should we look out for?**, use **Add check** to add questions you want Lens to answer. Expected behavior is checked even when you leave these blank. You can edit the suggested questions or write your own:
+Under **Watch for**, select the behaviors you want checked. Use **Add your own** to describe another check. Expected behavior is checked even when you leave these blank. For example:
 
 ```text
 Find claims that conflict with the retrieved sources.
@@ -42,15 +52,13 @@ Find repeated searches that add no new information.
 
 After setup, you can review these under **Criteria** and change them through **Edit investigation** in the actions menu.
 
-![Expected behavior and individual checks for an investigation.](/img/lens/investigation-expectations.png)
+### 4. Start the run {#start-the-run}
 
-### Start the run
+Click **Continue** to open **Run**. Under **Advanced options**, check the **Analysis model** and **Monthly limit (USD)**, and optionally set **Maximum runs** or choose individual runs. The usage note shows the selected model and spending limit before you start
 
-Click **Continue** to open **Run**. Set the time window and percentage of matching runs to analyze. By default, Lens reviews 100% of matching activity from the last day, with no count limit. The preview shows how many runs match and how many will be analyzed. Click **Open run** to inspect an example. Newly received traces need a two-minute settling period before they appear here.
+Lens sends selected trace content to that model through its configured provider connection. Provider charges apply. Changing the investigation's model does not change your agent's own model connection
 
-Lens uses the worker's analysis model by default. To change the model, set a maximum number of runs, or change the monthly limit, open **Advanced options**. Trace content goes to the selected model through LiteLLM.
-
-Click **Run investigation** to run once. For monitoring, enable **Repeat this investigation** in **Advanced options**, set **Repeat every** to the interval you want, then click **Run and monitor**.
+For a single run, clear **Keep watching for new traces** and click **Run investigation**. For monitoring, leave it enabled, set **Check every** to the desired interval and click **Run and monitor**
 
 Lens reviews the selected runs in parallel, groups similar observations, and checks the original evidence before saving findings.
 
@@ -58,18 +66,12 @@ Use **Run now** to start another investigation with the saved settings. Schedule
 
 ## Read the findings
 
-Open **Findings** when the investigation finishes. **Needs attention** shows problems, ordered by priority. **Patterns** shows other observations, including successful recovery and useful behavior.
+Open **Findings** when the investigation finishes. Select a finding to read its summary, suggested fix, frequency, and quoted examples. **View span** opens the cited step in its original trace. The [Findings guide](./findings.md#review-a-finding) explains how to review evidence and give feedback
 
-Open a finding to read what happened and the suggested next step. Expand **Evidence by run** to read the quotes. Click **Open original step** to see the cited step in its trace.
+Use **History** to return to a previous run and inspect its findings, settings, progress, duration, and cost. Duration includes any wait for a worker. **Agent traces** shows the selected activity; this tab is called **LLM requests** or **Traces and requests** when those activity types are selected
 
-![An example finding with a suggested next step and supporting evidence.](/img/lens/investigation-findings.png)
+## How investigations run
 
-Use **History** to return to a previous run and its findings, settings, progress, total duration, and cost. Duration includes any wait for a worker. **Traces** shows the activity selected for that run; this tab is called **Requests** or **Traces & requests** when those activity types are selected.
+Lens runs on your infrastructure and owns its scheduler, execution and saved results. It keeps running when you close the dashboard. Replicas coordinate work through ClickHouse state and call the configured analysis provider
 
-Findings describe the reviewed sample. **Linked runs** counts cited supporting runs; it is not a count of all failures. Evidence can also include labeled counterexamples.
-
-### Give feedback
-
-If Lens flags expected behavior, explain why in **Feedback** and click **This is expected**. Lens uses that feedback in later investigations for the same lens.
-
-After you fix an issue, click **Mark resolved**. Lens can reopen it if the same issue appears in new runs.
+Each investigation has its own monthly spending limit. Lens reserves budget before provider calls and records known completed-call costs in run history, including calls that finish during cancellation. If you route analysis through a gateway model key, that key's existing gateway billing and limits also apply

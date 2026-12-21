@@ -1,3 +1,8 @@
+---
+title: "Guardrails AI Checks on LiteLLM AI Gateway"
+sidebar_label: "Guardrails AI"
+description: "Run Guardrails AI guards on LLM calls through the LiteLLM AI Gateway: point config.yaml at your Guardrails AI server and control guards per key."
+---
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -25,10 +30,10 @@ guardrails:
   - guardrail_name: "guardrails_ai-guard"
     litellm_params:
       guardrail: guardrails_ai
-      guard_name: "detect-secrets-guard"            # 👈 Guardrail AI guard name
+      guard_name: "detect-secrets-guard"            # Guardrail AI guard name
       mode: "pre_call"
-      guardrails_ai_api_input_format: "llmOutput"   # 👈 This is the only option that currently works (and it is a default), use it for both pre_call and post_call hooks
-      api_base: os.environ/GUARDRAILS_AI_API_BASE   # 👈 Guardrails AI API Base. Defaults to "http://0.0.0.0:8000"
+      guardrails_ai_api_input_format: "llmOutput"   # This is the only option that currently works (and it is a default), use it for both pre_call and post_call hooks
+      api_base: os.environ/GUARDRAILS_AI_API_BASE   # Guardrails AI API Base. Defaults to "http://0.0.0.0:8000"
 ```
 
 2. Start LiteLLM Gateway 
@@ -44,18 +49,18 @@ litellm --config config.yaml --detailed_debug
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-npnwjPQciVRok5yNZgKmFQ" \
+  -H "Authorization: Bearer sk-your-key" \
   -d '{
     "model": "{{openai_small}}",
     "messages": [
-      {"role": "user", "content": "hi my email is ishaan@berri.ai"}
+      {"role": "user", "content": "hi my email is bob@example.com"}
     ],
     "guardrails": ["guardrails_ai-guard"]
   }'
 ```
 
 
-## ✨ Control Guardrails per Project (API Key)
+## Control Guardrails per Project (API Key)
 
 <EnterpriseFeature />
 
@@ -85,7 +90,7 @@ curl --location 'http://0.0.0.0:4000/key/update' \
     --header "Authorization: Bearer $LITELLM_API_KEY" \
     --header 'Content-Type: application/json' \
     --data '{
-        "key": "sk-jNm1Zar7XfNdZXp49Z1kSQ",
+        "key": "sk-your-key",
         "guardrails": ["guardrails_ai-guard"]
         }
 }'
@@ -98,14 +103,14 @@ curl --location 'http://0.0.0.0:4000/key/update' \
 
 ```shell
 curl --location 'http://0.0.0.0:4000/chat/completions' \
-    --header 'Authorization: Bearer sk-jNm1Zar7XfNdZXp49Z1kSQ' \
+    --header 'Authorization: Bearer sk-your-key' \
     --header 'Content-Type: application/json' \
     --data '{
     "model": "{{openai_small}}",
     "messages": [
         {
         "role": "user",
-        "content": "my email is ishaan@berri.ai"
+        "content": "my email is bob@example.com"
         }
     ]
 }'

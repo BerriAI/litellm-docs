@@ -1,3 +1,9 @@
+---
+title: "Meta Model API (Muse) with LiteLLM: Setup"
+sidebar_label: "Meta Model API"
+description: "Call Meta's Muse Spark 1.1 with reasoning effort up to xhigh, tools and the Messages API, and transcribe live speech with Muse Voice over /v1/realtime."
+---
+
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
@@ -93,7 +99,7 @@ Send one `session.update` (or `transcription_session.update`). Muse's acknowledg
 | `format` | `type` must be `audio/pcm`, `rate` must be `16000` or `24000`, `channels` must be `1`. Omitted means mono 24 kHz. |
 | `transcription.model` | Optional. With `intent=transcription` the proxy replaces it with `muse-voice-transcribe-1.0`; without it, only `muse-voice-transcribe-1.0` or `meta/muse-voice-transcribe-1.0` is accepted. |
 | `transcription.language` | Optional bias toward one language, as a name or ISO 639 code. Region suffixes are ignored, so `en-US`, `zh-Hans` and `pt-BR` work. |
-| `turn_detection` | Selects the mode (table below). Any `type` other than `server_vad` is rejected; an object without `type` means server VAD. |
+| `turn_detection` | Selects the mode (table below). Any `type` other than `server_vad` is rejected, or falls back to server VAD when [`drop_params`](/docs/completion/drop_params) is set; an object without `type` means server VAD. |
 | Anything else | Dropped with a warning in the proxy log. |
 | Beta layout | `input_audio_format: "pcm16"` plus `input_audio_transcription` is accepted at 24 kHz. Do not mix the two layouts in one update. |
 
@@ -105,7 +111,7 @@ Supported languages: Arabic, Bengali, Dutch, English, French, German, Hebrew, Hi
 | Turn boundaries | One turn per session; you decide when it ends | Muse detects utterances; each gets its own `item_id` |
 | Ending the turn | `input_audio_buffer.commit` flushes buffered audio and ends the Muse stream | `input_audio_buffer.commit` only flushes; send `input_audio_buffer.end` when you are done |
 
-An invalid `session.update` (bad rate, channel count, turn detection type or language) closes the connection with code `1006` and no `error` event; the reason is logged at debug level as `Error in client ack messages: ...`. Protocol violations after setup, such as an append over four seconds, invalid base64 or an odd number of PCM bytes, close the same way.
+An invalid `session.update` (bad rate, bad channel count, bad turn detection type or bad language) generates an `error` event of type `invalid_request_error` which names the problem and then the connection is closed with code `1011`. Protocol violations after setup (e.g. an append over 4 seconds, invalid base64, odd number of PCM bytes etc) result in the same outcome. Prior to 1.116.0 the connection would have been closed with code `1006` rather than `1011`.
 
 ### 4. Stream audio
 

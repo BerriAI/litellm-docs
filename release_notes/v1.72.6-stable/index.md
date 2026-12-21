@@ -1,5 +1,6 @@
 ---
-title: "v1.72.6-stable - MCP Gateway Permission Management"
+title: "LiteLLM v1.72.6-stable - MCP Gateway Permission Management"
+description: "Adds MCP permission management per key, team and organization, codex-mini on Claude Code and output token-only rate limiting."
 slug: "v1-72-6-stable"
 date: 2025-06-14T10:00:00
 authors:
@@ -188,11 +189,11 @@ Here's how to use it [today](../../docs/tutorials/claude_responses_api)
 ## Management Endpoints / UI
 
 #### Bugs
-- **[Users](../../docs/proxy/users)**
+- **[Users](../../docs/proxy/budgets)**
     - `/user/info` - fix passing user with `+` in user id
     - Add admin-initiated password reset flow - [PR](https://github.com/BerriAI/litellm/pull/11618)
     - Fixes default user settings UI rendering error - [PR](https://github.com/BerriAI/litellm/pull/11674)
-- **[Budgets](../../docs/proxy/users)**
+- **[Budgets](../../docs/proxy/budgets)**
     - Correct success message when new user budget is created - [PR](https://github.com/BerriAI/litellm/pull/11608)
 
 #### Features
@@ -223,7 +224,7 @@ Here's how to use it [today](../../docs/tutorials/claude_responses_api)
 #### Features
 - **[Lasso Guardrails](../../docs/proxy/guardrails/lasso_security)**
     - [NEW] Lasso Guardrails support - [PR](https://github.com/BerriAI/litellm/pull/11565)
-- **[Users](../../docs/proxy/users)**
+- **[Users](../../docs/proxy/budgets)**
     - New `organizations` param on `/user/new` - allows adding users to orgs on creation - [PR](https://github.com/BerriAI/litellm/pull/11572/files)
 - **Prevent double logging when using bridge logic** - [PR](https://github.com/BerriAI/litellm/pull/11687)
 

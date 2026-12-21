@@ -1,6 +1,7 @@
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # Logging
 
@@ -19,6 +20,13 @@ Log Proxy input, output, and exceptions using:
 - Azure Sentinel
 - DynamoDB
 - etc.
+
+<GitHubSourceCard
+  title="Observability & Callback Integrations"
+  path="litellm/integrations"
+  description="Inspect Langfuse, OpenTelemetry, Datadog, S3, Prometheus, and custom callback implementations."
+  href="https://github.com/BerriAI/litellm/tree/main/litellm/integrations"
+/>
 
 
 
@@ -75,7 +83,7 @@ model_list:
       model: {{openai_small}}
 litellm_settings:
   success_callback: ["langfuse"]
-  turn_off_message_logging: True # 👈 Key Change
+  turn_off_message_logging: True # Key Change
 ```
 
 **2. Send request**
@@ -129,7 +137,7 @@ curl -L -X POST 'http://0.0.0.0:4000/v1/chat/completions' \
 -H 'Authorization: Bearer sk-zV5HlSIm8ihj1F9C_ZbB1g' \
 -H 'x-litellm-enable-message-redaction: true' \
 -d '{
-  "model": "gpt-3.5-turbo-testing",
+  "model": "{{openai_small}}",
   "messages": [
     {
       "role": "user",
@@ -233,7 +241,7 @@ curl -L -X POST 'http://0.0.0.0:4000/v1/chat/completions' \
       }
     ],
     "max_tokens": 300,
-    "no-log": true # 👈 Key Change
+    "no-log": true # Key Change
 }'
 ```
 
@@ -257,7 +265,7 @@ response = client.chat.completions.create(
         }
     ],
     extra_body={
-      "no-log": True # 👈 Key Change
+      "no-log": True # Key Change
     }
 )
 
@@ -273,7 +281,7 @@ print(response)
 LiteLLM.Info: "no-log request, skipping logging"
 ```
 
-### ✨ Dynamically Disable specific callbacks
+### Dynamically Disable specific callbacks
 
 <EnterpriseFeature />
 
@@ -331,13 +339,13 @@ print(response)
 </Tabs>
 
 
-### ✨ Conditional Logging by Virtual Keys, Teams
+### Conditional Logging by Virtual Keys, Teams
 
 Use this to:
 1. Conditionally enable logging for some virtual keys/teams
 2. Set different logging providers for different virtual keys/teams
 
-[👉 **Get Started** - Team/Key Based Logging](team_logging)
+[**Get Started** - Team/Key Based Logging](team_logging)
 
 
 
@@ -347,7 +355,7 @@ Use this to:
 
 Terminal success and failure callback events include `kwargs["standard_logging_object"]` when LiteLLM finishes building the standard payload. Intermediate streaming events and callbacks where payload construction fails can omit it.
 
-[👉 **Standard Logging Payload Specification**](./logging_spec)
+[**Standard Logging Payload Specification**](./logging_spec)
 
 ## Langfuse
 
@@ -463,18 +471,12 @@ print(response)
 <TabItem value="langchain" label="Langchain">
 
 ```python
-from langchain.chat_models import ChatOpenAI
-from langchain.prompts.chat import (
-    ChatPromptTemplate,
-    HumanMessagePromptTemplate,
-    SystemMessagePromptTemplate,
-)
-from langchain.schema import HumanMessage, SystemMessage
+from langchain_openai import ChatOpenAI
+from langchain_core.messages import HumanMessage, SystemMessage
 
 chat = ChatOpenAI(
     openai_api_base="http://0.0.0.0:4000",
     model = "{{openai_small}}",
-    temperature=0.1,
     extra_body={
         "metadata": {
             "generation_name": "ishaan-generation-langchain-client",
@@ -493,7 +495,7 @@ messages = [
         content="test from litellm. tell me why it's amazing in 1 sentence"
     ),
 ]
-response = chat(messages)
+response = chat.invoke(messages)
 
 print(response)
 ```
@@ -639,7 +641,7 @@ model_list:
 litellm_settings:
   success_callback: ["langfuse"]
 
-  # 👇 Key Change
+  # Key Change
   langfuse_default_tags: ["cache_hit", "cache_key", "proxy_base_url", "user_api_key_alias", "user_api_key_user_id", "user_api_key_user_email", "user_api_key_team_alias", "semantic-similarity", "proxy_base_url"]
 ```
 
@@ -949,7 +951,7 @@ curl --location 'http://0.0.0.0:4000/chat/completions' \
 
 </Tabs>
 
-** 🎉 Expect to see this trace logged in your OTEL collector**
+** Expect to see this trace logged in your OTEL collector**
 
 ### Redacting Messages, Response Content
 
@@ -959,7 +961,7 @@ Set `message_logging=False` for `otel`, no messages / response will be logged
 litellm_settings:
   callbacks: ["otel"]
 
-## 👇 Key Change
+## Key Change
 callback_settings:
   otel:
     message_logging: False
@@ -968,7 +970,7 @@ callback_settings:
 ### Traceparent Header
 ##### Context propagation across Services `Traceparent HTTP Header`
 
-❓ Use this when you want to **pass information about the incoming request in a distributed tracing system**
+Use this when you want to **pass information about the incoming request in a distributed tracing system**
 
 ✅ Key change: Pass the **`traceparent` header** in your requests. [Read more about traceparent headers here](https://uptrace.dev/opentelemetry/opentelemetry-traceparent.html#what-is-traceparent-header)
 
@@ -1059,7 +1061,7 @@ model_list:
   model_name: fake-openai-endpoint
 
 litellm_settings:
-  callbacks: ["gcs_bucket"] # 👈 KEY CHANGE # 👈 KEY CHANGE
+  callbacks: ["gcs_bucket"] # KEY CHANGE # KEY CHANGE
 ```
 
 2. Set required env variables
@@ -1111,6 +1113,10 @@ curl --location 'http://0.0.0.0:4000/chat/completions' \
 5. Click on 'Keys' -> Add Key -> Create New Key -> JSON
 6. Save the JSON file and add the path to `GCS_PATH_SERVICE_ACCOUNT`
 
+#### Batch line items
+
+To also keep every request and response of your managed batches, as part objects per batch under `batch_line_items/`, add `gcs_bucket` to `litellm_settings.batch_line_item_callbacks`. See [Storing every line's request and response](./managed_batches#storing-every-lines-request-and-response)
+
 
 
 ## Google Cloud Storage - PubSub Topic
@@ -1140,7 +1146,7 @@ model_list:
   model_name: fake-openai-endpoint
 
 litellm_settings:
-  callbacks: ["gcs_pubsub"] # 👈 KEY CHANGE # 👈 KEY CHANGE
+  callbacks: ["gcs_pubsub"] # KEY CHANGE # KEY CHANGE
 ```
 
 2. Set required env variables
@@ -1368,6 +1374,10 @@ On s3 bucket, you will see the object key as `my-test-path/my-key-alias/...`
 if both team alias and key alias are enabled then the path becomes
 `my-test-path/my-team-alias/my-key-alias/...`
 
+#### Batch line items
+
+To also keep every request and response of your managed batches, as part objects per batch under `<s3_path>/batch_line_items/`, add `s3_v2` to `litellm_settings.batch_line_item_callbacks`. It writes with the same `s3_callback_params`. See [Storing every line's request and response](./managed_batches#storing-every-lines-request-and-response)
+
 ## AWS SQS
 
 
@@ -1406,7 +1416,7 @@ litellm_settings:
   callbacks: ["aws_sqs"]
 
   aws_sqs_callback_params:
-    # --- 🧱 Required Parameters ---
+    # --- Required Parameters ---
     sqs_queue_url: https://sqs.us-west-2.amazonaws.com/123456789012/my-queue
     # The AWS SQS Queue URL to which LiteLLM will send log events.
 
@@ -1470,7 +1480,7 @@ model_list:
       api_base: https://exampleopenaiendpoint-production.up.railway.app/
 
 litellm_settings:
-  callbacks: ["azure_storage"] # 👈 KEY CHANGE # 👈 KEY CHANGE
+  callbacks: ["azure_storage"] # KEY CHANGE # KEY CHANGE
 ```
 
 2. Set required env variables
@@ -1539,14 +1549,61 @@ curl --location 'http://0.0.0.0:4000/chat/completions' \
 
 [**The standard logging object is logged on Azure Data Lake Storage**](../proxy/logging_spec)
 
+### View request and response content on the Logs page
+
+<SinceVersion v="1.115.0" />
+
+The proxy can load the request and response content of a Logs page row from Azure Data Lake Storage, so the content does not have to be stored in the database. Add `cold_storage_custom_logger: azure_storage` next to the callback
+
+```yaml
+litellm_settings:
+  callbacks: ["azure_storage"]
+  cold_storage_custom_logger: azure_storage
+```
+
+With the setting on, each request is written to its own file at `<date>/time-<HH-MM-SS-ffffff>_<request id>.json` in the file system, for example `2026-12-13/time-14-05-09-123456_chatcmpl-abc.json`, and the path is saved on the spend log row as `metadata.cold_storage_object_key`. When you open the row on the [Logs page](./ui_logs), the proxy reads that file and shows its request and response. The same file answers `previous_response_id` follow-ups for [Responses API session management](../response_api#session-management)
+
+<Image img={require('../../img/azure_storage_logs_page.png')} />
+
+Things to know
+
+- The identity or key from step 2 also needs to read the files. Storage Blob Data Contributor and the account key both cover it
+- Only rows written while the setting is on carry a path. Older rows stay empty on the Logs page, and so do rows written while `metadata` is listed under `standard_logging_payload_excluded_fields`
+- Opening a row waits up to 5 seconds for Azure. If the file cannot be read in that time the row opens without content and the proxy logs one warning that names the file
+- When `store_prompts_in_spend_logs: true` is also set, the Logs page shows the content from the database and does not read the file
+- Without the setting the callback keeps its previous file names and the Logs page reads nothing from Azure
+
+### Team and key folders
+
+<SinceVersion v="1.116.0" />
+
+To keep each team's or key's logs in their own folder, as `s3_use_team_prefix` and `s3_use_key_prefix` do for [S3](#team-alias-prefix-in-object-key), set either or both of these on the proxy
+
+```shell
+AZURE_STORAGE_USE_TEAM_PREFIX="true" # a folder named after the key's team alias
+AZURE_STORAGE_USE_KEY_PREFIX="true"  # a folder named after the key alias
+```
+
+With either one set, each log is written to `<team alias>/<key alias>/<date>/<request id>.json`, for example `analytics/svc-prod/2026-12-14/chatcmpl-abc.json`, whether the proxy authenticates with the account key or with Entra ID
+
+- A folder is left out when its setting is off, or when the key has no team alias or no key alias, so a key with neither is written to `<date>/<request id>.json`
+- In a folder name `=` is dropped, `/`, `\`, and control characters become `_`, the name is cut to 255 bytes, and trailing dots are dropped, so `svc/prod` is written as `svc_prod` and `Eng.` as `Eng`
+- An alias that is only spaces or dots names no folder, the same as a missing one
+- Success and failure logs both go in the folders. Audit logs stay under `audit_logs/`
+- With `cold_storage_custom_logger: azure_storage`, the file and the path saved on the spend log row are both inside the folders, so the Logs page reads the file from there
+- The folder names are part of that saved path, so the team and key aliases appear in it even when `spend_logs_metadata_fields` leaves them out of the row
+- Without either setting, nothing moves: account key logs stay at `<date>/<request id>.json` and Entra ID logs stay at the top of the file system, so turning a setting on for Entra ID also starts the date folders
+- With `standard_logging_payload_excluded_fields` dropping `metadata`, the logger has no aliases to read, so logs skip the folders, as S3 logging does
+- Logs written before the setting was turned on stay where they are
+
 
 ## [Datadog](../observability/datadog)
 
-👉 Go here for using [Datadog LLM Observability](../observability/datadog) with LiteLLM Proxy
+Go here for using [Datadog LLM Observability](../observability/datadog) with LiteLLM Proxy
 
 ## [Azure Sentinel](../observability/azure_sentinel)
 
-👉 Go here for using [Azure Sentinel](../observability/azure_sentinel) with LiteLLM Proxy
+Go here for using [Azure Sentinel](../observability/azure_sentinel) with LiteLLM Proxy
 
 
 ## Lunary
@@ -1600,7 +1657,7 @@ curl -X POST 'http://0.0.0.0:4000/chat/completions' \
 
 ## MLflow
 
-👉 Follow the tutorial [here](../observability/mlflow) to get started with mlflow on LiteLLM Proxy Server
+Follow the tutorial [here](../observability/mlflow) to get started with mlflow on LiteLLM Proxy Server
 
 
 
@@ -1866,6 +1923,7 @@ litellm --config proxy_config.yaml
 
 ```shell
 curl --location 'http://0.0.0.0:4000/chat/completions' \
+    --header 'Content-Type: application/json' \
     --header "Authorization: Bearer $LITELLM_API_KEY" \
     --data ' {
     "model": "{{openai_small}}",
@@ -1875,8 +1933,7 @@ curl --location 'http://0.0.0.0:4000/chat/completions' \
         "content": "good morning good sir"
         }
     ],
-    "user": "ishaan-app",
-    "temperature": 0.2
+    "user": "ishaan-app"
     }'
 ```
 
@@ -2283,7 +2340,7 @@ environment_variables:
   GALILEO_LOG_STREAM_ID: "your-log-stream-id"  # optional
 
 litellm_settings:
-  success_callback: ["galileo"] # 👈 KEY CHANGE
+  success_callback: ["galileo"] # KEY CHANGE
 ```
 
 2. Start Proxy
@@ -2309,7 +2366,7 @@ curl --location 'http://0.0.0.0:4000/chat/completions' \
 '
 ```
 
-🎉 That's it - Expect to see your Logs on your Galileo Dashboard
+That's it - Expect to see your Logs on your Galileo Dashboard
 
 ## OpenMeter
 
@@ -2336,7 +2393,7 @@ model_list:
   model_name: fake-openai-endpoint
 
 litellm_settings:
-  success_callback: ["openmeter"] # 👈 KEY CHANGE
+  success_callback: ["openmeter"] # KEY CHANGE
 ```
 
 2. Start Proxy
@@ -2442,7 +2499,7 @@ Your logs should be available on DynamoDB
     "S": "{{openai_small}}"
   },
   "modelParameters": {
-    "S": "{'temperature': 0.7, 'max_tokens': 100, 'user': 'ishaan-2'}"
+    "S": "{'max_tokens': 100, 'user': 'ishaan-2'}"
   },
   "response": {
     "S": "ModelResponse(id='chatcmpl-8W15J4480a3fAQ1yQaMgtsKJAicen', choices=[Choices(finish_reason='stop', index=0, message=Message(content='Great! What can I assist you with?', role='assistant'))], created=1702641357, model='{{openai_small}}', object='chat.completion', system_fingerprint=None, usage=Usage(completion_tokens=9, prompt_tokens=11, total_tokens=20))"

@@ -1,6 +1,6 @@
 # Claude Code with Bring Your Own Key (BYOK)
 
-Use Claude Code with your own Anthropic credentials through the LiteLLM proxy. Claude Code authenticates to Anthropic one of two ways: `/login` sends an OAuth token as `Authorization: Bearer <token>` (tied to your Claude.ai Free, Pro, Max, or Enterprise seat), while a configured Anthropic API key is sent as `x-api-key`. LiteLLM forwards either credential to Anthropic instead of using proxy-configured keys, so you pay Anthropic directly while still benefiting from LiteLLM's routing, logging, and guardrails.
+Use Claude Code with your own Anthropic credentials via the LiteLLM proxy. Claude Code can authenticate to Anthropic in one of two ways: `/login` will send an OAuth token as `Authorization: Bearer <token>` (that's tied to your Claude account), or a configured Anthropic API key will be sent as `x-api-key`. LiteLLM will use the forwarded credential for the Anthropic request, so you pay Anthropic directly and still get LiteLLM's routing, logging, and guardrails.
 
 ## How It Works
 
@@ -134,7 +134,19 @@ This applies to the `x-api-key` path; the OAuth `Authorization` header from `/lo
 - The setting can be in `litellm_settings` or `general_settings` depending on your config structure.
 - Enable debug logging: `LITELLM_LOG=DEBUG` to see which key is being forwarded.
 
+### Model is unavailable for everyone after one user hits their limit
+
+If a healthy account receives `429 No deployments available for selected model`, ask the proxy operator to check for an existing deployment cooldown. Wait for it to expire, or clear it with the steps below.
+
+Recovery before expiry briefly interrupts proxy traffic. Have the proxy operator:
+
+1. Stop all proxy workers that use the affected deployment.
+2. If Redis is configured, remove only that deployment's `deployment:<model_id>:cooldown` key using your Redis management tool. Use the deployment's `model_info.id`, not its model name, and include the configured Redis namespace prefix if present. Preserve all other keys.
+3. Start the proxy workers and send a request from a healthy account. Confirm it succeeds in **Logs**.
+
+With Redis, restarting workers alone can reload the old entry. Without Redis, restarting all workers clears the in-memory cooldown. This recovery does not reset the provider's account quota.
+
 ## Related
 
 - [Forward Client Headers](./../proxy/forward_client_headers.md) — Full BYOK and header forwarding docs
-- [Claude Code Max Subscription](./claude_code_max_subscription.md) — Using Claude Code with OAuth/Max subscription through LiteLLM
+- [Use Claude Ultra and other Claude subscriptions with Claude Code](./claude_code_max_subscription.md)

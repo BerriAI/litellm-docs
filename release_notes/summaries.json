@@ -1,0 +1,235 @@
+[
+  {
+    "folders": [
+      "v1.114.2"
+    ],
+    "title": "LiteLLM v1.114.2 puts spend reconciliation and prompt cache alerts behind flags",
+    "points": [
+      "Spend reconciliation and prompt cache alerts stay off unless `LITELLM_ENABLE_EXPERIMENTAL_SPEND_RECONCILIATION=true` or `LITELLM_ENABLE_EXPERIMENTAL_PROMPT_CACHE_ALERTS=true` is set.",
+      "Before you upgrade, set the flag for each of the two features you use, or `GET /spend/capture_rate` returns 404 and prompt cache alerts stop firing.",
+      "`POST /customer/new` accepts per-model `model_rpm_limit` and `model_tpm_limit` again, and Entra SCIM can return the LiteLLM user ID as `userName`."
+    ]
+  },
+  {
+    "folders": [
+      "v1.114.1",
+      "v1.113.7",
+      "v1.112.9",
+      "v1.108.33"
+    ],
+    "title": "LiteLLM v1.114.1, v1.113.7, v1.112.9 and v1.108.33 tighten MCP sign-in and guardrail inputs",
+    "points": [
+      "MCP OAuth sign-in reaches an internal identity provider only when its host is in `user_url_allowed_hosts`, and MCP OAuth and OpenAPI tool requests stop following redirects.",
+      "Custom code guardrails receive plain values without `user_api_key_auth`, and failed requests skip custom guardrail costs unless `bill_all_guardrail_entries_on_failure: true`.",
+      "Before you upgrade, allowlist internal identity providers, point `token_url` and `registration_url` at their final URLs, and update custom code guardrails that read `user_api_key_auth`.",
+      "The proxy starts again without `a2a-sdk` in v1.114.1, and Fireworks keeps FireRouter headers on `/v1/messages`, `generateContent` and Interactions."
+    ]
+  },
+  {
+    "folders": [
+      "v1.115.0rc2"
+    ],
+    "title": "LiteLLM v1.115.0rc2 tightens MCP sign-in and fixes provider budget resets",
+    "points": [
+      "MCP OAuth sign-in reaches an internal identity provider only when its host is in `user_url_allowed_hosts`, and MCP OAuth and OpenAPI tool requests stop following redirects.",
+      "Custom code guardrails receive plain values without `user_api_key_auth`, and failed requests skip custom guardrail costs unless `bill_all_guardrail_entries_on_failure: true`.",
+      "Before you upgrade, allowlist internal identity providers, point `token_url` and `registration_url` at their final URLs, and update custom code guardrails that read `user_api_key_auth`.",
+      "Provider budget resets no longer move a month out each time a proxy restarts before Redis connects."
+    ]
+  },
+  {
+    "folders": [
+      "v1.113.6",
+      "v1.112.8"
+    ],
+    "title": "LiteLLM v1.113.6 and v1.112.8 fix access checks and add scheduled pricing",
+    "points": [
+      "Team guardrails now run only on requests from the team that submitted them, unless you set `team_guardrails_apply_to_all_teams: true`.",
+      "Cost map prices can switch on a set date with `scheduled_pricing`, and spend is logged again when `model_map_information` is excluded.",
+      "`v1.112.8` also stops MCP gateways set up in `config.yaml` from reloading the catalog on every request, and adds team and key folders for Azure Data Lake logs."
+    ]
+  },
+  {
+    "folders": [
+      "v1.115.0rc1"
+    ],
+    "title": "LiteLLM v1.115.0rc1 adds Gateway Chat, artifacts and per-key IP limits",
+    "points": [
+      "Gateway Chat keeps conversation history on the gateway with a dashboard UI, and agents can publish gateway-hosted artifacts once an admin enables them.",
+      "Virtual keys can be limited to specific networks, identity-aware proxy sign-in works across the proxy and dashboard, and Antigravity traffic can go through LiteLLM.",
+      "Before you upgrade, update the LiteLLM Terraform provider with the proxy, and set `drop_params` if `/v1/responses` calls send reasoning `mode` or `context` to providers that do not support them."
+    ]
+  },
+  {
+    "folders": [
+      "v1.108.32"
+    ],
+    "title": "LiteLLM v1.108.32 (LTS) adds salt key rotation and fixes access checks",
+    "points": [
+      "`LITELLM_MIGRATE_FROM_SALT_KEY` rotates `LITELLM_SALT_KEY` at startup, and stored credentials stay readable after a master key rotation.",
+      "Team guardrails now run only on requests from the team that submitted them, unless you set `team_guardrails_apply_to_all_teams: true`.",
+      "`/v1/messages` works again for OpenAI models that do not reason, such as `gpt-4o-mini`, and guarded `/v1/responses` streams accept null usage counts."
+    ]
+  },
+  {
+    "folders": [
+      "v1.114.0"
+    ],
+    "title": "LiteLLM v1.114.0 adds spend reconciliation against provider bills and a first-token timeout",
+    "points": [
+      "Recorded spend can be reconciled against OpenAI, Bedrock, Azure and Vertex AI bills, and `stream_ttft_timeout` falls back when the first streamed output is slow.",
+      "Okta agent bindings come to the agent API and dashboard, Lyceum is a new provider, and proxy pods stop exhausting Postgres connections.",
+      "Before you upgrade, add `/fal_ai` to `allowed_passthrough_routes` for keys that use it, and set access and budgets on versioned models instead of `latest` aliases.",
+      "Spend tracking for Python-served requests goes back to the spend queues unless `use_spend_logs_ledger: true`, and pip installs need the `proxy` extra for `meteorjson`."
+    ]
+  },
+  {
+    "folders": [
+      "v1.113.5",
+      "v1.112.7"
+    ],
+    "title": "LiteLLM v1.113.5 and v1.112.7 restore spend queues and fix PgBouncer auth",
+    "points": [
+      "Ordinary requests use the spend queues again by default, and `use_spend_logs_ledger: true` keeps every request on the SpendLogs ledger.",
+      "New virtual keys work again behind PgBouncer and other transaction poolers, and the proxy does not start when its database pool cannot connect.",
+      "In `v1.113.5`, `silent_model` also mirrors `/v1/messages` and `/v1/responses` traffic."
+    ]
+  },
+  {
+    "folders": [
+      "v1.113.4",
+      "v1.112.6",
+      "v1.108.31"
+    ],
+    "title": "LiteLLM v1.113.4, v1.112.6 and v1.108.31 fix Bedrock caching and spend delivery",
+    "points": [
+      "In `v1.113.4` and `v1.112.6`, one pod at a time applies spend ledger deliveries, and `LITELLM_ACCOUNTING_DELIVERY_ENABLED=false` keeps a deployment out.",
+      "In `v1.113.4`, the FIPS image always runs `fips_mode`, and `general_settings.fips_mode` and `LITELLM_FIPS_MODE` have no effect.",
+      "In `v1.108.31`, Bedrock-hosted OpenAI chat models keep `prompt_cache_breakpoint` markers when `drop_params` is on."
+    ]
+  },
+  {
+    "folders": [
+      "v1.113.3",
+      "v1.112.5"
+    ],
+    "title": "LiteLLM v1.113.3 and v1.112.5 fix spend delivery retry backlogs",
+    "points": [
+      "Key, team and user spend totals keep up when a large backlog of spend deliveries waits on retry.",
+      "With `use_spend_logs_ledger: false`, queued ledger spend stays out of totals until you set the flag back to `true`.",
+      "In `v1.113.3`, Bedrock Runtime Responses calls for OpenAI GPT models keep `web_search`, so the IAM role needs `bedrock-websearch:InvokeSearch`.",
+      "Before you upgrade with pip, request the `proxy` extra so `meteorjson` installs, or the proxy does not start."
+    ]
+  },
+  {
+    "folders": [
+      "v1.113.2",
+      "v1.108.30"
+    ],
+    "title": "LiteLLM v1.113.2, v1.114.0rc2 and v1.108.30 fix Fireworks router spend logs",
+    "points": [
+      "Fireworks router calls log the model that served them instead of `auto`, and their spend is the cost that Fireworks reports.",
+      "In `v1.114.0rc2`, migrations that drop or swap keys wait one hour after every pod runs the new version, so older pods do not fail.",
+      "In `v1.108.30`, streamed responses count toward a deployment's `tpm` limit, and Vertex AI rank and Lyria pass-through calls record their spend.",
+      "Before you upgrade `v1.108.30` with pip, request the `proxy` extra so `meteorjson` installs, or the proxy does not start."
+    ]
+  },
+  {
+    "folders": [
+      "v1.112.4"
+    ],
+    "title": "LiteLLM v1.112.4 speeds up MCP tools/list",
+    "points": [
+      "MCP `tools/list` reuses permission lookups instead of reading them per server.",
+      "It skips the guardrail scan when no guardrail applies, so tool lists come back faster."
+    ]
+  },
+  {
+    "folders": [
+      "v1.113.1"
+    ],
+    "title": "LiteLLM v1.113.1 fixes /v1/messages fallback pricing and delegated agent access",
+    "points": [
+      "Retries and fallbacks on `/v1/messages` are billed at the price of the deployment they reached.",
+      "Delegated managed agents stop returning 403 when role-based access control is on, and Bedrock `/v1/messages` stops failing near container credential expiry.",
+      "OTel v2 keeps the server span under `ddtrace-run`, and the Docker image starts faster with precompiled Python bytecode."
+    ]
+  },
+  {
+    "folders": [
+      "v1.108.29"
+    ],
+    "title": "LiteLLM v1.108.29 (LTS) pages the customer lists so the Usage page stops spiking memory",
+    "points": [
+      "`/customer/list` and `/end_user/list` return 50 customers per page, and the Usage page loads customer choices on demand.",
+      "Before you upgrade, page through both routes with `page` and `page_size` (1 to 100) wherever you list every customer."
+    ]
+  },
+  {
+    "folders": [
+      "v1.113.0"
+    ],
+    "title": "LiteLLM v1.113.0 adds input and output token rate limits and LDAP group sync",
+    "points": [
+      "Keys and teams can set model input and output token limits (ITPM/OTPM) in the v3 rate limiter, and LDAP groups sync to team memberships.",
+      "Huawei Cloud MaaS is a new provider, and the semantic cache takes on/off, similarity threshold and TTL overrides per key, user and team.",
+      "Before you upgrade, add `/watsonx` and `/langfuse` to `allowed_passthrough_routes` for non-admin keys that use them, and move `/typesafe/...` callers to `/v1/systemone` or `/v1/decisions`.",
+      "Set `drop_params: true` on OpenAI Responses API deployments so `/v1/messages` drops unsupported fields instead of returning HTTP 400."
+    ]
+  },
+  {
+    "folders": [
+      "v1.108.28"
+    ],
+    "title": "LiteLLM v1.108.28 (LTS) fixes Bedrock streaming, pass-through and tool calls",
+    "points": [
+      "Bedrock Mistral streams on `bedrock/invoke` return text, finish reason and usage, and Bedrock pass-through reaches the right model id.",
+      "Bedrock Mantle multi-turn tool calls stop failing with 400 `Invalid 'input'`, and Gemini thought signatures survive tuned Vertex endpoints.",
+      "Perplexity, Cohere v2 and Infinity calls stop failing or ignoring settings, and blocked `/v1/messages` streams are billed with their tokens."
+    ]
+  },
+  {
+    "folders": [
+      "v1.108.27"
+    ],
+    "title": "LiteLLM v1.108.27 (LTS) adds scheduled pricing and fixes Vertex batch errors",
+    "points": [
+      "Scheduled catalog prices now apply at their effective time without a restart, and invalid scheduled or custom prices fall back to a valid rate.",
+      "Codex can hide MCP tool schemas behind `tool_search` on Claude routes, and on Gemini routes that set `supports_search_tool`.",
+      "Failed Vertex batches report the job's error instead of `errors: null`, and Bedrock Invoke works for Qwen3 and the new Mistral models."
+    ]
+  },
+  {
+    "folders": [
+      "v1.112.3"
+    ],
+    "title": "LiteLLM v1.112.3 fixes verify-ca database connections and spend writes",
+    "points": [
+      "Keyed requests no longer return 503 `no_db_connection` when the database URL uses `sslmode=verify-ca`, broken since v1.112.0.",
+      "`sslmode=verify-ca` keeps checking only the certificate chain after an IAM or Entra token refresh.",
+      "Proxy fleets sharing one Postgres no longer run out of connections while writing spend, broken since v1.111.0."
+    ]
+  },
+  {
+    "folders": [
+      "v1.108.26"
+    ],
+    "title": "LiteLLM v1.108.26 (LTS) fixes Bedrock Invoke service tiers and lowercase bearer auth",
+    "points": [
+      "Bedrock Invoke calls now send the requested service tier and bill at the tier Bedrock served, instead of the default rate.",
+      "Any casing of the `Bearer` scheme now authenticates on realtime and HTTP routes.",
+      "Vertex streams with `streamFunctionCallArguments` on no longer fail with `KeyError: 'args'`."
+    ]
+  },
+  {
+    "folders": [
+      "v1.112.2"
+    ],
+    "title": "LiteLLM v1.112.2 fixes key auth behind PgBouncer and startup on read-only pods",
+    "points": [
+      "Key auth works again behind a self-managed PgBouncer, broken since v1.112.0.",
+      "The proxy starts on pods with a read-only root filesystem and no writable temp directory.",
+      "`/v1beta/agents` now answers 400 when a request sets `api_base`, so set `GEMINI_API_BASE` on the proxy instead."
+    ]
+  }
+]

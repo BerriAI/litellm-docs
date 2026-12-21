@@ -1,4 +1,7 @@
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useEffect, useState} from 'react';
+import {Popover} from '@base-ui/react/popover';
+import {useWindowSize} from '@docusaurus/theme-common';
+import {useNavbarMobileSidebar} from '@docusaurus/theme-common/internal';
 import Link from '@docusaurus/Link';
 import {useLocation} from '@docusaurus/router';
 import styles from './styles.module.css';
@@ -41,56 +44,57 @@ const ICONS = {
   sdk: icon(<>
     <path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" />
   </>),
-  lens: icon(<>
-    <path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z" />
-    <path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z" />
-    <path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4" />
-    <path d="M17.599 6.5a3 3 0 0 0 .399-1.375" />
-    <path d="M6.003 5.125A3 3 0 0 0 6.401 6.5" />
-    <path d="M3.477 10.896a4 4 0 0 1 .585-.396" />
-    <path d="M19.938 10.5a4 4 0 0 1 .585.396" />
-    <path d="M6 18a4 4 0 0 1-1.967-.516" />
-    <path d="M19.967 17.484A4 4 0 0 1 18 18" />
-  </>),
   logs: icon(<>
     <path d="M3 3v18h18" />
     <path d="M7 15l4-5 3 3 5-7" />
+  </>),
+  models: icon(<>
+    <rect x="3" y="3" width="7" height="7" rx="1.5" />
+    <rect x="14" y="3" width="7" height="7" rx="1.5" />
+    <rect x="3" y="14" width="7" height="7" rx="1.5" />
+    <rect x="14" y="14" width="7" height="7" rx="1.5" />
+  </>),
+  lens: icon(<>
+    <circle cx="10.5" cy="10.5" r="6.5" />
+    <path d="M16 16l5 5M7 11l2.5-3 2 4 2.5-3" />
+  </>),
+  customers: icon(<>
+    <circle cx="9" cy="8" r="3" />
+    <path d="M3 21v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 4v2" />
+  </>),
+  subscriptions: icon(<>
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <path d="M3 10h18M7 15h4" />
   </>),
 };
 
 const HOME = {id: 'home', icon: 'home', title: 'Home', desc: 'Get started with LiteLLM', to: '/docs/'};
 
-const COLUMNS = [
-  {
-    heading: 'Build',
-    items: [
-      {id: 'gateway', icon: 'gateway', title: 'AI Gateway', desc: 'Route, control, and observe LLM traffic', to: '/docs/proxy/docker_quick_start'},
-      {id: 'mcp', icon: 'mcp', title: 'MCP Gateway', desc: 'Give agents governed access to tools', to: '/docs/mcp'},
-      {id: 'agent', icon: 'agent', title: 'Agent Gateway', desc: 'Register and invoke A2A agents', to: '/docs/a2a'},
-      {id: 'router', icon: 'router', title: 'Auto Router', desc: 'Send each request to the best model', to: '/docs/auto_router'},
-      {id: 'sdk', icon: 'sdk', title: 'Python SDK', desc: 'Call 100+ LLMs with one interface', to: '/docs/#litellm-python-sdk'},
-    ],
-  },
-  {
-    heading: 'Monitor',
-    items: [
-      {id: 'lens', icon: 'lens', title: 'Lens', desc: 'Trace agent swarms and find what to improve', to: '/docs/proxy/lens'},
-      {id: 'logs', icon: 'logs', title: 'AI Gateway - Logging & Observability', desc: 'Logs, spend, and callbacks for every request', to: '/docs/proxy/logging'},
-    ],
-  },
+const PRODUCTS = [
+  {id: 'gateway', icon: 'gateway', title: 'AI Gateway', desc: 'Route and control LLM traffic', to: '/docs/simple_proxy'},
+  {id: 'lens', icon: 'lens', title: 'LiteLLM Lens', desc: 'Trace and debug your AI apps', to: '/docs/proxy/lens'},
+  {id: 'customers', icon: 'customers', title: 'Customer Management', short: 'Customers', desc: 'Track customer usage and budgets', to: '/docs/proxy/customers'},
+  {id: 'router', icon: 'router', title: 'Auto Router', desc: 'Best model for each request', to: '/docs/auto_router'},
+  {id: 'subscriptions', icon: 'subscriptions', title: 'AI Subscriptions', desc: 'Claude, Codex, Copilot, Cursor', to: '/docs/subscriptions'},
+  {id: 'logs', icon: 'logs', title: 'Logging & Observability', short: 'Logging', desc: 'Logs, spend, and callbacks', to: '/docs/proxy/logging'},
+  {id: 'mcp', icon: 'mcp', title: 'MCP Gateway', desc: 'Give agents governed access to tools', to: '/docs/mcp'},
+  {id: 'agent', icon: 'agent', title: 'Agent Identity & Gateway', short: 'Agent Gateway', desc: 'Manage agent identity, access, and spend', to: '/docs/a2a'},
+  {id: 'sdk', icon: 'sdk', title: 'Python SDK', desc: 'Call 100+ LLMs with one interface', to: '/docs/python_sdk'},
+  {id: 'models', icon: 'models', title: 'Model Catalog', desc: 'Pricing and context windows', to: 'https://models.litellm.ai'},
 ];
+const ALL_ITEMS = [HOME, ...PRODUCTS];
 
-const ALL_ITEMS = [HOME, ...COLUMNS.flatMap((c) => c.items)];
-
-// Ordered most-specific first: /docs/proxy/lens must win over the /docs/proxy prefix.
 const SECTION_MATCHERS = [
+  ['subscriptions', ({pathname}) => pathname.startsWith('/docs/subscriptions')],
   ['lens', ({pathname}) => pathname.startsWith('/docs/proxy/lens')],
+  ['customers', ({pathname}) => pathname.startsWith('/docs/proxy/customers') || pathname.startsWith('/docs/proxy/customer_management')],
+  ['home', ({pathname}) => pathname.startsWith('/docs/self_hosted_coding_agents')],
   ['logs', ({pathname}) => pathname.startsWith('/docs/proxy/logging')],
   ['mcp', ({pathname}) => pathname.startsWith('/docs/mcp')],
-  ['agent', ({pathname}) => pathname.startsWith('/docs/a2a')],
-  ['sdk', ({hash}) => hash === '#litellm-python-sdk'],
+  ['agent', ({pathname}) => pathname.startsWith('/docs/a2a') || pathname.startsWith('/docs/proxy/agent_identity/')],
+  ['sdk', ({pathname, hash}) => pathname.startsWith('/docs/python_sdk') || hash === '#litellm-python-sdk'],
   ['router', ({pathname}) => pathname.startsWith('/docs/auto_router')],
-  ['gateway', ({pathname}) => pathname.startsWith('/docs/proxy')],
+  ['gateway', ({pathname}) => pathname.startsWith('/docs/proxy') || pathname.startsWith('/docs/simple_proxy')],
 ];
 
 function currentItem(location) {
@@ -100,7 +104,8 @@ function currentItem(location) {
 
 function MenuLink({item, active, onNavigate}) {
   return (
-    <Link className={`${styles.item} ${active ? styles.itemActive : ''}`} to={item.to} onClick={onNavigate}>
+    <Link className={`${styles.item} ${active ? styles.itemActive : ''}`}
+      to={item.to} onClick={onNavigate} aria-current={active ? 'true' : undefined}>
       <span className={styles.icon}>{ICONS[item.icon]}</span>
       <span className={styles.text}>
         <span className={styles.title}>{item.title}</span>
@@ -116,79 +121,67 @@ function MenuLink({item, active, onNavigate}) {
   );
 }
 
-export default function ProductsMenu({mobile}) {
+export default function ProductsMenu({mobile, onClick}) {
   const location = useLocation();
   const current = currentItem(location);
   const [open, setOpen] = useState(false);
-  const leaveTimer = useRef();
-  const close = () => {
-    clearTimeout(leaveTimer.current);
-    setOpen(false);
-  };
+  const windowSize = useWindowSize();
+  const mobileSidebar = useNavbarMobileSidebar();
+  const isMobile = windowSize === 'mobile';
 
-  useEffect(close, [location.pathname, location.hash]);
-  useEffect(() => () => clearTimeout(leaveTimer.current), []);
+  useEffect(() => setOpen(false), [location.pathname, location.hash, mobileSidebar.shown, windowSize]);
 
   if (mobile) {
     return (
-      <li className="menu__list-item">
-        <span className="menu__link">{current.title}</span>
-        <ul className="menu__list">
-          {ALL_ITEMS.map((item) => (
-            <li key={item.id} className="menu__list-item">
-              <Link className={`menu__link ${item.id === current.id ? 'menu__link--active' : ''}`} to={item.to}>
-                {item.title}
-              </Link>
+      <li className={`menu__list-item ${styles.mobileProducts}`}>
+        <span className={styles.mobileHeading}>Products</span>
+        <ul className={styles.mobileList}>
+          {PRODUCTS.map((item) => (
+            <li key={item.id}>
+              <MenuLink item={item} active={item.id === current.id} onNavigate={onClick} />
             </li>
           ))}
+          <li><MenuLink item={HOME} active={current.id === HOME.id} onNavigate={onClick} /></li>
         </ul>
       </li>
     );
   }
 
   return (
-    <div
-      className={`${styles.root} ${open ? styles.open : ''}`}
-      // Hover opens it for a mouse only; on touch screens a tap would fire
-      // the hover and then the click, opening and closing it at once
-      onPointerEnter={(e) => {
-        if (e.pointerType !== 'mouse') return;
-        clearTimeout(leaveTimer.current);
-        setOpen(true);
-      }}
-      // A short grace period, so a pointer cutting across the gap on its way
-      // to the panel doesn't close it
-      onPointerLeave={(e) => {
-        if (e.pointerType === 'mouse') leaveTimer.current = setTimeout(close, 200);
-      }}
-      onKeyDown={(e) => e.key === 'Escape' && close()}>
-      <button
-        type="button"
-        className={styles.trigger}
-        aria-haspopup="true"
-        aria-expanded={open}
-        aria-label={`Products: ${current.title}`}
-        onClick={() => setOpen((v) => !v)}>
+    <Popover.Root open={open} onOpenChange={setOpen} modal={isMobile}>
+      <Popover.Trigger className={styles.trigger} aria-label={`Products: ${current.title}`}>
         <span className={styles.triggerIcon}>{ICONS[current.icon]}</span>
-        <span className={styles.triggerLabel}>{current.title}</span>
+        <span className={styles.triggerLabel}>
+          <span className={styles.labelFull}>{current.title}</span>
+          <span className={styles.labelShort}>{current.short || current.title}</span>
+        </span>
+        <span className={styles.mobileLabel}>Products</span>
         <svg className={styles.chevron} viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
           <path d="M2 4.5l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6"
             strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-      </button>
-      <div className={styles.panel} role="menu">
-        <div className={styles.home}>
-          <MenuLink item={HOME} active={current.id === HOME.id} onNavigate={close} />
-        </div>
-        {COLUMNS.map((col) => (
-          <div key={col.heading} className={styles.column}>
-            <div className={styles.heading}>{col.heading}</div>
-            {col.items.map((item) => (
-              <MenuLink key={item.id} item={item} active={current.id === item.id} onNavigate={close} />
-            ))}
-          </div>
-        ))}
-      </div>
-    </div>
+      </Popover.Trigger>
+      <Popover.Portal>
+        {isMobile && <Popover.Backdrop className={styles.backdrop} />}
+        <Popover.Positioner className={styles.positioner} sideOffset={8} align="start" collisionPadding={12}>
+          <Popover.Popup className={styles.panel}>
+            <div className={styles.header}>
+              <Popover.Title className={styles.heading}>Products</Popover.Title>
+              <Link className={styles.home} to={HOME.to} onClick={() => setOpen(false)}>Home</Link>
+              <Popover.Close className={styles.close} aria-label="Close products">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                  <path d="M6 6l12 12M6 18L18 6" />
+                </svg>
+              </Popover.Close>
+            </div>
+            <nav aria-label="Products" className={styles.list}>
+              {PRODUCTS.map((item) => (
+                <MenuLink key={item.id} item={item} active={current.id === item.id} onNavigate={() => setOpen(false)} />
+              ))}
+            </nav>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }

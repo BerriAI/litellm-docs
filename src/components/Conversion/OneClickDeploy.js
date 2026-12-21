@@ -9,9 +9,12 @@ export default function OneClickDeploy({source = 'docs'}) {
   return (
     <div className={styles.oneClick}>
       <div className={styles.oneClickCopy}>
-        <p className={styles.oneClickTitle}>Deploy to the cloud in one click</p>
+        <p className={styles.oneClickTitle}>Cloud deployment options</p>
         <p className={styles.oneClickText}>
-          Same gateway and Postgres, hosted for you. Use your deployment's URL wherever this guide says <code>http://localhost:4000</code>.
+          Railway and Render host the same gateway and Postgres for you. For AWS and GCP, use the <a href="/docs/proxy/deploy/terraform">Terraform deployment guide</a>. Use your deployment's URL wherever this guide says <code>http://localhost:4000</code>.
+        </p>
+        <p className={styles.oneClickText}>
+          On Render, set <strong>Blueprint Path</strong> to <code>litellm/deploy/render/render.yaml</code> after signing in, before you deploy.
         </p>
       </div>
       <div className={styles.oneClickBadges}>

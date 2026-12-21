@@ -238,6 +238,32 @@ litellm_settings:
     # default_in_redis_ttl: Optional[float], default is None. time in seconds.
 ```
 
+## Keep embeddings from evicting rate limits and spend
+
+The response cache stores embeddings per input item, so one batched `/embeddings` request with N inputs writes N keys, each holding a full vector. A batch job over unique texts gets almost no cache hits, yet it can fill Redis. Once Redis reaches `maxmemory`, a `volatile-lru` policy evicts any key with a TTL, including rate limit counters, spend and budget state, and auth cache entries that share the instance. A shorter `ttl` does not prevent this, because a burst of unique embeddings fills memory before the keys expire.
+
+To stop caching embeddings and keep every other call type cached, set `excluded_call_types` as described in [Exclude call types from caching](./caching_controls.md#exclude-call-types-from-caching). `excluded_call_types` is merged on LiteLLM `main` in [PR #52902](https://github.com/BerriAI/litellm/pull/52902) and is not in a tagged release yet. On earlier versions, list every call type you want cached in `supported_call_types` and leave out `embedding` and `aembedding`.
+
+To keep caching embeddings, give the response cache its own Redis instance. A different `namespace` or database number on the same instance does not isolate memory, because `maxmemory` and eviction apply to the whole instance. Point `general_settings.coordination_redis`, which holds rate limits, spend tracking and pod locks, and the router Redis in `router_settings` at a different instance from `cache_params`:
+
+```yaml
+litellm_settings:
+  cache: true
+  cache_params:
+    type: redis
+    host: cache-redis
+    port: 6379
+
+general_settings:
+  coordination_redis:
+    host: coordination-redis
+    port: 6379
+
+router_settings:
+  redis_host: coordination-redis
+  redis_port: 6379
+```
+
 ## SSL
 
 just set `REDIS_SSL="True"` in your .env, and LiteLLM will pick this up.
@@ -261,6 +287,107 @@ Both major managed Redis offerings can authenticate the proxy with a short-lived
 instead of a password, so no Redis password ever exists in your config or secret store. See
 [AWS ElastiCache IAM Authentication](./elasticache_iam.md) for ElastiCache and Valkey, and
 [GCP Memorystore IAM Authentication](./gcp_memorystore_iam.md) for Memorystore.
+
+## Rotate the Redis password without a restart
+
+By default the proxy reads the Redis password once at startup. If the password lives in a secret
+manager and is rotated on a schedule, every new Redis connection after a rotation still sends the
+old password and fails with `WRONGPASS` until the proxy restarts. Connections that were already
+open keep working, so the failures start only when the pool opens a new one.
+
+Set `password_refresh: true` to make the proxy read the password again, by the name in its
+`os.environ/` reference, when it opens a new Redis connection.
+
+```yaml
+litellm_settings:
+  cache: true
+  cache_params:
+    type: redis
+    host: os.environ/REDIS_HOST
+    port: os.environ/REDIS_PORT
+    password: os.environ/REDIS_PASSWORD
+    password_refresh: true
+
+general_settings:
+  key_management_system: aws_secret_manager
+```
+
+The refresh reads the configured secret manager, so set `key_management_system`. Without one the
+password comes from the process environment, which does not change while the proxy runs. This
+matters on ECS and Kubernetes, where a secret injected as an environment variable keeps the value
+it had when the task or pod started.
+
+The password has to be an `os.environ/` reference, or be left out so that `REDIS_PASSWORD` is used.
+A password written in the config cannot be read again, so it stays fixed and the proxy logs a
+warning. The proxy also logs a warning when the refresh has no secret manager to read and can only
+re-read its own environment.
+
+When a Redis `url` holds a password, the proxy logs in with the user and password inside the url,
+with or without the refresh, and a `password` or `username` setting does not change that. With the
+refresh on, it re-reads the url and takes the password from it. Give the url as an `os.environ/`
+reference, or leave it out so that `REDIS_URL` is used. A Redis Cluster with a `rediss://` url and
+no `ssl: true` is the exception, listed below.
+
+A password that was read is reused for 30 seconds, so a burst of new connections makes one secret
+manager call. The proxy also runs a native Redis client beside redis-py, and
+that one reads the password once per window instead of once per connection. Expect about one
+secret manager read per window from each proxy process, even when no new connection opens. Change
+the window with the `REDIS_PASSWORD_REFRESH_SECONDS` environment variable, set in the process
+environment or in the `environment_variables` block of the config file. It takes 0 to 86400
+seconds. With 0, every new connection reads the secret, and the native client reads it every second.
+
+Rotate in this order. First make Redis accept the new password next to the old one, then put the
+new password in the secret, then remove the old password from Redis once the window has passed. The
+proxy sends whatever the secret holds, so a secret that names a password Redis does not accept yet
+makes new connections fail. On ElastiCache, wait for the `ROTATE` step to finish before you update
+the secret, and run `SET` more than one window later.
+
+The refresh reads past the secret manager client's own cache, so the Google Secret Manager,
+HashiCorp Vault, and CyberArk clients return the current value instead of a copy kept for hours.
+
+If a read fails, or the secret manager has no value for the name, the proxy keeps using the last
+password it read and tries again after the window. It logs one warning for the outage, which names
+the secret and never the password, and it hides the secret manager client's own errors for the
+retries until a read works again. A new connection waits at most one second for a slow read, then
+uses the last password read while the read finishes.
+
+If the named secret has no value when the proxy starts, new Redis connections fail with an
+authentication error until the secret has one. The proxy does not connect without a password in that
+case.
+
+The native Redis client reads the secret once per window on a timer, even when the proxy is idle,
+so expect about 2,880 reads a day from each proxy process at the default 30 seconds.
+
+Older LiteLLM versions do not know the `password_refresh` setting, and their Redis client refuses
+to start with it. Remove it from the config before you roll back, or turn the refresh on with the
+`REDIS_PASSWORD_REFRESH` environment variable instead, which older versions ignore.
+
+The same setting works in `general_settings.coordination_redis`, and in `router_settings` as
+`cache_kwargs: {password_refresh: true}` next to a `redis_password` given as an `os.environ/`
+reference. To turn it on for every Redis
+client the proxy builds, including a config with no `cache_params` that relies on `REDIS_HOST`,
+`REDIS_PORT`, and `REDIS_PASSWORD`, set the environment variable `REDIS_PASSWORD_REFRESH=true`.
+The proxy reads this switch from its process environment or from the `environment_variables` block
+of the config file, not from the secret manager.
+
+A few cases are not refreshed:
+
+- A Redis `url` written in the config with its password in it. It stays fixed and the proxy logs a
+  warning.
+- A Redis Cluster (`startup_nodes`) with a password in a `rediss://` `url` and no `ssl: true`. Only
+  one of the proxy's cluster clients reads the url, and the others would send its password without
+  TLS, so no password of that cluster is re-read and the proxy logs a warning. To have it re-read
+  over TLS, leave the url out and give the password in the `password` setting, as an `os.environ/`
+  reference, with `ssl: true`.
+- The `redis-semantic` cache. The proxy logs a warning when `password_refresh` is set on it.
+- A client that already uses IAM authentication, which signs a new token for every connection.
+- The Sentinel monitors' own password, `sentinel_password`. It is read once, and the proxy logs a
+  warning when the refresh is on next to it.
+- The Redis clients of the Rust gateway that `LITELLM_RUST_FIRST` turns on. They read the password
+  once at startup, and the gateway logs a warning when the refresh is on.
+
+IAM authentication above avoids a stored password altogether and stays the recommended setup where
+the Redis cluster supports it.
 
 ## Redis max_connections
 
@@ -292,6 +419,8 @@ router_settings:
 
 With response caching disabled and no `coordination_redis` block, the coordination client is built from the `REDIS_*` environment variables alone, so `REDIS_MAX_CONNECTIONS` is the way to size its pool
 
+Bedrock guardrails also use the coordination cache to [remember previously scanned request text across workers](./guardrails/bedrock.md#only-scan-new-input-text-in-a-session).
+
 ## Redis socket_timeout
 
 The proxy cache client waits at most `socket_timeout` seconds for each Redis command before it raises a timeout. The default is **5.0 s**, set by `RedisCache.__init__` in `litellm/caching/redis_cache.py`. Set it with `cache_params.socket_timeout`; the value is passed to the Redis client as is and applies to every topology (standalone, `REDIS_URL`, cluster and Sentinel):
@@ -320,7 +449,7 @@ router_settings:
     socket_timeout: 10.0
 ```
 
-The `REDIS_SOCKET_TIMEOUT` environment variable (default `0.1`) does not change the cache client's timeout. LiteLLM only applies it to Redis clients built without an explicit `socket_timeout`, which today is the Sentinel connection path in `litellm/_redis.py`. The proxy cache client always passes its own `socket_timeout` (the 5.0 s default or your `cache_params` value), and a caller kwarg outranks the `REDIS_*` environment mapping, so with `REDIS_SOCKET_TIMEOUT` set the cache client still runs at 5.0 s. The same applies to the coordination and router clients, which are built the same way. That holds when the cache client connects through Sentinel too, since its kwarg is already present when the Sentinel default would apply. The one exception is `socket_timeout: null` in `cache_params`, which drops the kwarg and lets `REDIS_SOCKET_TIMEOUT` through
+The `REDIS_SOCKET_TIMEOUT` environment variable (default `5`) does not change the cache client's timeout. LiteLLM applies it as the fallback for every Redis client it builds without an explicit `socket_timeout`, whether standalone, `REDIS_URL`, cluster or Sentinel, sync or async. The proxy cache client always passes its own `socket_timeout` (the 5.0 s default or your `cache_params` value), and a caller kwarg outranks the `REDIS_*` environment mapping, so with `REDIS_SOCKET_TIMEOUT` set the cache client still runs at 5.0 s. The same applies to the coordination and router clients, which are built the same way. The one exception is `socket_timeout: null` in `cache_params`, which drops the kwarg so the client falls back to `REDIS_SOCKET_TIMEOUT`. A `null` never turns the timeout off on any topology, so to effectively remove the limit set `socket_timeout` to a large number.
 
 ## Virtual Key Authentication Cache (Redis)
 
