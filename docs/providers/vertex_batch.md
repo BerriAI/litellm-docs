@@ -238,7 +238,7 @@ curl --request GET \
 }
 ```
 
-`in_progress_at` is the job's `startTime` on Vertex AI. The time the job finished is its `endTime`, which goes in `completed_at`, `failed_at`, `cancelled_at` or `expired_at` depending on how it ended. When Vertex AI leaves `endTime` out, the job's `updateTime` is used instead. `request_counts` comes from the job's `completionStats`, where `total` is the successful, failed and incomplete rows added up. It stays `null` while a running job has not counted any rows yet, and when Vertex AI reports a count of `-1` because it could not count the rows.
+`in_progress_at` is the job's `startTime` on Vertex AI. The time the job finished is its `endTime`, which goes in `completed_at`, `failed_at`, `cancelled_at` or `expired_at` depending on how it ended. When Vertex AI leaves `endTime` out, the job's `updateTime` is used instead. `request_counts` comes from the job's `completionStats`, where `total` is the successful, failed and incomplete rows added up. It is `null` when Vertex AI sends no `completionStats`, and when it reports a count of `-1` because it could not count the rows.
 
 #### 5. Get file content
 
