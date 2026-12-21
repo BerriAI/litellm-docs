@@ -432,7 +432,7 @@ The ElevenLabs key needs Text to Speech permissions. `voice` is an ElevenLabs vo
 ws://localhost:4000/v1/realtime?model=narrator
 ```
 
-Send the LiteLLM key as `Authorization: Bearer $LITELLM_API_KEY`. The proxy sends `session.created` once the connection is open.
+Send the LiteLLM key as `Authorization: Bearer $LITELLM_API_KEY`. The proxy sends `session.created` once the connection is open. A connection with `intent=transcription` is refused with an `invalid_request_error`, since this model speaks text instead of transcribing audio.
 
 ### 3. Pick a voice (optional)
 
