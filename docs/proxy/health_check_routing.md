@@ -335,6 +335,8 @@ The value is the number of failures **tolerated** before cooldown. `0` means coo
 
 - **Without `allowed_fails_policy`, the first failure is enough.** The first failed health check immediately excludes the deployment from routing. Use `allowed_fails_policy` when you want tolerance for flaky checks.
 
+- **Until the first health check cycle finishes, every deployment counts as healthy.** The proxy starts with an empty health state, so the filter has nothing to remove, and a deployment that is already down at startup keeps receiving traffic until the first cycle marks it unhealthy. Requests in that window wait for the dead deployment's `timeout` before they fall back. The first cycle starts with the proxy and ends when its slowest probe returns. A probe of an unreachable deployment waits for [`health_check_timeout`](./health.md#health-check-tuning-reference) (60 seconds by default, set per model under `model_info`), so a lower `health_check_timeout` shortens the window. This shows up as slow first requests when the proxy restarts during a provider outage, for example in a rolling restart or a crash loop. The first `health_check_routing_state_updated` line in the debug log marks the end of the window.
+
 - **If all deployments are unhealthy, the filter is bypassed.** Traffic keeps flowing rather than returning no deployment at all. Requests will fail, but the router keeps trying.
 
 - **Health check failures and request failures share the same counters.** When `allowed_fails_policy` is set, both sources increment the same `failed_calls` counter. A deployment at 1 health check failure that then receives 1 failing request will hit the threshold for `AllowedFails: 1` and enter cooldown.
