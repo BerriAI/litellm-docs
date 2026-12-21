@@ -602,7 +602,7 @@ print(response.answers["red_square"].box)
 
 ### Box questions on other deployments
 
-LiteLLM reads the cost map to decide which models take `box` questions, and the cost map marks only the [Eevo](#eevo) models and TypeSafe `jev-1.14.0` and `jev-preview`. To send box questions to a deployment the cost map does not mark, such as `typesafe/jev-latest`, set `supports_box_questions: true` in the deployment's `model_info`.
+LiteLLM reads the cost map to decide which models take `box` questions. The cost map marks the [Eevo](#eevo) models and several TypeSafe versions, among others, and `/v1/model/info` shows `supports_box_questions: true` on each model it marks. To send box questions to a deployment the cost map does not mark, set `supports_box_questions: true` in the deployment's `model_info`.
 
 ```yaml showLineNumbers
 model_list:
