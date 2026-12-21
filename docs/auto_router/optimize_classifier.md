@@ -668,7 +668,7 @@ All keys are relative to `emissary_router_config`, except `api_key` and `api_bas
 | Key | Default | Purpose and accepted values |
 | --- | --- | --- |
 | `api_key` | `EMISSARY_API_KEY` | Emissary API key. The gateway encrypts it when it stores the router in its database. |
-| `api_base` | `EMISSARY_API_BASE`, then `https://api.withemissary.com` | Emissary API base URL. A router with its own `api_base`, including `api_base: os.environ/EMISSARY_API_BASE`, needs its own `api_key`; write `api_key: os.environ/EMISSARY_API_KEY` to keep using the environment key. The dashboard loads router models from this URL, so a base on a private network must be listed in [`general_settings.user_url_allowed_hosts`](../proxy/config_settings.md). |
+| `api_base` | `EMISSARY_API_BASE`, then `https://api.withemissary.com` | Emissary API base URL. A router with its own `api_base`, including `api_base: os.environ/EMISSARY_API_BASE`, needs its own `api_key`; write `api_key: os.environ/EMISSARY_API_KEY` to keep using the environment key. Changing the base of a saved router needs a new `api_key` in the same request. The dashboard loads router models from this URL, so a base on a private network must be listed in [`general_settings.user_url_allowed_hosts`](../proxy/config_settings.md). |
 | `router_model` | Required | Emissary router model ID, such as `emissary-model-router-shared-v4`. |
 | `models` | Required | At least one `{label, model_group, effort_routing}` entry. Labels must be unique and model groups must be unique. Map only model groups that exist and aren't auto routers. LiteLLM refuses a group whose name starts with `auto_router/` or is this router's name. A mapped group with no deployments is sent to Emissary as disabled, with a warning in the log. |
 | `models[].effort_routing` | `false` | Lets Emissary choose the reasoning effort for this model. LiteLLM sends it to the provider as `reasoning_effort`. |
@@ -716,11 +716,13 @@ When LiteLLM gets no usable decision from Emissary, it serves the default label'
 | An endpoint the router doesn't support, such as embeddings | `unsupported_request_type` | No |
 | A fallback chain reached this router after another Emissary router decided | `decided_upstream` | No |
 
-After three consecutive failures that count, the circuit breaker opens and the router serves the default for `circuit_breaker_cooldown_seconds`. Then one request tests Emissary again. If that request fails in a way that counts, the breaker opens for another cooldown. Any other outcome of a call to Emissary resets the count. The circuit breaker is per router and per gateway process. LiteLLM logs `unauthorized` and `invalid_router_config` at error level and Emissary's warnings at warning level, at most one line a minute per router. The rest go to the debug log.
+After three consecutive failures that count, the circuit breaker opens and the router serves the default for `circuit_breaker_cooldown_seconds`. Then one request tests Emissary again. If that request fails in a way that counts, the breaker opens for another cooldown. Any other outcome of a call to Emissary resets the count. The circuit breaker is per router and per gateway process. LiteLLM logs `unauthorized` and `invalid_router_config` at error level and Emissary's warnings at warning level, at most one line a minute per router. The rest go to the debug log. When message logging is off, these lines carry only the reasons and codes, not Emissary's text.
 
 ### What leaves the gateway
 
-For each routed request, LiteLLM sends Emissary the router's name, the mapped labels with the names of their model groups and the model info described above, and the client's request body. The body is the one the gateway prepared for the provider, after pre-call checks and guardrails, in its original format with the messages, tools, and request parameters. LiteLLM first removes its own parameters and every credential field from the body, including `metadata`, `litellm_metadata`, `api_key`, `api_base`, `extra_headers`, `extra_body`, and `user_config`, so Emissary doesn't see the client's `metadata`. The body's `user` field goes to Emissary as the provider gets it: with `overwrite_user_with_key_hash` it carries the virtual key's hash, and with `general_settings.user_header_name` it can come from a request header. With the Python SDK and no proxy, Emissary gets only the model and the messages or input.
+For each routed request, LiteLLM sends Emissary the router's name, the mapped labels with the names of their model groups and the model info described above, and the parts of the client's request that Emissary routes on. Those are the model, the messages or input, the system prompt or instructions, the tool definitions, the output token limits, the reasoning settings, and `prompt_cache_key`. They come from the request the gateway prepared for the provider, after pre-call checks and guardrails, in its original format.
+
+LiteLLM leaves out every other field, including `user`, `metadata`, and settings such as `temperature`. A tool definition keeps only its type, name, description, parameters, format, and server label, so the URLs, headers, and tokens of an MCP server or a hosted tool stay in the gateway. Messages and descriptions go as they are, so a secret typed into a prompt, a tool result, or a signed image URL still reaches Emissary. With the Python SDK and no proxy, Emissary gets only the model and the messages or input.
 
 LiteLLM also sends its call ID, so that Emissary's decision points back to the gateway's log. When the request has a session, it sends a session ID that hashes the caller's virtual key hash with LiteLLM's session ID. With `general_settings.missing_session_id: generate`, every request gets a new session, so Emissary sees a new session ID each time. The client headers `user-agent`, `originator`, `x-emissary-client`, `x-claude-code-session-id`, `x-session-id`, `session-id`, `thread-id`, `x-task-id`, `x-request-id`, and `x-client-request-id` go along when present. LiteLLM never forwards the client's `authorization`, `x-api-key`, cookies, or `x-litellm-*` headers.
 
@@ -730,7 +732,7 @@ With `is_zdr: true`, the default, LiteLLM asks Emissary not to retain the reques
 
 After the response, LiteLLM reports to Emissary the label of the model that served, the usage object returned to the client, and the HTTP status: 200, or the final error's status. Emissary charges its routing fee on this report. If a fallback outside the mapping served the request, LiteLLM reports the model group name instead of a label. LiteLLM sends the report in the background after the response, so it doesn't delay the client. It retries a report up to twice when it times out, can't connect, or gets a 5xx. Emissary keeps the first report for each decision. A streamed request is reported when the stream ends. A request that fails on every attempt is reported with its final status and empty usage.
 
-LiteLLM reports nothing for a request that served the default without a decision from Emissary. LiteLLM doesn't report a successful request sent with `no-log`, so Emissary doesn't charge for it. `no-log` doesn't stop the routing call, so Emissary still sees the request body. With the Python SDK and no proxy, a request that fails on every attempt isn't reported.
+LiteLLM reports nothing for a request that served the default without a decision from Emissary. LiteLLM doesn't report a successful request sent with `no-log`, so Emissary doesn't charge for it. `no-log` doesn't stop the routing call, so Emissary still sees the request. With the Python SDK and no proxy, a request that fails on every attempt isn't reported.
 
 ### Logging
 
@@ -740,7 +742,7 @@ When Emissary's pick or a retry serves the request, the routing decision appears
 | --- | --- |
 | `emissary_decision_id` | Emissary's ID for the decision. |
 | `emissary_router_model` | The configured router model. |
-| `emissary_reason` | Emissary's reason for its pick, such as `cheapest_confident`. |
+| `emissary_reason` | Emissary's reason for its pick, such as `cheapest_confident`. Left out when message logging is off. |
 | `emissary_candidates` | The ranked candidates, each with its label, model group, confidence, and effort. Only the default when the router served it without a decision. |
 | `emissary_attempt` | The position in the list of the candidate that served, starting at `0`. |
 | `emissary_warnings` | Warning codes from Emissary, such as `router_model_deprecated`. |
