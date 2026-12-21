@@ -16,8 +16,10 @@ The guardrail fails closed. If your Shield deployment is unreachable, times out,
 
 It covers `/v1/chat/completions`, `/v1/completions`, `/v1/responses`, and `/v1/messages`, streaming and non-streaming.
 
-:::info Which LiteLLM versions include this guardrail
-`llm_shield_proxy` is included in LiteLLM 1.106.0 and later (`pip install "litellm>=1.106.0"`). It was merged into LiteLLM `main` on 2026-10-05 ([#42645](https://github.com/BerriAI/litellm/pull/42645)). The 1.105 line and earlier do not include it. To check, run `pip show litellm` or look at the image tag. On a version without it the proxy starts **without** this guardrail and logs `Skipping guardrail 'llm-shield': invalid configuration, proxy is starting WITHOUT this guardrail: Unsupported guardrail: llm_shield_proxy`; requests then reach the provider unredacted. Check the startup log for that line before sending traffic.
+<SinceVersion v="1.106.0" />
+
+:::warning Check the version before you send traffic
+An older LiteLLM starts **without** this guardrail, and requests reach the provider unredacted. The only sign is this line in the startup log: `Skipping guardrail 'llm-shield': invalid configuration, proxy is starting WITHOUT this guardrail: Unsupported guardrail: llm_shield_proxy`.
 :::
 
 ## Quick Start
