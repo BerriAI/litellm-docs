@@ -48,13 +48,13 @@ general_settings:
         jwks_url: "https://spire-oidc.example.org/keys"
         audience: "litellm-proxy"
         spiffe_trust_domain: "example.org"
-        virtual_key_claim_field: "sub"
-        unregistered_jwt_client_behavior: "reject"
 ```
 
-:::warning Reject unmapped workloads
+An issuer with `spiffe_trust_domain` looks up the Virtual Key by `sub`, which holds the SPIFFE ID, and returns `403` to a workload whose ID has no mapping. To change either default, set `virtual_key_claim_field` or `unregistered_jwt_client_behavior` on the issuer entry. These issuers do not read the global values of the two settings.
 
-Keep `unregistered_jwt_client_behavior: "reject"`. The default, `fallback_team_mapping`, accepts any valid JWT-SVID from the trust domain without a Virtual Key, and that workload can call every model on the proxy unless you [enforce team or role access](./access_management/jwt_permissions.md).
+:::warning Keep rejecting unmapped workloads
+
+Any `unregistered_jwt_client_behavior` other than `reject` can let in a workload that has no mapping. With `fallback_team_mapping`, that workload can call every model on the proxy unless you [enforce team or role access](./access_management/jwt_permissions.md). Under those values, deleting a mapping does not revoke access. Only [blocking the Virtual Key](./virtual_keys.md) does.
 
 :::
 
@@ -115,8 +115,6 @@ Add one `issuers` entry for each trust domain. LiteLLM verifies each token only 
 general_settings:
   enable_jwt_auth: true
   litellm_jwtauth:
-    virtual_key_claim_field: "sub"
-    unregistered_jwt_client_behavior: "reject"
     issuers:
       - issuer: "https://spire-oidc.example.org"
         jwks_url: "https://spire-oidc.example.org/keys"
@@ -128,7 +126,7 @@ general_settings:
         spiffe_trust_domain: "partner.example"
 ```
 
-`issuers` is not an allowlist. A token whose `iss` matches no entry falls back to the global JWT settings, which do not check SPIFFE IDs. Leave `JWT_PUBLIC_KEY_URL` and `litellm_jwtauth.public_key_url` unset when only these issuers should authenticate.
+Once an entry sets `spiffe_trust_domain`, LiteLLM refuses any token with a SPIFFE ID in `sub` whose `iss` matches no entry. `issuers` is not an allowlist for other tokens. A token without a SPIFFE ID whose `iss` matches no entry falls back to the global JWT settings. Leave `JWT_PUBLIC_KEY_URL` and `litellm_jwtauth.public_key_url` unset when only these issuers should authenticate.
 
 ## What LiteLLM checks {#what-litellm-checks}
 
@@ -136,14 +134,14 @@ These rules apply to an issuer with `spiffe_trust_domain`. Other issuers keep th
 
 | Part of the token | Rule |
 | --- | --- |
-| `sub` | Required. A valid SPIFFE ID in the issuer's trust domain. Subdomains do not match. |
+| `sub` | Required. A valid SPIFFE ID in the issuer's trust domain, with `spiffe://` and the trust domain in lowercase. Subdomains do not match. |
 | `aud` | Required. Contains the configured `audience`. |
 | `exp` | Required, and not in the past. |
 | Algorithm | RS256, RS384, RS512, ES256, ES384, PS256, PS384, or PS512. |
 | `typ` header | `JWT` or `JOSE` when present. |
 | Signing key | Its `use` is `jwt-svid`, `sig`, or absent. X.509-SVID keys are never used. |
 
-`spiffe_trust_domain` is the bare lowercase name, such as `example.org`, without `spiffe://`. LiteLLM does not start when the name is invalid or when `disable_audience_validation` is `true` on the same issuer.
+`spiffe_trust_domain` is the bare lowercase name, such as `example.org`, without `spiffe://`. LiteLLM does not start when the name is invalid or null, which includes an `os.environ/` reference to an unset variable. It also does not start when `disable_audience_validation` is `true` on the same issuer, or when another entry has the same `issuer`.
 
 ## Limitations
 
@@ -151,20 +149,22 @@ LiteLLM accepts JWT-SVIDs only. It does not accept X.509-SVIDs or read a SPIFFE 
 
 ES512 and ML-DSA signatures are not supported.
 
+A SPIFFE issuer turns on Virtual Key mapping, which affects the whole proxy and not only SPIFFE workloads. While any issuer sets `spiffe_trust_domain`, LiteLLM does not accept an [ID-JAG](./id_jag/resource_app.md) at `POST /token`, and the MCP gateway does not exchange identity provider tokens for LiteLLM credentials. It also refuses [Agent Identity](./agent_identity/overview.md) agents that authenticate with an Okta or Microsoft Entra token. To use those features, run SPIFFE authentication on a separate proxy.
+
 ## Key rotation
 
 LiteLLM caches the issuer's signing keys for `public_key_ttl` seconds, 600 by default, and does not fetch them early for an unknown `kid`. SPIRE publishes a new key before it signs with it, so scheduled rotation works without a gap. If you activate a new authority by hand, wait at least `public_key_ttl` between preparing and activating it.
 
-A key that you revoke in SPIRE stays trusted until the cache expires, and for up to `public_key_stale_ttl` longer if LiteLLM cannot reach the issuer. To stop one workload immediately, [block its Virtual Key](./virtual_keys.md) or delete its mapping. See [key caching](./jwt_auth_reference.md#caching-public-keys).
+A key that you revoke in SPIRE stays trusted until the cache expires, and for up to `public_key_stale_ttl` longer if LiteLLM cannot reach the issuer. To stop one workload immediately, [block its Virtual Key](./virtual_keys.md). Deleting its mapping also works while the issuer rejects unmapped workloads, which is the default. See [key caching](./jwt_auth_reference.md#caching-public-keys).
 
 ## Troubleshooting
 
 | Error | What to check |
 | --- | --- |
-| `401` `Missing JWT Public Key URL from environment` | The token's `iss` is absent or matches no issuer entry. Set `jwt_issuer` in SPIRE, and compare it with `issuer` exactly. |
+| `401` `Issuer (iss) matches no configured SPIFFE issuer` | The token's `iss` is absent or matches no issuer entry. Set `jwt_issuer` in SPIRE, and compare it with `issuer` exactly, including any trailing slash. |
 | `401` `No matching public key found` | The token was signed by a key LiteLLM has not fetched. After a manual rotation, wait for `public_key_ttl`. |
 | `401` `Audience doesn't match` | Request the token with the configured `audience`. |
-| `401` `Subject (sub) is not a SPIFFE ID` | The issuer signed a token that is not a JWT-SVID. |
+| `401` `Subject (sub) is not a SPIFFE ID` | The issuer signed a token that is not a JWT-SVID, or the scheme or trust domain in `sub` has uppercase letters. |
 | `401` `Subject (sub) is not in the issuer's SPIFFE trust domain` | The ID belongs to another trust domain. Check `spiffe_trust_domain` and which issuer signed the token. |
 | `401` `Token Expired` | Fetch a new JWT-SVID. |
 | `403` `JWT Key Mapping: No registered mapping` | The token is valid, but its SPIFFE ID has no mapping. Compare `jwt_claim_value` with the full ID, including case. |
