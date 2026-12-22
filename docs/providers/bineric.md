@@ -25,7 +25,7 @@ Most Bineric models run in EU data centres. A few run outside the EU, such as Ge
 
 ## Available models (selection)
 
-Every model in Bineric's catalogue works with the `bineric/` prefix. Bineric's own models come first, then a few of the others:
+Every chat model in Bineric's catalogue works with the `bineric/` prefix. The two Zuse models are the exception, since Bineric serves them for decisions only and rejects chat requests to them. Bineric's own models come first, then a few of the others:
 
 | Model | Description | Hosting | Context window |
 |-------|-------------|---------|----------------|
@@ -83,6 +83,10 @@ response = completion(
 for chunk in response:
     print(chunk.choices[0].delta.content or "", end="")
 ```
+
+### Reasoning and verbosity
+
+`reasoning_effort` reaches every Bineric model that reasons, and `verbosity` reaches GPT-5 and later. A model that cannot use one of them drops it when `drop_params` is on and gets a 400 otherwise, the same as other providers.
 
 ## Usage - LiteLLM Proxy
 
