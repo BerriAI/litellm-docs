@@ -6,6 +6,7 @@ description: LiteLLM Enterprise is the open-source AI Gateway plus SSO, audit lo
 
 import {EnterpriseHero, TierStack} from '@site/src/components/Conversion/Enterprise';
 import {Tiles, SalesBand} from '@site/src/components/Conversion';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 <EnterpriseHero />
 
@@ -14,6 +15,23 @@ import {Tiles, SalesBand} from '@site/src/components/Conversion';
 Enterprise is a license key on the same Gateway image you may already run. Nothing to migrate: each layer includes everything below it.
 
 <TierStack />
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'Enterprise Gateway Modules',
+      path: 'litellm/enterprise',
+      description: 'Review the enterprise hooks, UI modules, and licensing built on the open-source gateway.',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/enterprise',
+    },
+    {
+      title: 'Unified Gateway Releases',
+      path: 'BerriAI/litellm/releases',
+      description: 'Track version tags, signed container images, and changelogs shared by OSS and Enterprise.',
+      href: 'https://github.com/BerriAI/litellm/releases',
+    },
+  ]}
+/>
 
 ## What changes for your organization
 

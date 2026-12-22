@@ -138,6 +138,15 @@ const sidebars = {
         },
         {
           type: "category",
+          label: "Goose",
+          link: { type: "doc", id: "integrations/coding_tools/goose" },
+          customProps: { icon: "/img/projects/goose.png" },
+          items: [
+            { type: "ref", id: "tutorials/goose_integration", label: "Through the LiteLLM Gateway", className: "sidebar-xlink" },
+          ],
+        },
+        {
+          type: "category",
           label: "OpenClaw",
           link: { type: "doc", id: "integrations/coding_tools/openclaw" },
           customProps: { icon: "/img/integrations/openclaw.png" },
@@ -650,6 +659,11 @@ const sidebars = {
               type: "category",
               label: "GitHub Copilot",
               items: [{ type: "doc", id: "tutorials/github_copilot_integration", label: "Setup" }],
+            },
+            {
+              type: "category",
+              label: "Goose",
+              items: [{ type: "doc", id: "tutorials/goose_integration", label: "Setup" }],
             },
             {
               type: "category",
@@ -1867,6 +1881,7 @@ const sidebars = {
         { type: "doc", id: "projects/openai-agents", label: "OpenAI Agents SDK", customProps: { icon: "/img/integrations/openai.png" } },
         { type: "doc", id: "projects/gpt-researcher", label: "GPT Researcher", customProps: { icon: "/img/projects/gpt-researcher.png" } },
         { type: "doc", id: "projects/smolagents", label: "Smolagents", customProps: { icon: "/img/projects/smolagents.png" } },
+        { type: "doc", id: "projects/resume-matcher", label: "Resume Matcher", customProps: { icon: "/img/projects/resume-matcher.png" } },
         { type: "doc", id: "projects/mlflow", label: "MLflow", customProps: { icon: "/img/integrations/mlflow.png" } },
         { type: "doc", id: "projects/promptfoo", label: "Promptfoo", customProps: { icon: "/img/projects/promptfoo.png" } },
         { type: "doc", id: "projects/agenticseek", label: "AgenticSeek", customProps: { icon: "/img/projects/agenticseek.png" } },

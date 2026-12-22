@@ -6,10 +6,28 @@ description: Checklist for running LiteLLM in production; configuration, sizing 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import Image from '@theme/IdealImage';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # Production Best Practices
 
 Work through this page before going live. It covers the production configuration, machine sizing and worker strategy, Redis, and database and migrations; each section stands alone, so you can also use it as a review checklist for an existing deployment. For how large to make the Postgres and Redis instances themselves, including instance recommendations for AWS, Azure, and GCP, see [Database Sizing](./db_sizing.md) and [Redis Sizing](./redis_sizing.md). For deeper container tuning such as alternative servers, TLS at the proxy, keepalive, and loading config from object storage, see [Server Tuning](./server_tuning.md).
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'Production Docker Compose',
+      path: 'docker-compose.yml',
+      description: 'Inspect the full compose stack with PostgreSQL, Redis, and Prometheus.',
+      href: 'https://github.com/BerriAI/litellm/blob/main/litellm/deploy/compose/docker-compose.yml',
+    },
+    {
+      title: 'Helm & Deployment Files',
+      path: 'litellm/deploy',
+      description: 'Browse Kubernetes Helm charts, values.yaml, and cloud deployment manifests.',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/deploy',
+    },
+  ]}
+/>
 
 ## Configuration
 

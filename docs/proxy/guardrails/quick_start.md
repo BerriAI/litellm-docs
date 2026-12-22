@@ -7,12 +7,20 @@ description: "Add prompt injection detection and PII masking to the LiteLLM AI G
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # Guardrails - Quick Start
 
 Setup Prompt Injection Detection, PII Masking on LiteLLM Proxy (AI Gateway)
 
 To see where guardrails and the rest of the gateway stand against the OWASP Top 10 for LLM Applications 2026, read the [OWASP LLM Top 10 mapping](../security_owasp_llm_top10).
+
+<GitHubSourceCard
+  title="Guardrails Source & Integrations"
+  path="litellm/proxy/guardrails"
+  description="Inspect built-in guardrail adapters, PII masking hooks, and custom guardrail base classes."
+  href="https://github.com/BerriAI/litellm/tree/main/litellm/proxy/guardrails"
+/>
 
 ## 1. Define guardrails on your LiteLLM config.yaml
 

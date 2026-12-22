@@ -8,12 +8,30 @@ import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import SinceVersion from '@site/src/components/SinceVersion';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # YAML configuration {#configyaml}
 
 Use `config.yaml` to define models, provider credentials, routing, logging, and server settings. Keep the file with your deployment configuration. Use environment variables for secrets.
 
 This guide covers the main sections and examples. The [settings reference](./config_settings.md) lists all options. Use [file management](./config_management.md) to split the configuration into files. See the [CLI reference](./cli.md) for startup flags. The [Configuration overview](./configuration/overview.md) helps you choose YAML, the Admin UI, the Management API, or Terraform.
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'Example config.yaml Files',
+      path: 'litellm/proxy/example_config_yaml',
+      description: 'Browse working YAML templates for providers, routing, caching, and auth.',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/proxy/example_config_yaml',
+    },
+    {
+      title: 'Proxy Config Types',
+      path: 'litellm/types/proxy',
+      description: 'Inspect the Pydantic schemas that validate proxy configuration fields.',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/types/proxy',
+    },
+  ]}
+/>
 
 | Param Name           | Description                                                   |
 |----------------------|---------------------------------------------------------------|
