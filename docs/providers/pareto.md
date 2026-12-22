@@ -119,6 +119,7 @@ LiteLLM answers these values with a 400 error before it calls Pareto, since Pare
 | `store` | Chat completions and Responses | `false` |
 | `background` | Responses | `false` |
 | `previous_response_id` | Responses | None |
+| `prompt` | Responses | None |
 
 To drop these values instead, set `drop_params` in `config.yaml`:
 
