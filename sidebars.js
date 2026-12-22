@@ -2374,6 +2374,7 @@ const providersSidebar = {
     ] },
     "providers/xiaomi_mimo",
     "providers/zai",
+    "providers/fortytwo",
     "providers/zerogpu",
     "providers/zoom_ai",
     { type: "html", value: "Guides", className: "sidebar-group-label", defaultStyle: true },
