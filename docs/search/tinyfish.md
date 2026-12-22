@@ -11,7 +11,7 @@ description: "Add TinyFish web search to LiteLLM: call search() in the Python SD
 
 **Get API Key:** [agent.tinyfish.ai/api-keys](https://agent.tinyfish.ai/api-keys)
 
-Set `TINYFISH_API_KEY` in the process environment or pass `api_key` explicitly. The provider sends it in the `X-API-Key` header. See the [TinyFish Search reference](https://docs.tinyfish.ai/tinysearch/reference) for rate limits and billing. LiteLLM's cost map records no per-query cost for TinyFish; to track spend on a paid plan, set `input_cost_per_query` on the search tool.
+Set `TINYFISH_API_KEY` in the process environment or pass `api_key` explicitly. The provider sends it in the `X-API-Key` header. See the [TinyFish Search reference](https://docs.tinyfish.ai/tinysearch/reference) for rate limits and billing. LiteLLM's cost map lists TinyFish at $0 per query; to track spend, set `input_cost_per_query` to your own rate on the search tool.
 
 ## Python SDK
 
@@ -101,6 +101,6 @@ TinyFish also takes `include_domains`, `after_date` and `before_date` in `YYYY-M
 
 Each result keeps the extra fields TinyFish returns, such as `position` and `site_name`, as attributes on the result object, and warnings that TinyFish returns in `parameter_warnings` are logged <SinceVersion v="1.92.0" />. TinyFish response headers such as `x-request-id` are kept in `response._hidden_params["headers"]` <SinceVersion v="1.99.0" />.
 
-The default API base is `https://api.search.tinyfish.ai`. To use a different base, set `TINYFISH_API_BASE`, or pass `api_base` together with an explicit `api_key`; a custom `api_base` with the key taken from the environment is rejected.
+The default API base is `https://api.search.tinyfish.ai`. To use a different base, set `TINYFISH_API_BASE`, or pass `api_base` together with an explicit `api_key`; a custom `api_base` with the key taken from the environment is rejected <SinceVersion v="1.91.0" />.
 
 To run TinyFish web agent automations through the gateway, see the [TinyFish Agent pass-through](../pass_through/tinyfish.md).
