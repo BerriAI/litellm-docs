@@ -286,7 +286,7 @@ With `redact`, the proxy treats a request that sends `"no-log": true` like a req
 
 Since the spend logs keep no prompt or response for a `no-log` turn, a later `/v1/responses` request cannot continue it with `previous_response_id` when LiteLLM serves that model through chat completions, and gets 400 `Previous response with id '...' not found`, the same as in `skip` mode. Send the whole conversation in `input` instead. The client gets no header or warning saying its request was logged redacted.
 
-The `s3_v2` logger, and any custom logger that declares it honors `no-log`, keeps dropping these requests in both modes. The legacy `s3` callback logs them redacted, like the other callbacks.
+The `s3_v2` logger, and any logger built on the v2 logging API that declares it honors `no-log`, keeps dropping these requests in both modes. Other loggers, including the legacy `s3` callback and custom callbacks, log them redacted. With the legacy OpenTelemetry logger (`LITELLM_OTEL_V2` unset), these requests get the `litellm_request` span without its `raw_gen_ai_request` child span, since that span carries the provider request.
 
 `global_disable_no_log_param: true` wins over `no_log_mode` and makes the proxy ignore `no-log` completely. Pass-through routes, such as `/bedrock` and `/vertex_ai`, keep skipping `no-log` requests in both modes.
 
