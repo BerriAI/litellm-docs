@@ -31,13 +31,13 @@ Create an API key in the [Doubleword console](https://app.doubleword.ai) and exp
 export DOUBLEWORD_API_KEY="your-doubleword-api-key"
 ```
 
-Doubleword model IDs keep their vendor prefix, so a LiteLLM model name has two slashes, for example `doubleword/deepseek-ai/DeepSeek-V4.1-Flash`. LiteLLM removes the `doubleword/` prefix and sends `deepseek-ai/DeepSeek-V4.1-Flash` to Doubleword. Model IDs are case sensitive. `GET https://api.doubleword.ai/v1/models` lists the IDs your key can use.
+Doubleword model IDs keep their vendor prefix, so a LiteLLM model name has two slashes, for example `doubleword/deepseek-ai/DeepSeek-V4.1-Flash-1017`. LiteLLM removes the `doubleword/` prefix and sends `deepseek-ai/DeepSeek-V4.1-Flash-1017` to Doubleword. Model IDs are case sensitive. `GET https://api.doubleword.ai/v1/models` lists the IDs your key can use.
 
 ## Models with prices in LiteLLM
 
 | LiteLLM model name | Context | Notes |
 |---|---|---|
-| `doubleword/deepseek-ai/DeepSeek-V4.1-Flash` | 1M | images in, reasoning, tool calls |
+| `doubleword/deepseek-ai/DeepSeek-V4.1-Flash-1017` | 1M | images in, reasoning, tool calls |
 | `doubleword/Qwen/Qwen3-Embedding-8B` | 32K | embeddings, 4096 dimensions |
 
 Other models on the [Doubleword model list](https://docs.doubleword.ai/inference-api/models) work through the same prefix. LiteLLM has no price for them yet, so cost tracking reports zero for those calls until a row is added to the cost map.
@@ -50,7 +50,7 @@ Doubleword prices each model by how long you can wait. Realtime is the default. 
 from litellm import completion
 
 response = completion(
-    model="doubleword/deepseek-ai/DeepSeek-V4.1-Flash",
+    model="doubleword/deepseek-ai/DeepSeek-V4.1-Flash-1017",
     messages=[{"role": "user", "content": "Summarise this ticket in one line"}],
     service_tier="flex",
 )
@@ -64,7 +64,7 @@ print(response.choices[0].message.content)
 from litellm import completion
 
 response = completion(
-    model="doubleword/deepseek-ai/DeepSeek-V4.1-Flash",
+    model="doubleword/deepseek-ai/DeepSeek-V4.1-Flash-1017",
     messages=[{"role": "user", "content": "Say hello in five words"}],
     max_tokens=2000,
 )
@@ -78,7 +78,7 @@ For streaming, pass `stream=True` and iterate over the response chunks.
 from litellm import completion
 
 response = completion(
-    model="doubleword/deepseek-ai/DeepSeek-V4.1-Flash",
+    model="doubleword/deepseek-ai/DeepSeek-V4.1-Flash-1017",
     messages=[{"role": "user", "content": "Say hello in five words"}],
     max_tokens=2000,
     stream=True,
@@ -88,7 +88,7 @@ for chunk in response:
     print(chunk.choices[0].delta.content or "", end="")
 ```
 
-DeepSeek V4.1 Flash reasons by default, and reasoning tokens count toward `max_tokens`, so leave room for both. LiteLLM sends `reasoning_effort` to Doubleword as you set it. Pass `reasoning_effort="none"` to turn reasoning off. The reasoning text comes back in `message.reasoning_content`.
+DeepSeek V4.1 Flash 1017 reasons by default, and reasoning tokens count toward `max_tokens`, so leave room for both. LiteLLM sends `reasoning_effort` to Doubleword as you set it. Pass `reasoning_effort="none"` to turn reasoning off. The reasoning text comes back in `message.reasoning_content`.
 
 ### Embeddings
 
@@ -111,11 +111,11 @@ Save this configuration as `config.yaml`.
 model_list:
   - model_name: deepseek-v4.1-flash
     litellm_params:
-      model: doubleword/deepseek-ai/DeepSeek-V4.1-Flash
+      model: doubleword/deepseek-ai/DeepSeek-V4.1-Flash-1017
       api_key: os.environ/DOUBLEWORD_API_KEY
   - model_name: deepseek-v4.1-flash-async
     litellm_params:
-      model: doubleword/deepseek-ai/DeepSeek-V4.1-Flash
+      model: doubleword/deepseek-ai/DeepSeek-V4.1-Flash-1017
       api_key: os.environ/DOUBLEWORD_API_KEY
       service_tier: flex
   - model_name: qwen3-embedding-8b
