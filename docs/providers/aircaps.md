@@ -25,12 +25,9 @@ AirCaps AI answers once the transcript is finished and waits up to 120 seconds f
 ## Quick Start
 
 ```python
-import os
 from pathlib import Path
 
 import litellm
-
-os.environ["AIRCAPS_API_KEY"] = ""
 
 audio = Path("meeting.mp3")
 result = litellm.transcription(model="aircaps/a5s-async-v1", file=audio)
