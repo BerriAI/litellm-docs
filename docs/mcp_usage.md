@@ -30,6 +30,8 @@ You don't need one client entry per MCP server. Point any MCP client at `/mcp` w
 
 Which servers and tools the key sees is decided on the proxy by the key's, team's and organization's MCP permissions (see [MCP Permission Management](./mcp_control)). When you grant the key another server, or add a server to an access group the key already has, the client picks it up on its next tool listing with no client config change. A per-server URL such as `/github_mcp/mcp` or the `x-mcp-servers` header only narrows that set and never grants access the key doesn't already have.
 
+If your key exposes dozens or hundreds of tools across multiple servers to an agent such as Claude Code or Pi, prefer scoped per-server or toolset endpoints and on-demand discovery over a single aggregate `/mcp` connection; see [Client configuration for large MCP catalogs](./mcp_config_reference#large-catalog-clients).
+
 ### Use on LiteLLM UI 
 
 Follow this walkthrough to use your MCP on LiteLLM UI
