@@ -158,6 +158,32 @@ HCP_VAULT_APPROLE_SECRET_ID="your-secret-id"
 
 With this configuration the login request is `POST https://vault.example.com:8200/v1/auth/approle/login` with the header `X-Vault-Namespace: admin`, and a read of `OPENAI_API_KEY` goes to `GET https://vault.example.com:8200/v1/admin/teams/team-a/secret/data/OPENAI_API_KEY` with only the `X-Vault-Token` header. Vault addresses the root namespace by omitting the header, so to log in at root while reading team secrets, leave `HCP_VAULT_LOGIN_NAMESPACE` and `HCP_VAULT_NAMESPACE` unset and set only `HCP_VAULT_SECRET_NAMESPACE`. Secret requests never carry a namespace header, so the URL is the single source of truth for which namespace a secret lives in. A per-team `namespace` override (see [Team-specific overrides](#team-specific-overrides)) replaces `HCP_VAULT_SECRET_NAMESPACE` for that team's keys and never affects login
 
+## Using K/V pairs in 1 Vault Secret
+
+You can read multiple keys from a single Vault secret using the `primary_secret_name` parameter:
+
+```yaml
+general_settings:
+  key_management_system: "hashicorp_vault"
+  key_management_settings:
+    hosted_keys: [
+      "OPENAI_API_KEY",
+      "ANTHROPIC_API_KEY",
+    ]
+    primary_secret_name: "litellm_secrets" # Read multiple keys from one Vault secret
+```
+
+The `primary_secret_name` allows you to read multiple keys from a single KV v2 secret, the same way it works on [AWS Secrets Manager](./aws_secret_manager.md#using-kv-pairs-in-1-aws-secret). For example, the "litellm_secrets" secret would contain:
+
+```json
+{
+  "OPENAI_API_KEY": "<OPENAI_API_KEY>",
+  "ANTHROPIC_API_KEY": "<ANTHROPIC_API_KEY>"
+}
+```
+
+A model with `api_key: os.environ/OPENAI_API_KEY` then gets the value of the `OPENAI_API_KEY` field. The field LiteLLM reads is always the name in the reference, so `HCP_VAULT_DATA_KEY` does not apply to these reads, and one secret can hold any number of keys. LiteLLM finds the secret with the global settings, so `HCP_VAULT_SECRET_NAMESPACE` (or `HCP_VAULT_NAMESPACE`), `HCP_VAULT_MOUNT_NAME`, and `HCP_VAULT_PATH_PREFIX` apply, and [Team-specific overrides](#team-specific-overrides) do not. A name that is missing from the secret falls back to the proxy's environment, the same as a missing secret. LiteLLM caches what it reads for `HCP_VAULT_REFRESH_INTERVAL`, the same as any other Vault read. Virtual keys that LiteLLM stores still go to their own secrets under `prefix_for_stored_virtual_keys`. This setting is only read from the proxy config.yaml, and the Admin UI has no field for it.
+
 ## How it works
 
 **Reading Secrets**
