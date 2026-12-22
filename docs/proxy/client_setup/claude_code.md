@@ -111,6 +111,10 @@ The key needs access to `my_mcp_server` (see [the overview](./overview.md#the-va
 
 For servers behind upstream OAuth (for example a hosted GitHub or Atlassian MCP), keep the LiteLLM key in `x-litellm-api-key` and let LiteLLM run the OAuth flow; see [MCP OAuth](../../mcp_oauth.md).
 
+## Publish artifacts
+
+Claude Code can publish reports and interactive pages on your gateway and return a private link <SinceVersion v="1.115.0" />. Once an admin enables Artifacts, connect Claude Code to the gateway's `/mcp` endpoint and ask it to publish one. See [Publish artifacts from Claude Code](../../integrations/coding_tools/claude_code.md#artifacts).
+
 ## Next steps
 
 [Cut Claude Code costs](../../tutorials/claude_code_cut_costs.md) with budgets, prompt caching, and fallbacks, [bring your own Anthropic key](../../tutorials/claude_code_byok.md), [route Claude Code to non-Anthropic models](../../tutorials/claude_non_anthropic_models.md), or check the [Claude Code compatibility matrix](../../claude_code_compatibility.md).
