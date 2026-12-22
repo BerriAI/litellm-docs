@@ -149,6 +149,8 @@ LiteLLM accepts JWT-SVIDs only. It does not accept X.509-SVIDs or read a SPIFFE 
 
 ES512 and ML-DSA signatures are not supported.
 
+A SPIFFE issuer turns on Virtual Key mapping, which affects the whole proxy and not only SPIFFE workloads. While any issuer sets `spiffe_trust_domain`, LiteLLM does not accept an [ID-JAG](./id_jag/resource_app.md) at `POST /token`, and the MCP gateway does not exchange identity provider tokens for LiteLLM credentials. It also refuses [Agent Identity](./agent_identity/overview.md) agents that authenticate with an Okta or Microsoft Entra token. To use those features, run SPIFFE authentication on a separate proxy.
+
 ## Key rotation
 
 LiteLLM caches the issuer's signing keys for `public_key_ttl` seconds, 600 by default, and does not fetch them early for an unknown `kid`. SPIRE publishes a new key before it signs with it, so scheduled rotation works without a gap. If you activate a new authority by hand, wait at least `public_key_ttl` between preparing and activating it.
