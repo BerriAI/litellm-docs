@@ -57,7 +57,7 @@ Decision routes are available <SinceVersion v="1.104.2" />, except the `v1.105.0
 | [Image input on Nace](./providers/nace.md#images), every model id except `drex-v2.0` | `v1.111.0-rc.1` |
 | [JSON input](#json-input) on OpenAI | `v1.112.0-rc.1`, and `v1.108.14` on the 1.108.x LTS line |
 | [Another LiteLLM proxy](#send-decision-calls-through-a-litellm-proxy) as a provider, with `litellm_proxy/` models | `v1.112.0-rc.1`, and `v1.108.15` on the 1.108.x LTS line |
-| [Eevo](#eevo) | `v1.116.0-rc.1` |
+| [Eevo](#eevo) | `v1.117.0-rc.1` |
 
 | Feature | Supported | Notes |
 |---------|-----------|-------|
@@ -117,7 +117,7 @@ model_list:
 
 ### Eevo
 
-<SinceVersion v="1.116.0" />
+<SinceVersion v="1.117.0" />
 
 Eevo's global API base is `https://eevo.io/api`. To keep requests in the EU region, set `EEVO_API_BASE=https://eu.eevo.io/api` on the proxy, or set `api_base` on the deployment. In the Admin UI's **Add Model** form, leave **API Base** empty to use the proxy's `EEVO_API_BASE`.
 
