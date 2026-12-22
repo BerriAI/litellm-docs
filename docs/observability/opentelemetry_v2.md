@@ -900,7 +900,7 @@ Each listed key goes on the server span as `litellm.metadata.spend_logs_metadata
 |---|---|
 | Non-streaming | The end of the post-call guardrails, before the response is sent |
 | Streaming | The start of the stream, after the pre-call and during-call guardrails, and again after the last chunk, so a value a guardrail writes while the stream runs is included. A post-call guardrail that runs after the response is sent is too late |
-| Blocked by a guardrail, or failed | The moment it failed, so the decision that blocked it is included. A guardrail that never ran shows whatever the caller sent |
+| Blocked by a guardrail, or failed | The moment it failed, so the decision that blocked it is included. A guardrail that never ran shows whatever the caller sent. A pass-through request its pre-call guardrail blocks has only the body's and the guardrails' values, since a pass-through route reads the header and the key's and team's values after those guardrails |
 
 With the config above, a pre-call guardrail that sets `spend_logs_metadata.guardrail_decision` to `allow` on this request:
 
