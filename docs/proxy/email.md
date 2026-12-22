@@ -281,6 +281,14 @@ On the Create Key Modal, Select Advanced Settings > Set Send Email to True.
   style={{width: '70%', display: 'block', margin: '0 0 2rem 0'}}
 />
 
+**Email a key to every member of a team**
+
+[Bulk key creation for a team](./virtual_keys.md#create-a-key-for-every-team-member) sends this same email to each member when you check **Email each member their key** in the Admin UI, or pass `send_invite_email: true` to `/team/key/bulk_generate`. The email goes to the address on the member's user record.
+
+The result reports an `email_status` for each key. `sent` means the proxy handed the email to the email integration. With SMTP, the proxy waits for the mail server's answer, so a refused send is reported as `not_sent`. `not_sent` also covers a member with no email address and a proxy with no email integration configured, and the reason is returned next to the key. The key is created in every case, so give it to the member yourself.
+
+Use one of the integrations in [Configure email integration](#1-configure-email-integration). The older `alerting: ["email"]` setting sends a value that cannot be used as a key.
+
 ### 3. Proxy API Key Rotated for User
 
 This email is sent when you rotate an API key for a user on LiteLLM Proxy.
