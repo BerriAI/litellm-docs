@@ -74,9 +74,9 @@ Decision routes are available <SinceVersion v="1.104.2" />, except the `v1.105.0
 | Logging | Yes | Works across all integrations |
 | Virtual keys, budgets, rate limits | Yes | Normal proxy key auth |
 | Load balancing, fallbacks | Yes | Goes through the router like `/chat/completions` |
-| Image input | OpenAI, Gemini, Vertex AI, Cloudflare Clef, Nace (every model id except `drex-v2.0`), Eevo (PNG and JPEG) and TypeSafe | TypeSafe needs the `TypeSafe-Danger-Zone-Images: true` header. Other providers return a 400, or drop the images under `drop_params` |
+| Image input | OpenAI, Gemini, Vertex AI, Cloudflare Clef, Nace (every model id except `drex-v2.0`), Eevo (PNG and JPEG), Bivia and TypeSafe | TypeSafe needs the `TypeSafe-Danger-Zone-Images: true` header. Other providers return a 400, or drop the images under `drop_params` |
 | JSON input | OpenAI | `azure/` deployments send the parts on as OpenAI does. Other providers, Microsoft Foundry included, return a 400 that names `input_json`, or drop the parts under `drop_params` |
-| Audio and video input | Gemini Decision 1, Gemini Decision 2 and Cloudflare Clef-omni | Other models return a 400, or drop the clips under `drop_params`, unless a [deployment flag](#audio-and-video-on-other-deployments) turns clips on. `openai/` and `azure/` deployments refuse clips whatever the flag says |
+| Audio and video input | Gemini Decision 1, Gemini Decision 2, Cloudflare Clef-omni and Bivia (audio) | Other models return a 400, or drop the clips under `drop_params`, unless a [deployment flag](#audio-and-video-on-other-deployments) turns clips on. `openai/` and `azure/` deployments refuse clips whatever the flag says |
 | Streaming | No | |
 
 ## Supported providers
@@ -87,6 +87,7 @@ Decision routes are available <SinceVersion v="1.104.2" />, except the `v1.105.0
 | [Gemini](./providers/gemini.md#decisions) | `gemini/gemini-decision-2` or `gemini/gemini-decision-1` | `GEMINI_API_KEY` | `/v1/decisions`, `/v1/systemone` | Yes |
 | [Vertex AI](#vertex-ai) | `vertex_ai/gemini-decision-2` | `vertex_credentials`, `VERTEXAI_CREDENTIALS` or Google Application Default Credentials | `/v1/decisions`, `/v1/systemone` | Yes |
 | [TypeSafe Jev](https://docs.typesafe.ai/api) | `typesafe/jev-latest` | `TYPESAFE_API_KEY`, optional `TYPESAFE_API_BASE` | `/v1/systemone` | With the [images header](#typesafe-images-box-questions-and-long-context) |
+| [Bivia (Articul8)](./providers/bivia.md) | `bivia/dec-1` | `A8_API_KEY` (or `BIVIA_API_KEY`), optional `BIVIA_API_BASE` | `/v1/systemone` | Yes |
 | [OpenRouter](./providers/openrouter.md#decisions-jev) | `openrouter/typesafe/jev-1.14` | `OPENROUTER_API_KEY`, optional `OPENROUTER_API_BASE` | `/v1/systemone` | No |
 | [Fireworks AI](https://docs.fireworks.ai) (private preview) | `fireworks_ai/accounts/fireworks/routers/rune` | `FIREWORKS_AI_API_KEY` or `FIREWORKS_API_KEY`, optional `FIREWORKS_API_BASE` | `/v1/systemone` | No |
 | [Perplexity](https://docs.perplexity.ai/docs/decisions/quickstart) | `perplexity/pplx-decider-v1-27b` | `PERPLEXITYAI_API_KEY` or `PERPLEXITY_API_KEY`, optional `PERPLEXITY_API_BASE` | `/v1/systemone` | No |
@@ -292,7 +293,7 @@ Every question takes `instructions` and an optional `name` that is echoed in its
 | `predicate` | None | `probability` that the answer is yes |
 | `choice` | `choices`: 2 to 255 entries of `{"value": string or boolean, "description": optional}` | `choice`, `probabilities` per value, `confidence` |
 | `score` | `levels`: 2 to 10 entries of `{"label": ..., "description": optional}`, lowest first | `score` (the probability-weighted level index), `probabilities` per level, `confidence` |
-| `box` | None. TypeSafe `jev-1.14.0` and `jev-preview` with the [images header](#typesafe-images-box-questions-and-long-context), Eevo, or a deployment with [`supports_box_questions: true`](#box-questions-on-other-deployments) and, on TypeSafe, the same header | `box` with `top`, `bottom`, `left` and `right`, `confidence`, and `found` on [Eevo](#eevo) |
+| `box` | None. Bivia `bivia/dec-1`, TypeSafe `jev-1.14.0` and `jev-preview` with the [images header](#typesafe-images-box-questions-and-long-context), Eevo, or a deployment with [`supports_box_questions: true`](#box-questions-on-other-deployments) and, on TypeSafe, the same header | `box` with `top`, `bottom`, `left` and `right`, `confidence`, and `found` on [Eevo](#eevo) |
 
 A question the model will not answer comes back as `{"type": "refusal", "name": ...}`
 
@@ -507,13 +508,13 @@ Every question has a `type` and an optional `instructions` field. Extra fields o
 | `noul` | Optional object with `true` and `false` descriptions. A noul question needs `instructions` or `criteria` | `noul`: probability that the answer is true |
 | `choice` | Required object mapping 1 to 255 labels to descriptions | `choice`, `confidence`, `probabilities` per label, or on [Eevo](#eevo) with `"multiple": true`, `multiple`, `choices` and `probabilities` |
 | `score` | Required array of 1 to 10 levels, lowest first | `score` (0 to levels - 1), `confidence`, `legend`, `probabilities` per level |
-| `box` | None. TypeSafe `jev-1.14.0` and `jev-preview` with the [images header](#typesafe-images-box-questions-and-long-context), Eevo, or a deployment with [`supports_box_questions: true`](#box-questions-on-other-deployments) and, on TypeSafe, the same header | `box` with `top`, `bottom`, `left` and `right`, `confidence`, and `found` on [Eevo](#eevo) |
+| `box` | None. Bivia `bivia/dec-1`, TypeSafe `jev-1.14.0` and `jev-preview` with the [images header](#typesafe-images-box-questions-and-long-context), Eevo, or a deployment with [`supports_box_questions: true`](#box-questions-on-other-deployments) and, on TypeSafe, the same header | `box` with `top`, `bottom`, `left` and `right`, `confidence`, and `found` on [Eevo](#eevo) |
 
 On both routes, requests that break these rules, such as no questions at all, duplicate choice values or a `score` question with 11 levels, are rejected by LiteLLM with a 400 before any provider is called
 
 ## Audio and video input
 
-Gemini Decision 1, Gemini Decision 2 and Cloudflare Clef-omni will take audio and video clips along with the text. You send the clips in the top level `audio` and `videos` fields (adjacent to `state` on `/v1/systemone` or adjacent to `input` on `/v1/decisions`). A request can contain up to 4 audio clips and up to 2 video clips. Each clip is a base64 data URL (e.g. `data:audio/wav;base64,...` or `data:video/mp4;base64,...`) with no media type parameters (e.g. `;codecs=` prior to `;base64`), or an object (e.g. `{"content_type": "audio/wav", "base64": "..."}`). `null` or an empty list indicates no clips of that type. A clip in any other form or a request with more clips than permitted will result in a 400 prior to the provider being called. LiteLLM will validate the number of clips, their form and that the audio clip's media type begins with `audio/` and the video clip's with `video/`. Any limits on clip length, size and exact format are the provider's.
+Gemini Decision 1, Gemini Decision 2, Cloudflare Clef-omni, and [Bivia (Articul8)](./providers/bivia.md) (`bivia/dec-1`, audio clips) will take media clips along with the text. You send the clips in the top level `audio` and `videos` fields (adjacent to `state` on `/v1/systemone` or adjacent to `input` on `/v1/decisions`). A request can contain up to 4 audio clips and up to 2 video clips. Each clip is a base64 data URL (e.g. `data:audio/wav;base64,...` or `data:video/mp4;base64,...`) with no media type parameters (e.g. `;codecs=` prior to `;base64`), or an object (e.g. `{"content_type": "audio/wav", "base64": "..."}`). `null` or an empty list indicates no clips of that type. A clip in any other form or a request with more clips than permitted will result in a 400 prior to the provider being called. LiteLLM will validate the number of clips, their form and that the audio clip's media type begins with `audio/` and the video clip's with `video/`. Any limits on clip length, size and exact format are the provider's. For Bivia video temporal grounding, document extraction, text spans, and numeric signals, see the [Bivia provider guide](./providers/bivia.md#beyond-system-one-full-bivia-capabilities-bivia-pass-through).
 
 ```yaml showLineNumbers
 model_list:
