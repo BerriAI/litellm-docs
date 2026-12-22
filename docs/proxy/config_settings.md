@@ -63,6 +63,7 @@ litellm_settings:
   # Use `--debug` or `--detailed_debug` CLI flags, or set LITELLM_LOG env var to "INFO", "DEBUG", or "ERROR"
   json_logs: boolean # if true, logs will be in json format
   request_correlation_in_logs: boolean # if true, stamps every log line with the request's trace_id and session_id
+  strip_base64_files_from_logs: boolean # if true, drops file, image, audio, and video parts from the request messages in the logging payload
 
   # Fallbacks, reliability
   default_fallbacks: ["claude-opus"] # set default_fallbacks, in case a specific model group is misconfigured / bad.
@@ -270,6 +271,7 @@ The **Default** column is the value LiteLLM uses when the setting is omitted fro
 | set_verbose | boolean | `false` | [DEPRECATED - see debugging docs](./debugging) Use `--debug` or `--detailed_debug` CLI flags, or set `LITELLM_LOG` env var to "INFO", "DEBUG", or "ERROR" instead. |
 | json_logs | boolean | `false` | If true, logs will be in json format. If you need to store the logs as JSON, just set the `litellm.json_logs = True`. We currently just log the raw POST request from litellm as a JSON [Further docs](./debugging) |
 | request_correlation_in_logs | boolean | `false` | If true, stamps every log line (plaintext or JSON) with the request's `trace_id` and `session_id`, and adds a `session_id` field to `StandardLoggingPayload`. [Further docs](./debugging#request-correlation-ids) |
+| strip_base64_files_from_logs | boolean | `false` | <SinceVersion v="1.116.0" /> If true, drops file, image, audio, and video parts from the request messages in the logging payload that callbacks receive, and keeps the text parts. The request sent to the provider is unchanged. [Further docs](./logging#drop-files-images-and-audio-from-logs) |
 | suppress_startup_output | boolean | `false` | <SinceVersion v="1.109.0" /> If true, the proxy prints none of its routine startup messages, such as the banner, the model list and the Search Tools list. A few startup warnings that need action still print. Log lines still follow `LITELLM_LOG`. Only `true` turns it on. Can also be set with the `LITELLM_SUPPRESS_STARTUP_OUTPUT` env var. [Further docs](./debugging#suppress-startup-output) |
 | default_fallbacks | array of strings | `[]` | List of fallback models to use if a specific model group is misconfigured / bad. [Further docs](./reliability#default-fallbacks) |
 | request_timeout | integer | `6000` (seconds) | The timeout for requests in seconds. If not set, the default value is `6000 seconds`. [For reference OpenAI Python SDK defaults to `600 seconds`.](https://github.com/openai/openai-python/blob/main/src/openai/_constants.py) When set, it also applies to native provider passthrough routes (`/v1/responses`, `/v1/messages`, Bedrock `/converse`), where it outranks `general_settings.pass_through_request_timeout` and sits below any deployment or router timeout. [Docs](./pass_through#request-timeouts) |
