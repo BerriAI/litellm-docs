@@ -31,4 +31,4 @@ While the pilot runs, the policy of patching the [four most recent stable lines]
 
 **Update (November 30):** The LTS pilot is extended to the end of the year, through December 31, 2026.
 
-**Update (December 22):** LTS is now official. Each LTS line is supported for at least three months, and the previous LTS line gets at least two weeks of additional support when a new one comes out. See [the announcement](/blog/lts-official).
+**Update (December 22, 2026):** LTS is now official, and 1.108 is supported until at least mid-February 2027. The next LTS line is planned for late January 2027, which gives you at least two weeks to upgrade. See [the announcement](/blog/lts-official) for the support dates.
