@@ -246,3 +246,20 @@ See [Decisions](../decisions.md) for every question type and for the OpenAI-form
 ## Cost tracking
 
 LiteLLM's cost map has Bineric's per-token prices, so chat and Zuse calls report their cost in the `x-litellm-response-cost` header. When a Bineric response carries `usage.cost`, on `/chat/completions` or `/v1/messages`, LiteLLM bills that figure instead. One model, `deep-research`, is priced per request instead of per token. It has no cost map row, so LiteLLM bills the `usage.cost` Bineric returns for it, and a response without `usage.cost` records $0.
+
+## Upgrading with a custom `bineric` provider
+
+If your proxy already registers its own handler as `bineric` in `custom_provider_map`, the built-in Bineric provider takes over every `bineric/...` model after you upgrade, and your handler stops running. Those requests, with the deployment's `api_key`, then go to Bineric. LiteLLM logs a warning at startup when a custom provider has a built-in provider's name.
+
+Rename the custom provider before you upgrade, in `custom_provider_map` and in every `model` that uses it:
+
+```yaml showLineNumbers title="config.yaml"
+model_list:
+  - model_name: my-model
+    litellm_params:
+      model: my-bineric/my-model
+
+litellm_settings:
+  custom_provider_map:
+  - {"provider": "my-bineric", "custom_handler": custom_handler.my_custom_llm}
+```
