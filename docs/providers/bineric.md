@@ -21,7 +21,7 @@ The `bineric` provider needs a LiteLLM build that contains [LiteLLM #51621](http
 
 ## EU hosting
 
-Most Bineric models run in EU data centres. A few run outside the EU: Llama 3.3 70B runs in the US, and Gemini 3.1 Pro and GPT-5.2 use global deployments. `GET https://api.bineric.com/v1/models` lists every model with its context length, its price per million tokens, an `euHosted` flag, and a `hosting` object that says where the model runs and who operates it. It needs no key, so check it when your data has to stay in the EU.
+Most Bineric models run in EU data centres. A few run outside the EU, such as Gemini 3.1 Pro and GPT-5.2, which use global deployments. `GET https://api.bineric.com/v1/models` lists every model with its context length, its price per million tokens, an `euHosted` flag, and a `hosting` object that says where the model runs and who operates it. It needs no key, so check it when your data has to stay in the EU.
 
 ## Available models (selection)
 
