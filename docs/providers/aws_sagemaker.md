@@ -559,7 +559,7 @@ Here's an example of using a sagemaker model with LiteLLM
 
 ## Embedding Models
 
-LiteLLM supports all Sagemaker Jumpstart Huggingface Embedding models. Here's how to call it: 
+By default LiteLLM sends embedding requests in the Hugging Face `inputs` shape, which Text Embeddings Inference (TEI) containers accept. JumpStart's sentence-similarity models need the [`jumpstart/` route](#jumpstart-sentence-similarity-endpoints) instead. Here's how to call the default route:
 
 ```python
 from litellm import completion
@@ -620,6 +620,55 @@ model_list:
 </Tabs>
 
 Provider-specific keys in `litellm_params` are sent in the request body as-is, so keep only the ones your container accepts.
+
+### JumpStart sentence-similarity endpoints
+
+<SinceVersion v="1.117.0" />
+
+Endpoints deployed from JumpStart's Hugging Face sentence-similarity models (model ids starting with `huggingface-sentencesimilarity-`, such as bge-m3) only accept their own request body. On the default route, every embedding call and health check fails with a 424 `Input payload contains an invalid key 'inputs'`. If you see that error, add the `jumpstart/` route in front of the endpoint name.
+
+<Tabs>
+<TabItem value="sdk" label="SDK">
+
+```python
+response = litellm.embedding(
+    model="sagemaker/jumpstart/<your-endpoint-name>",
+    input=["good morning from litellm", "this is another item"],
+)
+```
+
+</TabItem>
+<TabItem value="proxy" label="PROXY">
+
+```yaml
+model_list:
+  - model_name: bge-m3
+    litellm_params:
+      model: sagemaker/jumpstart/<your-endpoint-name>
+      aws_region_name: us-east-1
+    model_info:
+      mode: embedding
+```
+
+```bash
+curl http://localhost:4000/v1/embeddings \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "bge-m3", "input": ["good morning from litellm"]}'
+```
+
+The response is a standard OpenAI embeddings list with one vector per input, and `GET /health?model=bge-m3` reports the deployment healthy.
+
+</TabItem>
+</Tabs>
+
+LiteLLM sends `{"text_inputs": [...], "mode": "embedding"}` to the endpoint and returns the vectors in the OpenAI format. A few things work differently from the default route:
+
+- `encoding_format` `float` and `base64` both work, so the OpenAI SDK's default base64 request works too. Other `encoding_format` values, `dimensions`, and `user` return a 400, or are dropped when `drop_params: true` is set.
+- Input must be text. Token-id input returns a 400 before the endpoint is called. Through the proxy, a list of token-id lists is turned back into text first and works.
+- The container returns no token counts, so `usage.prompt_tokens` is counted with LiteLLM's default tokenizer, which can differ from the model's own tokenizer.
+
+JumpStart's Hugging Face text-embedding models (model ids starting with `huggingface-textembedding-`) run on other containers such as TEI or vLLM. Keep those on `sagemaker/<your-endpoint-name>`, or use the `openai/` route when the container serves the OpenAI embeddings API.
 
 ### Reject chat calls on embedding endpoints
 
