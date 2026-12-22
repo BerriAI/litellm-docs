@@ -689,6 +689,7 @@ const sidebars = {
                 "proxy/response_headers",
                 "proxy/forward_client_headers",
                 "proxy/clientside_auth",
+                "proxy/customer_byok",
                 "proxy/model_discovery",
               ],
             },
