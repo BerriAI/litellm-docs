@@ -39,7 +39,7 @@ A successful request returns an assistant reply and token usage. You do not need
 
 ## Models and pricing
 
-The [provider documentation](https://oathbreaker.ai/docs) and [pricing](https://oathbreaker.ai/pricing) publish these limits and USD prices per million tokens, checked December 18, 2026. The context window is the `context_length` that `GET https://oathbreaker.ai/v1/models` reports, and it is the `max_input_tokens` LiteLLM records.
+The [provider documentation](https://oathbreaker.ai/docs) and [pricing](https://oathbreaker.ai/pricing) publish these limits and USD prices per million tokens, checked December 21, 2026. The context window is the `context_length` that `GET https://oathbreaker.ai/v1/models` reports, and it is the `max_input_tokens` LiteLLM records.
 
 | Model ID | Context window | Max output | Input | Cached input | Output |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -55,7 +55,7 @@ Use the model ID with the `oathbreaker/` prefix, such as `oathbreaker/oathbreake
 
 For the DeepSeek, Kimi and Qwen4 models the provider admits a request by a larger budget that also covers framing and the requested output (`context_window` in the model list): 1,048,576 estimated tokens for each of them. A request body can be at most 6 MiB on every model.
 
-Input, safety headroom, and requested output share the context budget. Reasoning tokens count toward output. The provider supports text input and output. Image input, audio, and embeddings are not supported.
+Input, safety headroom, and requested output share the context budget. Reasoning tokens count toward output. All models except `oathbreaker-glm-5.3` accept inline base64 data-URL image input (PNG, JPEG, WebP, or GIF, up to 64 images and 4 MiB of base64 data per request; remote image URLs are refused). `oathbreaker-glm-5.3` accepts text only. Audio and embeddings are not supported.
 
 ## Gateway setup
 
@@ -137,4 +137,4 @@ This integration registers Chat Completions only. It does not register Oathbreak
 
 Requests have a ten-minute upstream deadline. A client timeout does not prove that generation stopped. Check account usage and held credit before repeating a timed-out request. The examples disable automatic retries.
 
-For `401`, check the API key. For insufficient-credit errors, check your prepaid balance. For `429`, follow the provider's retry guidance. Confirm the model alias through `GET https://oathbreaker.ai/v1/models` with your key.
+For `401`, check the API key. For insufficient-credit errors, check your prepaid balance. For `429`, follow the provider's retry guidance. Confirm the model alias through `GET https://oathbreaker.ai/v1/models` (no key required).
