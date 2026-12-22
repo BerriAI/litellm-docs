@@ -1,17 +1,13 @@
 ---
 title: Version support
-description: During the LTS pilot, LiteLLM supports the LTS line, the current stable line, and the current release candidate. Enterprise and open source use one image and one version number.
+description: LiteLLM supports the four most recent stable minor lines and the current LTS line with patch releases. Enterprise and open source use one image and one version number.
 ---
 
 # Version support
 
-:::info[Supported versions during the LTS pilot]
+:::info[Long-term support (LTS)]
 
-LiteLLM currently supports the LTS line, the current stable line, and the current release candidate (rc). Starting the week of November 2, 2026, the four-line policy below is paused while LiteLLM pilots a long-term support (LTS) line for one month. Refer to the [LTS pilot](./lts_pilot.md) for details.
-
-**Update (November 30, 2026):** The LTS pilot is extended to the end of the year, so this policy stays paused through December 31, 2026.
-
-**Update (December 22, 2026):** LTS is now official, and 1.108 is supported until at least mid-February 2027. The next LTS line is planned for late January 2027, which gives you at least two weeks to upgrade. See [the announcement](/blog/lts-official) for the support dates.
+**Update (December 22, 2026):** LTS is now official. We plan to support 1.108 until around mid-February 2027, and we'll confirm the end date when we announce the next LTS line, expected around late January 2027. See [the announcement](/blog/lts-official).
 
 :::
 
@@ -26,6 +22,14 @@ LiteLLM releases a new stable minor line approximately each week. When a new lin
 This policy started on Monday, June 29, 2026. For example, in mid-June 2026 the supported lines were 1.86, 1.87, 1.88, and 1.89.
 
 For a high-severity problem, LiteLLM can still release a fix outside the window. This does not occur frequently.
+
+## LTS support
+
+We plan to support each LTS line for three months, and to keep the previous LTS line supported for about two weeks after the next one ships. Both lines get patches during that time.
+
+LTS patches focus on security fixes, major LLM translation fixes, and major cost tracking fixes, including support for selected new models and endpoints. Other new features, refactors, and performance improvements go into the weekly releases.
+
+Embargoed builds in the private registry cover the LTS line and the latest stable release.
 
 ## Why four lines
 

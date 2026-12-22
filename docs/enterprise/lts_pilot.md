@@ -9,7 +9,7 @@ Starting the week of November 2, 2026, LiteLLM is piloting a long-term support (
 
 **Update (November 30, 2026):** The LTS pilot is extended to the end of the year, through December 31, 2026.
 
-**Update (December 22, 2026):** LTS is now official, and 1.108 is supported until at least mid-February 2027. The next LTS line is planned for late January 2027, which gives you at least two weeks to upgrade. See [the announcement](/blog/lts-official) for the support dates.
+**Update (December 22, 2026):** LTS is now official. We plan to support 1.108 until around mid-February 2027, and we'll confirm the end date when we announce the next LTS line, expected around late January 2027. See [the announcement](/blog/lts-official).
 
 The LTS line is for deployments that want to stay on one version and keep getting fixes, without upgrading every week. It gets patch releases with LLM translation fixes, cost tracking fixes, and new endpoints.
 
@@ -17,7 +17,7 @@ Refer to the [Release cycle](../proxy/release_cycle.md) for the weekly release s
 
 ## Supported versions
 
-While the pilot runs, LiteLLM supports the LTS line, the current stable line, and the current release candidate (rc). The [release notes](/release_notes) list the current stable and rc versions. Other lines do not get updates, and the [version support](./version_support.md) policy of patching the four most recent stable minor lines is paused.
+LiteLLM supports the LTS line and the four most recent stable minor lines. Other lines do not get updates. Refer to [version support](./version_support.md) for the policy. The [release notes](/release_notes) list the current stable and rc versions.
 
 ## Stay on the latest LTS patch
 
