@@ -221,4 +221,4 @@ See [Decisions](../decisions.md) for every question type and for the OpenAI-form
 
 ## Cost tracking
 
-LiteLLM's cost map has Bineric's per-token prices, so chat and Zuse calls report their cost in the `x-litellm-response-cost` header. When a Bineric response carries `usage.cost`, LiteLLM bills that figure instead. Three models are priced per request instead of per token, `speech-to-text`, `stability-ai` and `deep-research`. They have no cost map row, so their cost shows as unknown unless the response reports `usage.cost`.
+LiteLLM's cost map has Bineric's per-token prices, so chat and Zuse calls report their cost in the `x-litellm-response-cost` header. When a Bineric response carries `usage.cost`, LiteLLM bills that figure instead. One model, `deep-research`, is priced per request instead of per token. It has no cost map row and records $0 unless the response reports `usage.cost`, so budgets do not count it.
