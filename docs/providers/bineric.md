@@ -13,7 +13,7 @@ import TabItem from '@theme/TabItem';
 | Provider Route on LiteLLM | `bineric/` |
 | Link to Provider Doc | [Bineric API documentation ↗](https://bineric.com/platform/docs) |
 | Base URL | `https://api.bineric.com/v1` |
-| Supported Operations | [`/chat/completions`](#usage---litellm-python-sdk), [`/v1/messages`](#anthropic-v1messages-and-claude-code), [`/v1/systemone`](#zuse-decision-models) for Zuse |
+| Supported Operations | [`/chat/completions`](#usage---litellm-python-sdk), [`/v1/messages`](#anthropic-v1messages-and-claude-code), [`/embeddings`](#embeddings), [`/v1/systemone`](#zuse-decision-models) for Zuse |
 
 <br />
 
@@ -176,6 +176,25 @@ export ANTHROPIC_AUTH_TOKEN=$LITELLM_API_KEY
 claude --model claude-haiku-5.5
 ```
 
+## Embeddings
+
+Bineric serves `text-embedding-3-small` and `text-embedding-3-large` through Azure and `cohere-embed-v4` through Amazon Bedrock.
+
+```python showLineNumbers title="Bineric Embeddings"
+import os
+from litellm import embedding
+
+os.environ["BINERIC_API_KEY"] = ""  # your Bineric API key
+
+response = embedding(
+    model="bineric/text-embedding-3-small",
+    input=["Hva er hovedstaden i Norge?"],
+)
+print(len(response.data[0]["embedding"]))
+```
+
+On the proxy, a `bineric/*` deployment or one per embedding model serves `/embeddings` the same way.
+
 ## Zuse decision models
 
 Zuse is Bineric's own European decision model. It reads a text and answers typed questions about it with probabilities instead of generated text, such as a yes/no probability or a pick from a fixed list. It is trained on European languages and hosted in the EU. Zuse takes the Jev request format, so LiteLLM serves it on [`/v1/systemone`](../decisions.md) like the other decision providers. Both `zuse-27b` and `zuse-9b` read documents up to 65,536 tokens. Both are priced per input token, with no output tokens.
@@ -245,7 +264,7 @@ See [Decisions](../decisions.md) for every question type and for the OpenAI-form
 
 ## Cost tracking
 
-LiteLLM's cost map has Bineric's per-token prices, so chat and Zuse calls report their cost in the `x-litellm-response-cost` header. When a Bineric response carries `usage.cost`, on `/chat/completions` or `/v1/messages`, LiteLLM bills that figure instead. One model, `deep-research`, is priced per request instead of per token. It has no cost map row, so LiteLLM bills the `usage.cost` Bineric returns for it, and a response without `usage.cost` records $0.
+LiteLLM's cost map has Bineric's per-token prices, so chat and Zuse calls report their cost in the `x-litellm-response-cost` header. When a Bineric response carries `usage.cost`, on any of the routes above, LiteLLM bills that figure instead, and a `cost_margin_config` or `cost_discount_config` entry for `bineric` applies to it. One model, `deep-research`, is priced per request instead of per token. It has no cost map row, so LiteLLM bills the `usage.cost` Bineric returns for it, and a response without `usage.cost` records $0.
 
 ## Upgrading with a custom `bineric` provider
 
