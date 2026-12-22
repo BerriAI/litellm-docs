@@ -2365,6 +2365,7 @@ const providersSidebar = {
     "providers/v0",
     "providers/volcano",
     "providers/voyage",
+    "providers/wafer",
     "providers/wally",
     "providers/wandb_inference",
     { type: "category", label: "WatsonX", className: "sidebar-provider", link: { type: "doc", id: "providers/watsonx/index" }, items: [

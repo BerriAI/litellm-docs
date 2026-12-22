@@ -931,6 +931,12 @@
       "rerank"
     ]
   },
+  "providers/wafer": {
+    "prefix": "wafer",
+    "capabilities": [
+      "chat"
+    ]
+  },
   "providers/wally": {
     "prefix": "wally",
     "capabilities": [
