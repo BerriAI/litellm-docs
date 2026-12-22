@@ -559,7 +559,7 @@ curl -X POST "http://0.0.0.0:4000/v1/images/edits" \
 
 | Parameter | Type | Description | Required |
 |-----------|------|-------------|----------|
-| `image` | `FileTypes` | Image to edit. Must be a valid PNG file, less than 4MB and square. | ✅ |
+| `image` | `FileTypes` | Image to edit, or a list of images. OpenAI's `gpt-image` models take up to 16, each a PNG, WebP or JPEG file under 50MB. | ✅ |
 | `prompt` | `str` | A text description of the desired image edit. | ✅ |
 | `model` | `str` | The model to use for image editing | ✅ |
 | `mask` | `str` | An additional image whose fully transparent areas will show where the original image should be edited. Must be a valid PNG file, under 4MB and of the same dimensions as `image`. | Optional |

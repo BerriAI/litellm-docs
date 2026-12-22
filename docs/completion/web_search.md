@@ -179,7 +179,7 @@ response = completion(
 
 **xAI (using web_search_options)**
 
-xAI no longer runs web search on its own with `/chat/completions`. With `web_search_options` set, LiteLLM will send the request to xAI's Responses API with a `web_search` tool and then convert the result back into a chat completion. xAI doesn't support `search_context_size` so that's dropped.
+xAI no longer runs web search on its own `/chat/completions` endpoint. With `web_search_options` set, LiteLLM will send the request to xAI's Responses API with a `web_search` tool and then convert the result back into a chat completion. xAI doesn't support `search_context_size` so that's dropped.
 
 ```python showLineNumbers
 from litellm import completion
