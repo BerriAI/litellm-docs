@@ -34,6 +34,8 @@ The private registry is permanent now and went live on 12 November. Every vulner
 
 The LTS pilot runs to the end of the year at least. 1.108 is the LTS line, for teams that stay on one version and still want fixes. It gets security fixes plus the model changes you need for new frontier models. Pin it with `docker.litellm.ai/berriai/litellm:lts`, or with an exact `:1.108.x` tag. Release days also moved. Monday is code freeze and QA, and each Tuesday we cut a candidate and promote last week's to stable.
 
+**Update (December 22):** LTS is now official, with at least three months of support for each LTS line. See [the announcement](/blog/lts-official).
+
 [models.litellm.ai](https://models.litellm.ai) is our public model catalog, built from the open source price file rather than scraped. New since October: an Ask AI chat, deprecation archives that link the provider notice to the replacement model, and RSS feeds. Filter a feed by provider, model, or cloud, then send it to Slack. You hear about price changes on the models you actually run.
 
 ## Product
