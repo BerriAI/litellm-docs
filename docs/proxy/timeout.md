@@ -276,7 +276,7 @@ Two things follow from opening the response that early and both are the reasons 
 
 `AIOHTTP_KEEPALIVE_TIMEOUT` (default `15` seconds) is how long LiteLLM will keep idle pooled TCP connections open to upstream LLM providers across the whole proxy. If one provider or self-hosted gateway is closing its idle connections more aggressively than the others then lowering the global variable will penalize all the others with an excess of TCP and TLS handshakes, whereas raising it can cause stale connection errors against the more aggressive upstream.
 
-Set `keepalive_timeout` under a deployment's `litellm_params` to override the upstream idle keep-alive timeout for that deployment only. Deployments that don't have `keepalive_timeout` will continue to use `AIOHTTP_KEEPALIVE_TIMEOUT`. This setting governs outbound connection pooling to the upstream provider and is distinct from `keepalive_seconds` which sends the downstream SSE `: ping` comments to the clients during silent streaming gaps.
+<SinceVersion v="1.115.0" /> Set `keepalive_timeout` under a deployment's `litellm_params` to override the upstream idle keep-alive timeout for that deployment only. Deployments that don't have `keepalive_timeout` will continue to use `AIOHTTP_KEEPALIVE_TIMEOUT`. This setting governs outbound connection pooling to the upstream provider and is distinct from `keepalive_seconds` which sends the downstream SSE `: ping` comments to the clients during silent streaming gaps.
 
 ```yaml
 model_list:

@@ -103,9 +103,19 @@ general_settings:
 
 [Soft budgets and budget alerts](./budget_alerts.md#settings) lists the settings for how soon an alert can repeat and for the default 80% threshold.
 
+#### Organization budget thresholds and recipients
+
+<SinceVersion v="1.115.0" />
+
+Set `metadata.max_budget_alert_emails` when you create or update an organization with a positive `max_budget`. For example, `{"max_budget_alert_emails": {"50": ["finance@example.com"], "90": ["ops@example.com"]}}` sends to finance and ops at different thresholds. Use whole-number percentages from 1 to 100.
+
+With `email` enabled in `general_settings.alerting` and an email integration configured, LiteLLM queues each alert when recorded organization spend crosses the threshold, even if no later request arrives. Each recipient is notified once per threshold per budget period, or once for the lifetime of a budget that does not reset. Only the configured recipients receive these alerts.
+
 #### Per-key thresholds and recipients
 
 By default a max budget alert fires at one threshold and goes only to the email of the user who owns the key, so a key with no owner email sends nothing. To choose your own thresholds and notify additional people, set `max_budget_alert_emails` in the key's metadata. Each entry maps a percentage of that key's `max_budget` to the recipients notified once spend crosses it.
+
+<SinceVersion v="1.115.0" /> A key budget email identifies the key by its alias, or by the first 12 characters of its key hash if no alias is set.
 
 ```shell showLineNumbers
 curl -X POST 'http://0.0.0.0:4000/key/generate' \

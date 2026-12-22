@@ -37,3 +37,17 @@ litellm --config /path/to/config.yaml
 
 [Quick Test Proxy](/docs/proxy/quick_start#using-litellm-proxy---curl-request-openai-package-langchain)
 
+## Store virtual keys
+
+<SinceVersion v="1.115.0" />
+
+To store new LiteLLM virtual keys in Google Secret Manager, enable `store_virtual_keys` in the proxy's key management settings. Grant the proxy's Google identity permission to create secrets, add versions, and delete managed secrets in the configured project.
+
+```yaml
+general_settings:
+  key_management_system: google_secret_manager
+  key_management_settings:
+    store_virtual_keys: true
+```
+
+LiteLLM creates the secret when it generates the virtual key, adds a version when it rotates the key, and deletes the secret when it deletes the key. Google Secret Manager uses flat IDs. LiteLLM maps names containing unsupported characters, such as a prefix with `/`, to valid, deterministic secret IDs.

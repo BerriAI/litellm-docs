@@ -62,6 +62,8 @@ If you have more than one worker or replica then the browser leg and the termina
 
 ### Set a default team for gateway sign-in
 
+<SinceVersion v="1.115.0" />
+
 Set `general_settings.claude_code_gateway.default_team_id` to the ID of an existing LiteLLM team. On the next gateway device code sign in the browser will show the team name rather than the team dropdown. The user will still go through with the verification code. LiteLLM will then bind the session to that team and attribute spend to it. Omit `default_team_id` to maintain the existing team selection behavior.
 
 ```yaml

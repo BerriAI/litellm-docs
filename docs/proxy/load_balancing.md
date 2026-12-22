@@ -116,6 +116,8 @@ router_settings:
 
 `rpm` and `tpm` can be set at the top level of the deployment, inside `litellm_params`, or inside `model_info`. `rpd`, `tpd` and `daily_reset_time` go inside `litellm_params`.
 
+<SinceVersion v="1.115.0" /> Deployment TPM counts cached input tokens by default. Set `tpm_counts_cached_tokens: false` under a deployment's `litellm_params` to leave prompt cache reads out of its TPM usage. Cache writes and output tokens still count. This setting does not change the proxy's [caller rate limits](./rate_limits.md).
+
 ### How It Works
 
 | Limit Type | Enforcement | Accuracy |

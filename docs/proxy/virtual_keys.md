@@ -70,6 +70,8 @@ curl 'http://0.0.0.0:4000/key/generate' \
 
 ## Restrict a key by client IP
 
+<SinceVersion v="1.115.0" />
+
 Set `allowed_ips` to limit where a virtual key can be used. Each entry is an exact IPv4 or IPv6 address or a CIDR range. IPv4-mapped IPv6 addresses are treated as IPv4. If the list is non-empty, LiteLLM returns HTTP 403 when the client IP does not match any entry, or when the client IP is missing or invalid.
 
 Create a restricted key:

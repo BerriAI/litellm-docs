@@ -356,7 +356,7 @@ Use this to track overall LiteLLM Proxy usage.
 
 | Metric Name          | Description                          |
 |----------------------|--------------------------------------|
-| `litellm_proxy_failed_requests_metric`             | Total number of failed responses from proxy - the client did not get a success response from litellm proxy. Labels: `"end_user", "hashed_api_key", "api_key_alias", "requested_model", "team", "team_alias", "user", "user_email", "exception_status", "exception_class", "route", "client_ip", "user_agent", "model_id", "api_provider"`          |
+| `litellm_proxy_failed_requests_metric`             | Total number of failed responses from proxy - the client did not get a success response from litellm proxy. Labels: `"end_user", "hashed_api_key", "api_key_alias", "requested_model", "team", "team_alias", "user", "user_email", "exception_status", "exception_class", "route", "client_ip", "user_agent", "model_id", "api_provider"`. Also includes `service_tier` <SinceVersion v="1.115.0" />. |
 | `litellm_proxy_total_requests_metric`             | Total number of requests made to the proxy server - track number of client side requests. Labels: `"end_user", "hashed_api_key", "api_key_alias", "requested_model", "team", "team_alias", "user", "status_code", "user_email", "route", "client_ip", "user_agent", "model_id", "api_provider"`. Optionally includes `"stream"` — see [Emit Stream Label](#emit-stream-label).          |
 
 ### Callback Logging Metrics
@@ -394,7 +394,7 @@ Only emitted when [guardrails](guardrails/quick_start) run.
 | Metric Name          | Description                          |
 |----------------------|--------------------------------------|
 | `litellm_guardrail_requests_total` | Total number of guardrail invocations. Labels: `"guardrail_name", "status", "hook_type"` |
-| `litellm_guardrail_actions_total` | Total number of guardrail actions taken (`masked`, `blocked`, `passed`, `flagged`, `intervened`, or `error`). Default labels: `"guardrail_name", "action", "team_alias", "hook_type"`. Opt-in labels: `"pattern_name"`, `"api_key_alias"`. |
+| `litellm_guardrail_actions_total` | <SinceVersion v="1.115.0" /> Total number of guardrail actions taken (`masked`, `blocked`, `passed`, `flagged`, `intervened`, or `error`). Default labels: `"guardrail_name", "action", "team_alias", "hook_type"`. Opt-in labels: `"pattern_name"`, `"api_key_alias"`. |
 | `litellm_guardrail_errors_total` | Total number of errors encountered during guardrail execution. Labels: `"guardrail_name", "error_type", "hook_type"` |
 | `litellm_guardrail_latency_seconds` | Histogram of guardrail execution latency (seconds). Labels: `"guardrail_name", "status", "error_type", "hook_type"` |
 

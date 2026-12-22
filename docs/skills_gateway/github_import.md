@@ -118,7 +118,7 @@ For a new skill, expect `"name": "view-usage"` and `"version": "1.0.0"`. To inst
 <details open id="refresh-from-source">
 <summary>Refresh a published skill from GitHub</summary>
 
-<SinceVersion v="1.115.0-dev.2" />
+<SinceVersion v="1.115.0" />
 
 Refresh `view-usage` to check for changes without importing it again.
 
