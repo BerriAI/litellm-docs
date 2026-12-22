@@ -65,6 +65,7 @@ Decision routes are available <SinceVersion v="1.104.2" />, except the `v1.105.0
 | [Image input on Nace](./providers/nace.md#images), every model id except `drex-v2.0` | `v1.111.0-rc.1` |
 | [JSON input](#json-input) on OpenAI | `v1.112.0-rc.1`, and `v1.108.14` on the 1.108.x LTS line |
 | [Another LiteLLM proxy](#send-decision-calls-through-a-litellm-proxy) as a provider, with `litellm_proxy/` models | `v1.112.0-rc.1`, and `v1.108.15` on the 1.108.x LTS line |
+| [Eevo](#eevo) | `v1.117.0-rc.1` |
 
 | Feature | Supported | Notes |
 |---------|-----------|-------|
@@ -72,7 +73,7 @@ Decision routes are available <SinceVersion v="1.104.2" />, except the `v1.105.0
 | Logging | Yes | Works across all integrations |
 | Virtual keys, budgets, rate limits | Yes | Normal proxy key auth |
 | Load balancing, fallbacks | Yes | Goes through the router like `/chat/completions` |
-| Image input | OpenAI, Gemini, Cloudflare Clef, Nace (every model id except `drex-v2.0`) and TypeSafe | TypeSafe needs the `TypeSafe-Danger-Zone-Images: true` header. Other providers return a 400, or drop the images under `drop_params` |
+| Image input | OpenAI, Gemini, Cloudflare Clef, Nace (every model id except `drex-v2.0`), Eevo (PNG and JPEG) and TypeSafe | TypeSafe needs the `TypeSafe-Danger-Zone-Images: true` header. Other providers return a 400, or drop the images under `drop_params` |
 | JSON input | OpenAI | `azure/` deployments send the parts on as OpenAI does. Other providers, Microsoft Foundry included, return a 400 that names `input_json`, or drop the parts under `drop_params` |
 | Audio and video input | Gemini Decision 1, Gemini Decision 2 and Cloudflare Clef-omni | Other models return a 400, or drop the clips under `drop_params`, unless a [deployment flag](#audio-and-video-on-other-deployments) turns clips on. `openai/` and `azure/` deployments refuse clips whatever the flag says |
 | Streaming | No | |
@@ -92,6 +93,7 @@ Decision routes are available <SinceVersion v="1.104.2" />, except the `v1.105.0
 | [Databricks `ai_decide`](./providers/databricks.md#decisions-ai_decide) | `databricks/ai_decide` | `DATABRICKS_API_KEY` or `DATABRICKS_TOKEN`, `DATABRICKS_API_BASE` required | `/v1/systemone` | No |
 | [Microsoft Foundry](https://ai.azure.com/catalog/models/Microsoft-Decision-1) | `azure_ai/<deployment>` with `base_model: azure_ai/Microsoft-Decision-1` | `AZURE_AI_API_KEY`, `AZURE_AI_API_BASE` required | `/v1/systemone` | No |
 | [Nace Drex](./providers/nace.md) | `nace/drex-max-v1.2`, `nace/drex-latest` | `NACE_API_KEY`, optional `NACE_API_BASE` | `/v1/systemone` | Every model id except `drex-v2.0`; see [availability](#availability-and-supported-features) |
+| [Eevo](https://eevo.io/docs) | `eevo/eevo-1` (always the latest version) or `eevo/eevo-1.4` | `EEVO_API_KEY`, optional `EEVO_API_BASE` | `/v1/systemone` | Yes (PNG and JPEG) |
 | [Strands Decider](./providers/strands_decider.md) (self-hosted) | `strands_decider/strands-decider-2B-hobson-v19` | `STRANDS_DECIDER_API_BASE` required, `STRANDS_DECIDER_API_KEY` optional | `/v1/systemone` | No |
 | [vLLM](https://docs.vllm.ai/en/latest/serving/online_serving/structured_decisions.html) (self-hosted) | `hosted_vllm/Qwen/Qwen3-0.6B` | `HOSTED_VLLM_API_BASE` or `api_base` required, `HOSTED_VLLM_API_KEY` optional | `/v1/systemone` | No |
 | [Laya](https://github.com/NandhaKishorM/laya) (self-hosted) | `laya/english`, `laya/multilingual` or `laya/typed-decisions` | `api_base` or `LAYA_API_BASE` required, `LAYA_API_KEY` optional | `/v1/systemone` | No |
@@ -120,6 +122,45 @@ model_list:
 ```
 
 [Strands Decider](./providers/strands_decider.md) has no default host, so set `STRANDS_DECIDER_API_BASE` or pass `api_base`. vLLM needs v0.32.0 or later, which includes [vllm-project/vllm#59299](https://github.com/vllm-project/vllm/pull/59299), and answers `choice`, `noul` and `score` questions as described in vLLM's [Structured Decisions](https://github.com/vllm-project/vllm/blob/v0.32.0/docs/serving/online_serving/structured_decisions.md) docs. It serves the model architectures listed in its [`READ_STRATEGIES`](https://github.com/vllm-project/vllm/blob/v0.32.0/vllm/entrypoints/generate/structured_decisions/strategies.py#L812), Qwen3 and Qwen3.5 among them. To use vLLM as the Auto Router classifier, see [vLLM](./auto_router/decision_classifiers.md#vllm)
+
+### Eevo
+
+<SinceVersion v="1.117.0" />
+
+Eevo's global API base is `https://eevo.io/api`. To keep requests in the EU region, set `EEVO_API_BASE=https://eu.eevo.io/api` on the proxy, or set `api_base` on the deployment. In the Admin UI's **Add Model** form, leave **API Base** empty to use the proxy's `EEVO_API_BASE`.
+
+```yaml showLineNumbers
+model_list:
+  - model_name: eevo-1-eu
+    litellm_params:
+      model: eevo/eevo-1
+      api_base: https://eu.eevo.io/api
+      api_key: os.environ/EEVO_API_KEY
+```
+
+`eevo/eevo-1` and the pinned versions `eevo/eevo-1.1` to `eevo/eevo-1.4` are priced at Eevo's list price, which charges for input tokens only, so output is free. Eevo returns a 400 for `eevo-1.0`.
+
+Eevo takes images as named assets. LiteLLM sends the images from `input_image` parts on `/v1/decisions` and from the `images` list on `/v1/systemone` as assets named `litellm_image_1`, `litellm_image_2` and so on by position, skipping any name that starts the name of an asset you send in `assets`. With 10 or more images, or when that skip leaves too few names, every number has the same width, from `litellm_image_01` to `litellm_image_10`. An image sent again reuses the name of its first appearance and is sent once, and the images after it keep the name of their position. An image that `drop_params` drops leaves its name unused, so the images after it keep theirs too. So a box question can name the image it searches, such as "the dent in litellm_image_2". Eevo reads a name written in a question as another use of that image, so it sends and bills the image again. Images you send in `assets` keep their own names. LiteLLM names the `input_image` parts it sends to TypeSafe the same way.
+
+Eevo takes PNG and JPEG as standard base64 with padding. LiteLLM adds missing `=` padding and turns URL-safe base64 (`-` and `_`) into standard base64 before sending. An image of another type, or base64 with any other character such as a line break, gets a 400, or is dropped under `drop_params`.
+
+A box answer carries Eevo's `found`, how likely the object is in the image at all. When Eevo finds nothing, `box` is null, and `/v1/systemone` leaves out `confidence` as Eevo does, while `/v1/decisions` returns it as null.
+
+Eevo's preview multi-select choice questions work on `/v1/systemone`. Add `"multiple": true` to a choice question:
+
+```json
+{"type": "choice", "instructions": "Which actions should the agent take?", "multiple": true,
+ "criteria": {"refuse": "Refuse", "refund": "Refund the duplicate", "escalate": "Escalate to billing"}}
+```
+
+The answer lists every option at 0.5 or above in `choices`, in the question's order, and each option's own probability, which need not add up to 1:
+
+```json
+{"type": "choice", "multiple": true, "choices": ["refund", "escalate"],
+ "probabilities": {"refuse": 0.07, "refund": 0.81, "escalate": 0.64}}
+```
+
+`/v1/decisions` choice questions take no `multiple` field.
 
 ### Self-hosted Laya and Nimble
 
@@ -229,13 +270,13 @@ Every question takes `instructions` and an optional `name` that is echoed in its
 | `predicate` | None | `probability` that the answer is yes |
 | `choice` | `choices`: 2 to 255 entries of `{"value": string or boolean, "description": optional}` | `choice`, `probabilities` per value, `confidence` |
 | `score` | `levels`: 2 to 10 entries of `{"label": ..., "description": optional}`, lowest first | `score` (the probability-weighted level index), `probabilities` per level, `confidence` |
-| `box` | None. TypeSafe `jev-1.14.0` and `jev-preview` with the [images header](#typesafe-images-box-questions-and-long-context), or a deployment with [`supports_box_questions: true`](#box-questions-on-other-deployments) and, on TypeSafe, the same header | `box` with `top`, `bottom`, `left` and `right`, `confidence` |
+| `box` | None. TypeSafe `jev-1.14.0` and `jev-preview` with the [images header](#typesafe-images-box-questions-and-long-context), Eevo, or a deployment with [`supports_box_questions: true`](#box-questions-on-other-deployments) and, on TypeSafe, the same header | `box` with `top`, `bottom`, `left` and `right`, `confidence`, and `found` on [Eevo](#eevo) |
 
 A question the model will not answer comes back as `{"type": "refusal", "name": ...}`
 
 ### Image input
 
-OpenAI, Gemini, Cloudflare Clef, Nace and TypeSafe models take `input_image` parts, TypeSafe only with the [images header](#typesafe-images-box-questions-and-long-context) and [Nace](./providers/nace.md#images) only as data URLs, on every model id except `drex-v2.0`. `image_url` is an image URL or a data URL, and `detail` is optional and only used by OpenAI.
+OpenAI, Gemini, Cloudflare Clef, Nace, Eevo and TypeSafe models take `input_image` parts, TypeSafe only with the [images header](#typesafe-images-box-questions-and-long-context), [Eevo](#eevo) only as PNG or JPEG, and [Nace](./providers/nace.md#images) only as data URLs, on every model id except `drex-v2.0`. `image_url` is an image URL or a data URL, and `detail` is optional and only used by OpenAI.
 
 ```bash showLineNumbers
 curl -X POST 'http://0.0.0.0:4000/v1/decisions' \
@@ -433,7 +474,7 @@ Changing `"model"` to `"luna"` asks OpenAI instead and still returns System One 
 | `state` | string, object or array | The thing being judged, such as a support ticket, a document or a chat transcript |
 | `questions` | object | 1 to 128 named questions. Each key becomes a key in `answers` |
 | `images` | array, optional | Image URLs or data URLs, with provider support and rules in [Image input](#image-input) |
-| `assets` | object, optional | Images keyed by a name you use in `state`, each `{"type": "image", "format": "png", "jpg" or "jpeg", "data_base64": ...}`. TypeSafe only, with the [images header](#typesafe-images-box-questions-and-long-context) |
+| `assets` | object, optional | Images keyed by a name you use in `state`, each `{"type": "image", "format": "png", "jpg" or "jpeg", "data_base64": ...}`. TypeSafe, with the [images header](#typesafe-images-box-questions-and-long-context), and [Eevo](#eevo) |
 | `audio` | array, optional | Up to 4 audio clips, with the rules in [Audio and video input](#audio-and-video-input) |
 | `videos` | array, optional | Up to 2 video clips, with the rules in [Audio and video input](#audio-and-video-input) |
 
@@ -442,9 +483,9 @@ Every question has a `type` and an optional `instructions` field. Extra fields o
 | `type` | `criteria` | Answer fields |
 |--------|------------|---------------|
 | `noul` | Optional object with `true` and `false` descriptions. A noul question needs `instructions` or `criteria` | `noul`: probability that the answer is true |
-| `choice` | Required object mapping 1 to 255 labels to descriptions | `choice`, `confidence`, `probabilities` per label |
+| `choice` | Required object mapping 1 to 255 labels to descriptions | `choice`, `confidence`, `probabilities` per label, or on [Eevo](#eevo) with `"multiple": true`, `multiple`, `choices` and `probabilities` |
 | `score` | Required array of 1 to 10 levels, lowest first | `score` (0 to levels - 1), `confidence`, `legend`, `probabilities` per level |
-| `box` | None. TypeSafe `jev-1.14.0` and `jev-preview` with the [images header](#typesafe-images-box-questions-and-long-context), or a deployment with [`supports_box_questions: true`](#box-questions-on-other-deployments) and, on TypeSafe, the same header | `box` with `top`, `bottom`, `left` and `right`, `confidence` |
+| `box` | None. TypeSafe `jev-1.14.0` and `jev-preview` with the [images header](#typesafe-images-box-questions-and-long-context), Eevo, or a deployment with [`supports_box_questions: true`](#box-questions-on-other-deployments) and, on TypeSafe, the same header | `box` with `top`, `bottom`, `left` and `right`, `confidence`, and `found` on [Eevo](#eevo) |
 
 On both routes, requests that break these rules, such as no questions at all, duplicate choice values or a `score` question with 11 levels, are rejected by LiteLLM with a 400 before any provider is called
 
@@ -548,7 +589,7 @@ The box edges are fractions of the image height and width, measured from the top
 }
 ```
 
-On `/v1/decisions`, send the images as `input_image` parts with the same header. LiteLLM turns each PNG or JPEG into an asset, puts the asset's name where the image was in the text, and downloads image URLs first. A `box` question comes back as `{"type": "box", "name": ..., "box": {...}, "confidence": ...}` in its place in `answers`.
+On `/v1/decisions`, send the images as `input_image` parts with the same header. LiteLLM turns each PNG or JPEG into an asset named `litellm_image_1`, `litellm_image_2` and so on by position, puts that name where the image was in the text, and downloads image URLs first. With 10 or more images every number has the same width, from `litellm_image_01` to `litellm_image_10`, and a repeated image reuses its first name and is sent once. TypeSafe reads a name written in a question as another use of that image and bills it again. A `box` question comes back as `{"type": "box", "name": ..., "box": {...}, "confidence": ...}` in its place in `answers`.
 
 Without a deployment flag, `box` works on `jev-1.14.0` and `jev-preview`, and only with the images header, even when the request has no image. A box question to another model, `jev-1.13.0` and `jev-latest` included, or without the header gets a 400 before the provider is called, or with `drop_params` on, LiteLLM drops the question. A deployment's [`supports_box_questions`](#box-questions-on-other-deployments) flag changes which models take box questions, but a TypeSafe deployment still needs the header. A dropped question comes back as `{"type": "refusal"}` on `/v1/decisions` and is left out of `answers` on `/v1/systemone`. Without the images header, `assets` and `input_image` parts get the same 400 or drop on TypeSafe that they get on providers without image input, and with `drop_params` on, LiteLLM also drops any `assets` entry it cannot read and keeps the rest.
 
@@ -569,7 +610,7 @@ print(response.answers["red_square"].box)
 
 ### Box questions on other deployments
 
-LiteLLM reads the cost map to decide which models take `box` questions, and the cost map marks only TypeSafe `jev-1.14.0` and `jev-preview`. To send box questions to a deployment the cost map does not mark, such as `typesafe/jev-latest`, set `supports_box_questions: true` in the deployment's `model_info`.
+LiteLLM reads the cost map to decide which models take `box` questions. The cost map marks the [Eevo](#eevo) models and several TypeSafe versions, among others, and `/v1/model/info` shows `supports_box_questions: true` on each model it marks. To send box questions to a deployment the cost map does not mark, set `supports_box_questions: true` in the deployment's `model_info`.
 
 ```yaml showLineNumbers
 model_list:
