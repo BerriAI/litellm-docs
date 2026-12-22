@@ -82,7 +82,7 @@ const DISPLAY_NAMES = dict(Object.entries({
   deepinfra: 'DeepInfra', deepseek: 'Deepseek', docker_model_runner: 'Docker Model Runner', duckduckgo: 'DuckDuckGo',
   e2b: 'E2B', edenai: 'Eden AI', elevenlabs: 'ElevenLabs', empiriolabs: 'EmpirioLabs AI', empower: 'Empower',
   eu_jev: 'eu/jev', exa_ai: 'Exa AI', fal_ai: 'Fal AI', fastcrw: 'fastCRW', featherless_ai: 'Featherless AI',
-  firecrawl: 'Firecrawl', fireworks_ai: 'Fireworks AI', friendliai: 'FriendliAI', galadriel: 'Galadriel',
+  firecrawl: 'Firecrawl', fireworks_ai: 'Fireworks AI', friendliai: 'FriendliAI', gainflow: 'Gainflow', galadriel: 'Galadriel',
   gdc: 'Google Distributed Cloud (GDC)', gemini: 'Google AI Studio - Gemini', gigachat: 'GigaChat',
   github: 'GitHub Models', github_copilot: 'GitHub Copilot', gmi: 'GMI Cloud', google_pse: 'Google PSE',
   gradient_ai: 'GradientAI', groq: 'Groq AI', helicone: 'Helicone', heroku: 'Heroku', hosted_vllm: 'Hosted VLLM',
