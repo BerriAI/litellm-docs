@@ -1,12 +1,36 @@
+---
+title: Admin UI Quick Start
+sidebar_label: Quick Start
+keywords: [admin ui, proxy dashboard, admin console]
+---
+
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # Quick Start
 
 Create keys, track spend, add models without worrying about the config / CRUD endpoints.
 
 <Image img={require('../../img/litellm_ui_create_key.png')} dark={require('../../img/litellm_ui_create_key_dark.png')} alt="The Virtual Keys page with the Create New Key button" />
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'LiteLLM on GitHub',
+      path: 'BerriAI/litellm',
+      description: 'Explore the open-source AI Gateway repository, quickstart setup, and issue tracker.',
+      href: 'https://github.com/BerriAI/litellm',
+    },
+    {
+      title: 'Latest Releases',
+      path: 'BerriAI/litellm/releases',
+      description: 'Check recent Admin UI updates, container image tags, and release notes.',
+      href: 'https://github.com/BerriAI/litellm/releases',
+    },
+  ]}
+/>
 
 ## Quick Start
 
@@ -149,7 +173,7 @@ For detailed information on model management, see [Model Management](./model_man
 For information on sharing models and agents, see [AI Hub](./ai_hub.md).
 
 :::tip[Sync Model Pricing Data]
-[Sync model pricing data from GitHub](./sync_models_github.md) to keep your model cost information current.
+[Sync model pricing data from GitHub](./keep_prices_up_to_date.md) to keep your model cost information current.
 :::
 
 ## Disable Admin UI

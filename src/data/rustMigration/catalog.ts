@@ -1,4 +1,4 @@
-import type {ComponentDeclaration, IsoDay, RouteId, TermId} from './shared';
+import type {ComponentDeclaration, IsoDay, RouteId, Target, TermId} from './shared';
 
 // Every piece of work in the move to a Rust gateway, grouped by component, and
 // the goals and plans over it. This is the only file to edit when work ships.
@@ -21,8 +21,8 @@ export const COMPONENTS = [
       {id: 'image', text: 'Gateway binary in the Docker image', size: 2, done: 'v1.110.0-rc.1'},
       {id: 'forward', text: 'Forward unserved requests to Python', size: 1, done: 'v1.110.0-rc.1'},
       {id: 'dispatch', text: 'Dispatch crate and gap table', size: 3, partial: 'v1.109.0-rc.1'},
-      {id: 'plans', text: 'Per model group plans at config load', size: 2},
-      {id: 'layers', text: 'Identify, dispatch and admit layers', size: 2},
+      {id: 'plans', text: 'Per model group plans at config load', size: 2, partial: 'v1.112.0-rc.1'},
+      {id: 'layers', text: 'Identify, dispatch and admit layers', size: 2, partial: 'v1.112.0-rc.1'},
     ],
   },
   {
@@ -47,9 +47,9 @@ export const COMPONENTS = [
     work: [
       {id: 'anthropic', size: 2, partial: 'v1.104.0-rc.1', done: 'v1.111.0-rc.1'},
       {id: 'deepseek', size: 0.5, partial: 'v1.107.0-rc.1'},
-      {id: 'vertex_ai', size: 0.5, partial: 'v1.107.0-rc.1'},
+      {id: 'vertex_ai', size: 0.5, partial: 'v1.107.0-rc.1', done: 'v1.112.0-rc.1'},
       {id: 'bedrock', size: 0.5, partial: 'v1.104.0-rc.1', done: 'v1.111.0-rc.1'},
-      {id: 'bedrock_mantle', size: 0.5, partial: 'v1.107.0-rc.1'},
+      {id: 'bedrock_mantle', size: 0.5, partial: 'v1.107.0-rc.1', done: 'v1.112.0-rc.1'},
       {id: 'azure_ai', size: 0.5, partial: 'v1.94.0-rc.1', done: 'v1.111.0-rc.1'},
       {id: 'minimax', size: 0.5, partial: 'v1.107.0-rc.1'},
       {id: 'github_copilot', size: 0.5},
@@ -178,7 +178,7 @@ export const COMPONENTS = [
     text: 'DB access',
     work: [
       {id: 'registry', text: 'Query registry and Python codegen', size: 3, partial: 'v1.109.0-rc.1'},
-      {id: 'executor', text: 'Python runtime and PrismaExecutor', size: 2},
+      {id: 'executor', text: 'Python runtime and PrismaExecutor', size: 2, partial: 'v1.112.0-rc.1'},
       {id: 'ci', text: 'Schema and codegen checks in CI', size: 1},
       {id: 'gateway-queries', text: 'Key, end user and spend queries', size: 2, partial: 'v1.109.0-rc.1'},
     ],
@@ -189,8 +189,8 @@ export const COMPONENTS = [
     id: 'prisma',
     text: 'Python off Prisma',
     work: [
-      {id: 'raw-sql', text: 'Raw SQL sites on shared queries', size: 4},
-      {id: 'orm', text: 'ORM calls on shared queries', size: 6},
+      {id: 'raw-sql', text: 'Raw SQL sites on shared queries', size: 4, partial: 'v1.112.0-rc.1'},
+      {id: 'orm', text: 'ORM calls on shared queries', size: 6, partial: 'v1.112.0-rc.1'},
       {id: 'asyncpg', text: 'asyncpg executor, Prisma client removed', size: 2},
       {id: 'migrations', text: 'Migrations off Prisma', size: 3},
     ],
@@ -203,10 +203,10 @@ export const COMPONENTS = [
       {id: 'azure', text: 'Azure auth', size: 1, done: 'v1.102.0-rc.1'},
       {id: 'gcp', text: 'Google Cloud auth', size: 1, done: 'v1.102.0-rc.1'},
       {id: 'secret-managers', text: 'Secret managers', size: 2, partial: 'v1.106.0-rc.1'},
-      {id: 'key-lookup', text: 'Virtual key lookup and cache', size: 2, partial: 'v1.105.0-rc.1'},
-      {id: 'invalidation', text: 'Key cache invalidation across hosts', size: 1},
+      {id: 'key-lookup', text: 'Virtual key lookup and cache', size: 2, partial: 'v1.105.0-rc.1', done: 'v1.112.0-rc.1'},
+      {id: 'invalidation', text: 'Key cache invalidation across hosts', size: 1, done: 'v1.112.0-rc.1'},
       {id: 'authorization', text: 'Shared authorization crate', size: 3, partial: 'v1.105.0-rc.1'},
-      {id: 'jwt', text: 'JWT auth', size: 2},
+      {id: 'jwt', text: 'JWT auth', size: 2, partial: 'v1.112.0-rc.1'},
     ],
   },
   {
@@ -232,7 +232,7 @@ export const COMPONENTS = [
       {id: 'strategies', text: 'Shared routing strategy crate', size: 3, done: 'v1.110.0-rc.1'},
       {id: 'health', text: 'Cooldown and health state', size: 2, done: 'v1.110.0-rc.1'},
       {id: 'fallbacks', text: 'Retries and fallbacks', size: 2, done: 'v1.110.0-rc.1'},
-      {id: 'db-models', text: 'Models stored in DB', size: 1},
+      {id: 'db-models', text: 'Models stored in DB', size: 1, partial: 'v1.113.0-rc.1'},
     ],
   },
   {
@@ -241,7 +241,7 @@ export const COMPONENTS = [
     work: [
       {id: 'logging', text: 'Logging callbacks', size: 1, partial: 'v1.104.0-rc.1'},
       {id: 'payload', text: 'Shared logging payload', size: 4, partial: 'v1.111.0-rc.1'},
-      {id: 'prometheus', text: 'Prometheus', size: 2},
+      {id: 'prometheus', text: 'Prometheus', size: 2, partial: 'v1.113.0-rc.1'},
       {id: 'exporters', text: 'S3 and other exporters', size: 1, partial: 'v1.111.0-rc.1'},
       {id: 'hooks', text: 'Hook pipeline contract', size: 3, partial: 'v1.105.0-rc.1'},
       {id: 'custom-callbacks', text: 'Custom Python callbacks forwarded to Python', size: 1},
@@ -266,7 +266,107 @@ export const COMPONENTS = [
     id: 'config',
     text: 'Config',
     work: [
-      {id: 'db-config', text: 'Config stored in DB', size: 2},
+      {id: 'db-config', text: 'Config stored in DB', size: 2, partial: 'v1.113.0-rc.1'},
+    ],
+  },
+  {
+    // Everything below is outside Major APIs and counts only toward All
+    // inference: routes and features an agent uses or that reach an LLM.
+    id: 'decisions',
+    text: 'Decisions',
+    work: [
+      {id: 'route', text: 'Decisions route', size: 2},
+      {id: 'strategies', text: 'Decision strategies', size: 2},
+    ],
+  },
+  {
+    id: 'bridging',
+    text: 'Bridging across APIs',
+    work: [
+      {id: 'messages-chat', text: 'Messages through Chat completions', size: 2},
+      {id: 'messages-responses', text: 'Messages through Responses', size: 2},
+      {id: 'chat-responses', text: 'Chat completions through Responses', size: 1},
+    ],
+  },
+  {
+    id: 'realtime',
+    text: 'Realtime',
+    work: [
+      {id: 'sessions', text: 'Realtime session handling', size: 4},
+      {id: 'providers', text: 'Realtime providers', size: 4},
+    ],
+  },
+  {
+    id: 'files',
+    text: 'Files and batches',
+    work: [
+      {id: 'files', text: 'Files', size: 2},
+      {id: 'batches', text: 'Batches', size: 2},
+      {id: 'fine-tuning', text: 'Fine-tuning', size: 1},
+    ],
+  },
+  {
+    id: 'media',
+    text: 'Audio and video',
+    work: [
+      {id: 'transcription', text: 'Audio transcription', size: 2},
+      {id: 'speech', text: 'Text to speech', size: 2},
+      {id: 'video', text: 'Video generation', size: 2},
+    ],
+  },
+  {
+    id: 'mcp',
+    text: 'MCP gateway',
+    work: [
+      {id: 'gateway', text: 'MCP gateway', size: 6},
+      {id: 'tool-calls', text: 'Tool calls through the gateway', size: 3},
+    ],
+  },
+  {
+    id: 'autorouter',
+    text: 'Autorouter',
+    work: [
+      {id: 'autorouter', text: 'Autorouter', size: 2},
+    ],
+  },
+  {
+    id: 'guardrails',
+    text: 'Guardrails',
+    work: [
+      {id: 'framework', text: 'Guardrail hooks', size: 4},
+      {id: 'builtin', text: 'Built-in guardrails', size: 8},
+    ],
+  },
+  {
+    id: 'callbacks',
+    text: 'Built-in callbacks',
+    work: [
+      {id: 'builtin', text: 'Remaining built-in logging callbacks', size: 8},
+    ],
+  },
+  {
+    id: 'endpoints',
+    text: 'Other endpoints',
+    work: [
+      {id: 'embeddings', text: 'Embeddings', size: 2},
+      {id: 'images', text: 'Image generation and edits', size: 3},
+      {id: 'rerank', text: 'Rerank', size: 1},
+      {id: 'completions', text: 'Text completions', size: 1},
+      {id: 'ocr', text: 'OCR', size: 1, done: 'v1.102.0-rc.1'},
+      {id: 'count-tokens', text: 'Token counting', size: 1},
+      {id: 'vector-stores', text: 'Vector stores and search', size: 2},
+      {id: 'search', text: 'Web search', size: 1},
+      {id: 'a2a', text: 'Agent to agent', size: 2},
+      {id: 'google', text: 'Google generateContent and interactions', size: 2},
+      {id: 'passthrough', text: 'Provider passthrough routes', size: 4},
+    ],
+  },
+  {
+    id: 'operations',
+    text: 'Operations',
+    work: [
+      {id: 'telemetry', text: 'Telemetry', size: 1},
+      {id: 'jobs', text: 'Background jobs', size: 4},
     ],
   },
 ] as const satisfies readonly ComponentDeclaration[];
@@ -283,6 +383,8 @@ export interface GoalDeclaration {
   id: string;
   text: string;
   endsOn?: IsoDay;
+  // Targets we announced whose day has passed, drawn against the timeline.
+  targets?: readonly Target[];
   // The components the goal covers, in the order the page lists them.
   components: readonly ComponentId[];
   // Describes the scope in the goal picker instead of listing it.
@@ -305,7 +407,10 @@ export interface PlanDeclaration {
 }
 
 const ALL_COMPONENTS = COMPONENTS.map(component => component.id);
-const MAJOR_API_COMPONENTS = ALL_COMPONENTS.filter(id => id !== 'prisma');
+const MAJOR_API_COMPONENTS = [
+  'deploy', 'core', 'messages', 'chat-completions', 'responses', 'features', 'db',
+  'auth', 'budgets', 'spend', 'router', 'logging', 'cache', 'config',
+] as const satisfies readonly ComponentId[];
 
 export const GOALS: readonly GoalDeclaration[] = [
   {
@@ -315,41 +420,102 @@ export const GOALS: readonly GoalDeclaration[] = [
     text: 'Major APIs',
     summary: 'Messages, Chat completions and Responses on the Rust gateway and SDK',
     components: MAJOR_API_COMPONENTS,
+    endsOn: '2027-03-31',
+    // The messages-e2e plan projected about 60% for December 1 (#3153).
+    targets: [{date: '2026-12-01', percent: 60, label: 'Dec 1 target'}],
   },
   {
-    // Almost all Python replaced, every route on Rust. Not scoped yet beyond
-    // Major APIs plus moving Python off Prisma.
-    id: 'all-apis',
-    text: 'All APIs',
+    // Every route an agent uses or that reaches an LLM. Admin APIs stay on
+    // Python and are not counted.
+    id: 'all-inference',
+    text: 'All inference',
+    summary: 'Every request that reaches an LLM, with admin APIs left on Python',
     components: ALL_COMPONENTS,
-    summary: 'Every route on Rust and almost all Python replaced',
-    disabled: true,
+    endsOn: '2027-06-22',
   },
 ];
 
-// Oldest first, one per day, the first after the latest release. The timeline
-// draws each as a grey dot. When its work ships, record the RCs above and drop
-// or revise the plan.
+// Messages features that keep a request on Python today.
+const MESSAGES_FEATURES = [
+  'mock', 'mcp-tools', 'caller-client', 'timeouts', 'agentic-loop', 'tls', 'modify-params',
+  'cache-control-injection', 'workload-identity', 'thinking-retry', 'stream-cost', 'websearch',
+  'interceptors', 'safeguards', 'drop-params', 'extra-body', 'client-headers', 'deployment-hook',
+] as const;
+
+// Monthly milestones, oldest first, one per day, the first after the latest
+// release. Each goal draws only the plans before its end, so a plan on a
+// goal's end day counts toward it but is not drawn. When work ships, record
+// the RCs above and drop or revise the plan.
+// Source: https://app.notion.com/p/43043b8acdab81b0858fe1f9852f5f68
 export const PLANS: readonly PlanDeclaration[] = [
   {
-    // Dates and scope from the Rust Migration Depth First Plan's timeline. The
-    // mapping to catalog items and their percentages is approximate.
-    // Source: https://app.notion.com/p/40343b8acdab80faaa76fce7ab5922b4
-    id: 'db-spend-logs',
-    date: '2026-11-21',
-    label: 'DB + spend logs',
-    description: 'Database access finishes and spend logs are written from Rust. More Messages providers and cost tracking continue.',
-    done: {db: '*', spend: '*'},
+    id: '2027-01',
+    date: '2027-01-31',
+    route: 'messages',
+    label: ['e2e', 'all'],
+    description: 'Messages and Decisions fully on Rust, with all database access.',
+    done: {
+      messages: '*',
+      features: MESSAGES_FEATURES,
+      decisions: '*',
+      db: '*',
+      prisma: '*',
+      operations: ['telemetry'],
+    },
   },
   {
-    // Keep the public target after the internal work dates. Do not assign
-    // additional catalog work to weeks the Notion plan does not scope.
-    id: 'messages-e2e',
-    date: '2026-12-01',
-    route: 'messages',
-    label: ['e2e', 'simple'],
-    description: 'Common Messages requests end to end in Rust, with config loading and key and JWT auth in the gateway. The projected percentage is a rough estimate of the broader migration, based on the shared infrastructure needed for this path.',
-    done: {config: '*', auth: ['key-lookup', 'authorization', 'jwt']},
+    id: '2027-02',
+    date: '2027-02-28',
+    route: 'responses',
+    label: ['e2e', 'all'],
+    description: 'Responses fully on Rust, with all cost calculation, incoming auth and custom callbacks.',
+    done: {
+      responses: '*',
+      features: ['response-ids', 'input-rewrite', 'provider-affinity', 'managed-ids', 'tool-mapping'],
+      auth: '*',
+      spend: '*',
+      logging: ['logging', 'payload', 'hooks', 'custom-callbacks'],
+    },
+  },
+  {
+    id: '2027-03',
+    date: '2027-03-31',
+    route: 'chat',
+    label: ['e2e', 'all'],
+    description: 'Chat completions fully on Rust, with bridging across APIs and every routing strategy.',
+    done: {
+      'chat-completions': '*',
+      features: ['chat-streaming', 'model-list', 'alias-map', 'text-format', 'param-gating', 'prompt-management', 'chat-bridge'],
+      bridging: '*',
+      deploy: '*',
+      core: '*',
+      budgets: '*',
+      router: '*',
+      logging: ['prometheus', 'exporters'],
+      cache: '*',
+      config: '*',
+    },
+  },
+  {
+    id: '2027-04',
+    date: '2027-04-30',
+    label: 'Realtime and MCP',
+    description: 'Realtime sessions, files and batches, audio and video, the MCP gateway and the autorouter on Rust.',
+    done: {realtime: '*', files: '*', media: '*', mcp: '*', autorouter: '*'},
+  },
+  {
+    id: '2027-05',
+    date: '2027-05-31',
+    label: 'Guardrails and endpoints',
+    description: 'Every built-in guardrail and callback, and every remaining endpoint and passthrough, on Rust.',
+    done: {guardrails: '*', callbacks: '*', endpoints: '*'},
+  },
+  {
+    id: '2027-06',
+    date: '2027-06-22',
+    label: 'All inference',
+    description: 'Background jobs on Rust, and every inference request served by Rust.',
+    done: {operations: ['jobs']},
   },
 ];
 

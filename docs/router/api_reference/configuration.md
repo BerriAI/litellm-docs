@@ -13,7 +13,7 @@ import TabItem from '@theme/TabItem';
 The constructor arguments of `litellm.Router`, grouped by what they control. SDK
 users pass them to `Router()`. In proxy `config.yaml` they sit under
 `router_settings`, with `model_list` at the top level.
-`litellm.router_api.router_init_args()` lists every accepted name.
+`litellm.router_api.router_init_args()` lists all the accepted names.
 
 <Tabs groupId="router-config">
 <TabItem value="sdk" label="SDK">
@@ -51,7 +51,7 @@ router_settings:
 fixed for the router's life. Change them with `apply()`, see [Entry
 points](entry_points.md). Where a
 default below says `litellm.<name>`, the value comes from the process settings,
-which the router reads as one `RouterDynamicConfig` snapshot per call.
+which the router interprets as one `RouterDynamicConfig` snapshot per call.
 
 ![The Router constructor arguments grouped into five areas: deployments,
 selection, reliability, state and health](../img/configuration-1.svg)
@@ -64,7 +64,8 @@ selection, reliability, state and health](../img/configuration-1.svg)
 | `model_group_alias` | `{}` | name to group, or `{"model": group, "hidden": true}` |
 | `routing_groups` | None | groups of model groups with their own strategy |
 | `default_litellm_params` | `{}` | merged into every call. The router adds `max_retries: 0` to it |
-| `assistants_config`, `search_tools`, `guardrail_list` | None | non-model resources the router serves |
+| `search_tools`, `guardrail_list` | None | non-model resources the router serves |
+| `assistants_config` | None | accepted and ignored. LiteLLM removed the Assistants API |
 | `ignore_invalid_deployments` | False | skip a bad deployment instead of failing construction |
 
 ## Selection
@@ -80,7 +81,7 @@ selection, reliability, state and health](../img/configuration-1.svg)
 | `default_max_parallel_requests` | None | per-deployment concurrency cap when a deployment sets none |
 | `provider_budget_config` | None | per-provider budgets enforced by the budget limiter filter |
 | `deployment_affinity_ttl_seconds`, `model_group_affinity_config`, `session_affinity_repin_on_failover` | 3600, None, False | sticky routing for sessions and response chains |
-| `default_priority`, `polling_interval` | None, None | the priority scheduler queue, shared through the router's Redis when one is set |
+| `default_priority`, `polling_interval` | None, None | the priority scheduler queue (shared through the router's Redis when one is set) |
 
 ## Reliability
 
@@ -100,7 +101,7 @@ selection, reliability, state and health](../img/configuration-1.svg)
 | `enable_weighted_failover` | False | pick again in the group before falling back, `simple-shuffle` only |
 | `enable_mid_stream_fallback_continuation` | False | continue a broken stream on a fallback group |
 | `cooldown_time` | 5 seconds | how long a deployment stays cooled down |
-| `allowed_fails` | `litellm.allowed_fails` (3) | fails allowed per cooldown window, used only when set explicitly or changed from the default |
+| `allowed_fails` | `litellm.allowed_fails` (3) | fails allowed per cooldown window (only used when set explicitly or changed from the default) |
 | `allowed_fails_policy` | None | allowed fails per error type |
 | `disable_cooldowns` | None | turn cooldowns off |
 
@@ -117,7 +118,7 @@ selection, reliability, state and health](../img/configuration-1.svg)
 
 | Argument | Default | Meaning |
 | --- | --- | --- |
-| `enable_health_check_routing` | False | drop deployments failing background health checks, and with an allowed fails policy ignore cooldowns when they would leave nothing |
+| `enable_health_check_routing` | False | drop deployments failing background health checks, and with an allowed fails policy ignore cooldowns if they would leave nothing |
 | `health_check_staleness_threshold` | None | how old a health result may be and still count |
 | `health_check_ignore_transient_errors` | False | do not mark a deployment unhealthy for transient errors |
 | `background_health_check_model_groups` | None | limit health checks to these groups |
@@ -137,6 +138,7 @@ over the router-wide value.
 | `num_retries` | retries for requests that land here |
 | `max_parallel_requests` | concurrency cap |
 | `timeout`, `stream_timeout` | per-call timeouts |
+| `stream_ttft_timeout` | seconds is the amount of time an async stream may take to reach its first model output before a retry/fallback. See [Timeouts](../../proxy/timeout.md#time-to-first-output-on-streams) |
 | `model_info.team_id` | restrict the deployment to one team |
 | `model_info.blocked` | paused by an admin |
 
@@ -154,5 +156,5 @@ variable of the same name.
 | `SINGLE_DEPLOYMENT_TRAFFIC_FAILURE_THRESHOLD` | 1000 | requests needed before a lone deployment can be cooled down at 100% failures |
 | `ROUTER_MAX_FALLBACKS` | 5 | `max_fallbacks` default |
 | `DEFAULT_REDIS_SYNC_INTERVAL` | 1 | seconds between usage counter pushes to Redis |
-| `DEFAULT_MAX_RETRIES` | 2 | the default retry count elsewhere in LiteLLM. The router uses the OpenAI SDK's value, which is also 2 |
+| `DEFAULT_MAX_RETRIES` | 2 | (the default retry count elsewhere in LiteLLM). The router uses the OpenAI SDK value (which is also 2). |
 | `INITIAL_RETRY_DELAY`, `MAX_RETRY_DELAY`, `JITTER` | 0.5, 8.0, 0.75 | the retry backoff in seconds |

@@ -8,7 +8,7 @@ mdx:
   format: md
 ---
 
-<!-- Generated from BerriAI/litellm-lens-example/claude-code/README.md at d68cea11157f037e43eac02aae76fb70c984b123. Edit the source README. -->
+<!-- Generated from BerriAI/litellm-lens-example/claude-code/README.md at 2038bf88cecef0ed0fcce91cf79efb0794e8fdb5. Edit the source README. -->
 
 # Claude Code
 
@@ -16,7 +16,7 @@ Send your personal Claude Code sessions to [LiteLLM Lens](/docs/proxy/lens) with
 
 ## Prerequisites
 
-You need Claude Code on macOS or Linux, Python 3.10 or later on the `PATH`, and a running [Lens installation](/docs/proxy/lens/deployment). The plugin takes an address and a key. When your Claude Code model calls already go through a LiteLLM gateway connected to Lens, use the gateway address and the LiteLLM key Claude Code already uses. With standalone Lens, use your Lens address and a dedicated Lens tracing key; open **Home** in Lens, choose **Standalone Lens**, and create one. Ask your administrator for a tracing key if you cannot create one. <!-- keep-python-version: Claude Code plugin prerequisite -->
+You need Claude Code on macOS or Linux, Python 3.10 or later on the `PATH`, and a running [Lens installation](/docs/proxy/lens/deployment). The plugin takes an address and a key. When your Claude Code model calls already go through a LiteLLM gateway connected to Lens, use the gateway address and the LiteLLM key Claude Code already uses. With standalone Lens, use your Lens address and a dedicated Lens tracing key; [create a tracing key](/docs/proxy/lens/first-trace#connect-your-agent) in **Agents > Connect agent**. Ask your administrator for a tracing key if you cannot create one. <!-- keep-python-version: Claude Code plugin prerequisite -->
 
 ## Setup
 
