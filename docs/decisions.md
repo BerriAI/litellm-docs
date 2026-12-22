@@ -298,7 +298,7 @@ A question the model will not answer comes back as `{"type": "refusal", "name": 
 
 ### Image input
 
-OpenAI, Gemini, Vertex AI, Cloudflare Clef, Nace, Eevo and TypeSafe models take `input_image` parts, TypeSafe only with the [images header](#typesafe-images-box-questions-and-long-context), [Eevo](#eevo) only as PNG or JPEG, and [Nace](./providers/nace.md#images) only as data URLs, on every model id except `drex-v2.0`. `image_url` is an image URL or a data URL, and `detail` is optional and only used by OpenAI.
+OpenAI, Gemini, Vertex AI, Cloudflare Clef, Nace, Eevo and TypeSafe all take `input_image` parts. TypeSafe only takes them with the [images header](#typesafe-images-box-questions-and-long-context). [Eevo](#eevo) only takes them as PNG or JPEG. [Nace](./providers/nace.md#images) only takes them as data URLs, on every model id except `drex-v2.0`. `image_url` is an image URL or a data URL. `detail` is optional and only used by OpenAI.
 
 ```bash showLineNumbers
 curl -X POST 'http://0.0.0.0:4000/v1/decisions' \
@@ -543,7 +543,7 @@ curl -X POST 'http://0.0.0.0:4000/v1/systemone' \
 -d @request.json
 ```
 
-LiteLLM looks at the cost map to determine which models get the clips and the cost map in that case marks `gemini/gemini-decision-1`, `gemini/gemini-decision-2`, `vertex_ai/gemini-decision-2` and `cloudflare/clef-omni`, and marks `bivia/dec-1` and `bivia/bivia` for audio clips only. The cost map bundled in the versions prior to `v1.116.0-rc.1` doesn't contain `gemini/gemini-decision-2` so a proxy using that map would need [the deployment flags on the Gemini page](./providers/gemini.md#decisions). Clips being sent to another model get a 400 that names `audio` or `videos` prior to the provider being called at all. With `drop_params` on, LiteLLM just drops the clips (whether malformed or not) and passes on the rest of the request. Deployments on `openai/` and `azure/` will simply reject the clips irrespective of what the flags say.
+LiteLLM looks at the cost map to work out which models get the clips and in that scenario the cost map marks `gemini/gemini-decision-1`, `gemini/gemini-decision-2`, `vertex_ai/gemini-decision-2` and `cloudflare/clef-omni`, and marks `bivia/dec-1` and `bivia/bivia` for audio clips only. The cost map bundled in the versions prior to `v1.116.0-rc.1` doesn't have `gemini/gemini-decision-2` in it so a proxy using that map would require [the deployment flags on the Gemini page](./providers/gemini.md#decisions). Clips being sent to another model get a 400 which names either `audio` or `videos` prior to the provider even being called. With `drop_params` on, LiteLLM just drops the clips (whether they're malformed or not) and passes the rest of the request on. Deployments on `openai/` and `azure/` will just reject the clips regardless of what the flags say.
 
 ### Audio and video on other deployments
 
