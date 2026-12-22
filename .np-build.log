@@ -1,0 +1,55 @@
+
+> my-website@0.0.0 build
+> node scripts/build.cjs
+
+[build] Rendering up to 2 pages at a time
+[INFO] [en] Creating an optimized production build...
+Fontconfig error: Cannot load default config file: No such file: (null)
+[social-cards] Ready: 1256 page previews (1256 rendered, 0 from cache)
+[WARNING] Docusaurus site warnings:
+- Your site is using the SWC js loader. You can safely remove the Babel config file at `babel.config.js`.
+Browserslist: browsers data (caniuse-lite) is 8 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+[webpackbar] ℹ Compiling Client
+20:44:46 memguard KILL pid=15972 rss=0.0110168GB swap_used=24357.88MB
+You are trying to configure removeTitle which is not part of preset-default.
+Try to put it before or after, for example
+
+plugins: [
+  {
+    name: 'preset-default',
+  },
+  'removeTitle'
+]
+
+You are trying to configure removeViewBox which is not part of preset-default.
+Try to put it before or after, for example
+
+plugins: [
+  {
+    name: 'preset-default',
+  },
+  'removeViewBox'
+]
+
+[ERROR] Error: ENOSPC: no space left on device, open '/Users/kirankashalkar/dev/litellm-docs-needlepath-r8/build/assets/ideal-img/ui_tour_keys_dark.3c3aeee.1280.png'
+
+[ERROR] Error: Unable to build website for locale en.
+    at tryToBuildLocale (/Users/kirankashalkar/dev/litellm-docs-needlepath-r8/node_modules/@docusaurus/core/lib/commands/build/build.js:78:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async /Users/kirankashalkar/dev/litellm-docs-needlepath-r8/node_modules/@docusaurus/core/lib/commands/build/build.js:34:9
+    at async mapAsyncSequential (/Users/kirankashalkar/dev/litellm-docs-needlepath-r8/node_modules/@docusaurus/utils/lib/jsUtils.js:21:24)
+    at async Command.build (/Users/kirankashalkar/dev/litellm-docs-needlepath-r8/node_modules/@docusaurus/core/lib/commands/build/build.js:33:5)
+    at async Promise.all (index 0)
+    at async runCLI (/Users/kirankashalkar/dev/litellm-docs-needlepath-r8/node_modules/@docusaurus/core/lib/commands/cli.js:56:5)
+    at async file:///Users/kirankashalkar/dev/litellm-docs-needlepath-r8/node_modules/@docusaurus/core/bin/docusaurus.mjs:44:3 {
+  [cause]: [Error: ENOSPC: no space left on device, open '/Users/kirankashalkar/dev/litellm-docs-needlepath-r8/build/assets/ideal-img/ui_tour_keys_dark.3c3aeee.1280.png'] {
+    errno: -28,
+    code: 'ENOSPC',
+    syscall: 'open',
+    path: '/Users/kirankashalkar/dev/litellm-docs-needlepath-r8/build/assets/ideal-img/ui_tour_keys_dark.3c3aeee.1280.png'
+  }
+}
+[INFO] Docusaurus version: 3.8.1
+Node version: v26.4.0
