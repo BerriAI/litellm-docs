@@ -2313,6 +2313,7 @@ const providersSidebar = {
     "providers/llamagate",
     "providers/lyceum",
     "providers/manus",
+    "providers/meragpt",
     "providers/meta",
     "providers/meta_llama",
     "providers/microsoft_365_copilot",
