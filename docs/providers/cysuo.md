@@ -9,7 +9,7 @@ import TabItem from '@theme/TabItem';
 
 # Cysuo
 
-<SinceVersion v="1.116.0" />
+<SinceVersion v="1.117.0" />
 
 ## Overview
 
