@@ -3,7 +3,7 @@ import TabItem from '@theme/TabItem';
 
 # Bineric
 
-<SinceVersion v="1.112.0" />
+<SinceVersion v="1.117.0" />
 
 ## Overview
 
@@ -17,7 +17,7 @@ import TabItem from '@theme/TabItem';
 
 <br />
 
-The `bineric` provider needs a LiteLLM build that contains [LiteLLM #51621](https://github.com/BerriAI/litellm/pull/51621).
+The `bineric` provider needs a LiteLLM build that contains [LiteLLM #60476](https://github.com/BerriAI/litellm/pull/60476).
 
 ## EU hosting
 
