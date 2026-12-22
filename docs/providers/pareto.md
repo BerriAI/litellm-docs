@@ -17,7 +17,7 @@ The `pareto` provider works <SinceVersion v="1.117.0" />.
 | API key environment variable | `PARETO_API_KEY` |
 | Default API base | `https://api.paretoinference.com/v1` |
 | Optional API base override | `PARETO_API_BASE` or the `api_base` parameter |
-| Upstream endpoint | `/chat/completions` |
+| Upstream endpoints | `/chat/completions`, `/responses`, `/messages` |
 | Provider documentation | [Pareto Inference docs](https://docs.paretoinference.com) |
 
 :::info Streaming by default
@@ -105,6 +105,28 @@ The proxy streams OpenAI-format chunks and ends with `data: [DONE]`.
 
 If your proxy requires authentication, also send `Authorization: Bearer <your-litellm-key>`. This is your LiteLLM key, not your Pareto API key.
 
-LiteLLM also accepts streamed [Anthropic Messages](/docs/anthropic_unified) and [Responses API](/docs/response_api) requests for Pareto models through its translation layer. These requests use Pareto's chat completions endpoint.
+LiteLLM sends streamed [Anthropic Messages](/docs/anthropic_unified) and [Responses API](/docs/response_api) requests for Pareto models to Pareto's own `/messages` and `/responses` endpoints, so Claude Code and Codex get their thinking blocks back with the signatures Pareto expects in the next turn.
 
 Pareto Inference is also listed in the Admin UI, under Models, then Add Model.
+
+## Values Pareto rejects
+
+LiteLLM answers these values with a 400 error before it calls Pareto, since Pareto rejects them:
+
+| Parameter | API | Accepted value |
+|-----------|-----|----------------|
+| `n` | Chat completions | `1` |
+| `store` | Chat completions and Responses | `false` |
+| `background` | Responses | `false` |
+| `previous_response_id` | Responses | None |
+
+To drop these values instead, set `drop_params` in `config.yaml`:
+
+```yaml
+litellm_settings:
+  drop_params: true
+```
+
+With that setting, a chat request with `"n": 2` returns one choice instead of a 400 error.
+
+Pareto does not store responses, so send the whole conversation in `input` with every Responses API request instead of `previous_response_id`. Codex already does this.
