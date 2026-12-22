@@ -13,7 +13,7 @@ import TabItem from '@theme/TabItem';
 | Provider Route on LiteLLM | `bineric/` |
 | Link to Provider Doc | [Bineric API documentation ↗](https://bineric.com/platform/docs) |
 | Base URL | `https://api.bineric.com/v1` |
-| Supported Operations | [`/chat/completions`](#usage---litellm-python-sdk), [`/v1/systemone`](#zuse-decision-models) for Zuse |
+| Supported Operations | [`/chat/completions`](#usage---litellm-python-sdk), [`/v1/messages`](#anthropic-v1messages-and-claude-code), [`/v1/systemone`](#zuse-decision-models) for Zuse |
 
 <br />
 
@@ -46,7 +46,7 @@ Zuse models answer typed questions instead of generating text, so they use `/v1/
 os.environ["BINERIC_API_KEY"] = ""  # your Bineric API key
 ```
 
-Get an API key from [platform.bineric.com](https://platform.bineric.com). Set `BINERIC_API_BASE` only if you route through your own gateway. The chat models and Zuse read the same two variables.
+Get an API key from [platform.bineric.com](https://platform.bineric.com). Set `BINERIC_API_BASE` only if you route through your own gateway, and keep the `/v1` at the end of it. The chat models and Zuse read the same two variables.
 
 ## Usage - LiteLLM Python SDK
 
@@ -152,6 +152,30 @@ curl http://localhost:4000/v1/chat/completions \
 </TabItem>
 </Tabs>
 
+## Anthropic `/v1/messages` and Claude Code
+
+Bineric serves the Anthropic Messages API itself, so LiteLLM sends `/v1/messages` requests to it without translating them. Settings such as `thinking` and `cache_control` reach Bineric, and this works for every Bineric chat model, Claude or not.
+
+```bash showLineNumbers title="Messages via Proxy - cURL"
+curl http://localhost:4000/v1/messages \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -d '{
+    "model": "claude-haiku-5.5",
+    "max_tokens": 2048,
+    "thinking": {"type": "enabled", "budget_tokens": 1024},
+    "messages": [{"role": "user", "content": "Hva er hovedstaden i Norge?"}]
+  }'
+```
+
+To use Claude Code through the proxy, point it at LiteLLM and pick a model from your `model_list`:
+
+```bash showLineNumbers title="Claude Code"
+export ANTHROPIC_BASE_URL=http://localhost:4000
+export ANTHROPIC_AUTH_TOKEN=$LITELLM_API_KEY
+claude --model claude-haiku-5.5
+```
+
 ## Zuse decision models
 
 Zuse is Bineric's own European decision model. It reads a text and answers typed questions about it with probabilities instead of generated text, such as a yes/no probability or a pick from a fixed list. It is trained on European languages and hosted in the EU. Zuse takes the Jev request format, so LiteLLM serves it on [`/v1/systemone`](../decisions.md) like the other decision providers. Both `zuse-27b` and `zuse-9b` read documents up to 65,536 tokens. Both are priced per input token, with no output tokens.
@@ -221,4 +245,4 @@ See [Decisions](../decisions.md) for every question type and for the OpenAI-form
 
 ## Cost tracking
 
-LiteLLM's cost map has Bineric's per-token prices, so chat and Zuse calls report their cost in the `x-litellm-response-cost` header. When a Bineric response carries `usage.cost`, LiteLLM bills that figure instead. One model, `deep-research`, is priced per request instead of per token. It has no cost map row and records $0 unless the response reports `usage.cost`, so budgets do not count it.
+LiteLLM's cost map has Bineric's per-token prices, so chat and Zuse calls report their cost in the `x-litellm-response-cost` header. When a Bineric response carries `usage.cost`, on `/chat/completions` or `/v1/messages`, LiteLLM bills that figure instead. One model, `deep-research`, is priced per request instead of per token. It has no cost map row, so LiteLLM bills the `usage.cost` Bineric returns for it, and a response without `usage.cost` records $0.
