@@ -355,7 +355,7 @@ Restoring is the last thing LiteLLM does to a reply. Every other guardrail, call
 
 **Streaming.** Restored text leaves in batches of five chunks. A tool call is held until the stream ends and then sent with the real values, so set `keepalive_seconds` on the model if clients time out while a long one is generated.
 
-**Escaping.** Values written into tool call arguments, and into replies requested with `response_format` `json_object` or `json_schema`, are JSON-escaped so the JSON stays valid. Reasoning text and audio transcripts are passed on with their placeholders, and log probabilities are left out of a restored reply.
+**Escaping.** Values written into tool call arguments, and into replies requested with `response_format` `json_object` or `json_schema`, are JSON-escaped so the JSON stays valid. Reasoning text, audio transcripts and what a tool the provider runs itself gives back, such as the output of a code execution, are passed on with their placeholders. Log probabilities are left out of a restored reply.
 
 ### Static and dynamic headers
 
