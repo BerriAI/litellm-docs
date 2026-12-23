@@ -943,7 +943,7 @@ class LitellmUserRoles(str, enum.Enum):
 
 <SinceVersion v="1.114.0" />
 
-Call `POST /team/key/bulk_generate` to create one virtual key per member of a team, owned by each member. Pass `team_id` with either an explicit `user_ids` list or `all_members_without_key: true`. Optional `key_fields` are applied to every generated key, `key_alias_template` names each key (must contain `{user_id}` and may contain `{team_id}`), and `send_invite_email: true` emails each member their key and reports per-member `email_status`.
+Call `POST /team/key/bulk_generate` to create one virtual key per member of a team, owned by each member. Pass `team_id` with either an explicit `user_ids` list or `all_members_without_key: true`. Optional `key_fields` are applied to every generated key and accept only `duration`, `models`, `max_budget`, `budget_duration`, `tpm_limit`, `rpm_limit`, `max_parallel_requests`, `tags`, and `metadata` (other fields such as `guardrails` are rejected). `key_alias_template` names each key (must contain `{user_id}` and may contain `{team_id}`), and `send_invite_email: true` emails each member their key and reports per-member `email_status`.
 
 ```bash
 curl --location 'http://0.0.0.0:4000/team/key/bulk_generate' \
@@ -958,7 +958,7 @@ curl --location 'http://0.0.0.0:4000/team/key/bulk_generate' \
   }'
 ```
 
-Each member goes through the same checks as `/key/generate`, and one member failing does not stop the rest. With `all_members_without_key: true`, members who already own an active (non-blocked, non-expired) key in the team are skipped, and at most 500 members are processed per call (`members_remaining` reports how many remain so you can repeat the call). Proxy admins can call this endpoint directly; team admins can call it when a proxy admin adds `create_member_keys` to `team_admin_editable_team_fields`.
+Each member goes through the same checks as `/key/generate`, and one member failing does not stop the rest. Members who already own an active (non-blocked, non-expired) key in the team are skipped whether you pass `all_members_without_key: true` or `user_ids`. At most 500 members are processed per call: passing more than 500 `user_ids` returns `400` with no `members_remaining`, whereas `all_members_without_key: true` processes up to 500 per call and returns `members_remaining` so you can repeat the call. Proxy admins can call this endpoint directly; team admins can call it when a proxy admin adds `create_member_keys` to `team_admin_editable_team_fields`.
 
 ## **Next Steps - Set Budgets, Rate Limits per Virtual Key**
 
