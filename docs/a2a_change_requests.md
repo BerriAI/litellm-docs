@@ -105,4 +105,4 @@ With [alerting](./proxy/alerting.md) set up, LiteLLM sends `agent_change_propose
 
 ## Control plane
 
-The Admin UI of a control plane has no Agents page. Use the Admin UI of the proxy that serves the agents, or the API.
+When you open a proxy from the Admin UI of a control plane, its Agents page does not show the change request buttons. Use that proxy's own Admin UI or API instead.
