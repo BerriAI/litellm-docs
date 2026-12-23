@@ -1,6 +1,17 @@
 [
   {
     "folders": [
+      "v1.108.34"
+    ],
+    "title": "LiteLLM v1.108.34 (LTS) tightens SSO email matching and fixes guardrails",
+    "points": [
+      "A first SSO or JWT sign-in links by email only to a user with that exact email and no other sign-in ID.",
+      "Before you upgrade, set `LITELLM_EMAIL_FALLBACK_LINKS_ANY_USER=true` if your identity provider marks emails unverified and first sign-ins must link to existing users.",
+      "Guardrails on `/v1/messages` keep Claude Code system prompts intact, and spend tracking no longer pins database connections behind AWS RDS Proxy."
+    ]
+  },
+  {
+    "folders": [
       "v1.114.2"
     ],
     "title": "LiteLLM v1.114.2 puts spend reconciliation and prompt cache alerts behind flags",
@@ -219,17 +230,6 @@
       "Bedrock Invoke calls now send the requested service tier and bill at the tier Bedrock served, instead of the default rate.",
       "Any casing of the `Bearer` scheme now authenticates on realtime and HTTP routes.",
       "Vertex streams with `streamFunctionCallArguments` on no longer fail with `KeyError: 'args'`."
-    ]
-  },
-  {
-    "folders": [
-      "v1.112.2"
-    ],
-    "title": "LiteLLM v1.112.2 fixes key auth behind PgBouncer and startup on read-only pods",
-    "points": [
-      "Key auth works again behind a self-managed PgBouncer, broken since v1.112.0.",
-      "The proxy starts on pods with a read-only root filesystem and no writable temp directory.",
-      "`/v1beta/agents` now answers 400 when a request sets `api_base`, so set `GEMINI_API_BASE` on the proxy instead."
     ]
   }
 ]
