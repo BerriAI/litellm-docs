@@ -11,12 +11,12 @@ Sign in from the `lite` CLI to get a credential for the LiteLLM Gateway. The CLI
 
 ### Configuration
 
-#### JWT Token Expiration
+#### Token expiration {#jwt-token-expiration}
 
 By default CLI auth tokens expire after **24 hours**. You can customize this expiry time by setting the `LITELLM_CLI_JWT_EXPIRATION_HOURS` env var when you start your LiteLLM Proxy:
 
 ```bash
-# Set CLI JWT tokens to expire after 48 hours
+# Set CLI tokens to expire after 48 hours
 export LITELLM_CLI_JWT_EXPIRATION_HOURS=48
 litellm --config config.yaml
 ```
@@ -171,7 +171,7 @@ The classic `lite login` flow and virtual API keys continue to work exactly as t
 
 The key and the refresh token both get into your OS keychain (same place that `lite login` puts the key) and the remainder of the record goes to `~/.litellm/token.json` (mode `0600`). Next to the `base_url`, `user_id` and `user_role` fields that `lite login` writes, there's a `--pkce` record which also contains `expires_at`, `client_id`, `token_endpoint`, `revocation_endpoint`, `resource` and `team_id`, none of which in themselves will give you a key. On a machine with no usable keychain the key and the refresh token fall back into that same file and `lite login` will indicate that. Treat `~/.litellm/token.json` as sensitive whenever it does as anyone who can read it can use it to exchange the refresh token for a working key. A `--pkce` login with an earlier `lite` will leave its refresh token in the file until the next `lite` command comes along and reads it and moves it into the keychain.
 
-The key expires at `LITELLM_CLI_JWT_EXPIRATION_HOURS` (24 hours by default, see [JWT Token Expiration](#jwt-token-expiration)). You don't need to log in again when it does as the next `lite` command which requires the key will simply renew it using the refresh token and store the new key/refresh token pair. Each renewal will rotate the refresh token and a refresh token that has already been used will be rejected.
+The key expires at `LITELLM_CLI_JWT_EXPIRATION_HOURS` (24 hours by default, see [Token expiration](#jwt-token-expiration)). You don't need to log in again when it does as the next `lite` command which requires the key will simply renew it using the refresh token and store the new key/refresh token pair. Each renewal will rotate the refresh token and a refresh token that has already been used will be rejected.
 
 ### Use the credential from other tools
 
