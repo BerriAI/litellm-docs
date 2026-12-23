@@ -173,6 +173,8 @@ The listing uses the deployment's `api_key` and `api_base`, then `OPENROUTER_API
 
 ## OpenAI-compatible servers
 
+<SinceVersion v="1.117.0" />
+
 With `check_provider_endpoint: true` an `openai/*` deployment where the `api_base` is pointing at an OpenAI compatible server (e.g. vLLM, Baseten) will show each id that the server returns under the wildcard prefix. If the server's own id starts with `openai/` (e.g. `openai/gpt-oss-120b`) then the name that appears in the list will have that segment repeated (i.e. `openai/openai/gpt-oss-120b`). The proxy strips off the first `openai/` and passes `openai/gpt-oss-120b` on to the server.
 
 ```yaml
