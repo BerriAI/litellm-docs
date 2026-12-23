@@ -72,7 +72,7 @@ asyncio.run(completion())
 - `async_post_call_success_hook` - Access user data + modify responses
 - `async_pre_call_hook` - Modify requests before sending
 
-Proxy hooks receive the caller as `user_api_key_dict`. For a developer signed in through the Claude Code gateway or `lite login`, [Identify the developer in a custom callback](../tutorials/claude_code_gateway_reference.md#identify-the-developer-in-a-custom-callback) lists the fields that name them.
+Proxy hooks take the caller as `user_api_key_dict`. For a developer signed in via the Claude Code gateway or `lite login`, [Identify the developer in a custom callback](../tutorials/claude_code_gateway_reference.md#identify-the-developer-in-a-custom-callback) will list the fields that name them.
 
 ### Per-Attempt Deployment Hooks
 
