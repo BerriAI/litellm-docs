@@ -9,6 +9,8 @@ import TabItem from '@theme/TabItem';
 
 # LiteLLM Tool Search
 
+<SinceVersion v="1.117.0" />
+
 Add `{"type": "litellm_tool_search"}` to `tools` and LiteLLM keeps the rest of your tools out of the prompt until the model searches for them. It works with any model, covers your own functions and the MCP tools on your LiteLLM gateway, and needs no proxy config.
 
 ![litellm_tool_search against loading every tool, 250 tools and 50 tasks](/img/tool_search/1_tool_search_vs_all_tools.png)

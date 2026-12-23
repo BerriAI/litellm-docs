@@ -11,8 +11,8 @@ custom_hero: true
 image: /img/tool_search/1_tool_search_vs_all_tools.png
 ---
 
+import ToolSearchHero from './components/ToolSearchHero';
 import {
-  LaunchHero,
   LaunchBody,
   BenchmarkTabs,
   ChartCard,
@@ -23,20 +23,17 @@ import {
 import bench from './data/benchmarks.json';
 import evals from './data/evals.json';
 
-<LaunchHero
-  left="Tool"
-  right="Search"
-  title="LiteLLM Tool Search: load tools on demand from the AI Gateway"
-  subtitle="One tool type, any model, your functions and your MCP servers"
-  kicker="Engineering / December 2026"
-  date="December 23, 2026"
-/>
+<ToolSearchHero title="LiteLLM Tool Search: load tools on demand from the AI Gateway" />
+
+<LaunchBody>
+
+Ships in LiteLLM v1.117.0, which is not released yet. The code is in [PR #60829](https://github.com/BerriAI/litellm/pull/60829) and [PR #60830](https://github.com/BerriAI/litellm/pull/60830).
+
+</LaunchBody>
 
 {/* truncate */}
 
 <LaunchBody>
-
-Not in a stable release yet. It ships with [PR #60829](https://github.com/BerriAI/litellm/pull/60829) and [PR #60830](https://github.com/BerriAI/litellm/pull/60830), and the first LiteLLM release that includes them will be named here once they merge.
 
 An agent with 250 tools sends all 250 definitions on every request, which on our catalog is about 50,000 input tokens before the model reads a word of the task. LiteLLM Tool Search fixes that with one line. Add `{"type": "litellm_tool_search"}` to `tools` and the AI Gateway keeps the rest of your tools out of the prompt until the model asks for them.
 
