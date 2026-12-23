@@ -50,11 +50,15 @@ This release is published as [`ghcr.io/berriai/litellm:v1.115.1`](https://github
 
 `v1.115.1` is a patch release on top of [`v1.115.0`](/release_notes/v1.115.0/v1-115-0). It adds the `scim_settings.attribute_mapping.userName` setting and no database migrations.
 
+Before you upgrade, put a non-empty password in `DATABASE_URL` if you run both the bundled PgBouncer pooler and the collector sidecar with an empty one. PgBouncer 1.26.2 refuses empty-password logins, so the collector would exit at startup. Both features are off by default.
+
 ### What's Changed
 
 - **Packaging:** Fixed `/ui` returning 404 after `pip install 'litellm[proxy]'` by putting the Admin UI back in the published wheel, broken since v1.114.0 - [PR #60755](https://github.com/BerriAI/litellm/pull/60755)
 - **Keys, teams and auth:** Added `scim_settings.attribute_mapping.userName: user_id` so Entra SCIM updates stop hitting `DuplicateTargetEntries` - [PR #59721](https://github.com/BerriAI/litellm/pull/59721), [PR #59819](https://github.com/BerriAI/litellm/pull/59819)
 - **Fireworks AI:** Fixed `/v1/messages`, `generateContent`, and Interactions dropping the FireRouter served model and trace ID response headers - [PR #59339](https://github.com/BerriAI/litellm/pull/59339)
+- **Deployment:** Changed the bundled PgBouncer to 1.26.2, which refuses logins with an empty password - [PR #61154](https://github.com/BerriAI/litellm/pull/61154), [PR #51470](https://github.com/BerriAI/litellm/pull/51470)
+- **Deployment:** Improved Docker images by updating the Wolfi base image to glibc 2.44-r39 - [PR #60782](https://github.com/BerriAI/litellm/pull/60782)
 - **Dependencies:** Updated `papaparse`, `es-toolkit`, and `semver` in the Admin UI, and `sqlparse`, `sphinx`, and `docutils` in optional extras - [PR #59884](https://github.com/BerriAI/litellm/pull/59884)
 
 Each change is a backport to the 1.115 stable line, linked above. {/* keep-version-note */}

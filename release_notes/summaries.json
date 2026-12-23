@@ -7,7 +7,8 @@
     "points": [
       "`/ui` works again on pip installs, which returned 404 since v1.114.0.",
       "Entra SCIM can return the LiteLLM user ID as `userName` when `scim_settings.attribute_mapping.userName` is `user_id`.",
-      "`/v1/messages`, `generateContent`, and Interactions return the FireRouter served model and trace ID headers."
+      "`/v1/messages`, `generateContent`, and Interactions return the FireRouter served model and trace ID headers.",
+      "Before you upgrade, set a non-empty password in `DATABASE_URL` if you use both the bundled PgBouncer and the collector sidecar."
     ]
   },
   {
