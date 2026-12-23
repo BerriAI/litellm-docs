@@ -1219,7 +1219,7 @@ Filter LiteLLM's Redis and Postgres spans while keeping the rest of the OpenTele
 | Environment variable | YAML key under `callback_settings.otel` | What it controls |
 | --- | --- | --- |
 | `LITELLM_OTEL_EXCLUDED_SERVICES` | `excluded_services` | Datastores to exclude, including within requests. Use `redis,postgres` in env or a YAML list. Defaults to empty. |
-| `LITELLM_OTEL_EXCLUDED_SERVICES_SCOPE` | `excluded_services_scope` | `tenant` (default): key/team destinations only. `operator`: proxy-wide exporters only. `all`: both. |
+| `LITELLM_OTEL_EXCLUDED_SERVICES_SCOPE` | `excluded_services_scope` | <SinceVersion v="1.115.0" /> `tenant` (default): key/team destinations only. `operator`: proxy-wide exporters only. `all`: both. |
 | `LITELLM_OTEL_EMIT_BACKGROUND_SERVICE_SPANS` | `emit_background_service_spans` | Independently set to `false` to suppress standalone service and job spans, including post-response roots, for both operator and tenant. Defaults to `true`. |
 
 For example, exclude Redis and Postgres from both destinations:

@@ -159,10 +159,12 @@ The rest of the operations:
 | Operation | Route | Notes |
 | --- | --- | --- |
 | List models | `GET /model/info` | Returns the full model list with API keys masked |
-| Update a model | `PATCH /model/{model_id}/update` | Change `litellm_params` or `model_info` for an existing model. The older `POST /model/update` changes `litellm_params` only |
+| Update a model | `PATCH /model/{model_id}/update` | Change `litellm_params` or `model_info` for an existing model. Prefer this route over the older `POST /model/update` |
 | Delete a model | `POST /model/delete` | Body `{"id": "<model_id>"}`, admin only. This is a POST; there is no DELETE-verb route |
 
 You can attach arbitrary `model_info` fields when you create or update a model, and they pass straight through to `GET /model/info` alongside the mapped cost and context data. That is the mechanism for annotating models with your own metadata, such as an owning team, a description, or a version, and reading it back programmatically.
+
+<SinceVersion v="1.115.0" /> The older `POST /model/update` keeps stored `litellm_params` that you omit. To remove an extra parameter such as `guardrails`, send it as `null`. For a declared parameter, such as `use_in_pass_through`, `null` restores a non-null default or keeps the stored value if there is no non-null default. In particular, `null` does not clear a stored credential. Use `litellm_params_to_remove` on the PATCH route to remove a parameter by name.
 
 ## Reject chat calls on non-chat models
 

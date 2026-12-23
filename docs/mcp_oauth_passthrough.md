@@ -253,6 +253,8 @@ When checks are configured on a server, LiteLLM rejects missing, malformed, expi
 
 ## Team attribution on passthrough servers {#team-attribution-on-passthrough-servers}
 
+<SinceVersion v="1.115.0" />
+
 Set `general_settings.mcp_passthrough_trust_team_header: true` to record a caller-supplied `x-litellm-team-id` header in spend logs for `true_passthrough` and `oauth_delegate` MCP requests.
 
 ```yaml title="config.yaml" showLineNumbers

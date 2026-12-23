@@ -229,6 +229,7 @@ Add [RPS and TPS targets](./autoscaling.md#scale-on-requests-and-tokens-per-pod)
 | `gateway.config.proxy_config` | `{}` | LiteLLM YAML configuration loaded by gateway and backend. See [Configuration](../configuration/overview.md). |
 | `<component>.logLevel` | `INFO` | Component log level. |
 | `<component>.extraEnv`, `envSecrets`, `envConfigMaps` | All `[]` | Environment variables and existing Secret or ConfigMap names. |
+| `<component>.extraEnvMap` | `{}` | <SinceVersion v="1.115.0" /> Literal environment variables keyed by name for `gateway`, `backend`, `ui`, and `migrationJob`. Layered values files merge these keys. A map entry overrides the same name in `extraEnv`; a null entry omits that variable. Keep `valueFrom` entries in `extraEnv`. |
 | `<component>.volumes`, `volumeMounts` | Both `[]` | Extra Kubernetes volumes and container mounts. |
 | `<component>.service.type` | `ClusterIP` | Kubernetes Service type. |
 | `gateway.service.port`, `backend.service.port`, `ui.service.port` | `4000`, `4001`, `3000` | Service ports. The monolith uses `gateway.service.port`. |

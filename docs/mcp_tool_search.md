@@ -125,6 +125,8 @@ Both handlers go down the same filtered catalog and dispatch path as the normal 
 
 ### Ranking
 
+<SinceVersion v="1.115.0" /> To override the proxy-wide ranking for a virtual key or team, set `object_permission.mcp_tool_search_ranking` to `keyword` or `embedding`. For embedding ranking, set `object_permission.mcp_tool_search_embedding_model` to a model the key can use. LiteLLM resolves each override from the key first, then the team, then the proxy-wide settings. If embedding ranking is selected without an available model, the search returns an error instead of falling back to keywords.
+
 `mcp_tool_search` ranks the caller's reachable tools in one of two modes (selected by `litellm_settings.mcp_tool_search.embedding_model`). Both modes search the text `name + "\n" + description` of each tool.
 
 **Keyword (default, `embedding_model` unset).**: no embeddings, no extra dependency. The proxy lowercases the query, splits it on whitespace and scores each tool on how many query tokens appear as a substring of its lowercased name and description. A tool containing both `add` and `numbers` scores 2, one containing just `add` scores 1 and those scoring 0 are dropped. The rest are sorted by score (ties kept in catalog order) and the first `top_k` are returned. A query has to have a token in common with the tool text so `"exchange"` will find a tool described as "Get the latest foreign exchange rates" but `"FX"` will not.

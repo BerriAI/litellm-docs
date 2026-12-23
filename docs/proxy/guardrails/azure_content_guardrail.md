@@ -39,6 +39,8 @@ guardrails:
 </TabItem>
 <TabItem value="entra-id" label="Microsoft Entra ID">
 
+<SinceVersion v="1.115.0" />
+
 Leave `api_key` out, or leave it blank. LiteLLM gets a token from the Azure credential chain and sends it as `Authorization: Bearer`. Use this when your organisation blocks key based access to Azure AI resources
 
 ```yaml
