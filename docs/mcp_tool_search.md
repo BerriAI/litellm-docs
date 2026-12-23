@@ -8,7 +8,7 @@ Point your agent at `/mcp/proxy` instead of `/mcp` and it gets three tools, `sea
 :::info[Related Documentation]
 - [MCP Overview](./mcp.md)
 - [MCP Permission Management](./mcp_control.md) for which servers and tools a key can reach
-- [MCP Semantic Filter](./mcp_semantic_filter.md) for callers of `/v1/chat/completions` and `/v1/responses` that never connect to `/mcp`
+- [MCP Semantic Filter](./mcp_semantic_filter.md) for code that calls `/v1/chat/completions` or `/v1/responses` and wants LiteLLM to pick the tools
 :::
 
 ## Quick start
@@ -56,33 +56,6 @@ This example uses Claude Code's environment variable syntax. For other clients, 
 ```
 
 </TabItem>
-<TabItem value="python" label="Python MCP SDK">
-
-```python showLineNumbers
-import json
-import os
-
-from mcp import ClientSession
-from mcp.client.streamable_http import streamablehttp_client
-
-async with streamablehttp_client(
-    f"{os.environ['LITELLM_BASE_URL']}/mcp/proxy",
-    headers={"Authorization": f"Bearer {os.environ['LITELLM_API_KEY']}"},
-) as (read, write, _):
-    async with ClientSession(read, write) as session:
-        await session.initialize()
-
-        found = await session.call_tool("search_tools", {"query": "find open jira tickets"})
-        hits = json.loads(found.content[0].text)
-
-        schema = await session.call_tool("get_tool_schema", {"tool_id": hits[0]["tool_id"]})
-        result = await session.call_tool(
-            "call_tool",
-            {"tool_id": hits[0]["tool_id"], "arguments": {"query": "status = open"}},
-        )
-```
-
-</TabItem>
 </Tabs>
 
 ### 2. Ask your agent to do something
@@ -124,6 +97,79 @@ litellm_settings:
 ```
 
 There is no index to build at startup. The first search embeds each tool's name and description once and caches it by that text, so every later search only embeds the query. An edited tool description is new text and gets embedded once on the next search. See [Ranking](#ranking) for reranking, thresholds and pinned tools.
+
+## Use it in code
+
+Code has two ways in, and both search every MCP server the key can reach. If your code calls the model through LiteLLM, LiteLLM can search for it. If your code runs its own agent loop over MCP, connect that loop to `/mcp/proxy`.
+
+### Let LiteLLM pick the tools
+
+Add one `mcp` tool with `server_url: "litellm_proxy"` to a `/v1/responses` or `/v1/chat/completions` call. With the [semantic filter](./mcp_semantic_filter.md) turned on, LiteLLM embeds the user's message, keeps the closest `top_k` tools across all of the key's servers, sends only those to the model and runs the calls the model makes. Your code never sees the full list or the search.
+
+```yaml title="config.yaml" showLineNumbers
+litellm_settings:
+  mcp_semantic_tool_filter:
+    enabled: true
+    embedding_model: text-embedding-3-small
+    top_k: 5
+```
+
+```python showLineNumbers
+import os
+
+from openai import OpenAI
+
+client = OpenAI(base_url=os.environ["LITELLM_BASE_URL"], api_key=os.environ["LITELLM_API_KEY"])
+
+raw = client.responses.with_raw_response.create(
+    model="claude-sonnet-4-6",
+    input="Find the Stripe invoice for Acme",
+    tools=[{"type": "mcp", "server_label": "litellm", "server_url": "litellm_proxy", "require_approval": "never"}],
+)
+print(raw.headers["x-litellm-semantic-filter"])
+print(raw.headers["x-litellm-semantic-filter-tools"])
+print(raw.parse().output_text)
+```
+
+```console
+60->5
+bank_tools-list_stripe,bank_tools-create_stripe,bank_tools-delete_stripe,bank_tools-search_stripe,bank_tools-update_stripe
+I've searched for the Stripe invoice associated with Acme. ...
+```
+
+The same `tools` entry works with `client.chat.completions.create`. Leave out `with_raw_response` when you do not need the headers.
+
+### Let your agent search
+
+If your code drives its own loop over MCP, with the MCP SDK or a framework built on it, connect to `/mcp/proxy` and give the model the three tools. This is the MCP Python SDK 2.x calling them directly:
+
+```python showLineNumbers
+import asyncio
+import json
+import os
+
+import httpx
+from mcp import ClientSession
+from mcp.client.streamable_http import streamable_http_client
+
+
+async def main():
+    http = httpx.AsyncClient(headers={"Authorization": f"Bearer {os.environ['LITELLM_API_KEY']}"})
+    async with streamable_http_client(f"{os.environ['LITELLM_BASE_URL']}/mcp/proxy", http_client=http) as (read, write, *_):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+
+            found = await session.call_tool("search_tools", {"query": "find the stripe invoice for acme"})
+            hits = json.loads(found.content[0].text)
+
+            schema = await session.call_tool("get_tool_schema", {"tool_id": hits[0]["tool_id"]})
+            result = await session.call_tool("call_tool", {"tool_id": hits[0]["tool_id"], "arguments": {"query": "acme"}})
+
+
+asyncio.run(main())
+```
+
+`search_tools` returns a list of `{"tool_id", "name", "description", "score"}`, best match first. In a real agent you list the session's tools, hand them to the model and pass its tool calls to `session.call_tool`.
 
 ## `/mcp` or `/mcp/proxy`
 
@@ -267,13 +313,12 @@ $ curl -s -X POST http://localhost:4000/mcp-rest/tools/call \
 The same key works over the streamable-http protocol endpoint (`/mcp/`) for real MCP clients:
 
 ```python title="MCP Python SDK against /mcp/" showLineNumbers
+import httpx
 from mcp import ClientSession
-from mcp.client.streamable_http import streamablehttp_client
+from mcp.client.streamable_http import streamable_http_client
 
-async with streamablehttp_client(
-    "http://localhost:4000/mcp/",
-    headers={"Authorization": f"Bearer {KEY}"},
-) as (read, write, _):
+http = httpx.AsyncClient(headers={"Authorization": f"Bearer {KEY}"})
+async with streamable_http_client("http://localhost:4000/mcp/", http_client=http) as (read, write, *_):
     async with ClientSession(read, write) as session:
         await session.initialize()
 
@@ -359,4 +404,4 @@ curl "http://localhost:4000/key/info?key=$KEY" \
 
 ## When to use tool search vs. semantic filter
 
-Both features keep a large catalog out of the model's context, at different layers. Tool search runs over the MCP protocol, so the agent sees three search tools on `/mcp/proxy` and finds tools itself, which suits agents and coding tools that connect to MCP directly. The [semantic filter](./mcp_semantic_filter.md) sits on `/v1/responses` and `/v1/chat/completions` and trims the tool list on every request with embeddings, which suits callers that never connect to `/mcp`. They can run side by side.
+Both keep a large catalog out of the model's context and search the same servers, at different layers. Tool search runs over MCP, so the agent sees three tools on `/mcp/proxy` and decides what to look for, which suits agents and coding tools that connect to MCP. The [semantic filter](./mcp_semantic_filter.md) runs inside `/v1/responses` and `/v1/chat/completions` and picks the tools from the user's message before the model sees them, which suits code that only calls the model. They can run side by side. See [Use it in code](#use-it-in-code) for both.

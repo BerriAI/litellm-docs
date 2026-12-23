@@ -5,12 +5,14 @@ import TabItem from '@theme/TabItem';
 
 Automatically filter MCP tools by semantic relevance. When you have many MCP tools registered, LiteLLM semantically matches the user's query against tool descriptions and sends only the most relevant tools to the LLM.
 
+This is tool search that runs inside LiteLLM, for code that calls `/v1/responses` or `/v1/chat/completions`. If your agent connects to MCP itself, such as Claude Code, Codex or an MCP SDK loop, use [MCP Tool Search](./mcp_tool_search.md) on `/mcp/proxy` instead so the agent searches on its own.
+
 ## How It Works
 
 Tool search shifts tool selection from a prompt-engineering problem to a retrieval problem. Instead of injecting a large static list of tools into every prompt, the semantic filter:
 
 1. Builds a semantic index of all available MCP tools on startup
-2. On each request, semantically matches the user's query against tool descriptions
+2. On each request, embeds the user's query and matches it against the indexed tool descriptions. A tool that is new or whose description changed upstream is embedded on that request and added to the index
 3. Returns only the top-K most relevant tools to the LLM
 
 This approach improves context efficiency, increases reliability by reducing tool confusion, and enables scalability to ecosystems with hundreds or thousands of MCP tools.
@@ -68,6 +70,28 @@ litellm_settings:
 Use MCP tools normally with the Responses API or Chat Completions. The semantic filter runs automatically:
 
 <Tabs>
+<TabItem value="python" label="OpenAI Python SDK">
+
+```python title="Responses API with Semantic Filtering" showLineNumbers
+import os
+
+from openai import OpenAI
+
+client = OpenAI(base_url=os.environ["LITELLM_BASE_URL"], api_key=os.environ["LITELLM_API_KEY"])
+
+raw = client.responses.with_raw_response.create(
+    model="claude-sonnet-4-6",
+    input="Find the Stripe invoice for Acme",
+    tools=[{"type": "mcp", "server_label": "litellm", "server_url": "litellm_proxy", "require_approval": "never"}],
+)
+print(raw.headers["x-litellm-semantic-filter"])        # 60->5
+print(raw.headers["x-litellm-semantic-filter-tools"])  # bank_tools-list_stripe,bank_tools-create_stripe,...
+print(raw.parse().output_text)
+```
+
+The same `tools` entry works with `client.chat.completions.create`.
+
+</TabItem>
 <TabItem value="responses" label="Responses API">
 
 ```bash title="Responses API with Semantic Filtering" showLineNumbers
@@ -146,8 +170,9 @@ This dramatically reduces prompt size while ensuring the LLM has access to the r
 ## Performance
 
 The semantic filter is optimized for production:
-- Router builds once on startup (no per-request overhead)
-- Semantic matching typically takes under 50ms
+- The tool index builds once on startup, and each tool is embedded once
+- Each request makes one embedding call for its query, and that call does not block other requests on the same worker
+- A changed tool description is re-embedded on the next request, with no restart
 - Fails gracefully - returns all tools if filtering fails
 - No impact on latency for requests without MCP tools
 
