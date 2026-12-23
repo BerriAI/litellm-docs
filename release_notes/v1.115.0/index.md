@@ -58,21 +58,49 @@ Changes from [`v1.114.0`](/release_notes/v1.114.0/v1-114-0), the previous stable
 
 **Prompt cache alerts run only when `LITELLM_ENABLE_EXPERIMENTAL_PROMPT_CACHE_ALERTS=true` is set.** Without it, alerts stop firing even with `general_settings.prompt_cache_alerts: true`, and the Usage page hides the Prompt Caching tab and its analytics. Set the environment variable to `true` and restart the proxy to keep using it. Nothing saved is deleted, so your config and existing alerts come back when the flag is set. See [PR #59838](https://github.com/BerriAI/litellm/pull/59838).
 
-**MCP OAuth sign-in reaches an internal identity provider only when you allowlist it.** LiteLLM now sends MCP OAuth token and registration requests to an internal address only when its host is in `user_url_allowed_hosts`. Until you add it, sign-in fails for MCP servers added before the upgrade, for servers that find their sign-in URLs automatically (including servers configured with an `issuer`), and for the Admin UI's Authorize & Fetch Token button. Add your identity provider's hostname to `general_settings.user_url_allowed_hosts` before you upgrade, for example `user_url_allowed_hosts: ["idp.corp.internal"]`. A list in `general_settings` replaces the whole list in `litellm_settings`, so copy over any hosts you already allow there. Identity providers on public addresses, such as Okta, Entra ID and Auth0, are not affected. See [PR #59547](https://github.com/BerriAI/litellm/pull/59547).
+**If your MCP server uses an internal identity provider, allow its hostname before you upgrade.** An MCP server can tell LiteLLM where to exchange an OAuth code for a token. If that URL points to a private address, LiteLLM now checks that you approved the destination before it sends credentials. [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
 
-**MCP OAuth sign-in looks up each hostname itself.** If your gateway reaches the internet only through an HTTP proxy, MCP OAuth sign-in fails with a 503, even for Okta, Entra ID or Auth0, and the allowlist does not help. Set `general_settings.user_url_validation: false`, or for a server that uses client credentials, set its `token_url` in `config.yaml`. See [PR #59547](https://github.com/BerriAI/litellm/pull/59547).
+Add the hostname to `config.yaml`, even for existing servers. This also applies to endpoints discovered through an `issuer` and to **Authorize & Fetch Token** in the Admin UI.
 
-**Outbound MCP requests no longer follow redirects.** OAuth token and registration requests fail on any redirect, even to the same host. OpenAPI tool calls no longer follow a redirect to a different host, and an MCP server whose URL redirects to a sign-in page on another host now shows no tools. Set the server's `token_url`, `registration_url` or base URL to the final URL. Browser redirects during sign-in, such as your OAuth callback, are not affected. See [PR #59547](https://github.com/BerriAI/litellm/pull/59547).
+```yaml
+general_settings:
+  user_url_allowed_hosts:
+    - idp.corp.internal
+```
 
-**OpenAPI-based MCP tools call an internal address only when you approve it.** When the spec's `servers` field lists an internal address you did not set, set that address as the server's base URL or add its host to `user_url_allowed_hosts`. See [PR #59547](https://github.com/BerriAI/litellm/pull/59547).
+This list replaces `litellm_settings.user_url_allowed_hosts`. Copy over any hosts you already allow. Prefer allowing individual hosts. Setting `general_settings.user_url_validation: false` restores the previous behavior but also disables URL checks outside MCP.
 
-**`general_settings.user_url_validation: false` restores the old behavior for the MCP changes above.** It also turns off LiteLLM's address checks for every outbound URL, so prefer the allowlist. See [PR #59547](https://github.com/BerriAI/litellm/pull/59547).
+**If you use an HTTP proxy, check DNS from the host or pod running LiteLLM.** LiteLLM now resolves the hostname to check the destination. If only your HTTP proxy can resolve it, sign-in can return 503 even for a public provider like Okta. For client credentials, you can set the final `token_url` in `config.yaml`. [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
 
-**Custom code guardrails receive plain values instead of LiteLLM's internal objects.** Request metadata now holds only text, numbers, lists and dictionaries, and values that were enums are plain strings. `request_data["metadata"]["user_api_key_auth"]` is no longer passed, so `metadata["user_api_key_auth"]` fails the request with a 500 and `metadata.get("user_api_key_auth")` returns `None`. Tool calls on streamed `/v1/messages` requests are dictionaries. Read the caller from `request_data["user_id"]`, `request_data["team_id"]` or `request_data["end_user_id"]` (the flat `metadata["user_api_key_*"]` keys still work), and read tool calls with dictionary access such as `tc["function"]["name"]`. To pass the metadata as before, set `full_request_metadata: true` on the guardrail. `user_api_key_auth` is still not passed with this setting. See [PR #59547](https://github.com/BerriAI/litellm/pull/59547).
+**Use the final URLs for MCP sign-in.** A redirect can send credentials to a different endpoint. LiteLLM no longer follows redirects on token or registration requests, even on the same host. Set `token_url` and `registration_url` to the endpoints that handle those requests. Browser redirects during sign-in still work. If the MCP server URL itself redirects to a login page on another host, clients can see an empty tool list. [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
 
-**A custom guardrail's own cost is no longer billed on a failed request.** Logging callbacks see only the guardrail costs that were billed. Set `general_settings.bill_all_guardrail_entries_on_failure: true` to bill these costs as before. See [PR #59547](https://github.com/BerriAI/litellm/pull/59547).
+**OpenAPI tools can no longer follow redirects to another host.** Set the final base URL directly. If the spec's `servers` field points to an internal API, set that API as the base URL or allow its hostname. Same-origin redirects and HTTP-to-HTTPS upgrades on the same host still work. [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
 
-**Key settings apply to requests whose `Content-Type` does not match the body.** A JSON body labeled `multipart/form-data`, for example, now goes through the key's allowed models and other key settings, and a request the key does not allow returns 401 or 403. Send the `Content-Type` that matches the body. See [PR #59547](https://github.com/BerriAI/litellm/pull/59547).
+**Custom code guardrails no longer receive the full authentication object.** A guardrail that checks the caller's team only needs the team ID. LiteLLM now passes plain values by default so your code can make that check without access to the rest of the key record. [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
+
+Search your guardrails for `user_api_key_auth`. Reading it directly can fail the request with a 500. If you use `.get()`, it returns `None`.
+
+```python
+# Before
+team_id = request_data["metadata"]["user_api_key_auth"].team_id
+
+# After
+team_id = request_data["team_id"]
+```
+
+For user IDs, use `request_data["user_id"]` or `request_data["end_user_id"]`. The `user_api_key_*` fields you read directly from metadata still work. On streamed `/v1/messages` requests, read tool names with `tc["function"]["name"]`. Setting `full_request_metadata: true` restores other metadata but leaves out `user_api_key_auth`.
+
+**Failed requests now exclude custom guardrail charges by default.** Previously, request metadata could affect what a failed call cost. LiteLLM now calculates the charge from its own records. To keep billing custom guardrail charges on failed requests, set `general_settings.bill_all_guardrail_entries_on_failure: true`. Logging callbacks see only the billed charges. [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
+
+**Reported agent spend can increase after you upgrade.** When a guardrail added metadata, LiteLLM could count a request toward the key's spend but miss it in the agent's total. LiteLLM now attributes that spend to the authenticated agent. [PR #56814](https://github.com/BerriAI/litellm/pull/56814)
+
+If you use `actor_agent_id`, `target_agent_id`, `billing_agent_id`, `agent_execution_mode` or `verified_human_user_id` as custom labels, rename them. LiteLLM sets those fields. You can still send `agent_id`.
+
+**Key restrictions now apply even if the client sends the wrong `Content-Type`.** When a client labeled JSON as form data, the key check could miss the requested model. LiteLLM now checks the same body it routes and can return 401 or 403 if the key disallows the model. Send JSON with `Content-Type: application/json`. [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
+
+**Only proxy admins can invite proxy admins or proxy admin viewers.** Those roles apply across the proxy, even if the user belongs to your team. If you're a team or organization admin, ask a proxy admin to send the invitation. [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
+
+**`POST /user/bulk_update` now checks fields before it updates everyone.** With `all_users: true`, unsupported fields return 400. Send `models`, `allowed_cache_controls` and `policies` as lists of strings. For fields that require individual updates, use the `users` list. [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
 
 **Fixed `POST /model/update` dropping stored `litellm_params` such as guardrails, `policies` and `request_timeout`.** Upgrade the LiteLLM Terraform provider with the proxy, and stop sending `null` for model params you want to keep. See [PR #57412](https://github.com/BerriAI/litellm/pull/57412).
 
@@ -93,6 +121,7 @@ Two changes from the 1.114 patch releases are not in `v1.115.0` yet. They are th
 ## Key Highlights
 
 - **Other**: added persistent Gateway Chat with the `litellm.chat` SDK, AI SDK endpoints and a dashboard chat UI - [PR #57323](https://github.com/BerriAI/litellm/pull/57323)
+- **MCP** In a test with 20 servers, `tools/list` returned the same 20 tools and cut database reads for permission checks from 105 to 5. [PR #58158](https://github.com/BerriAI/litellm/pull/58158)
 - **MCP**: added gateway-hosted artifacts published through MCP tools, off until an admin enables them - [PR #57337](https://github.com/BerriAI/litellm/pull/57337)
 - **Other providers**: added Antigravity support to relay Google subscription traffic through LiteLLM with dual auth - [PR #56092](https://github.com/BerriAI/litellm/pull/56092)
 - **Keys, teams and auth**: added Allowed IPs to restrict a virtual key to specific networks - [PR #57543](https://github.com/BerriAI/litellm/pull/57543)
@@ -104,14 +133,13 @@ Two changes from the 1.114 patch releases are not in `v1.115.0` yet. They are th
 
 ## Included after the v1.115.0-rc.1 cut
 
-- **MCP:** Changed OAuth token and registration requests to reach internal addresses only when allowlisted (rc.2) - [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
-- **MCP:** Changed OAuth token and registration requests to stop following redirects (rc.2) - [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
-- **MCP:** Changed OpenAPI tool calls to stop following redirects to another host (rc.2) - [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
-- **Guardrails:** Changed custom code guardrails to receive plain values, and `user_api_key_auth` is no longer passed (rc.2) - [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
-- **Cost tracking and pricing:** Changed failed requests to leave out custom guardrail costs unless `bill_all_guardrail_entries_on_failure` is on (rc.2) - [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
-- **Keys, teams and auth:** Fixed key settings not applying to requests whose `Content-Type` does not match the body (rc.2) - [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
-- **Other:** Fixed JSON request bodies sent as UTF-16 failing with a 400 error (rc.2) - [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
-- **Logging and observability:** Fixed spend log rows with a wrongly typed field being dropped, the field is now left empty (rc.2) - [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
+- **MCP** LiteLLM now checks where it sends OAuth credentials and which destinations OpenAPI tools can call. See **Breaking Changes** if you use internal endpoints or redirects. (rc.2) [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
+- **Guardrails** Custom code receives plain values by default. Failed requests exclude custom guardrail charges unless you enable `bill_all_guardrail_entries_on_failure`. (rc.2) [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
+- **Requests** LiteLLM applies the key's model restrictions even if the body and `Content-Type` disagree. It also accepts JSON encoded as UTF-16. (rc.2) [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
+- **Spend logs** LiteLLM now keeps the spend row when a field has the wrong type. For example, if `agent_id` is a list, LiteLLM leaves that field empty. (rc.2) [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
+- **User management** LiteLLM checks the invitee's current role and validates bulk updates. CLI sign-in preserves existing user metadata when it adds SSO attributes. (rc.2) [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
+- **Budgets and permissions** LiteLLM saves per-model budgets when you create a customer or copy a team's default budget to a member. It also saves MCP tool permissions when you create an organization. (rc.2) [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
+- **Customers** You can now set `model_rpm_limit` and `model_tpm_limit` for models like `gpt-4o` when you call `POST /customer/new`. In rc.2, the same request could return 422. [PR #59804](https://github.com/BerriAI/litellm/pull/59804)
 - **Vertex AI and Gemini:** Changed Gemini request handling to read model behavior from `gemini_` cost map flags before the model name - [PR #59507](https://github.com/BerriAI/litellm/pull/59507)
 - **Cost tracking and pricing:** Changed spend reconciliation and prompt cache alerts to stay off unless their `LITELLM_ENABLE_EXPERIMENTAL_*` flag is on - [PR #59838](https://github.com/BerriAI/litellm/pull/59838)
 
@@ -291,7 +319,7 @@ The MCP, guardrail and request changes also ship in [`v1.108.33`](/release_notes
 - Fixed missing Edit Settings on team keys for members granted `/key/update`, broken since v1.81.0 - [PR #57241](https://github.com/BerriAI/litellm/pull/57241)
 - Fixed the Auto Router tier dropdown to list the team's own models instead of every proxy model - [PR #57273](https://github.com/BerriAI/litellm/pull/57273)
 - Fixed long sidebar version badges overlapping the logo - [PR #57344](https://github.com/BerriAI/litellm/pull/57344)
-- Fixed the Okta agent detail view omitting the saved workload principal ID - [PR #57519](https://github.com/BerriAI/litellm/pull/57519)
+- Admins can now see the saved workload principal ID on the Okta agent's details page. [PR #57519](https://github.com/BerriAI/litellm/pull/57519)
 - Fixed the page visibility picker not offering Organizations and Internal Users - [PR #57801](https://github.com/BerriAI/litellm/pull/57801)
 - Fixed `/project/info` returning empty `model_spend`, so the Spend by Model card shows data - [PR #57842](https://github.com/BerriAI/litellm/pull/57842)
 - Fixed the cost reconciliation tab staying blank until the slowest provider bill loaded - [PR #58266](https://github.com/BerriAI/litellm/pull/58266)
@@ -359,7 +387,7 @@ The MCP, guardrail and request changes also ship in [`v1.108.33`](/release_notes
 - Changed Prometheus streaming latency to measure per output token over decode time - [PR #56943](https://github.com/BerriAI/litellm/pull/56943)
 - Fixed key-level `litellm_disabled_callbacks` being ignored, broken since v1.81.13 - [PR #52982](https://github.com/BerriAI/litellm/pull/52982)
 - Fixed trace metadata and caller session being dropped on requests rate limited before the body is read - [PR #56497](https://github.com/BerriAI/litellm/pull/56497)
-- Fixed spend rows dropping `agent_id` and other agent fields when a request carries both metadata buckets - [PR #56814](https://github.com/BerriAI/litellm/pull/56814)
+- When a guardrail added its own metadata, LiteLLM could count a request toward the key's spend but miss it in the agent's total. Spend logs now keep the agent on both successful and failed requests. [PR #56814](https://github.com/BerriAI/litellm/pull/56814)
 - Fixed logged responses still exposing answer text through `logprobs` when message logging is off - [PR #57227](https://github.com/BerriAI/litellm/pull/57227)
 - Fixed `litellm_spend_metric` counting a finished batch's cost again on every retrieve - [PR #57399](https://github.com/BerriAI/litellm/pull/57399)
 - Fixed `dynamic_rate_limiter_v3` lookups logging tracebacks every 30 seconds - [PR #57518](https://github.com/BerriAI/litellm/pull/57518)
@@ -415,29 +443,29 @@ The MCP, guardrail and request changes also ship in [`v1.108.33`](/release_notes
 
 ## MCP Gateway
 
-- Added MCP tool calls and tool lists using the credential of the caller's granted auth profile - [PR #54834](https://github.com/BerriAI/litellm/pull/54834), [PR #54835](https://github.com/BerriAI/litellm/pull/54835), [PR #54836](https://github.com/BerriAI/litellm/pull/54836)
+- Two teams can share one MCP server and use different credentials. LiteLLM uses the caller's assigned profile for tools, prompts, resources and subscriptions. If the profile supplies a static credential, the client skips OAuth sign-in. [PR #54834](https://github.com/BerriAI/litellm/pull/54834), [PR #54835](https://github.com/BerriAI/litellm/pull/54835), [PR #54836](https://github.com/BerriAI/litellm/pull/54836)
 - Added OAuth identity binding settings to the MCP server management API - [PR #54930](https://github.com/BerriAI/litellm/pull/54930)
-- Added per-server audience and scope checks for caller tokens forwarded to passthrough MCP servers - [PR #55568](https://github.com/BerriAI/litellm/pull/55568)
-- Added a per-server `guardrails` setting to attach guardrails to individual MCP servers - [PR #56104](https://github.com/BerriAI/litellm/pull/56104)
-- Added per-key and per-team `mcp_tool_search` ranking - [PR #56124](https://github.com/BerriAI/litellm/pull/56124)
-- Added `mcp_passthrough_trust_team_header` to record `x-litellm-team-id` in spend logs for passthrough MCP servers - [PR #57148](https://github.com/BerriAI/litellm/pull/57148)
+- For `true_passthrough` and `oauth_delegate` servers, set `accepted_audiences` in `config.yaml` to check that the token is meant for that server. Use `accepted_scopes` to require any listed scope or `required_scopes` to require all of them. [PR #55568](https://github.com/BerriAI/litellm/pull/55568)
+- You can now run a guardrail on one MCP server without issuing a separate key. Add the guardrail's name to the server's `guardrails` list to check its tool lists and calls. [PR #56104](https://github.com/BerriAI/litellm/pull/56104)
+- One team can now use keyword search while another uses embeddings. Set `mcp_tool_search_ranking` to `keyword` or `embedding`. For embeddings, set `mcp_tool_search_embedding_model` to a model the key can use. LiteLLM checks the key first, then the team, then the proxy defaults. [PR #56124](https://github.com/BerriAI/litellm/pull/56124)
+- If a trusted proxy sets `x-litellm-team-id`, enable `general_settings.mcp_passthrough_trust_team_header` to track spend by team on `true_passthrough` and `oauth_delegate` requests. The header doesn't grant access or override an authenticated team. [PR #57148](https://github.com/BerriAI/litellm/pull/57148)
 - Added gateway-hosted artifacts published through MCP tools, off until an admin enables them - [PR #57337](https://github.com/BerriAI/litellm/pull/57337)
-- Added warning logs when MCP OAuth state cannot be stored in Redis and permissions are de-scoped to fit the cookie - [PR #57759](https://github.com/BerriAI/litellm/pull/57759)
+- If LiteLLM can't store a large sign-in request in Redis, it warns you when it reduces the requested scopes or the cookie still exceeds 4 KB. It also warns when the callback URL exceeds 8 KB. [PR #57759](https://github.com/BerriAI/litellm/pull/57759)
 - Added artifact search that finds pages other people shared with the caller - [PR #57884](https://github.com/BerriAI/litellm/pull/57884)
 - Added a built-in read-only `artifacts` MCP server that clients can connect to and include in toolsets - [PR #57885](https://github.com/BerriAI/litellm/pull/57885)
 - Added changing who can open an artifact page without republishing its HTML - [PR #57896](https://github.com/BerriAI/litellm/pull/57896)
 - Added Markdown pages to gateway artifacts, alongside HTML - [PR #57985](https://github.com/BerriAI/litellm/pull/57985)
 - Added publishing a local HTML report with its screenshots as one private artifact through MCP - [PR #58391](https://github.com/BerriAI/litellm/pull/58391)
-- Improved MCP `tools/list` speed by reading policy through the cache instead of re-reading rows per page - [PR #50075](https://github.com/BerriAI/litellm/pull/50075)
-- Improved MCP tool listing by reading team and permission rows once instead of once per server - [PR #58158](https://github.com/BerriAI/litellm/pull/58158)
+- When you page through `tools/list`, LiteLLM can reuse cached permissions after it checks that your access hasn't changed. [PR #50075](https://github.com/BerriAI/litellm/pull/50075)
+- `tools/list` now reads each team and permission row once per listing. In our 20-server test, reads of the team row fell from 41 to 1. If you revoke access while a listing is in progress, the tool can still appear in that response. LiteLLM checks access again when you call it. [PR #58158](https://github.com/BerriAI/litellm/pull/58158)
 - Fixed MCP OAuth re-authorization failing with `invalid_scope` when prior-grant scopes use a different form - [PR #52343](https://github.com/BerriAI/litellm/pull/52343)
 - Fixed healthy MCP calls with `X-Forwarded-For` logging an ERROR when forwarding is off, now logged at WARNING - [PR #53162](https://github.com/BerriAI/litellm/pull/53162)
-- Fixed MCP server reconnect ending on "Authentication incomplete" when the saved grant has many scopes, broken since v1.107.0 - [PR #56061](https://github.com/BerriAI/litellm/pull/56061)
+- Fixed the "Authentication incomplete" error on reconnect for large OAuth grants, a regression in `v1.107.0`. Configure `general_settings.coordination_redis` to keep all scopes when the sign-in state exceeds the 4 KB cookie limit. [PR #56061](https://github.com/BerriAI/litellm/pull/56061) {/* keep-version-note */}
 - Fixed MCP tool calls counting twice toward a key's RPM limit - [PR #56480](https://github.com/BerriAI/litellm/pull/56480)
 - Fixed cancelling a stdio MCP tool call spinning a CPU core and leaving the process running - [PR #56916](https://github.com/BerriAI/litellm/pull/56916)
-- Fixed dead MCP refresh tokens rejected with 403 `invalid_grant` never being cleared - [PR #57280](https://github.com/BerriAI/litellm/pull/57280)
-- Fixed MCP routes returning 500 instead of 503 when the IdP JWKS endpoint is unreachable - [PR #57432](https://github.com/BerriAI/litellm/pull/57432)
-- Fixed one failing upstream server breaking aggregate MCP listings for healthy servers - [PR #57539](https://github.com/BerriAI/litellm/pull/57539)
+- When your identity provider rejects a refresh token with `403 invalid_grant`, LiteLLM now clears it and returns 401 so your MCP client can ask you to sign in again. [PR #57280](https://github.com/BerriAI/litellm/pull/57280)
+- If LiteLLM can't fetch your identity provider's signing keys, MCP tool calls and single-server tool lists now return 503 so clients can retry. A combined list still includes tools from the other servers. [PR #57432](https://github.com/BerriAI/litellm/pull/57432)
+- If one MCP server fails on page two or later, LiteLLM keeps fetching the remaining pages from the other servers. [PR #57539](https://github.com/BerriAI/litellm/pull/57539)
 - Fixed aggregate `tools/call` returning `Tool not found` instead of authorization required on upstream 401 - [PR #57551](https://github.com/BerriAI/litellm/pull/57551)
 
 ## Agents, SDK and other changes
@@ -529,7 +557,7 @@ The MCP, guardrail and request changes also ship in [`v1.108.33`](/release_notes
 ### Performance
 
 - Added per-deployment upstream `keepalive_timeout` - [PR #57898](https://github.com/BerriAI/litellm/pull/57898)
-- Improved Entra JWT requests by skipping an unused Redis read when `enable_redis_auth_cache` is on - [PR #56737](https://github.com/BerriAI/litellm/pull/56737)
+- With `enable_redis_auth_cache` on, LiteLLM remembers when an Entra app has no agent binding. Repeat requests skip a Redis round trip. [PR #56737](https://github.com/BerriAI/litellm/pull/56737)
 - Improved cost calculation speed by building price data once per model row - [PR #56846](https://github.com/BerriAI/litellm/pull/56846)
 - Improved `import litellm` time by loading OpenAI SDK resources only on the first text completion - [PR #56976](https://github.com/BerriAI/litellm/pull/56976)
 - Improved latency by about 44 ms on kept-alive requests forwarded to Python with `LITELLM_RUST_FIRST` - [PR #57005](https://github.com/BerriAI/litellm/pull/57005)
