@@ -443,6 +443,8 @@ Daily reports, drilldowns and exports keep usage with missing model or key value
 
 Literal model names that equal fallback labels share those model buckets. The `unattributed` key bucket has no clickable key details.
 
+A user who signs in without a virtual key (i.e. a JWT, custom auth that returns no key, or a trusted login header) is logged under key `jwt-session-<user_id>` so spend logs, daily activity and the Usage page all show one key per user. Previous versions of the system logged an empty key for these requests which meant that the entire team's users ended up in `unattributed` (the rows pre-upgrade still have the empty key). The session key is just a usage label and is not a virtual key. A request with no user id still results in an empty key. `lite login` sessions are logged in the same manner under `cli-session-<user_id>`.
+
 Pass the reporting identity to the `api_key` query parameter. For example, to filter the literal stored key `unattributed`, use `raw:unattributed`. For the literal stored key `raw:example`, use `raw:raw:example`. To select missing keys instead, use `unattributed`.
 
 ```bash title="Filter an escaped API key identity"
