@@ -126,9 +126,9 @@ On success, the guardrail name appears in the `x-litellm-applied-guardrails` res
 | `fallback_on_error` | No | Action when PANW API is unavailable: `"block"` (fail-closed) or `"allow"` (fail-open). Config errors always block. | `block` |
 | `timeout` | No | PANW API call timeout in seconds (recommended: 1-60) | `10.0` |
 | `violation_message_template` | No | Custom template for blocked requests. Supports `{guardrail_name}`, `{category}`, `{action_type}`, `{default_message}` placeholders. | - |
-| `mask_request_content` | No | Mask sensitive data in prompts instead of blocking | `false` |
+| `mask_request_content` | No | Mask sensitive data in prompts instead of blocking. Works only in `pre_call` and `pre_mcp_call` mode, see [Content Masking](#content-masking) | `false` |
 | `mask_response_content` | No | Mask sensitive data in responses instead of blocking | `false` |
-| `mask_on_block` | No | Backwards-compatible flag that enables both request and response masking | `false` |
+| `mask_on_block` | No | Backwards-compatible flag that enables both request and response masking. Its prompt masking works only in `pre_call` and `pre_mcp_call` mode | `false` |
 | `include_masked_response_on_block` | No | When a `post_call` scan blocks a response, add the AIRS `response_masked_data` (masked text and `pattern_detections`) to the HTTP 400 error body. Applies only to this guardrail. No effect when `mask_response_content` is on | `false` |
 | `experimental_use_latest_role_message_only` | No | Anthropic `/v1/messages` only. When unset: scans only latest user message on request side. Set `false` to scan all user/system/developer messages. Non-Anthropic unaffected. | Unset (true for Anthropic) |
 
@@ -206,6 +206,8 @@ guardrails:
 - `mask_request_content: true` — mask sensitive data in prompts instead of blocking
 - `mask_response_content: true` — mask sensitive data in responses instead of blocking
 - `mask_on_block: true` — backwards-compatible flag that enables both request and response masking
+
+Prompt masking works only when the scan runs before the call, in `pre_call` or `pre_mcp_call` mode. In `during_call` and `during_mcp_call` mode the scan runs next to the LLM or MCP tool call, which already has the original prompt. So a prompt that AIRS blocks still gets a 400, and a prompt that AIRS allows is sent unmasked. The proxy logs a warning at startup when prompt masking is set on one of those modes.
 
 ### Masked Response Details on Block
 
