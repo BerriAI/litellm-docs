@@ -24,6 +24,8 @@ LiteLLM can bill every successful call in [Meteroid](https://meteroid.com), an o
 
 ## Quick start
 
+Billing needs AI Monetization on your Meteroid account. Without it, Meteroid answers 403 `feature_not_available`.
+
 In Meteroid:
 
 1. **Settings → AI** turns on the AI module, which receives LiteLLM's calls.
@@ -118,13 +120,13 @@ litellm_settings:
 
 | `meteroid_params` | Variable | Default | Description |
 |-------------------|----------|---------|-------------|
-| `api_key` | `METEROID_API_KEY` | required | The Meteroid API key. The callback refuses to start without it |
+| `api_key` | `METEROID_API_KEY` | required | The Meteroid API key. The proxy refuses to start without it |
 | `api_base` | `METEROID_API_BASE` | `https://api.meteroid.com` | Meteroid's REST API |
 | `event_code` | `METEROID_EVENT_CODE` | `llm_tokens` | Event code of the token events. If you change it, your Meteroid metric must read the same code, or tokens are not billed |
 | `customer_from` | `METEROID_CUSTOMER_FROM` | `customer_org_alias,team_id` | Ordered identity sources for the customer, see below. The variable is comma separated, the param a list |
 | `batch_size` | `METEROID_BATCH_SIZE` | `100` | Calls per request, at most 100. A full batch is sent at once |
 | `flush_interval` | `METEROID_FLUSH_INTERVAL` | `5` | Seconds between flushes of a partial batch |
-| `access_check` | `METEROID_ACCESS_CHECK` | `off` | What to check before each call: `off`, `balance`, `balance:<currency>` or `feature:<feature code>`. See [Refusing calls](#refusing-calls) |
+| `access_check` | `METEROID_ACCESS_CHECK` | `off` | What to check before each call: `off`, `balance`, `balance:<currency>` or `feature:<feature code>`. Any other value stops the proxy at startup. See [Refusing calls](#refusing-calls) |
 | `access_timeout` | `METEROID_ACCESS_TIMEOUT` | `1` | Seconds to wait for Meteroid's answer |
 | `access_fail_open` | `METEROID_ACCESS_FAIL_OPEN` | `false` | Whether calls go through while Meteroid cannot answer. Off, they are refused |
 
@@ -149,7 +151,7 @@ Cache reads and writes, audio, image and video tokens are taken out of `input`, 
 | `cost_reported`, `cost_currency` | LiteLLM's computed cost of the call in USD, as plain decimal text, on the first event of the call only |
 | `payer` | `metadata.payer` of the request, when set. Any caller can set it, so it labels the call and never decides who is billed |
 
-A call LiteLLM answers from its own cache is not billed: the provider charged nothing for it. While Meteroid can't take calls, such as with its AI module off, they wait in the queue and LiteLLM logs one warning until they go through. A batch Meteroid refuses with another `4xx` is dropped and logged. Calls Meteroid rejects one by one, such as one naming an unknown customer, are logged with Meteroid's reason, and the rest of the batch is kept. The queue holds 50,000 calls and drops the oldest unsent ones beyond that, never the batch being sent. Calls sent with `no-log` are billed too: only their logging is skipped. On LiteLLM Enterprise, callers can turn callbacks off with the `x-litellm-disable-callbacks` header, so set `allow_dynamic_callback_disabling: false` under `litellm_settings` to keep every call billed. Calls made with the synchronous SDK never wait on Meteroid: their usage is batched and sent from a background thread, and what is still queued when the process exits is sent then.
+A call LiteLLM answers from its own cache is not billed: the provider charged nothing for it. While Meteroid can't take calls, such as with its AI module off, they wait in the queue and LiteLLM logs one warning until they go through. A batch Meteroid refuses with another `4xx` is dropped and logged. Calls Meteroid rejects one by one, such as one naming an unknown customer, are logged with Meteroid's reason, and the rest of the batch is kept. The queue holds 50,000 calls and drops the oldest unsent ones beyond that, never the batch being sent. Calls sent with `no-log` are billed too: only their logging is skipped. A caller's `x-litellm-disable-callbacks` header can't turn billing off, while a key's disabled callbacks can. Calls made with the synchronous SDK never wait on Meteroid: their usage is batched and sent from a background thread, and what is still queued when the process exits is sent then.
 
 ## Customer resolution
 
