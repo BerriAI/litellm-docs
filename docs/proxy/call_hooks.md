@@ -6,6 +6,7 @@ import Image from '@theme/IdealImage';
 - Reject data before making llm api calls / before returning the response 
 - Enforce 'user' param for all openai endpoint calls
 - Hide models from the model listing per caller
+- Reject file uploads by the model they are for
 
 :::tip
 **Understanding Callback Hooks?** Check out our [Callback Guide](../observability/callbacks.md) to understand the differences between proxy-specific hooks like `async_pre_call_hook` and general logging hooks like `async_log_success_event`.
@@ -526,4 +527,94 @@ curl -s http://0.0.0.0:4000/v1/models/restricted-model \
 
 ```
 {"detail":"The model `restricted-model` does not exist or is not accessible"}
+```
+
+## Advanced - Reject file uploads by model
+
+A file upload on `POST /v1/files` runs `async_pre_call_hook` with `call_type="acreate_file"`. An upload never sets `data["model"]`, so a hook that only checks `data["model"]`, like the `Gate` example above, lets every upload through. Read `data["target_model_names"]` instead. It is a tuple of the model names the upload is for, built from what the caller sent.
+
+| What the caller sends | `data["target_model_names"]` in the hook |
+|------|------|
+| A `model` form field, `?model=` or the `x-litellm-model` header | That one model name |
+| A `target_model_names` form field | Every name in the field |
+| A `target_storage` form field | The names in the `target_model_names` form field, since the stored file is tied to those, and `model` is ignored |
+| No model at all | An empty tuple |
+
+The proxy removes `target_model_names` once the hook returns, so changing it does not change where the file goes. Raise an `HTTPException` to reject the upload. This field is available from the release that includes [PR #60463](https://github.com/BerriAI/litellm/pull/60463); older versions pass no model name to the hook on uploads.
+
+### 1. Create Custom Handler
+
+`upload_gate.py` refuses uploads for `restricted-model` and lets every other request through
+
+```python
+from fastapi import HTTPException
+from litellm.integrations.custom_logger import CustomLogger
+
+RESTRICTED = {"restricted-model"}
+
+
+class UploadGate(CustomLogger):
+    async def async_pre_call_hook(self, user_api_key_dict, cache, data, call_type):
+        if call_type == "acreate_file":
+            blocked = RESTRICTED.intersection(data.get("target_model_names", ()))
+            if blocked:
+                raise HTTPException(status_code=403, detail="uploads for this model are not allowed")
+        return data
+
+
+upload_gate = UploadGate()
+```
+
+### 2. Update config.yaml
+
+```yaml
+model_list:
+  - model_name: open-model
+    litellm_params:
+      model: {{openai_small}}
+      api_key: os.environ/OPENAI_API_KEY
+  - model_name: restricted-model
+    litellm_params:
+      model: {{openai_small}}
+      api_key: os.environ/OPENAI_API_KEY
+
+litellm_settings:
+  callbacks: upload_gate.upload_gate # sets litellm.callbacks = [upload_gate]
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+```
+
+### 3. Test it!
+
+```shell
+$ litellm --config /path/to/config.yaml
+```
+
+An upload for `restricted-model` is refused before it reaches OpenAI
+
+```shell
+curl -s http://0.0.0.0:4000/v1/files \
+    -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+    -F purpose=batch \
+    -F model=restricted-model \
+    -F file=@batch.jsonl
+```
+
+**Expected Response**
+
+```
+{"error":{"message":"uploads for this model are not allowed","type":"permission_error","param":null,"code":"403"}}
+```
+
+`batch.jsonl` can be any batch input file, for example
+
+```json
+{"custom_id": "1", "method": "POST", "url": "/v1/chat/completions", "body": {"model": "open-model", "messages": [{"role": "user", "content": "hi"}]}}
+```
+
+The same upload with `-F model=open-model` goes through and returns the file object
+
+```
+{"id":"file-bGl0ZWxsbTpmaWxlLTNzWHA1Z2FONnpQQXBVZnZwOTRTem47bW9kZWwsb3Blbi1tb2RlbA","bytes":137,"created_at":1797986824,"filename":"batch.jsonl","object":"file","purpose":"batch","status":"processed","expires_at":1800578824,"status_details":null}
 ```
