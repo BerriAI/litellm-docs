@@ -209,7 +209,7 @@ An `audio_speech` probe sends the voice the deployment is set up with. LiteLLM t
 
 1. `health_check_voice` in `model_info`.
 2. `voice` in `model_info.health_check_params`.
-3. `voice` in `litellm_params`, unless `health_check_model` or a `model` in `health_check_params` points the probe at a model the deployment does not serve. A wildcard deployment serves every model its pattern matches.
+3. `voice` in `litellm_params`, unless `health_check_model`, or a `model` or `custom_llm_provider` in `health_check_params`, points the probe at a model or provider the deployment does not serve. A wildcard deployment serves every model its pattern matches.
 4. `alloy`.
 
 The Admin UI's Test Connection button probes with the same voice.
