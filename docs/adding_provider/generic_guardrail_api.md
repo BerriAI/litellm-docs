@@ -116,7 +116,8 @@ Implement `POST /beta/litellm_basic_guardrail_api`
   "blocked_reason": "why content was blocked",  // required if action=BLOCKED
   "texts": ["modified text"],  // optional array of modified text strings
   "images": ["modified_base64_image"],  // optional array of modified images
-  "structured_messages": [{"role": "user", "content": "modified message"}]  // optional array of rewritten chat messages
+  "structured_messages": [{"role": "user", "content": "modified message"}],  // optional array of rewritten chat messages
+  "token_map": {"[EMAIL_k7f]": "alice@example.com"}  // optional, only with supports_token_map: true. See "Restoring placeholders" below
 }
 ```
 
@@ -261,6 +262,7 @@ litellm_settings:
         fail_on_error: true  # default: true (fail closed). Set to false to proceed on ANY guardrail error. See "Error handling" below before changing this.
         num_retries: 1  # optional. Resend a check that timed out waiting for the answer or lost its connection, on a fresh connection. See "Retries" below.
         forward_messages_as_sent: false  # default: false. Set to true to receive structured_messages as the client sent it. See below.
+        supports_token_map: false  # default: false. Set to true to have LiteLLM put masked values back in the reply. See "Restoring placeholders" below.
         additional_provider_specific_params:
           # your custom parameters
           threshold: 0.8
@@ -310,6 +312,50 @@ litellm_params:
 - When every attempt fails, `unreachable_fallback` and `fail_on_error` decide what happens to the request, the same as without retries.
 
 Only enable retries when your guardrail endpoint is safe to call twice for the same input, which is the case for classification-style guardrails that do not keep state per call. Each retry is logged at warning level (`Generic Guardrail API check timed out or lost its connection, retrying on a fresh connection`).
+
+### Restoring placeholders: `supports_token_map`
+
+A guardrail that swaps sensitive values for placeholders can have LiteLLM put the real values back in the reply. The guardrail returns the mapping once, with its answer on the request, and LiteLLM does the rest, so the guardrail never has to store the real values.
+
+Turn it on for the guardrail:
+
+```yaml
+litellm_params:
+  guardrail: generic_guardrail_api
+  mode: pre_call
+  api_base: https://your-pii-service.example.com
+  supports_token_map: true
+```
+
+Then return `token_map` next to the masked `texts` when LiteLLM calls you with `input_type: "request"`:
+
+```json
+{
+  "action": "GUARDRAIL_INTERVENED",
+  "texts": ["Email [EMAIL_k7f] about the audit"],
+  "token_map": {"[EMAIL_k7f]": "alice@example.com"}
+}
+```
+
+The model receives `[EMAIL_k7f]`. The client receives `alice@example.com`, in the reply text and in tool call arguments, whether or not the reply streams. Spend logs and logging callbacks keep `[EMAIL_k7f]`.
+
+`supports_token_map` only controls restoring. `mode` still decides whether your guardrail is called on the reply:
+
+| `mode` | `supports_token_map` | What happens to the reply |
+| --- | --- | --- |
+| `pre_call` | `true` | Your guardrail is not called on the reply. LiteLLM restores the values |
+| `[pre_call, post_call]` | `true` | Your guardrail checks the reply and sees the placeholders. It can still block it or rewrite it. To rewrite streamed replies too, also set `streaming_transform_mode: incremental_diff`. LiteLLM restores the values afterwards |
+| any | unset or `false` | LiteLLM ignores the `token_map` and logs a warning that names the setting |
+
+Restoring is the last thing LiteLLM does to a reply. Every other guardrail, callback and log gets the reply with its placeholders, so no guardrail sees the real values that go back in.
+
+**Where it works.** Only `/chat/completions` replies are restored. With the setting on, LiteLLM refuses a request with a 400 when your guardrail returns a `token_map` with values and the reply could not be fully restored. That covers every other route, the legacy `functions` and `function_call` parameters, custom tools (`"type": "custom"`), comma-separated models, MCP tools that LiteLLM runs itself (`require_approval: never`), and a guardrail that runs in a `pre_call` policy pipeline, with `run_in_parallel`, with `scan_raw_request`, or in `during_call` in place of `pre_call`. A guardrail that is attached only to a fallback model refuses that fallback, so attach it to the primary model too.
+
+**Choosing placeholders.** Use placeholders that are unique within a request, such as `[EMAIL_k7f]`. If two answers in one request give the same placeholder different values, or a placeholder of one guardrail contains a placeholder of another, the request is refused because LiteLLM could not tell which value the reply means. Square brackets are safer than angle brackets, which models sometimes drop. A placeholder is restored where the model repeats it as you sent it or in its HTML or JSON escaped form. A guardrail can return up to 1,000 placeholders per request, and a `token_map` that is not an object of non-empty strings to strings is refused with a 400 whatever `fail_on_error` says.
+
+**Streaming.** Restored text leaves in batches of five chunks. A tool call is held until the stream ends and then sent with the real values, so set `keepalive_seconds` on the model if clients time out while a long one is generated.
+
+**Escaping.** Values written into tool call arguments, and into replies requested with `response_format` `json_object` or `json_schema`, are JSON-escaped so the JSON stays valid. Reasoning text and audio transcripts are passed on with their placeholders, and log probabilities are left out of a restored reply.
 
 ### Static and dynamic headers
 
