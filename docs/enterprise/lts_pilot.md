@@ -19,7 +19,7 @@ LiteLLM supports the current LTS line, the previous LTS line for 2 weeks after a
 
 ## Stay on the latest LTS patch
 
-The `lts` image tag always points to the latest LTS release, and it moves with every LTS patch. When a new LTS line comes out, the `lts` tag moves to it and stays there, even if the previous line gets another patch. Before v1.111.0, the `litellm-database` and `litellm-non_root` images carried the same tag.
+The floating `lts` image tag tracks the newest patch on the newest LTS line. When a new LTS line comes out, the tag moves to it and stays there, even if the previous line gets another patch. To stay on the previous line while it's still supported, pin a patch on that line and update the pin as new patches ship. Before v1.111.0, the `litellm-database` and `litellm-non_root` images carried the same tag.
 
 [LiteLLM v1.111.0](/release_notes/v1.111.0/v1-111-0) consolidated these variants into the standard image, which runs as non-root by default. For LTS releases from that version onward, use the standard image's `lts` tag. A legacy variant's `lts` tag can still point to an older release. See [which image to use for non-root by version](../proxy/docker_quick_start.md#non-root-docker-image).
 

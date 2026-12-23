@@ -1,6 +1,6 @@
 ---
 slug: lts-official
-title: "LTS is now official: three months of support for every LiteLLM LTS line"
+title: "LTS is now official: a new LiteLLM LTS line every 12 weeks"
 date: 2026-12-22
 authors:
   - yuneng
@@ -9,7 +9,7 @@ tags: [release, support]
 hide_table_of_contents: false
 ---
 
-We're thrilled to share that long-term support (LTS) is now an official part of how we release LiteLLM, with three months of planned support for each LTS line! LTS gives your team one version to rely on for months at a time, while you keep getting security fixes and fixes to the core product.
+We're thrilled to share that long-term support (LTS) is now an official part of how we release LiteLLM! LTS gives your team one version to rely on for months at a time, while you keep getting security fixes and fixes to the core product.
 
 We plan to release a new LTS line every 12 weeks. When a new one comes out, we'll keep supporting the previous line for 2 more weeks so you have time to upgrade. That's about 14 weeks of support for each line.
 
@@ -21,7 +21,7 @@ We plan to release a new LTS line every 12 weeks. When a new one comes out, we'l
 
 The feedback on LTS has been very positive! We started in November 2026 with a one-month pilot on 1.108, then extended it through December 31, 2026.
 
-Teams also told us they wanted to stay on one version for longer. Based on that feedback, we're making LTS official with three months of support.
+Teams also told us they wanted to stay on one version for longer. Based on that feedback, we're making LTS official with about 14 weeks of support for each line.
 
 ## What you get on LTS
 
@@ -31,7 +31,7 @@ Other new features, refactors, and performance improvements go into our weekly r
 
 ## What's next
 
-The next LTS line is 1.120, and we expect to release it around January 26, 2027. We'll keep supporting 1.108 for 2 more weeks after that, until around February 10, 2027. If the 1.120 release date moves, the 1.108 end date moves with it, and we'll post the new dates here on our blog.
+The next LTS line is 1.120, and we expect to release 1.120.0 around January 26, 2027. We'll keep supporting 1.108 for 2 more weeks after that, until 1.122.0 comes out around February 10, 2027. If the 1.120.0 release date moves, the 1.108 end date moves with it, and we'll post the new dates here on our blog.
 
 ## What this means for you
 
