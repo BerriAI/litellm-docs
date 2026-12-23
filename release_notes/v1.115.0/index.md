@@ -1,8 +1,8 @@
 ---
-title: "LiteLLM v1.115.0rc1 adds Gateway Chat, artifacts and per-key IP limits"
+title: "LiteLLM v1.115.0 adds Gateway Chat, artifacts and per-key IP limits"
 description: "Adds persistent Gateway Chat, gateway-hosted artifacts, Antigravity support, Allowed IPs on virtual keys and identity-aware proxy sign-in."
-slug: "v1-115-0-rc-1"
-date: 2026-12-16T22:11:40
+slug: "v1-115-0"
+date: 2026-12-22T21:48:39
 authors:
   - name: Krrish Dholakia
     title: CEO, LiteLLM
@@ -33,32 +33,52 @@ docker run \
 -e DATABASE_URL=postgresql://<user>:<password>@<host>:5432/<dbname> \
 -e STORE_MODEL_IN_DB=True \
 -p 4000:4000 \
-docker.litellm.ai/berriai/litellm:1.115.0-rc.1
+docker.litellm.ai/berriai/litellm:1.115.0
 ```
 
 </TabItem>
 <TabItem value="pip" label="Pip">
 
 ```bash
-pip install 'litellm[proxy]==1.115.0rc1'
+pip install 'litellm[proxy]==1.115.0'
 ```
 
 </TabItem>
 </Tabs>
 
-This release is published as [`ghcr.io/berriai/litellm:v1.115.0-rc.1`](https://github.com/BerriAI/litellm/pkgs/container/litellm). See the [GitHub release](https://github.com/BerriAI/litellm/releases/tag/v1.115.0-rc.1) and the full [releases page](https://github.com/BerriAI/litellm/releases).
+This release is published as [`ghcr.io/berriai/litellm:v1.115.0`](https://github.com/BerriAI/litellm/pkgs/container/litellm). See the [GitHub release](https://github.com/BerriAI/litellm/releases/tag/v1.115.0) and the full [releases page](https://github.com/BerriAI/litellm/releases).
 
-The published GitHub tag is `v1.115.0-rc.1`. These notes compare it with `v1.114.0-rc.3`, the previous release candidate. Changes backported onto the 1.114 line and already shipped in `v1.114.0` are omitted. The `v1.115.0-rc.1` tag points at [`78a434d`](https://github.com/BerriAI/litellm/commit/78a434df58694597d67caeb55dab19a7b219c240).
+These notes compare `v1.115.0` with [`v1.114.0`](/release_notes/v1.114.0/v1-114-0), the previous stable release, and leave out changes that `v1.114.0` already shipped. Changes added to the release line after rc.1 are under [Included after the v1.115.0-rc.1 cut](#included-after-the-v11150-rc1-cut). The release adds eight database migrations. The `v1.115.0` tag points at [`ef506e3`](https://github.com/BerriAI/litellm/commit/ef506e3adba5ac880e315514593d6fa479cfe146).
 
 :::danger Breaking Changes
 
-Changes from [`v1.114.0`](https://github.com/BerriAI/litellm/releases/tag/v1.114.0), the latest stable release, that need action when upgrading.
+Changes from [`v1.114.0`](/release_notes/v1.114.0/v1-114-0), the previous stable release, that need action when upgrading.
+
+**Spend reconciliation runs only when `LITELLM_ENABLE_EXPERIMENTAL_SPEND_RECONCILIATION=true` is set.** Without it, `GET /spend/capture_rate` returns 404, the scheduled `spend_capture_rate_check` job skips its run, and the Usage page hides Provider Cost Reconciliation. Set the environment variable to `true` and restart the proxy to keep using it. See [PR #59838](https://github.com/BerriAI/litellm/pull/59838).
+
+**Prompt cache alerts run only when `LITELLM_ENABLE_EXPERIMENTAL_PROMPT_CACHE_ALERTS=true` is set.** Without it, alerts stop firing even with `general_settings.prompt_cache_alerts: true`, and the Usage page hides the Prompt Caching tab and its analytics. Set the environment variable to `true` and restart the proxy to keep using it. Nothing saved is deleted, so your config and existing alerts come back when the flag is set. See [PR #59838](https://github.com/BerriAI/litellm/pull/59838).
+
+**MCP OAuth sign-in reaches an internal identity provider only when you allowlist it.** LiteLLM now sends MCP OAuth token and registration requests to an internal address only when its host is in `user_url_allowed_hosts`. Until you add it, sign-in fails for MCP servers added before the upgrade, for servers that find their sign-in URLs automatically (including servers configured with an `issuer`), and for the Admin UI's Authorize & Fetch Token button. Add your identity provider's hostname to `general_settings.user_url_allowed_hosts` before you upgrade, for example `user_url_allowed_hosts: ["idp.corp.internal"]`. A list in `general_settings` replaces the whole list in `litellm_settings`, so copy over any hosts you already allow there. Identity providers on public addresses, such as Okta, Entra ID and Auth0, are not affected. See [PR #59547](https://github.com/BerriAI/litellm/pull/59547).
+
+**MCP OAuth sign-in looks up each hostname itself.** If your gateway reaches the internet only through an HTTP proxy, MCP OAuth sign-in fails with a 503, even for Okta, Entra ID or Auth0, and the allowlist does not help. Set `general_settings.user_url_validation: false`, or for a server that uses client credentials, set its `token_url` in `config.yaml`. See [PR #59547](https://github.com/BerriAI/litellm/pull/59547).
+
+**Outbound MCP requests no longer follow redirects.** OAuth token and registration requests fail on any redirect, even to the same host. OpenAPI tool calls no longer follow a redirect to a different host, and an MCP server whose URL redirects to a sign-in page on another host now shows no tools. Set the server's `token_url`, `registration_url` or base URL to the final URL. Browser redirects during sign-in, such as your OAuth callback, are not affected. See [PR #59547](https://github.com/BerriAI/litellm/pull/59547).
+
+**OpenAPI-based MCP tools call an internal address only when you approve it.** When the spec's `servers` field lists an internal address you did not set, set that address as the server's base URL or add its host to `user_url_allowed_hosts`. See [PR #59547](https://github.com/BerriAI/litellm/pull/59547).
+
+**`general_settings.user_url_validation: false` restores the old behavior for the MCP changes above.** It also turns off LiteLLM's address checks for every outbound URL, so prefer the allowlist. See [PR #59547](https://github.com/BerriAI/litellm/pull/59547).
+
+**Custom code guardrails receive plain values instead of LiteLLM's internal objects.** Request metadata now holds only text, numbers, lists and dictionaries, and values that were enums are plain strings. `request_data["metadata"]["user_api_key_auth"]` is no longer passed, so `metadata["user_api_key_auth"]` fails the request with a 500 and `metadata.get("user_api_key_auth")` returns `None`. Tool calls on streamed `/v1/messages` requests are dictionaries. Read the caller from `request_data["user_id"]`, `request_data["team_id"]` or `request_data["end_user_id"]` (the flat `metadata["user_api_key_*"]` keys still work), and read tool calls with dictionary access such as `tc["function"]["name"]`. To pass the metadata as before, set `full_request_metadata: true` on the guardrail. `user_api_key_auth` is still not passed with this setting. See [PR #59547](https://github.com/BerriAI/litellm/pull/59547).
+
+**A custom guardrail's own cost is no longer billed on a failed request.** Logging callbacks see only the guardrail costs that were billed. Set `general_settings.bill_all_guardrail_entries_on_failure: true` to bill these costs as before. See [PR #59547](https://github.com/BerriAI/litellm/pull/59547).
+
+**Key settings apply to requests whose `Content-Type` does not match the body.** A JSON body labeled `multipart/form-data`, for example, now goes through the key's allowed models and other key settings, and a request the key does not allow returns 401 or 403. Send the `Content-Type` that matches the body. See [PR #59547](https://github.com/BerriAI/litellm/pull/59547).
 
 **Fixed `POST /model/update` dropping stored `litellm_params` such as guardrails, `policies` and `request_timeout`.** Upgrade the LiteLLM Terraform provider with the proxy, and stop sending `null` for model params you want to keep. See [PR #57412](https://github.com/BerriAI/litellm/pull/57412).
 
 **Changed `/v1/responses` to refuse reasoning `mode` and `context` with a 400 on providers that silently ignored them.** Set `drop_params` if `/v1/responses` calls send reasoning `mode` or `context` to providers that do not support them. See [PR #56415](https://github.com/BerriAI/litellm/pull/56415).
 
-**Added `gpt-6.3-astra` pricing, and `gpt-astra-latest` now points to it.** Call the previous model by its own name if `gpt-astra-latest` must keep its old version. See [PR #58143](https://github.com/BerriAI/litellm/pull/58143).
+**Added `gpt-6.3-astra` pricing, and `gpt-astra-latest` now points to it.** Calls that use Pro mode or `service_tier: "ultrafast"` return a 400 on GPT-6.3 Astra. Call `gpt-6.2-astra` by name to keep the old version. See [PR #58143](https://github.com/BerriAI/litellm/pull/58143).
 
 **Changed DeepInfra rerank results to be sorted by relevance score and to honor `top_n`.** Read `index` on each DeepInfra rerank result, since results are now sorted by relevance score. See [PR #57320](https://github.com/BerriAI/litellm/pull/57320).
 
@@ -66,11 +86,11 @@ Changes from [`v1.114.0`](https://github.com/BerriAI/litellm/releases/tag/v1.114
 
 :::
 
-If you upgrade from `v1.114.0-rc.3` or earlier, also read the [v1.114.0 breaking changes](/release_notes/v1.114.0/v1-114-0). The team guardrail, MCP, pass-through, cache and key model allowlist changes listed there shipped in `v1.114.0` after rc.3 and are in this release too.
+If you upgrade from a release before `v1.114.0`, also read the [v1.114.0 breaking changes](/release_notes/v1.114.0/v1-114-0).
+
+Two changes from the 1.114 patch releases are not in `v1.115.0` yet. They are the `scim_settings.attribute_mapping.userName` setting from [`v1.114.2`](/release_notes/v1.114.2/v1-114-2), and the FireRouter response headers on `/v1/messages`, `generateContent` and Interactions from [`v1.114.1`](/release_notes/v1.114.1/v1-114-1). Both are in [`v1.116.0-rc.1`](/release_notes/v1.116.0rc1/v1-116-0-rc-1). {/* keep-version-note */}
 
 ## Key Highlights
-
-`v1.115.0rc1` is the current release candidate for 1.115.0.
 
 - **Other**: added persistent Gateway Chat with the `litellm.chat` SDK, AI SDK endpoints and a dashboard chat UI - [PR #57323](https://github.com/BerriAI/litellm/pull/57323)
 - **MCP**: added gateway-hosted artifacts published through MCP tools, off until an admin enables them - [PR #57337](https://github.com/BerriAI/litellm/pull/57337)
@@ -79,9 +99,23 @@ If you upgrade from `v1.114.0-rc.3` or earlier, also read the [v1.114.0 breaking
 - **Keys, teams and auth**: added identity-aware proxy JWT sign-in across the proxy and dashboard - [PR #57340](https://github.com/BerriAI/litellm/pull/57340)
 - **Admin UI**: added the Admin UI at `/ui/` on the control plane, with a selector to manage every dataplane from one sign-in - [PR #54072](https://github.com/BerriAI/litellm/pull/54072), [PR #54073](https://github.com/BerriAI/litellm/pull/54073)
 - **Cost tracking and pricing**: fixed missing spend row when a client disconnects before the first stream chunk - [PR #56957](https://github.com/BerriAI/litellm/pull/56957)
-- **Deployment**: fixed slow proxy image startup by precompiling Python bytecode, saving about 13s per new pod, broken since v1.111.0 - [PR #57608](https://github.com/BerriAI/litellm/pull/57608)
 - **AWS Bedrock**: fixed Bedrock 400 and 403 errors when a `model_id` ARN or `api_base` is in another region, broken since v1.112.0 - [PR #56604](https://github.com/BerriAI/litellm/pull/56604)
 - **Routing and fallbacks**: fixed configured fallback targets ignoring `_target_order`, which retried the same deployment, broken since v1.110.0 - [PR #57401](https://github.com/BerriAI/litellm/pull/57401)
+
+## Included after the v1.115.0-rc.1 cut
+
+- **MCP:** Changed OAuth token and registration requests to reach internal addresses only when allowlisted (rc.2) - [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
+- **MCP:** Changed OAuth token and registration requests to stop following redirects (rc.2) - [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
+- **MCP:** Changed OpenAPI tool calls to stop following redirects to another host (rc.2) - [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
+- **Guardrails:** Changed custom code guardrails to receive plain values, and `user_api_key_auth` is no longer passed (rc.2) - [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
+- **Cost tracking and pricing:** Changed failed requests to leave out custom guardrail costs unless `bill_all_guardrail_entries_on_failure` is on (rc.2) - [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
+- **Keys, teams and auth:** Fixed key settings not applying to requests whose `Content-Type` does not match the body (rc.2) - [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
+- **Other:** Fixed JSON request bodies sent as UTF-16 failing with a 400 error (rc.2) - [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
+- **Logging and observability:** Fixed spend log rows with a wrongly typed field being dropped, the field is now left empty (rc.2) - [PR #59547](https://github.com/BerriAI/litellm/pull/59547)
+- **Vertex AI and Gemini:** Changed Gemini request handling to read model behavior from `gemini_` cost map flags before the model name - [PR #59507](https://github.com/BerriAI/litellm/pull/59507)
+- **Cost tracking and pricing:** Changed spend reconciliation and prompt cache alerts to stay off unless their `LITELLM_ENABLE_EXPERIMENTAL_*` flag is on - [PR #59838](https://github.com/BerriAI/litellm/pull/59838)
+
+The MCP, guardrail and request changes also ship in [`v1.108.33`](/release_notes/v1.108.33/v1-108-33), [`v1.112.9`](/release_notes/v1.112.9/v1-112-9), [`v1.113.7`](/release_notes/v1.113.7/v1-113-7) and [`v1.114.1`](/release_notes/v1.114.1/v1-114-1), and the last two changes in [`v1.114.2`](/release_notes/v1.114.2/v1-114-2). {/* keep-version-note */}
 
 ## New Models / Updated Models
 
@@ -283,7 +317,6 @@ If you upgrade from `v1.114.0-rc.3` or earlier, also read the [v1.114.0 breaking
 - Fixed pass-through route grants and denies not matching request paths that contain `..` segments - [PR #56494](https://github.com/BerriAI/litellm/pull/56494)
 - Fixed `/user/new` accepting `throttle_on_budget_exceeded` from non-admins - [PR #56496](https://github.com/BerriAI/litellm/pull/56496)
 - Fixed 403 on Skills Hub list, download and upload for Moyai sign-ins - [PR #56555](https://github.com/BerriAI/litellm/pull/56555)
-- Fixed `reject_clientside_metadata_tags` letting JSON-string `metadata` tags through when baggage maps tags - [PR #56945](https://github.com/BerriAI/litellm/pull/56945)
 - Fixed `/user/update` and `/user/bulk_update` ignoring `"max_parallel_requests": null` to clear a user cap - [PR #57000](https://github.com/BerriAI/litellm/pull/57000)
 - Fixed Moyai sign-ins continuing after an admin disconnects or replaces the connected deployment - [PR #57003](https://github.com/BerriAI/litellm/pull/57003), [PR #57064](https://github.com/BerriAI/litellm/pull/57064), [PR #57107](https://github.com/BerriAI/litellm/pull/57107)
 - Fixed key rate-limit 429s logging an empty `model_group` for multi-deployment groups - [PR #57515](https://github.com/BerriAI/litellm/pull/57515)
@@ -292,15 +325,6 @@ If you upgrade from `v1.114.0-rc.3` or earlier, also read the [v1.114.0 breaking
 - Fixed a database read on every refused JWT for a user with no user row, broken since v1.111.0 - [PR #57711](https://github.com/BerriAI/litellm/pull/57711)
 - Fixed `updated_at` on user sign-in writes following the session time zone instead of UTC - [PR #58063](https://github.com/BerriAI/litellm/pull/58063)
 - Fixed 500 on team requests with malformed `callback_settings`, including 500 instead of 401 or 429, broken since v1.110.0 - [PR #58198](https://github.com/BerriAI/litellm/pull/58198)
-- Changed team-submitted guardrails to run only on their own team's requests, set `team_guardrails_apply_to_all_teams: true` for every team - [PR #58930](https://github.com/BerriAI/litellm/pull/58930)
-- Changed team-submitted guardrails to keep `os.environ/` references as written, set `team_guardrails_resolve_os_environ: true` to resolve them - [PR #58930](https://github.com/BerriAI/litellm/pull/58930)
-- Changed team guardrail registration to refuse an `api_base` that resolves to a private, loopback or link-local address - [PR #58930](https://github.com/BerriAI/litellm/pull/58930)
-- Changed stdio MCP servers with `true_passthrough` auth to require a LiteLLM key - [PR #58930](https://github.com/BerriAI/litellm/pull/58930)
-- Fixed `/v1/responses` adding MCP servers the key does not hold when the request names them next to a toolset - [PR #58930](https://github.com/BerriAI/litellm/pull/58930)
-- Fixed pass-through endpoints stored with `auth: "true"` or `auth: 1` being served without a LiteLLM key - [PR #58930](https://github.com/BerriAI/litellm/pull/58930)
-- Fixed Langfuse pass-through following redirects to hosts the outbound URL check refuses, when the caller selects the Langfuse host - [PR #58930](https://github.com/BerriAI/litellm/pull/58930)
-- Changed JSON credential documents sent as `api_key` to require `allow_client_side_credentials: true` - [PR #58930](https://github.com/BerriAI/litellm/pull/58930)
-- Fixed users creating keys for other users when Python runs in optimized mode (`python -O`) - [PR #58930](https://github.com/BerriAI/litellm/pull/58930)
 
 ### Lens
 
@@ -366,7 +390,7 @@ If you upgrade from `v1.114.0-rc.3` or earlier, also read the [v1.114.0 breaking
 - Added retirement dates for wandb DeepSeek-V3.1 and Nemotron-3-Ultra in the cost map - [PR #57658](https://github.com/BerriAI/litellm/pull/57658)
 - Added pricing for `gemini/gemini-transcribe-1` and `gemini/gemini-transcribe-live-1` - [PR #57790](https://github.com/BerriAI/litellm/pull/57790)
 - Added `together_ai/deepseek-ai/DeepSeek-V4.1-Flash-1017-spot` to the cost map at Together's price - [PR #57951](https://github.com/BerriAI/litellm/pull/57951)
-- Added Anthropic direct to provider cost reconciliation, including `/spend/capture_rate?provider=anthropic` - [PR #58339](https://github.com/BerriAI/litellm/pull/58339)
+- Added Anthropic direct to provider cost reconciliation, off unless its experimental flag is on - [PR #58339](https://github.com/BerriAI/litellm/pull/58339)
 - Changed `together_ai/zai-org/GLM-5.3` pricing to Together's new 10% lower price - [PR #57659](https://github.com/BerriAI/litellm/pull/57659)
 - Changed `databricks/databricks-kimi-k3-1-pro-fast` pricing to Databricks' published rate, twice the Pro rate - [PR #57866](https://github.com/BerriAI/litellm/pull/57866)
 - Fixed HTTP 500 on dense year-to-date aggregated daily activity requests - [PR #55879](https://github.com/BerriAI/litellm/pull/55879)
@@ -459,7 +483,6 @@ If you upgrade from `v1.114.0-rc.3` or earlier, also read the [v1.114.0 breaking
 - Added `tpm_counts_cached_tokens` to leave prompt cache reads out of a deployment's `tpm` - [PR #57308](https://github.com/BerriAI/litellm/pull/57308)
 - Changed new sessions to go to the least busy Kubernetes pod - [PR #56996](https://github.com/BerriAI/litellm/pull/56996)
 - Fixed unreadable streams after connection retries, and upstream 4xx errors now surface instead of a 500 - [PR #56173](https://github.com/BerriAI/litellm/pull/56173)
-- Fixed tag routing 401s caused by an extra `litellm:ai-tool` tag added to request tags - [PR #56929](https://github.com/BerriAI/litellm/pull/56929)
 - Fixed auto-router access applying different team model permissions than direct access - [PR #57271](https://github.com/BerriAI/litellm/pull/57271)
 - Fixed ordered failover hiding the first deployment's error when all orders are exhausted - [PR #57277](https://github.com/BerriAI/litellm/pull/57277)
 - Fixed custom routing strategies not receiving `_retry_skipped_deployment_ids` on retries, broken since v1.110.0 - [PR #57332](https://github.com/BerriAI/litellm/pull/57332)
@@ -495,10 +518,8 @@ If you upgrade from `v1.114.0-rc.3` or earlier, also read the [v1.114.0 breaking
 - Added TTL and max length caps for Redis transaction buffer lists, plus a Prometheus queue size gauge - [PR #57883](https://github.com/BerriAI/litellm/pull/57883)
 - Improved the Docker image size by removing a 1.21 GB duplicate ownership layer - [PR #57006](https://github.com/BerriAI/litellm/pull/57006)
 - Changed the Docker image to use Prisma OpenSSL build 3.5.10 - [PR #57523](https://github.com/BerriAI/litellm/pull/57523)
-- Changed the proxy to use `meteorjson` instead of `orjson` for JSON responses - [PR #57901](https://github.com/BerriAI/litellm/pull/57901)
 - Fixed pgbouncer leaving an orphaned process and losing supervision when its readiness check raises - [PR #57514](https://github.com/BerriAI/litellm/pull/57514)
 - Fixed services without `WORKER_CONFIG` ignoring the config bucket and starting with an empty model list - [PR #57548](https://github.com/BerriAI/litellm/pull/57548)
-- Fixed slow proxy image startup by precompiling Python bytecode, saving about 13s per new pod, broken since v1.111.0 - [PR #57608](https://github.com/BerriAI/litellm/pull/57608)
 - Fixed control plane forwarding of management routes such as `/v1/access_group`, policies and projects - [PR #57727](https://github.com/BerriAI/litellm/pull/57727)
 - Fixed the `litellm` console script failing to start on packages built directly with `maturin build`, broken since v1.111.0-dev.1 - [PR #57789](https://github.com/BerriAI/litellm/pull/57789)
 - Fixed `lite autoroute stop` leaving proxy worker processes running and the port in use - [PR #57844](https://github.com/BerriAI/litellm/pull/57844)
@@ -522,4 +543,4 @@ If you upgrade from `v1.114.0-rc.3` or earlier, also read the [v1.114.0 breaking
 
 ## Full Changelog
 
-https://github.com/BerriAI/litellm/compare/v1.114.0-rc.3...v1.115.0-rc.1
+https://github.com/BerriAI/litellm/compare/v1.114.0...v1.115.0
