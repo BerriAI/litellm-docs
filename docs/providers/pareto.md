@@ -111,7 +111,7 @@ Pareto Inference is also listed in the Admin UI, under Models, then Add Model.
 
 ## Values Pareto rejects
 
-LiteLLM answers these values with a 400 error before it calls Pareto, since Pareto rejects them:
+LiteLLM answers these values with a 400 error before it calls Pareto. Pareto rejects all of them except `store` on Responses, which it ignores while keeping nothing, so LiteLLM rejects `store: true` there too instead of letting a client think the response was saved:
 
 | Parameter | API | Accepted value |
 |-----------|-----|----------------|
