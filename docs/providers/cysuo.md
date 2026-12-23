@@ -33,7 +33,6 @@ Prices are Cysuo's CNY list prices converted to USD at the 2026-12-03 CFETS cent
 | Model | Context | Input $/1M | Cached input $/1M | Output $/1M |
 |-------|---------|------------|-------------------|-------------|
 | `cysuo/deepseek-v4-flash-0731` | 1M | 0.45 | 0.01 | 1.34 |
-| `cysuo/deepseek-v4-pro` | 1M | 1.34 | 0.04 | 4.03 |
 | `cysuo/deepseek-v4-pro-0813` | 1M | 1.34 | 0.04 | 4.03 |
 | `cysuo/deepseek-v4.1-flash` | 1M | 0.30 | 0.01 | 1.19 |
 | `cysuo/deepseek-v4.1-flash-1017` | 1M | 0.30 | 0.01 | 1.19 |
