@@ -156,7 +156,7 @@ Anything that can read the proxy's stdout can read these audit logs, including w
 
 :::
 
-Lines from one worker come out in the order the events were sent. With several workers there is no order across workers, and lines longer than 4096 bytes written to a shared pipe can interleave with another worker's line. Each worker writes from one background thread with a queue of up to 10,000 lines, so a slow or stuck stdout never blocks requests or shutdown. If the queue is full, the proxy drops the line and logs a warning with the audit log `id`; the database row and other `audit_log_callbacks` still receive the event. Lines still waiting in the queue when the proxy shuts down are lost.
+Lines from one worker come out in the order the events were sent. With several workers there is no order across workers, and lines longer than 4096 bytes written to a shared pipe can interleave with another worker's line. Each worker writes from one background thread with a queue of up to 10,000 lines, so audit lines waiting on a slow or stuck stdout never block requests or shutdown. The proxy's own request logs still write to stdout directly, so a stdout that stops draining completely stalls the proxy whether or not this callback is on. If the queue is full, the proxy drops the line and logs a warning with the audit log `id`; the database row and other `audit_log_callbacks` still receive the event. Lines still waiting in the queue when the proxy shuts down are lost.
 
 ## Advanced
 
