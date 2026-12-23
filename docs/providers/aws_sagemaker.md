@@ -687,6 +687,8 @@ model_list:
 
 LiteLLM then sends `{"text_inputs": [...]}`.
 
+A client that sends its own `additional_drop_params` replaces this list for that request, so `mode` goes back into the body and the call fails with a 424. Clients of this deployment should leave that field out, or include `"mode"` in their own list.
+
 ### Reject chat calls on embedding endpoints
 
 <SinceVersion v="1.109.0" />
