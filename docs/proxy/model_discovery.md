@@ -174,6 +174,8 @@ litellm_settings:
 
 A deployment that signs with a Bedrock API key lists only through the regional host, so with `aws_bedrock_control_plane_regional_fallback: false` and an endpoint set it lists nothing. Without an endpoint, the setting changes nothing.
 
+Add the setting only once every proxy serving the deployment runs 1.117.0 or later. An older proxy does not know the key and sends it to Bedrock, which rejects that deployment's requests with a 400.
+
 ## OpenRouter
 
 <SinceVersion v="1.110.0" />
