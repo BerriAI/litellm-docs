@@ -1274,6 +1274,7 @@ const sidebars = {
         "a2a_databricks_agent",
         "a2a_agent_headers",
         "a2a_agent_permissions",
+        "a2a_change_requests",
         "a2a_cost_tracking",
         "a2a_iteration_budgets",
         "a2a_kill_switch",
