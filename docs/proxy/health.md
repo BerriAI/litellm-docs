@@ -203,7 +203,7 @@ model_list:
 
 ### Text to speech models
 
-<SinceVersion v="1.116.0" />
+<SinceVersion v="1.117.0" />
 
 An `audio_speech` probe sends the voice the deployment is set up with. LiteLLM takes the first voice set in this order:
 
@@ -229,7 +229,7 @@ model_list:
 
 In LiteLLM's tests in December 2026, DashScope's `qwen3-tts-flash` sometimes answered a valid voice with `Invalid voice specified, the requested voice does not exist or is not licensed for use`, so one voice failed some probes and passed others. With [health check routing](./health_check_routing.md) on, each failed probe takes the deployment out of routing until the next check, so set `BadRequestErrorAllowedFails` in [`allowed_fails_policy`](./health_check_routing.md#allowed_fails_policy-fields) to tolerate those failures. A voice that never passes is the one to fix.
 
-Before upgrading, check that each text to speech deployment's `voice`, and any `voice` in its `health_check_params`, is one its provider accepts. A wrong voice in either place now reads unhealthy. With [health check routing](./health_check_routing.md) on, requests skip that deployment while the model has another healthy one. With `general_settings.model_list_healthy_only: true` and no `allowed_fails_policy`, a model whose deployments all fail this way drops out of `/v1/models` and `/v1/model/info`, though requests to it still work. `healthy_only=true` on `/v1/models` does the same for one request when `model_list_healthy_only` or health check routing is on. Fix the voice, or set `health_check_voice`, which changes only the probe.
+Before upgrading, check that each text to speech deployment's `voice`, and any `voice` in its `health_check_params`, is one its provider accepts. A wrong voice in either place now reads unhealthy. With [health check routing](./health_check_routing.md) on, requests skip that deployment while the model has another healthy one. With `general_settings.model_list_healthy_only: true` and no `allowed_fails_policy`, a model whose deployments all fail this way drops out of `/v1/models` and `/v1/model/info`, though requests to it still work. The model names a wildcard deployment serves stay listed. `healthy_only=true` on `/v1/models` does the same for one request when `model_list_healthy_only` or health check routing is on. Fix the voice, or set `health_check_voice`, which changes only the probe.
 
 ### Audio output chat models
 
