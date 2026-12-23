@@ -307,7 +307,7 @@ while response.choices[0].finish_reason == "tool_calls":
 
 Anthropic needs the container ID while Claude's code waits on your tool. If you leave `container` out, LiteLLM sends the one from the message you appended. A container only works on the account that created it, so if a proxy model group spreads Claude across accounts, keep each conversation on one deployment with [session affinity](../routing#session-affinity-sticky-sessions) and send the same `x-litellm-session-id` header on every request of the conversation.
 
-<SinceVersion v="1.116.0" /> Earlier versions fail this loop. From 1.110.0, the loop's second follow-up request gets a 400 that says `code_execution tool use with id srvtoolu_... was found without a corresponding code_execution_tool_result block`. Before 1.110.0, Claude's code execution call is also in `message.tool_calls`, so the loop reads its code as a query and fails on the first round.
+<SinceVersion v="1.117.0" /> Earlier versions fail this loop. From 1.110.0, the loop's second follow-up request gets a 400 that says `code_execution tool use with id srvtoolu_... was found without a corresponding code_execution_tool_result block`. Before 1.110.0, Claude's code execution call is also in `message.tool_calls`, so the loop reads its code as a query and fails on the first round.
 
 ### Step 4: Final Response
 
