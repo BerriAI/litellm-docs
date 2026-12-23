@@ -1,4 +1,5 @@
 .wrapper {
+  container-type: inline-size;
   margin: 1rem 0 2rem 0;
 }
 
@@ -16,22 +17,124 @@
   padding: 0 0.25rem;
 }
 
-.table {
+.group {
+  margin-bottom: 1.5rem;
+}
+
+.groupTitle {
+  margin: 1rem 0 0.5rem 0;
+  font-size: 1.1rem;
+}
+
+/* The site's table rules (src/css/custom.css) size tables to their content
+   and keep headers on one line, which is what forced sideways scrolling here.
+   The extra .wrapper and element selectors outrank them. */
+.wrapper table.table {
+  display: table;
   width: 100%;
-  border-collapse: collapse;
+  max-width: 100%;
+  table-layout: fixed;
+  overflow: hidden;
 }
 
-.table th,
-.table td {
-  border: 1px solid var(--ifm-table-border-color);
-  padding: 0.5rem 0.75rem;
+.wrapper table.table thead th,
+.wrapper table.table tbody th,
+.wrapper table.table tbody td {
+  padding: 0.5rem 0.4rem;
   text-align: center;
-  font-size: 0.95rem;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
 }
 
-.featureCol {
-  text-align: left !important;
-  white-space: nowrap;
+.wrapper table.table thead th {
+  white-space: normal;
+  padding: 0.5rem 0.25rem;
+  font-size: 10.5px;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+
+.wrapper table.table tbody th {
+  border-top: 1px solid var(--aurora-line, var(--ifm-table-border-color));
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.wrapper table.table tbody tr:first-child th {
+  border-top: 0;
+}
+
+.wrapper table.table .featureCol {
+  width: 32%;
+  padding-left: 0.75rem;
+  text-align: left;
+}
+
+.untested {
+  margin: 0.5rem 0 0 0;
+  font-size: 0.85rem;
+  color: var(--ifm-color-emphasis-700);
+}
+
+.notes {
+  font-size: 0.85rem;
+}
+
+.notes summary {
+  cursor: pointer;
+}
+
+.notes li {
+  overflow-wrap: anywhere;
+}
+
+/* Narrow content column: one card per feature, providers listed inside it. */
+@container (max-width: 620px) {
+  .wrapper table.table,
+  .wrapper table.table tbody {
+    display: block;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+  }
+
+  .wrapper table.table thead {
+    display: none;
+  }
+
+  .wrapper table.table tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--aurora-line-strong, var(--ifm-table-border-color));
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .wrapper table.table tbody th.featureCol {
+    grid-column: 1 / -1;
+    width: auto;
+    border-top: 0;
+    border-bottom: 1px solid var(--aurora-line, var(--ifm-table-border-color));
+    background: var(--aurora-tint, var(--ifm-table-stripe-background));
+  }
+
+  .wrapper table.table tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.75rem;
+    border-top: 0;
+    text-align: right;
+  }
+
+  .wrapper table.table tbody td::before {
+    content: attr(data-label);
+    color: var(--ifm-color-emphasis-800);
+    font-style: normal;
+    text-align: left;
+  }
 }
 
 .status_pass {
@@ -44,11 +147,11 @@
 }
 
 .status_not_tested {
-  color: var(--ifm-color-emphasis-500);
+  color: var(--ifm-color-emphasis-700);
 }
 
 .status_not_applicable {
-  color: var(--ifm-color-emphasis-600);
+  color: var(--ifm-color-emphasis-700);
   font-style: italic;
   cursor: help;
 }

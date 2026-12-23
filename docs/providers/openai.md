@@ -16,6 +16,8 @@ LiteLLM supports OpenAI Chat + Embedding calls.
 
 For Fast mode on supported OpenAI models and Ultrafast on GPT-6 Astra, see [Fast & Ultrafast mode](./openai/ultrafast.md) for Admin UI setup, gateway configuration, and request examples.
 
+For common OpenAI troubleshooting and failover configs, see [429 RateLimitError](/docs/errors/openai/rate-limit-error), [context_length_exceeded](/docs/errors/openai/context-length-exceeded), [401 invalid_api_key](/docs/errors/openai/invalid-api-key), [content_policy_violation](/docs/errors/openai/content-policy-violation), and [500 & 503 Server Errors](/docs/errors/openai/server-error).
+
 ### Required API Keys
 
 ```python
@@ -292,7 +294,7 @@ OpenAI has two ways to use web search, depending on the endpoint:
 
 | Approach | Endpoint | Models | How to enable |
 |----------|----------|--------|---------------|
-| **Search Models** | `/chat/completions` | `gpt-5-search-api`, `gpt-4o-search-preview`, `gpt-4o-mini-search-preview` | Pass `web_search_options` parameter |
+| **Search Models** | `/chat/completions` | `gpt-5-search-api` | Pass `web_search_options` parameter |
 | **Web Search Tool** | `/responses` | `{{openai_large}}`, `{{openai_small}}`, and other regular models | Pass `web_search_preview` tool |
 
 <Tabs>

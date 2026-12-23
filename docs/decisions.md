@@ -4,6 +4,7 @@ title: "/v1/decisions and /v1/systemone"
 ---
 
 import Image from '@theme/IdealImage';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # /v1/decisions and /v1/systemone
 
@@ -17,6 +18,13 @@ Decision models answer typed questions about an input and return probabilities i
 The [Python SDK](#sdk-usage) calls the same models without the proxy, [TypeSafe images and box questions](#typesafe-images-box-questions-and-long-context) covers TypeSafe's opt-in headers, [the Admin UI](#try-it-in-the-admin-ui) adds decision models and tests them in a playground, and [the benchmarks](./decisions/benchmark.md) compare decision models as guardrails, Auto Router classifiers and Lens judges
 
 Extraction models such as Cloudflare Clairic, which fill in typed fields like dates, numbers and lists instead of answering questions, are served on [/v1/extraction](./extraction.md).
+
+<GitHubSourceCard
+  title="Decisions API Implementation"
+  path="litellm/decisions"
+  description="Read the /v1/decisions and /v1/systemone translation layer and provider adapters in the LiteLLM repository."
+  href="https://github.com/BerriAI/litellm/tree/main/litellm/decisions"
+/>
 
 ## Use decision models with the LiteLLM proxy {#proxy-setup}
 
@@ -57,6 +65,8 @@ Decision routes are available <SinceVersion v="1.104.2" />, except the `v1.105.0
 | [Image input on Nace](./providers/nace.md#images), every model id except `drex-v2.0` | `v1.111.0-rc.1` |
 | [JSON input](#json-input) on OpenAI | `v1.112.0-rc.1`, and `v1.108.14` on the 1.108.x LTS line |
 | [Another LiteLLM proxy](#send-decision-calls-through-a-litellm-proxy) as a provider, with `litellm_proxy/` models | `v1.112.0-rc.1`, and `v1.108.15` on the 1.108.x LTS line |
+| [Gemini Decision 2 on Vertex AI](#vertex-ai) | `v1.116.0-rc.1` |
+| [Eevo](#eevo) | `v1.117.0-rc.1` |
 
 | Feature | Supported | Notes |
 |---------|-----------|-------|
@@ -64,7 +74,7 @@ Decision routes are available <SinceVersion v="1.104.2" />, except the `v1.105.0
 | Logging | Yes | Works across all integrations |
 | Virtual keys, budgets, rate limits | Yes | Normal proxy key auth |
 | Load balancing, fallbacks | Yes | Goes through the router like `/chat/completions` |
-| Image input | OpenAI, Gemini, Cloudflare Clef, Nace (every model id except `drex-v2.0`) and TypeSafe | TypeSafe needs the `TypeSafe-Danger-Zone-Images: true` header. Other providers return a 400, or drop the images under `drop_params` |
+| Image input | OpenAI, Gemini, Vertex AI, Cloudflare Clef, Nace (every model id except `drex-v2.0`), Eevo (PNG and JPEG) and TypeSafe | TypeSafe needs the `TypeSafe-Danger-Zone-Images: true` header. Other providers return a 400, or drop the images under `drop_params` |
 | JSON input | OpenAI | `azure/` deployments send the parts on as OpenAI does. Other providers, Microsoft Foundry included, return a 400 that names `input_json`, or drop the parts under `drop_params` |
 | Audio and video input | Gemini Decision 1, Gemini Decision 2 and Cloudflare Clef-omni | Other models return a 400, or drop the clips under `drop_params`, unless a [deployment flag](#audio-and-video-on-other-deployments) turns clips on. `openai/` and `azure/` deployments refuse clips whatever the flag says |
 | Streaming | No | |
@@ -75,6 +85,7 @@ Decision routes are available <SinceVersion v="1.104.2" />, except the `v1.105.0
 |----------|---------------|-------------|------------------|--------|
 | [OpenAI](https://developers.openai.com/api/docs/guides/decisions) | `openai/gpt-6-luna` | `OPENAI_API_KEY`, optional `OPENAI_BASE_URL` | `/v1/decisions` | Yes |
 | [Gemini](./providers/gemini.md#decisions) | `gemini/gemini-decision-2` or `gemini/gemini-decision-1` | `GEMINI_API_KEY` | `/v1/decisions`, `/v1/systemone` | Yes |
+| [Vertex AI](#vertex-ai) | `vertex_ai/gemini-decision-2` | `vertex_credentials`, `VERTEXAI_CREDENTIALS` or Google Application Default Credentials | `/v1/decisions`, `/v1/systemone` | Yes |
 | [TypeSafe Jev](https://docs.typesafe.ai/api) | `typesafe/jev-latest` | `TYPESAFE_API_KEY`, optional `TYPESAFE_API_BASE` | `/v1/systemone` | With the [images header](#typesafe-images-box-questions-and-long-context) |
 | [OpenRouter](./providers/openrouter.md#decisions-jev) | `openrouter/typesafe/jev-1.14` | `OPENROUTER_API_KEY`, optional `OPENROUTER_API_BASE` | `/v1/systemone` | No |
 | [Fireworks AI](https://docs.fireworks.ai) (private preview) | `fireworks_ai/accounts/fireworks/routers/rune` | `FIREWORKS_AI_API_KEY` or `FIREWORKS_API_KEY`, optional `FIREWORKS_API_BASE` | `/v1/systemone` | No |
@@ -84,6 +95,7 @@ Decision routes are available <SinceVersion v="1.104.2" />, except the `v1.105.0
 | [Databricks `ai_decide`](./providers/databricks.md#decisions-ai_decide) | `databricks/ai_decide` | `DATABRICKS_API_KEY` or `DATABRICKS_TOKEN`, `DATABRICKS_API_BASE` required | `/v1/systemone` | No |
 | [Microsoft Foundry](https://ai.azure.com/catalog/models/Microsoft-Decision-1) | `azure_ai/<deployment>` with `base_model: azure_ai/Microsoft-Decision-1` | `AZURE_AI_API_KEY`, `AZURE_AI_API_BASE` required | `/v1/systemone` | No |
 | [Nace Drex](./providers/nace.md) | `nace/drex-max-v1.2`, `nace/drex-latest` | `NACE_API_KEY`, optional `NACE_API_BASE` | `/v1/systemone` | Every model id except `drex-v2.0`; see [availability](#availability-and-supported-features) |
+| [Eevo](https://eevo.io/docs) | `eevo/eevo-1` (always the latest version) or `eevo/eevo-1.4` | `EEVO_API_KEY`, optional `EEVO_API_BASE` | `/v1/systemone` | Yes (PNG and JPEG) |
 | [Strands Decider](./providers/strands_decider.md) (self-hosted) | `strands_decider/strands-decider-2B-hobson-v19` | `STRANDS_DECIDER_API_BASE` required, `STRANDS_DECIDER_API_KEY` optional | `/v1/systemone` | No |
 | [vLLM](https://docs.vllm.ai/en/latest/serving/online_serving/structured_decisions.html) (self-hosted) | `hosted_vllm/Qwen/Qwen3-0.6B` | `HOSTED_VLLM_API_BASE` or `api_base` required, `HOSTED_VLLM_API_KEY` optional | `/v1/systemone` | No |
 | [Laya](https://github.com/NandhaKishorM/laya) (self-hosted) | `laya/english`, `laya/multilingual` or `laya/typed-decisions` | `api_base` or `LAYA_API_BASE` required, `LAYA_API_KEY` optional | `/v1/systemone` | No |
@@ -94,9 +106,9 @@ Some of these providers need a newer LiteLLM release than the decision routes, a
 
 The host matters as well as the model. A decision model works only on a provider that LiteLLM has a Decisions integration for. GPT-6 Luna serves decisions on `openai/gpt-6-luna` and on Azure OpenAI as `azure/gpt-6-luna`. AWS Bedrock is not a Decisions provider, so `bedrock/` deployments, `bedrock/converse/` included, and `bedrock_mantle/` deployments of GPT-6 Luna answer chat requests but return `Unknown Decisions provider` on `/v1/decisions`, as an Auto Router decision classifier and in the Decision Model guardrail. Amazon's Decisions endpoint on Bedrock does not accept GPT-6 Luna yet. To classify Auto Router requests with a Bedrock-hosted GPT-6 Luna, use the [LLM classifier](./proxy/auto_routing.md) with `classifier_type: llm`, which calls the model over chat
 
-LiteLLM translates between the two formats, so the route you call does not limit which provider you can use. OpenAI receives OpenAI-format bodies, Gemini receives its native Decisions format and the other providers receive System One bodies. The answers come back in the format of the route you called. Text parts of an OpenAI `input` are joined into the System One `state`, and System One questions are named by their keys when they go to OpenAI
+LiteLLM does the translation between the two formats so the route you call doesn't constrain you in terms of which provider you can use. OpenAI gets OpenAI format bodies, Gemini and Vertex AI get Google's native Decisions format and the others get System One bodies. The responses come back in the format of the route you called. The text parts of an OpenAI `input` are concatenated into the System One `state` and System One questions are named by their key when they go to OpenAI.
 
-Gemini Decision 1 and Gemini Decision 2 will answer yes/no, choice and rubric score questions with text, images and inline audio/video input. Each request will accept up to 16 images and 20 MiB of decoded image data in total (including remote images downloaded by LiteLLM). Message inputs will preserve the text and image order. Box questions return 400. PDFs and remote audio/video URLs are not mapped by LiteLLM's Decisions input schema. Per-request `api_base` or `base_url` overrides will require an explicit `api_key` in the same request or will return 400 even if the deployment has a key. You can configure custom deployment URLs with their own key. See the [Gemini setup](./providers/gemini.md#decisions).
+Gemini Decision 1 and Gemini Decision 2 will answer yes/no, choice and rubric score questions with text, images and inline audio/video input. Each request will accept 20 MiB of decoded image data in total (including remote images downloaded by LiteLLM) and on the Gemini API up to 16 images. Message inputs will maintain the text and image order. Box questions return 400. PDFs and remote audio/video URLs are not mapped by LiteLLM's Decisions input schema. Per-request `api_base` or `base_url` overrides will require an explicit `api_key` in the same request or will return 400 even if the deployment has a key. You can configure custom deployment URLs with their own key. See the [Gemini setup](./providers/gemini.md#decisions).
 
 Cloudflare model names without an `@cf/` prefix are expanded to `@cf/cloudflare/<model>`, and the `{"result": ...}` envelope Cloudflare returns is unwrapped so the response has the same shape as the other providers. On Databricks the model is the bare serving endpoint name and `DATABRICKS_API_BASE` points at `https://<workspace-host>/serving-endpoints`, so the request goes to that endpoint's `/invocations` route. `databricks/ai_decide` instead calls the `ai_decide` AI Function at `/api/2.0/ai-functions/ai-decide` on the same workspace, which needs the `ai_decide` preview turned on and reports no token usage. On Microsoft Foundry the model is your deployment name and `AZURE_AI_API_BASE` is the resource host, `https://<resource>.services.ai.azure.com`. A project-scoped base such as `https://<resource>.services.ai.azure.com/api/projects/<project>/openai/v1` is trimmed back to the host. Azure does not let you name a deployment `Microsoft-Decision-1`, so deploy it under another name and set `base_model` so cost tracking finds the price
 
@@ -112,6 +124,65 @@ model_list:
 ```
 
 [Strands Decider](./providers/strands_decider.md) has no default host, so set `STRANDS_DECIDER_API_BASE` or pass `api_base`. vLLM needs v0.32.0 or later, which includes [vllm-project/vllm#59299](https://github.com/vllm-project/vllm/pull/59299), and answers `choice`, `noul` and `score` questions as described in vLLM's [Structured Decisions](https://github.com/vllm-project/vllm/blob/v0.32.0/docs/serving/online_serving/structured_decisions.md) docs. It serves the model architectures listed in its [`READ_STRATEGIES`](https://github.com/vllm-project/vllm/blob/v0.32.0/vllm/entrypoints/generate/structured_decisions/strategies.py#L812), Qwen3 and Qwen3.5 among them. To use vLLM as the Auto Router classifier, see [vLLM](./auto_router/decision_classifiers.md#vllm)
+
+### Vertex AI {#vertex-ai}
+
+Gemini Decision 2 also runs on Vertex AI as `vertex_ai/gemini-decision-2` <SinceVersion v="1.116.0" /> on both routes, with the same questions and inline audio/video input as on the Gemini API. LiteLLM does not apply the Gemini API's 16-image limit on Vertex AI, though the 20 MiB limit on decoded image data per request still stands. LiteLLM signs each request with Google Cloud OAuth as with other `vertex_ai/` models. Set `vertex_credentials` or the `VERTEXAI_CREDENTIALS` environment variable to a service account key file (the file itself), to the JSON of that key or to a Workload Identity Federation config, or just leave both of them out to use Application Default Credentials.
+
+Vertex AI serves the model only in the `global`, `us` and `eu` locations. The location is taken from `vertex_location` on the deployment, then `litellm.vertex_location` in the SDK, then the `VERTEXAI_LOCATION` or `VERTEX_LOCATION` environment variable and falls back to `global`. LiteLLM will take any `us-` region to `us` and any `europe-` region to `eu` so that `us-central1` calls `us` and `europe-west4` calls `eu`. That covers `europe-west2` (London) and `europe-west6` (Zurich) but Google's `eu` location [covers only EU member states](https://docs.cloud.google.com/gemini/platform/resources/data-residency) so those deployments are in the EU rather than the UK or Switzerland. Any other location (e.g. `asia-northeast1`) will be moved to `global` with a warning in the proxy logs. Calls in `us` and `eu` are 10% more expensive than in `global` and that price uplift is included in spend tracking.
+
+The project comes from `vertex_project` on the deployment, then `litellm.vertex_project` in the SDK, then `VERTEXAI_PROJECT`. If none of the above are set and `vertex_credentials` or `VERTEXAI_CREDENTIALS` is set then it comes from the `project_id` or `quota_project_id` of the credentials, then `GOOGLE_CLOUD_PROJECT`. If neither `vertex_credentials` nor `VERTEXAI_CREDENTIALS` is set then it comes from `GOOGLE_CLOUD_PROJECT`, then the key file that `GOOGLE_APPLICATION_CREDENTIALS` points to, then the project that Application Default Credentials finds via gcloud or the metadata server. A request with no project from any of the above returns 400. LiteLLM will send the same project in the `x-goog-user-project` header so quota and billing go to the project in the request URL. An `x-goog-user-project` header in `extra_headers` is replaced with it.
+
+```yaml showLineNumbers
+model_list:
+  - model_name: gemini-decision-2
+    litellm_params:
+      model: vertex_ai/gemini-decision-2
+      vertex_project: my-project
+      vertex_location: us
+      vertex_credentials: /path/to/service_account.json
+```
+
+`api_base` on the deployment points to either a Private Service Connect endpoint or a gateway in front of Vertex AI, using the deployment's credentials. LiteLLM will tack on `/v1` to the base unless it already ends in `/v1` or `/v1beta1`, and then it will append `/projects/<project>/locations/<location>/decisions`. The proxy will reject a request that sends its own `api_base` or `base_url` unless the admin [allows client-side credentials](./proxy/clientside_auth.md#pass-user-llm-api-keys--api-base). Even if the admin allows it, the request must also send its own Google access token as `api_key`, otherwise it will return a 400. So again the proxy's Google credentials are never sent to a host that the client has selected. An admin can of course [let requests send their own `vertex_location` or `vertex_project`](./proxy/clientside_auth.md#pass-provider-specific-params-eg-region-project-id-etc) either proxy-wide or by listing them on each deployment in the model group. The value of the request will then take the place of the deployment's and the call will be priced for the location it ends up in.
+
+### Eevo
+
+<SinceVersion v="1.117.0" />
+
+Eevo's global API base is `https://eevo.io/api`. To keep requests in the EU region, set `EEVO_API_BASE=https://eu.eevo.io/api` on the proxy, or set `api_base` on the deployment. In the Admin UI's **Add Model** form, leave **API Base** empty to use the proxy's `EEVO_API_BASE`.
+
+```yaml showLineNumbers
+model_list:
+  - model_name: eevo-1-eu
+    litellm_params:
+      model: eevo/eevo-1
+      api_base: https://eu.eevo.io/api
+      api_key: os.environ/EEVO_API_KEY
+```
+
+`eevo/eevo-1` and the pinned versions `eevo/eevo-1.1` to `eevo/eevo-1.4` are priced at Eevo's list price, which charges for input tokens only, so output is free. Eevo returns a 400 for `eevo-1.0`.
+
+Eevo takes images as named assets. LiteLLM sends the images from `input_image` parts on `/v1/decisions` and from the `images` list on `/v1/systemone` as assets named `litellm_image_1`, `litellm_image_2` and so on by position, skipping any name that starts the name of an asset you send in `assets`. With 10 or more images, or when that skip leaves too few names, every number has the same width, from `litellm_image_01` to `litellm_image_10`. An image sent again reuses the name of its first appearance and is sent once, and the images after it keep the name of their position. An image that `drop_params` drops leaves its name unused, so the images after it keep theirs too. So a box question can name the image it searches, such as "the dent in litellm_image_2". Eevo reads a name written in a question as another use of that image, so it sends and bills the image again. Images you send in `assets` keep their own names. LiteLLM names the `input_image` parts it sends to TypeSafe the same way.
+
+Eevo takes PNG and JPEG as standard base64 with padding. LiteLLM adds missing `=` padding and turns URL-safe base64 (`-` and `_`) into standard base64 before sending. An image of another type, or base64 with any other character such as a line break, gets a 400, or is dropped under `drop_params`.
+
+A box answer carries Eevo's `found`, how likely the object is in the image at all. When Eevo finds nothing, `box` is null, and `/v1/systemone` leaves out `confidence` as Eevo does, while `/v1/decisions` returns it as null.
+
+Eevo's preview multi-select choice questions work on `/v1/systemone`. Add `"multiple": true` to a choice question:
+
+```json
+{"type": "choice", "instructions": "Which actions should the agent take?", "multiple": true,
+ "criteria": {"refuse": "Refuse", "refund": "Refund the duplicate", "escalate": "Escalate to billing"}}
+```
+
+The answer lists every option at 0.5 or above in `choices`, in the question's order, and each option's own probability, which need not add up to 1:
+
+```json
+{"type": "choice", "multiple": true, "choices": ["refund", "escalate"],
+ "probabilities": {"refuse": 0.07, "refund": 0.81, "escalate": 0.64}}
+```
+
+`/v1/decisions` choice questions take no `multiple` field.
 
 ### Self-hosted Laya and Nimble
 
@@ -221,13 +292,13 @@ Every question takes `instructions` and an optional `name` that is echoed in its
 | `predicate` | None | `probability` that the answer is yes |
 | `choice` | `choices`: 2 to 255 entries of `{"value": string or boolean, "description": optional}` | `choice`, `probabilities` per value, `confidence` |
 | `score` | `levels`: 2 to 10 entries of `{"label": ..., "description": optional}`, lowest first | `score` (the probability-weighted level index), `probabilities` per level, `confidence` |
-| `box` | None. TypeSafe `jev-1.14.0` and `jev-preview` with the [images header](#typesafe-images-box-questions-and-long-context), or a deployment with [`supports_box_questions: true`](#box-questions-on-other-deployments) and, on TypeSafe, the same header | `box` with `top`, `bottom`, `left` and `right`, `confidence` |
+| `box` | None. TypeSafe `jev-1.14.0` and `jev-preview` with the [images header](#typesafe-images-box-questions-and-long-context), Eevo, or a deployment with [`supports_box_questions: true`](#box-questions-on-other-deployments) and, on TypeSafe, the same header | `box` with `top`, `bottom`, `left` and `right`, `confidence`, and `found` on [Eevo](#eevo) |
 
 A question the model will not answer comes back as `{"type": "refusal", "name": ...}`
 
 ### Image input
 
-OpenAI, Gemini, Cloudflare Clef, Nace and TypeSafe models take `input_image` parts, TypeSafe only with the [images header](#typesafe-images-box-questions-and-long-context) and [Nace](./providers/nace.md#images) only as data URLs, on every model id except `drex-v2.0`. `image_url` is an image URL or a data URL, and `detail` is optional and only used by OpenAI.
+OpenAI, Gemini, Vertex AI, Cloudflare Clef, Nace, Eevo and TypeSafe all take `input_image` parts. TypeSafe only takes them with the [images header](#typesafe-images-box-questions-and-long-context). [Eevo](#eevo) only takes them as PNG or JPEG. [Nace](./providers/nace.md#images) only takes them as data URLs, on every model id except `drex-v2.0`. `image_url` is an image URL or a data URL. `detail` is optional and only used by OpenAI.
 
 ```bash showLineNumbers
 curl -X POST 'http://0.0.0.0:4000/v1/decisions' \
@@ -425,7 +496,7 @@ Changing `"model"` to `"luna"` asks OpenAI instead and still returns System One 
 | `state` | string, object or array | The thing being judged, such as a support ticket, a document or a chat transcript |
 | `questions` | object | 1 to 128 named questions. Each key becomes a key in `answers` |
 | `images` | array, optional | Image URLs or data URLs, with provider support and rules in [Image input](#image-input) |
-| `assets` | object, optional | Images keyed by a name you use in `state`, each `{"type": "image", "format": "png", "jpg" or "jpeg", "data_base64": ...}`. TypeSafe only, with the [images header](#typesafe-images-box-questions-and-long-context) |
+| `assets` | object, optional | Images keyed by a name you use in `state`, each `{"type": "image", "format": "png", "jpg" or "jpeg", "data_base64": ...}`. TypeSafe, with the [images header](#typesafe-images-box-questions-and-long-context), and [Eevo](#eevo) |
 | `audio` | array, optional | Up to 4 audio clips, with the rules in [Audio and video input](#audio-and-video-input) |
 | `videos` | array, optional | Up to 2 video clips, with the rules in [Audio and video input](#audio-and-video-input) |
 
@@ -434,9 +505,9 @@ Every question has a `type` and an optional `instructions` field. Extra fields o
 | `type` | `criteria` | Answer fields |
 |--------|------------|---------------|
 | `noul` | Optional object with `true` and `false` descriptions. A noul question needs `instructions` or `criteria` | `noul`: probability that the answer is true |
-| `choice` | Required object mapping 1 to 255 labels to descriptions | `choice`, `confidence`, `probabilities` per label |
+| `choice` | Required object mapping 1 to 255 labels to descriptions | `choice`, `confidence`, `probabilities` per label, or on [Eevo](#eevo) with `"multiple": true`, `multiple`, `choices` and `probabilities` |
 | `score` | Required array of 1 to 10 levels, lowest first | `score` (0 to levels - 1), `confidence`, `legend`, `probabilities` per level |
-| `box` | None. TypeSafe `jev-1.14.0` and `jev-preview` with the [images header](#typesafe-images-box-questions-and-long-context), or a deployment with [`supports_box_questions: true`](#box-questions-on-other-deployments) and, on TypeSafe, the same header | `box` with `top`, `bottom`, `left` and `right`, `confidence` |
+| `box` | None. TypeSafe `jev-1.14.0` and `jev-preview` with the [images header](#typesafe-images-box-questions-and-long-context), Eevo, or a deployment with [`supports_box_questions: true`](#box-questions-on-other-deployments) and, on TypeSafe, the same header | `box` with `top`, `bottom`, `left` and `right`, `confidence`, and `found` on [Eevo](#eevo) |
 
 On both routes, requests that break these rules, such as no questions at all, duplicate choice values or a `score` question with 11 levels, are rejected by LiteLLM with a 400 before any provider is called
 
@@ -472,7 +543,7 @@ curl -X POST 'http://0.0.0.0:4000/v1/systemone' \
 -d @request.json
 ```
 
-LiteLLM looks at the cost map to work out which models get the clips, and the cost map marks `gemini/gemini-decision-1`, `gemini/gemini-decision-2` and `cloudflare/clef-omni`. The map bundled in versions prior to `v1.116.0-rc.1` doesn't include `gemini/gemini-decision-2` so a proxy using that map would need [the deployment flags on the Gemini page](./providers/gemini.md#decisions). Clips being sent to another model get a 400 that names `audio` or `videos` before the provider is even called. With `drop_params` on LiteLLM just drops the clips (malformed or not) and passes on the rest of the request. Deployments on `openai/` and `azure/` will simply reject the clips regardless of what the flags say.
+LiteLLM looks at the cost map to work out which models get the clips and in that scenario the cost map marks `gemini/gemini-decision-1`, `gemini/gemini-decision-2`, `vertex_ai/gemini-decision-2` and `cloudflare/clef-omni`, and marks `bivia/dec-1` and `bivia/bivia` for audio clips only. The cost map bundled in the versions prior to `v1.116.0-rc.1` doesn't have `gemini/gemini-decision-2` in it so a proxy using that map would require [the deployment flags on the Gemini page](./providers/gemini.md#decisions). Clips being sent to another model get a 400 which names either `audio` or `videos` prior to the provider even being called. With `drop_params` on, LiteLLM just drops the clips (whether they're malformed or not) and passes the rest of the request on. Deployments on `openai/` and `azure/` will just reject the clips regardless of what the flags say.
 
 ### Audio and video on other deployments
 
@@ -540,7 +611,7 @@ The box edges are fractions of the image height and width, measured from the top
 }
 ```
 
-On `/v1/decisions`, send the images as `input_image` parts with the same header. LiteLLM turns each PNG or JPEG into an asset, puts the asset's name where the image was in the text, and downloads image URLs first. A `box` question comes back as `{"type": "box", "name": ..., "box": {...}, "confidence": ...}` in its place in `answers`.
+On `/v1/decisions`, send the images as `input_image` parts with the same header. LiteLLM turns each PNG or JPEG into an asset named `litellm_image_1`, `litellm_image_2` and so on by position, puts that name where the image was in the text, and downloads image URLs first. With 10 or more images every number has the same width, from `litellm_image_01` to `litellm_image_10`, and a repeated image reuses its first name and is sent once. TypeSafe reads a name written in a question as another use of that image and bills it again. A `box` question comes back as `{"type": "box", "name": ..., "box": {...}, "confidence": ...}` in its place in `answers`.
 
 Without a deployment flag, `box` works on `jev-1.14.0` and `jev-preview`, and only with the images header, even when the request has no image. A box question to another model, `jev-1.13.0` and `jev-latest` included, or without the header gets a 400 before the provider is called, or with `drop_params` on, LiteLLM drops the question. A deployment's [`supports_box_questions`](#box-questions-on-other-deployments) flag changes which models take box questions, but a TypeSafe deployment still needs the header. A dropped question comes back as `{"type": "refusal"}` on `/v1/decisions` and is left out of `answers` on `/v1/systemone`. Without the images header, `assets` and `input_image` parts get the same 400 or drop on TypeSafe that they get on providers without image input, and with `drop_params` on, LiteLLM also drops any `assets` entry it cannot read and keeps the rest.
 
@@ -561,7 +632,7 @@ print(response.answers["red_square"].box)
 
 ### Box questions on other deployments
 
-LiteLLM reads the cost map to decide which models take `box` questions, and the cost map marks only TypeSafe `jev-1.14.0` and `jev-preview`. To send box questions to a deployment the cost map does not mark, such as `typesafe/jev-latest`, set `supports_box_questions: true` in the deployment's `model_info`.
+LiteLLM reads the cost map to decide which models take `box` questions. The cost map marks the [Eevo](#eevo) models and several TypeSafe versions, among others, and `/v1/model/info` shows `supports_box_questions: true` on each model it marks. To send box questions to a deployment the cost map does not mark, set `supports_box_questions: true` in the deployment's `model_info`.
 
 ```yaml showLineNumbers
 model_list:

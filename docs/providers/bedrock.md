@@ -18,6 +18,7 @@ ALL Bedrock models (Anthropic, Meta, Deepseek, Mistral, Amazon, etc.) are Suppor
 | Supported OpenAI Endpoints | `/chat/completions`, `/completions`, `/embeddings`, `/images/generations`, `/v1/realtime`|
 | Rerank Endpoint | `/rerank` |
 | Pass-through Endpoint | [Supported](../pass_through/bedrock.md) |
+| Error Guides | [ThrottlingException (429)](/docs/errors/bedrock/throttling-exception), [AccessDeniedException (403)](/docs/errors/bedrock/access-denied-exception), [ValidationException (400)](/docs/errors/bedrock/validation-exception), [ServiceUnavailable & Timeouts](/docs/errors/bedrock/service-unavailable-timeout) |
 
 
 LiteLLM requires `boto3` to be installed on your system for Bedrock requests
@@ -69,6 +70,29 @@ model_list:
 ```
 </TabItem>
 </Tabs>
+
+## Data retention mode for newer Claude models
+
+Some recent Anthropic models on Bedrock only run after you set your AWS account's data retention mode to `aws_review`. AWS lists Claude Fable 5, Claude Fable 5.1, Claude Fable 5.2 and Claude Opus 5.6 as models that require it. Claude models released before Claude Fable 5 do not need it. The setting lives in AWS, so LiteLLM cannot set it for you, and a LiteLLM upgrade does not change it.
+
+Until you set the mode, Bedrock rejects every request to these models with a `ValidationException`, which LiteLLM returns as a `400`:
+
+```text
+litellm.BadRequestError: BedrockException - {"message":"data retention mode 'default' is not available for this model"}
+```
+
+Set the mode with the AWS CLI in each region that LiteLLM sends requests to (the `aws_region_name` of the deployment), using credentials that are allowed to call `bedrock:PutAccountDataRetention`:
+
+```bash
+aws bedrock put-account-data-retention --mode aws_review --region us-east-1
+
+# check the current mode
+aws bedrock get-account-data-retention --region us-east-1
+```
+
+Under `aws_review`, AWS keeps the inputs and outputs of these models inside AWS for up to 30 days and can review them, because Anthropic requires human review as a condition of access. AWS does not send them to Anthropic. Models that do not require review keep their usual handling. If you already set the legacy `provider_data_share` mode, it still works and you do not need to change it.
+
+The setting applies per region and per endpoint. The bedrock-mantle endpoint that the [`bedrock_mantle/` route](./bedrock_mantle.md) uses keeps a separate setting, and a Bedrock project can override the account mode, so you can limit review to one project. If your organization cannot allow retention, ask your AWS account team about zero data retention for these models. See [Data retention](https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html) in the AWS docs for the full list of models, the mantle and project commands, and IAM controls.
 
 ## Usage
 
@@ -1236,6 +1260,8 @@ LiteLLM also supports the OpenAI-style `service_tier` parameter which it maps to
 Prior to v1.111.0 (v1.108.2 on the 1.108.x LTS line) LiteLLM would pass `"auto"` through as `{"type": "default"}`, pass `priority`, `default` and `flex` through and drop all others without error (`"reserved"` included). From v1.108.2 through to v1.108.25 `"standard"` and any other name in a different case (e.g. `"Priority"`) would return a 400 or be dropped when `drop_params` is on. Prior to v1.111.0 (v1.108.26 on the LTS line) the `bedrock/invoke/` Nova models had no tier at all and so would run on the default tier.
 
 The table also applies to the `bedrock/invoke/` Nova models (LiteLLM sends the tier in the `X-Amzn-Bedrock-Service-Tier` header). It applies to the `bedrock/invoke/` Qwen models and to the Ministral 3, Magistral, Devstral 2, Voxtral and Mistral Large 3 models too (the tier is in the request body as a string, first in `v1.114.0-rc.1`). <SinceVersion v="1.114.0" /> The `bedrock/invoke/` Kimi models send `service_tier` to Bedrock as is, with no table and no 400, and `drop_params` doesn't drop it up front (though the retry below still applies to them). Other `bedrock/invoke/` models (Claude and the older Mistral models such as `mistral.mistral-large-2407-v1:0` included) and the `bedrock/mantle/` and `bedrock/claude_platform/` models take no `service_tier` on `/v1/chat/completions` so they just get the usual unsupported-param 400 or it's dropped when `drop_params` is on. On `/v1/messages` LiteLLM always drops `service_tier` for Claude models on Bedrock Invoke (this is also the route that a `bedrock/` Claude model with no route prefix takes there) whilst `bedrock/mantle/` Claude models pass it through to Bedrock as is.
+
+On the [native Chat Completions route](#native-chat-completions-route), `"ultrafast"` is also sent to Bedrock as it is for any model whose [model cost map](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json) entry has `input_cost_per_token_ultrafast` (e.g. `us.openai.gpt-6.2-astra`) and the request is then billed at the ultrafast rate. All the other models on that route and all models on Converse still treat `"ultrafast"` as "any other value".
 
 `/v1/responses` calls to GPT models on Bedrock's native Responses route just pass the `service_tier` through to Bedrock as-is, so the table, the 400 and the retry below don't come into play in that case. Models on the `bedrock/openai/` imported model route also get the value as written (no table, no 400) though the retry below still applies to them.
 
@@ -2543,7 +2569,7 @@ response = embedding(
 
 ## Image Generation
 
-See [Bedrock Image Generation](./bedrock_image_gen) for using Stable Diffusion and Amazon Nova Canvas models on Bedrock.
+See [Bedrock Image Generation](./bedrock_image_gen) for using Stability AI models on Bedrock.
 
 
 ## Rerank API

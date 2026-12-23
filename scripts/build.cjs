@@ -1,3 +1,4 @@
+require('./check-provider-plugins.cjs');
 const {spawnSync} = require('node:child_process');
 
 // Leave room for image processing on the 8 GB production build machine.

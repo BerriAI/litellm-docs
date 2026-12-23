@@ -14,7 +14,7 @@ import SyncScript from './_sync_script.mdx';
 
 Use GitHub Actions to sync a repository with [Skills Hub](../skills_gateway.md). Each merge to `main` submits new or changed skills for review.
 
-Starting in v1.115.0-dev.2, use [Refresh from source in the dashboard](./github_import.md#refresh-from-source) or [schedule the refresh API call][refresh-api] to update a single imported skill.
+<SinceVersion v="1.115.0" /> Use [Refresh from source in the dashboard](./github_import.md#refresh-from-source) or [schedule the refresh API call][refresh-api] to update a single imported skill.
 
 [refresh-api]: /docs/skills_gateway/github_import?refresh=api#refresh-from-source
 

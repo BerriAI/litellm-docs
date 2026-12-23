@@ -35,8 +35,8 @@ general_settings:
     # Hosted Keys Settings
     hosted_keys: ["litellm_master_key"] # OPTIONAL. Specify which env keys you stored on AWS
 
-    # K/V pairs in 1 AWS Secret Settings
-    primary_secret_name: "litellm_secrets" # OPTIONAL. Read multiple keys from one JSON secret on AWS Secret Manager
+    # K/V pairs in 1 Secret Settings
+    primary_secret_name: "litellm_secrets" # OPTIONAL. Read multiple keys from one secret on AWS Secret Manager or Hashicorp Vault
 ```
 
 ## Team-Level Secret Manager Settings

@@ -382,7 +382,7 @@ litellm_settings:
 
 `gcs_bucket` reads `GCS_BUCKET_NAME` and `GCS_PATH_SERVICE_ACCOUNT` from the environment just like the [GCS logging callback](./logging#google-cloud-storage-buckets) does, and like that callback it requires an enterprise license. Listing a bucket here does not turn on request logging for that bucket and `success_callback` does not turn on batch line items. The two are independent.
 
-A batch's parts are under the day the batch finished (in UTC) and the batch id you received back from `POST /v1/batches` with any `/` in that id replaced by `_`. Vertex AI reports no finish time so for a Vertex AI batch the parts and the records' `finished_at` will be the time the batch was created.
+A batch's parts are under the day the batch finished (in UTC) and the batch id you received back from `POST /v1/batches` with any `/` in that id replaced by `_`. For a Vertex AI batch the finish time is the job's `endTime`, or its `updateTime` when Vertex AI leaves `endTime` out.
 
 | Bucket | Part objects |
 | --- | --- |

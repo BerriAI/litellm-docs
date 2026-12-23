@@ -30,3 +30,5 @@ While the pilot runs, the policy of patching the [four most recent stable lines]
 **Update (November 6):** The `lts` image tag now always points to the latest LTS release. Pull `docker.litellm.ai/berriai/litellm:lts` to stay on the newest LTS patch, or pin a version such as `docker.litellm.ai/berriai/litellm:1.108.2`.
 
 **Update (November 30):** The LTS pilot is extended to the end of the year, through December 31, 2026.
+
+**Update (December 22, 2026):** LTS is now official. We plan to support 1.108 until around mid-February 2027. We expect to choose the next LTS line in late January 2027, and we'll confirm the 1.108 end date after that. See [the announcement](/blog/lts-official).

@@ -22,7 +22,7 @@ Your agent can keep returning answers while you pay to reprocess its shared prom
 **Prompt Caching Alerts** in LiteLLM put model cache hit rates, daily trends, and low-cache warnings on the Usage page. Open a flagged model to inspect its recorded usage and available virtual keys, then check your provider's caching requirements.
 
 :::note Release availability
-Available from source on LiteLLM `main` after [PR #55251](https://github.com/BerriAI/litellm/pull/55251). Check the [release notes](/release_notes) before upgrading a packaged deployment.
+The dashboard first shipped in the [LiteLLM 1.114.0 release](/release_notes/v1.114.0/v1-114-0). <SinceVersion v="1.114.2" /> Set `LITELLM_ENABLE_EXPERIMENTAL_PROMPT_CACHE_ALERTS=true` on the proxy to see the Prompt Caching tab and the low cache hit banner on Overview. With the flag off, the proxy also skips registering the alert callback, even if `general_settings.prompt_cache_alerts: true` is set.
 :::
 
 {/* truncate */}

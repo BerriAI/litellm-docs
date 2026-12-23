@@ -1,7 +1,7 @@
 ---
 title: "Bedrock Image Generation with LiteLLM"
 sidebar_label: "AWS Bedrock - Image Generation"
-description: "Generate images on AWS Bedrock with Stable Diffusion, Titan Image Generator and Nova Canvas through LiteLLM from the Python SDK or AI Gateway, plus edits."
+description: "Generate images with Stability AI on AWS Bedrock through the LiteLLM SDK or AI Gateway."
 ---
 
 import Tabs from '@theme/Tabs';
@@ -9,18 +9,15 @@ import TabItem from '@theme/TabItem';
 
 # AWS Bedrock - Image Generation
 
-Use Bedrock for image generation with Stable Diffusion, Amazon Titan Image Generator, and Amazon Nova Canvas models.
+Use Bedrock for image generation with Stability AI models. The examples use Stable Image Core 1.0 in `us-west-2`. AWS lists this model as [legacy](https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle-legacy.html), so check that your account has access before using it.
+
+<SinceVersion v="1.115.0" /> LiteLLM no longer translates image generation or edit requests for the retired Amazon Nova Canvas model. Switch generation requests to a supported model below and edit requests to a supported Stability AI edit model.
 
 ## Supported Models
 
 | Model Name              | Function Call                               | Cost Tracking |
 |-------------------------|---------------------------------------------|---------------|
-| Stable Diffusion 3 - v0 | `image_generation(model="bedrock/stability.stability.sd3-large-v1:0", prompt=prompt)` | ✅ |
-| Stable Diffusion - v0   | `image_generation(model="bedrock/stability.stable-diffusion-xl-v0", prompt=prompt)` | ✅ |
-| Stable Diffusion - v1   | `image_generation(model="bedrock/stability.stable-diffusion-xl-v1", prompt=prompt)` | ✅ |
-| Amazon Titan Image Generator - v1 | `image_generation(model="bedrock/amazon.titan-image-generator-v1", prompt=prompt)` | ✅ |
-| Amazon Titan Image Generator - v2 | `image_generation(model="bedrock/amazon.titan-image-generator-v2:0", prompt=prompt)` | ✅ |
-| Amazon Nova Canvas - v1 | `image_generation(model="bedrock/amazon.nova-canvas-v1:0", prompt=prompt)` | ✅ |
+| Stable Image Core 1.0 | `image_generation(model="bedrock/stability.stable-image-core-v1:1", prompt=prompt, aws_region_name="us-west-2")` | ✅ |
 
 ## Usage
 
@@ -35,11 +32,11 @@ from litellm import image_generation
 
 os.environ["AWS_ACCESS_KEY_ID"] = ""
 os.environ["AWS_SECRET_ACCESS_KEY"] = ""
-os.environ["AWS_REGION_NAME"] = ""
+os.environ["AWS_REGION_NAME"] = "us-west-2"
 
 response = image_generation(
     prompt="A cute baby sea otter",
-    model="bedrock/stability.stable-diffusion-xl-v0",
+    model="bedrock/stability.stable-image-core-v1:1",
 )
 print(f"response: {response}")
 ```
@@ -52,15 +49,13 @@ from litellm import image_generation
 
 os.environ["AWS_ACCESS_KEY_ID"] = ""
 os.environ["AWS_SECRET_ACCESS_KEY"] = ""
-os.environ["AWS_REGION_NAME"] = ""
+os.environ["AWS_REGION_NAME"] = "us-west-2"
 
 response = image_generation(
     prompt="A cute baby sea otter",
-    model="bedrock/stability.stable-diffusion-xl-v0",
-    ### OPENAI-COMPATIBLE ###
-    size="128x512", # width=128, height=512
-    ### PROVIDER-SPECIFIC ### see `AmazonStabilityConfig` in bedrock.py for all params
-    seed=30
+    model="bedrock/stability.stable-image-core-v1:1",
+    aspect_ratio="16:9",
+    seed=30,
 )
 print(f"response: {response}")
 ```
@@ -72,10 +67,10 @@ print(f"response: {response}")
 
 ```yaml
 model_list:
-  - model_name: amazon.nova-canvas-v1:0
+  - model_name: bedrock-image-generator
     litellm_params:
-      model: bedrock/amazon.nova-canvas-v1:0
-      aws_region_name: "us-east-1"
+      model: bedrock/stability.stable-image-core-v1:1
+      aws_region_name: "us-west-2"
       aws_access_key_id: my-id # OPTIONAL - all boto3 auth params supported
       aws_secret_access_key: my-key # OPTIONAL - all boto3 auth params supported
 ```
@@ -95,54 +90,17 @@ curl -L -X POST 'http://0.0.0.0:4000/v1/images/generations' \
 -H 'Content-Type: application/json' \
 -H 'Authorization: Bearer $LITELLM_VIRTUAL_KEY' \
 -d '{
-    "model": "amazon.nova-canvas-v1:0",
+    "model": "bedrock-image-generator",
     "prompt": "A cute baby sea otter"
-}'
-```
-
-**Color Guided Generation:**
-
-```bash
-curl -L -X POST 'http://0.0.0.0:4000/v1/images/generations' \
--H 'Content-Type: application/json' \
--H 'Authorization: Bearer $LITELLM_VIRTUAL_KEY' \
--d '{
-    "model": "amazon.nova-canvas-v1:0",
-    "prompt": "A cute baby sea otter",
-    "taskType": "COLOR_GUIDED_GENERATION",
-    "colorGuidedGenerationParams":{"colors":["#FFFFFF"]}
 }'
 ```
 
 </TabItem>
 </Tabs>
 
-## Amazon Nova Canvas - Image Edit
-
-Use OpenAI-compatible `image_edit()` with Bedrock Nova Canvas (`amazon.nova-canvas-v1:0`). Requests use the same `InvokeModel` API as generation; LiteLLM maps inputs to [Nova Canvas task types](https://docs.aws.amazon.com/nova/latest/userguide/image-gen-access.html):
-
-| Scenario | `taskType` sent to Bedrock |
-|----------|----------------------------|
-| Image + prompt (no mask) | `IMAGE_VARIATION` |
-| Image + prompt + mask | `INPAINTING` (`inPaintingParams.image`, `maskImage` or `maskPrompt`) |
-| `taskType: OUTPAINTING` + `mask` or `maskPrompt` | `OUTPAINTING` (Bedrock requires one; LiteLLM raises a clear error if both are missing) |
-| `taskType: BACKGROUND_REMOVAL` | `BACKGROUND_REMOVAL` |
-
-```python
-from litellm import image_edit
-
-response = image_edit(
-    image=open("photo.png", "rb"),
-    prompt="Add soft sunset lighting",
-    model="bedrock/amazon.nova-canvas-v1:0",
-)
-```
-
-For **`BACKGROUND_REMOVAL`**, the AWS request must not include `imageGenerationConfig`; LiteLLM omits it for that task even if you pass `size`, `n`, `seed`, etc. Additional Nova Canvas inference IDs for image edit should set **`supports_nova_canvas_image_edit`: true** in `model_prices_and_context_window.json` (see `amazon.nova-canvas-v1:0`).
-
 ## Using Inference Profiles with Image Generation
 
-For AWS Bedrock Application Inference Profiles with image generation, use the `model_id` parameter to specify the inference profile ARN:
+For AWS Bedrock Application Inference Profiles with image generation, set `model_id` to your inference profile ARN. Use a profile for Stable Image Core 1.0 in `us-west-2` with these examples:
 
 <Tabs>
 <TabItem value="sdk" label="SDK">
@@ -151,8 +109,9 @@ For AWS Bedrock Application Inference Profiles with image generation, use the `m
 from litellm import image_generation
 
 response = image_generation(
-    model="bedrock/amazon.nova-canvas-v1:0",
-    model_id="arn:aws:bedrock:eu-west-1:000000000000:application-inference-profile/a0a0a0a0a0a0",
+    model="bedrock/stability.stable-image-core-v1:1",
+    model_id="<application-inference-profile-arn>",
+    aws_region_name="us-west-2",
     prompt="A cute baby sea otter"
 )
 print(f"response: {response}")
@@ -163,11 +122,11 @@ print(f"response: {response}")
 
 ```yaml
 model_list:
-  - model_name: nova-canvas-inference-profile
+  - model_name: bedrock-image-inference-profile
     litellm_params:
-      model: bedrock/amazon.nova-canvas-v1:0
-      model_id: arn:aws:bedrock:eu-west-1:000000000000:application-inference-profile/a0a0a0a0a0a0
-      aws_region_name: "eu-west-1"
+      model: bedrock/stability.stable-image-core-v1:1
+      model_id: <application-inference-profile-arn>
+      aws_region_name: "us-west-2"
 ```
 
 </TabItem>

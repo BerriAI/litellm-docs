@@ -6,9 +6,28 @@ hide_table_of_contents: true
 description: Deployment guides for Helm, Terraform, sizing, reference architectures, production readiness, upgrades, and health checks.
 ---
 
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
+
 # Deploy LiteLLM
 
 Deploy LiteLLM with Helm on Kubernetes or Terraform on AWS and GCP. These guides cover capacity, network design, and production operations.
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'Deployment Manifests',
+      path: 'litellm/deploy',
+      description: 'Browse Docker Compose, Kubernetes, and cloud deployment files on GitHub.',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/deploy',
+    },
+    {
+      title: 'Helm values.yaml',
+      path: 'litellm/deploy/helm/litellm/values.yaml',
+      description: 'Inspect every Helm chart default for replicas, ingress, database, and Redis.',
+      href: 'https://github.com/BerriAI/litellm/blob/main/litellm/deploy/helm/litellm/values.yaml',
+    },
+  ]}
+/>
 
 | Topic | Pages |
 | --- | --- |

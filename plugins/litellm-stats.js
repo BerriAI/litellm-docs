@@ -4,7 +4,7 @@
 // rate-limited, or the build is offline, the saved figures below are used and
 // the build carries on. Set LITELLM_DOCS_OFFLINE=1 to skip the requests.
 
-const FALLBACK = {stars: 59800, forks: 11900, downloadsMonth: 89400000, contributors: 1758, imagePulls: 511200000, asOf: '2026-09-28'};
+const FALLBACK = {stars: 65300, forks: 14200, downloadsMonth: 126500000, contributors: 1758, imagePulls: 511200000, asOf: '2026-12-18'};
 const TIMEOUT_MS = 4000;
 
 async function getJson(url, headers = {}) {
