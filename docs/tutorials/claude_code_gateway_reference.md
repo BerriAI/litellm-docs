@@ -307,7 +307,7 @@ On every gateway request the proxy turns the session token into the same `UserAP
 | Field | Value on a gateway session |
 |---|---|
 | `user_id` | The developer's LiteLLM user ID |
-| `user_email` | The email on that user |
+| `user_email` | The email on that user, or `None` |
 | `user_role` | That user's current role |
 | `team_id` | The team the session was issued for |
 | `team_alias` | That team's alias |
@@ -316,11 +316,13 @@ On every gateway request the proxy turns the session token into the same `UserAP
 | `request_route` | `/claude_code_gateway/v1/messages` |
 | `jwt_claims` | `None` |
 
-`user_email` and `user_role` come from the developer's user record on every request <SinceVersion v="1.112.0" />, so a changed email or role shows up without a new `/login`. A proxy with one worker shows it on the next request. With more workers or pods, each one reads the user from its cached copy, which reloads from the database within 60 seconds by default (`general_settings.user_api_key_cache_ttl`). `team_id` and `team_alias` stay on the team picked at sign-in for as long as the session renews.
+`user_email` and `user_role` come from the developer's user record on every request <SinceVersion v="1.112.0" />, so a changed email or role shows up without a new `/login`. A proxy with one worker shows the change on the next request. With more workers or pods, each one reads the user from its cached copy, which reloads from the database within 60 seconds by default (`general_settings.user_api_key_cache_ttl`). `team_id` and `team_alias` stay on the team picked at sign-in for as long as the session renews.
 
-`is_session_token` is how a callback tells a signed-in developer from an API key. It is `False` for a virtual key or the master key. A `lite login` session is the same kind of credential and also reads `True`, so check `request_route` when the callback needs to know that the request came through the gateway.
+`user_email` is `None` when the user has no email, on releases before 1.112.0, and when the proxy cannot read the user from the database, in which case `user_role` also stays at its value from sign-in. `user_id` is always set, so fall back to it.
 
-If `general_settings.user_header_mappings` maps a header to `internal_user`, a request that sends that header gets the header's user in `user_id` and in the logged `user_api_key_user_id`, while `user_email` and `key_alias` still name the developer who signed in. `authenticated_user_id` <SinceVersion v="1.116.0" /> keeps that developer's user ID whatever the header says.
+`is_session_token` is how a callback tells a signed-in developer from an API key. It is `False` for a virtual key or the master key. Other credentials the proxy issues for a signed-in user, such as a `lite login` session, are the same kind of credential and also read `True`, so check `request_route` when the callback needs to know that the request came through the gateway.
+
+If `general_settings.user_header_mappings` maps a header to `internal_user`, a request that sends that header gets the header's user in `user_id` and in the logged `user_api_key_user_id`, while `user_email` and `key_alias` still name the developer who signed in. A callback that needs that developer whatever the header says reads `authenticated_user_id` <SinceVersion v="1.116.0" />, which keeps their user ID. Read it as an attribute, since `model_dump()` leaves it out. Before 1.116.0, `key_alias` (`cli-session-<user_id>`) is the field that still carries their user ID.
 
 This callback prints who sent each request on a signed-in session.
 
@@ -352,7 +354,7 @@ A prompt from a developer signed in to Claude Code as `ana@example.com` on team 
 ana@example.com (dev-ana) on team platform-dev via /claude_code_gateway/v1/messages
 ```
 
-A logging callback such as `async_log_success_event` gets the same developer in `kwargs["standard_logging_object"]["metadata"]` as `user_api_key_user_id`, `user_api_key_user_email`, `user_api_key_team_id`, `user_api_key_team_alias` and `user_api_key_request_route`. That metadata has no `is_session_token` field, and `user_api_key_alias` reads `cli-session-<user_id>` on a session.
+A logging callback such as `async_log_success_event` gets the same developer in `kwargs["standard_logging_object"]["metadata"]` as `user_api_key_user_id`, `user_api_key_user_email`, `user_api_key_team_id`, `user_api_key_team_alias` and `user_api_key_request_route`. That metadata has no `is_session_token` field. `user_api_key_alias` reads `cli-session-<user_id>` on a session, but a virtual key can be given the same alias, so a callback that must tell a session from a key reads `is_session_token` in a proxy hook such as `async_pre_call_hook`.
 
 ## Deployment topologies
 
