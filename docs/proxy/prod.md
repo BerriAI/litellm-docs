@@ -1,6 +1,6 @@
 ---
 title: Production Best Practices
-description: Checklist for running LiteLLM in production; configuration, sizing and workers, Redis, and database and migrations.
+description: Checklist for running LiteLLM in production; network isolation, configuration, sizing and workers, Redis, and database and migrations.
 ---
 
 import Tabs from '@theme/Tabs';
@@ -10,7 +10,7 @@ import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # Production Best Practices
 
-Work through this page before going live. It covers the production configuration, machine sizing and worker strategy, Redis, and database and migrations; each section stands alone, so you can also use it as a review checklist for an existing deployment. For how large to make the Postgres and Redis instances themselves, including instance recommendations for AWS, Azure, and GCP, see [Database Sizing](./db_sizing.md) and [Redis Sizing](./redis_sizing.md). For deeper container tuning such as alternative servers, TLS at the proxy, keepalive, and loading config from object storage, see [Server Tuning](./server_tuning.md).
+Work through this page before going live. It covers network isolation, production configuration, machine sizing and worker strategy, Redis, and database and migrations; each section stands alone, so you can also use it as a review checklist for an existing deployment. For how large to make the Postgres and Redis instances themselves, including instance recommendations for AWS, Azure, and GCP, see [Database Sizing](./db_sizing.md) and [Redis Sizing](./redis_sizing.md). For deeper container tuning such as alternative servers, TLS at the proxy, keepalive, and loading config from object storage, see [Server Tuning](./server_tuning.md).
 
 <GitHubSourceCard
   items={[
@@ -30,6 +30,12 @@ Work through this page before going live. It covers the production configuration
 />
 
 ## Configuration
+
+### Keep the gateway off the public internet
+
+Do not expose the LiteLLM Gateway to the public internet. Deploy it on a private network (VPC or VNet) behind an internal load balancer, private ingress, or VPN so only your applications, CI runners, and authorized operators can reach it. Keep PostgreSQL and Redis on private subnets with no public endpoints as well.
+
+If external clients must reach the gateway, place a reverse proxy, API gateway, or VPN in front of LiteLLM with IP allowlists or mTLS, expose only the inference routes clients need at the ingress or with [public route settings](./public_routes.md), and keep the Admin UI and management endpoints off the public edge. Disable the unauthenticated API docs (`NO_DOCS="True"` and `NO_OPENAPI="True"`) and set [`trusted_proxy_ranges`](#set-trusted-proxy-ranges) so per-IP sign-in rate limiting works. See [Security Best Practices](./security_best_practices.md#5-restrict-network-access) for network and TLS controls, and [Cloud Deployments](./deploy/cloud/overview.md) for private-network reference architectures.
 
 ### Set a master key
 

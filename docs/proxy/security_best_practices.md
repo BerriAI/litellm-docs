@@ -65,7 +65,7 @@ Enable [SCIM](../tutorials/scim_litellm) to automatically provision and deprovis
 
 ## 5. Restrict network access
 
-Run the LiteLLM Gateway on a private network when possible and expose only the routes clients need. Review [public route settings](./public_routes) before deployment.
+Do not expose the LiteLLM Gateway to the public internet. Deploy it on a private network (VPC or VNet) behind an internal load balancer, private ingress, or VPN, and keep PostgreSQL and Redis on private subnets with no public endpoints. If external clients must reach the gateway, front it with a reverse proxy or API gateway that enforces IP allowlists or mTLS, restrict exposed routes at the ingress or with [public route settings](./public_routes), and keep the Admin UI and management endpoints off the public edge.
 
 Use TLS for client-to-gateway and gateway-to-provider traffic. Keep certificate verification enabled; if your organization uses a private CA, configure a [custom CA bundle](../guides/security_settings).
 
