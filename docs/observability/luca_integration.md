@@ -69,7 +69,7 @@ In the SDK, set the customer with `user_api_key_end_user_id` in `metadata`.
 
 ## What Luca reads
 
-The time, provider, model, cost and token counts of each call, with the team, key, user, project, customer, tags and MCP server LiteLLM records with it. Luca keeps calls for 45 days and turns each finished day into accounting entries.
+The time, provider, model, cost and token counts of each call, with the team, key, user, project, customer, tags and MCP server LiteLLM records with it. Luca keeps calls for 45 days.
 
 ## Without sending prompts at all
 
