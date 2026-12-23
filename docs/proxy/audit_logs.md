@@ -142,7 +142,7 @@ litellm_settings:
   audit_log_callbacks: ["stdout"]       # or ["stdout", "s3_v2"] to also export to S3
 ```
 
-Each audit event is written as one JSON object on its own line with the fields `id`, `updated_at`, `changed_by`, `changed_by_api_key`, `action`, `table_name`, `object_id`, `before_value`, and `updated_values`. `before_value` and `updated_values` are JSON strings, or `null`, exactly as stored in the database, with the same masking applied. The line is written as is and does not depend on `JSON_LOGS` or the log level.
+Each audit event is written as one JSON object on its own line with the fields `id`, `updated_at`, `changed_by`, `changed_by_api_key`, `action`, `table_name`, `object_id`, `before_value`, and `updated_values`. `before_value` and `updated_values` are JSON strings, or `null`, as stored in the database with the same masking applied, plus one extra step for stdout: any nested field whose name contains `password` or `secret` is replaced with `REDACTED`. The line is written as is and does not depend on `JSON_LOGS` or the log level.
 
 ```json
 {"id": "6f0c...", "updated_at": "2026-03-09T12:00:00+00:00", "changed_by": "default_user_id", "changed_by_api_key": "88dc28...", "action": "updated", "table_name": "LiteLLM_TeamTable", "object_id": "team-1", "before_value": "{\"team_alias\": \"old\"}", "updated_values": "{\"team_alias\": \"new\"}"}
@@ -156,7 +156,7 @@ Anything that can read the proxy's stdout can read these audit logs, including w
 
 :::
 
-Lines from one worker come out in the order the events were sent. With several workers there is no order across workers, and lines longer than 4096 bytes written to a shared pipe can interleave with another worker's line. Lines still waiting to be written when the proxy shuts down can be lost.
+Lines from one worker come out in the order the events were sent. With several workers there is no order across workers, and lines longer than 4096 bytes written to a shared pipe can interleave with another worker's line. Each worker writes from one background thread with a queue of up to 10,000 lines, so a slow or stuck stdout never blocks requests or shutdown. If the queue is full, the proxy drops the line and logs a warning with the audit log `id`; the database row and other `audit_log_callbacks` still receive the event. Lines still waiting in the queue when the proxy shuts down are lost.
 
 ## Advanced
 
