@@ -24,6 +24,18 @@
   },
   {
     "folders": [
+      "v1.115.0"
+    ],
+    "title": "LiteLLM v1.115.0 adds Gateway Chat, artifacts and per-key IP limits",
+    "points": [
+      "Gateway Chat keeps conversation history on the gateway with a dashboard UI, and agents can publish gateway-hosted artifacts once an admin enables them.",
+      "Virtual keys can be limited to specific networks, identity-aware proxy sign-in works across the proxy and dashboard, and Antigravity traffic can go through LiteLLM.",
+      "Before you upgrade, add internal MCP sign-in hosts to `user_url_allowed_hosts`, and update custom code guardrails that read `user_api_key_auth`.",
+      "Spend reconciliation and prompt cache alerts stay off unless `LITELLM_ENABLE_EXPERIMENTAL_SPEND_RECONCILIATION=true` or `LITELLM_ENABLE_EXPERIMENTAL_PROMPT_CACHE_ALERTS=true` is set."
+    ]
+  },
+  {
+    "folders": [
       "v1.114.2"
     ],
     "title": "LiteLLM v1.114.2 puts spend reconciliation and prompt cache alerts behind flags",
@@ -50,18 +62,6 @@
   },
   {
     "folders": [
-      "v1.115.0rc2"
-    ],
-    "title": "LiteLLM v1.115.0rc2 tightens MCP sign-in and fixes provider budget resets",
-    "points": [
-      "MCP OAuth sign-in reaches an internal identity provider only when its host is in `user_url_allowed_hosts`, and MCP OAuth and OpenAPI tool requests stop following redirects.",
-      "Custom code guardrails receive plain values without `user_api_key_auth`, and failed requests skip custom guardrail costs unless `bill_all_guardrail_entries_on_failure: true`.",
-      "Before you upgrade, allowlist internal identity providers, point `token_url` and `registration_url` at their final URLs, and update custom code guardrails that read `user_api_key_auth`.",
-      "Provider budget resets no longer move a month out each time a proxy restarts before Redis connects."
-    ]
-  },
-  {
-    "folders": [
       "v1.113.6",
       "v1.112.8"
     ],
@@ -70,17 +70,6 @@
       "Team guardrails now run only on requests from the team that submitted them, unless you set `team_guardrails_apply_to_all_teams: true`.",
       "Cost map prices can switch on a set date with `scheduled_pricing`, and spend is logged again when `model_map_information` is excluded.",
       "`v1.112.8` also stops MCP gateways set up in `config.yaml` from reloading the catalog on every request, and adds team and key folders for Azure Data Lake logs."
-    ]
-  },
-  {
-    "folders": [
-      "v1.115.0rc1"
-    ],
-    "title": "LiteLLM v1.115.0rc1 adds Gateway Chat, artifacts and per-key IP limits",
-    "points": [
-      "Gateway Chat keeps conversation history on the gateway with a dashboard UI, and agents can publish gateway-hosted artifacts once an admin enables them.",
-      "Virtual keys can be limited to specific networks, identity-aware proxy sign-in works across the proxy and dashboard, and Antigravity traffic can go through LiteLLM.",
-      "Before you upgrade, update the LiteLLM Terraform provider with the proxy, and set `drop_params` if `/v1/responses` calls send reasoning `mode` or `context` to providers that do not support them."
     ]
   },
   {
@@ -231,6 +220,17 @@
       "Keyed requests no longer return 503 `no_db_connection` when the database URL uses `sslmode=verify-ca`, broken since v1.112.0.",
       "`sslmode=verify-ca` keeps checking only the certificate chain after an IAM or Entra token refresh.",
       "Proxy fleets sharing one Postgres no longer run out of connections while writing spend, broken since v1.111.0."
+    ]
+  },
+  {
+    "folders": [
+      "v1.108.26"
+    ],
+    "title": "LiteLLM v1.108.26 (LTS) fixes Bedrock Invoke service tiers and lowercase bearer auth",
+    "points": [
+      "Bedrock Invoke calls now send the requested service tier and bill at the tier Bedrock served, instead of the default rate.",
+      "Any casing of the `Bearer` scheme now authenticates on realtime and HTTP routes.",
+      "Vertex streams with `streamFunctionCallArguments` on no longer fail with `KeyError: 'args'`."
     ]
   }
 ]

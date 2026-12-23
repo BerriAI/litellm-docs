@@ -64,7 +64,7 @@ Changes from [`v1.115.0`](https://github.com/BerriAI/litellm/releases/tag/v1.115
 
 :::
 
-If you upgrade from a release before `v1.115.0`, also read the breaking changes in [v1.115.0rc1](/release_notes/v1.115.0rc1/v1-115-0-rc-1) and [v1.115.0rc2](/release_notes/v1.115.0rc2/v1-115-0-rc-2).
+If you upgrade from a release before `v1.115.0`, also read the [v1.115.0 breaking changes](/release_notes/v1.115.0/v1-115-0).
 
 ## Key Highlights
 
