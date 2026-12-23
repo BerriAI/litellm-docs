@@ -309,18 +309,18 @@ On every gateway request the proxy turns the session token into the same `UserAP
 | `user_id` | The developer's LiteLLM user ID |
 | `user_email` | The email on that user, or `None` |
 | `user_role` | That user's current role |
-| `team_id` | The team the session was issued for |
-| `team_alias` | That team's alias |
+| `team_id` | The team the session was issued for, or `None` |
+| `team_alias` | That team's alias, or `None` |
 | `is_session_token` | `True` |
 | `key_alias` | `cli-session-<user_id>` |
 | `request_route` | `/claude_code_gateway/v1/messages` |
 | `jwt_claims` | `None` |
 
-`user_email` and `user_role` come from the developer's user record on every request <SinceVersion v="1.112.0" />, so a changed email or role shows up without a new `/login`. A proxy with one worker shows the change on the next request. With more workers or pods, each one reads the user from its cached copy, which reloads from the database within 60 seconds by default (`general_settings.user_api_key_cache_ttl`). `team_id` and `team_alias` stay on the team picked at sign-in for as long as the session renews.
+`user_email` and `user_role` come from the developer's user record on every request <SinceVersion v="1.112.0" />, so a changed email or role shows up without a new `/login`. A proxy with one worker shows the change on the next request. With more workers or pods, each one reads the user from its cached copy, which reloads from the database within 60 seconds by default (`general_settings.user_api_key_cache_ttl`). `team_id` and `team_alias` stay on the team picked at sign-in for as long as the session renews, and are `None` for a developer on no team.
 
 `user_email` is `None` when the user has no email, for a proxy admin on releases before 1.112.0, and when the proxy cannot read the user from the database, in which case `user_role` also stays at its value from sign-in. `user_id` is always set, so fall back to it.
 
-`is_session_token` is how a callback tells a developer's Claude Code session from an API key. It is `False` for a virtual key or the master key. A `lite login` session is the same kind of credential and also reads `True`, so `is_session_token` alone does not mean the request came through the gateway. Check `request_route` for that.
+`is_session_token` is how a callback tells a session token, such as a Claude Code session's, from an API key. It is `False` for a virtual key or the master key. A `lite login` session is the same kind of credential and also reads `True`, as can other credentials the proxy mints for a signed-in user, so `is_session_token` alone does not mean the request came through the gateway. Check `request_route` for that. The session does not record how the developer signed in, such as through an identity provider or the Admin UI login form.
 
 If `general_settings.user_header_mappings` maps a header to `internal_user`, a request that sends that header gets the header's user in `user_id` and in the logged `user_api_key_user_id`, while `user_email` and `key_alias` still name the developer who signed in. A callback that needs that developer whatever the header says reads `authenticated_user_id` <SinceVersion v="1.116.0" />, which keeps their user ID. Read it as an attribute, since `model_dump()` leaves it out. Before 1.116.0, `key_alias` (`cli-session-<user_id>`) is the field that still carries their user ID.
 
@@ -348,7 +348,7 @@ litellm_settings:
   callbacks: gateway_identity.proxy_handler_instance
 ```
 
-A prompt from a developer signed in to Claude Code as `ana@example.com` on team `platform-dev` prints this line.
+Each request from a developer signed in to Claude Code as `ana@example.com` on team `platform-dev` prints this line, and one prompt can send several requests.
 
 ```text
 ana@example.com (dev-ana) on team platform-dev via /claude_code_gateway/v1/messages
