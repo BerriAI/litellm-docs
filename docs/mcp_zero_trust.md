@@ -7,7 +7,7 @@ import TabItem from '@theme/TabItem';
 
 MCP servers have no built-in way to verify that a request actually came through LiteLLM. Without this guardrail, any client that can reach your MCP server directly can call tools, bypassing your access controls entirely.
 
-`MCPJWTSigner` fixes this. It signs every outbound tool call with a short-lived RS256 JWT. Your MCP server verifies the signature against LiteLLM's public key. Requests that didn't go through LiteLLM have no valid signature and are rejected.
+`MCPJWTSigner` fixes this. It signs every outbound tool call with a short-lived JWT, using RS256 with an RSA key or EdDSA with an Ed25519 key. Your MCP server verifies the signature against LiteLLM's public key. Requests that didn't go through LiteLLM have no valid signature and are rejected.
 
 ---
 
@@ -32,7 +32,7 @@ guardrails:
       ttl_seconds: 300                           # default: 300
 ```
 
-**Bring your own signing key.** This is recommended for production, since auto-generated keys are lost on restart.
+**Bring your own signing key.** This is recommended for production, since auto-generated keys are lost on restart. The key can be an RSA private key, which signs RS256, or an Ed25519 private key, which signs EdDSA (see [Sign with an Ed25519 key](#sign-with-an-ed25519-key)). Auto-generated keys are always RSA.
 
 ```bash
 export MCP_JWT_SIGNING_KEY="-----BEGIN RSA PRIVATE KEY-----\n..."
@@ -69,11 +69,133 @@ FastMCP fetches the JWKS automatically and re-fetches when the signing key chang
 LiteLLM publishes OIDC discovery so MCP servers find the key without any manual configuration:
 
 ```
-GET /.well-known/openid-configuration  →  { "jwks_uri": "https://<litellm>/.well-known/jwks.json" }
+GET /.well-known/openid-configuration  →  { "jwks_uri": "https://<litellm>/.well-known/jwks.json", "id_token_signing_alg_values_supported": ["RS256"], ... }
 GET /.well-known/jwks.json             →  { "keys": [{ "kty": "RSA", "alg": "RS256", ... }] }
 ```
 
-> **Read further only if you need to:** thread a corporate IdP identity into the JWT, enforce specific claims on callers, add custom metadata, use AWS Bedrock AgentCore Gateway, or debug JWT rejections.
+> **Read further only if you need to:** sign with an Ed25519 key, run more than one signer, check how option values are validated, thread a corporate IdP identity into the JWT, enforce specific claims on callers, add custom metadata, use AWS Bedrock AgentCore Gateway, or debug JWT rejections.
+
+---
+
+## Sign with an Ed25519 key
+
+<SinceVersion v="1.117.0" />
+
+Set `MCP_JWT_SIGNING_KEY` to an Ed25519 private key and the signer signs with EdDSA instead of RS256. The guardrail config stays the same. Earlier versions work only with RSA keys.
+
+```bash
+openssl genpkey -algorithm ed25519 -out /secrets/mcp-signing-key.pem
+export MCP_JWT_SIGNING_KEY="file:///secrets/mcp-signing-key.pem"
+```
+
+```yaml title="config.yaml"
+guardrails:
+  - guardrail_name: mcp-jwt-signer
+    litellm_params:
+      guardrail: mcp_jwt_signer
+      mode: pre_mcp_call
+      default_on: true
+      issuer: "https://my-litellm.example.com"
+```
+
+The JWKS now publishes an `OKP` key, and the OpenID discovery document lists `EdDSA` in `id_token_signing_alg_values_supported`.
+
+```bash
+curl -s http://localhost:4000/.well-known/jwks.json
+```
+
+```json
+{"keys": [{"kty": "OKP", "crv": "Ed25519", "alg": "EdDSA", "use": "sig", "kid": "2a89d3475c75dd53", "x": "..."}]}
+```
+
+Tell your MCP server to expect EdDSA. With FastMCP, change only the `algorithm`.
+
+```python title="weather_server.py"
+from fastmcp.server.auth.providers.jwt import JWTVerifier
+
+auth = JWTVerifier(
+    jwks_uri="https://my-litellm.example.com/.well-known/jwks.json",
+    issuer="https://my-litellm.example.com",
+    audience="mcp",
+    algorithm="EdDSA",
+)
+```
+
+---
+
+## Run more than one signer
+
+<SinceVersion v="1.117.0" />
+
+You can configure several `mcp_jwt_signer` guardrails, for example to give the JWTs for one MCP server a different audience and a shorter TTL. Each signer signs only the calls its guardrail applies to, so turn on each one for the keys or teams that need it the same way you turn on any other [guardrail](./proxy/guardrails/quick_start).
+
+```yaml title="config.yaml"
+guardrails:
+  - guardrail_name: mcp-jwt-signer
+    litellm_params:
+      guardrail: mcp_jwt_signer
+      mode: pre_mcp_call
+      audience: "mcp"
+  - guardrail_name: mcp-jwt-signer-payments
+    litellm_params:
+      guardrail: mcp_jwt_signer
+      mode: pre_mcp_call
+      audience: "mcp-payments"
+      ttl_seconds: 60
+```
+
+`/.well-known/jwks.json` publishes the key of every active signer, and `/.well-known/openid-configuration` lists the signing algorithm of every active signer in `id_token_signing_alg_values_supported`. Without `MCP_JWT_SIGNING_KEY`, each signer generates its own key, so the JWKS lists two keys.
+
+```bash
+curl -s http://localhost:4000/.well-known/jwks.json
+```
+
+```json
+{"keys": [{"kty": "RSA", "alg": "RS256", "use": "sig", "kid": "8e1b8d0844a324a7", "n": "...", "e": "AQAB"}, {"kty": "RSA", "alg": "RS256", "use": "sig", "kid": "c41f09a2b7d3e615", "n": "...", "e": "AQAB"}]}
+```
+
+The JWKS `Cache-Control` header uses the shortest cache time among the signers, which is 3600 seconds for a key from `MCP_JWT_SIGNING_KEY` and 300 seconds for a generated key. When `MCP_JWT_SIGNING_KEY` is set, every signer uses that key and the JWKS lists it once. Deleting a signer guardrail, including the last one, stops its signing and removes its key from the JWKS right away.
+
+Generated keys also differ between workers and instances, so a JWT that one worker signs carries a `kid` that another worker's JWKS does not list. Set `MCP_JWT_SIGNING_KEY` whenever you run more than one worker or instance.
+
+---
+
+## Option values and validation
+
+<SinceVersion v="1.117.0" />
+
+The signer checks the type of every option when it loads, and converts a value only when its meaning is clear. `debug_headers` accepts `true`, `false`, or the strings `"true"` and `"false"`. `ttl_seconds` and `channel_token_ttl` accept a number or a numeric string such as `"90"`, and a fraction is cut to whole seconds, so `90.7` becomes 90. A single string in a list option such as `required_claims`, `optional_claims`, `remove_claims`, `allowed_scopes` or `end_user_claim_sources` counts as a one-item list. `audience`, `verify_issuer` and `verify_audience` take a string or a list of strings, and `add_claims` and `set_claims` take a mapping of claim names to values. `mode` must be `pre_mcp_call`, written as a string or as a one-item list.
+
+Any other value is an error that names the key, and so is a value the signer cannot use, such as `ttl_seconds: 0`. When an admin saves the guardrail, `POST /guardrails` answers `400` and an update answers `422`, so the bad value never goes live.
+
+```bash
+curl -X POST http://localhost:4000/guardrails \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "guardrail": {
+      "guardrail_name": "mcp-jwt-signer",
+      "litellm_params": {
+        "guardrail": "mcp_jwt_signer",
+        "mode": "pre_mcp_call",
+        "default_on": true,
+        "ttl_seconds": "5m"
+      }
+    }
+  }'
+```
+
+```json
+{"detail": "Guardrail configuration error: MCPJWTSigner: 'ttl_seconds' must be a number of seconds"}
+```
+
+A guardrail in `config.yaml` gets the same check at startup. With `fail_startup_on_invalid_guardrail: true` under `general_settings`, the proxy [refuses to start](./proxy/guardrails/quick_start#refuse-to-start-when-a-guardrail-fails-to-load) and the error names the key. Without that setting, and for a guardrail stored in the database, the guardrail still loads but refuses to sign and publishes no key in the JWKS. MCP calls through it fail with an error that names the key instead of reaching the MCP server unsigned.
+
+```text
+MCPJWTSigner guardrail 'mcp-jwt-signer' signs nothing until its configuration is fixed: MCPJWTSigner: 'ttl_seconds' must be a number of seconds
+```
+
+An unsupported `mode` is the exception. Without the setting, the proxy logs the error and starts without that guardrail.
 
 ---
 
@@ -271,7 +393,7 @@ Check that `kid` matches what the MCP server fetched from JWKS, `iss`/`aud` matc
 | Claim | Value |
 |-------|-------|
 | `iss` | `issuer` config value (or request base URL) |
-| `aud` | `audience` config value (default: `"mcp"`) |
+| `aud` | `audience` config value, a string or a list (default: `"mcp"`) |
 | `sub` | Resolved via `end_user_claim_sources` (default: `user_id` → api-key hash → `"litellm-proxy"`) |
 | `act.sub` | `team_id` → `org_id` → `"litellm-proxy"` (RFC 8693 delegation) |
 | `email` | `user_email` from LiteLLM auth context (when available) |
@@ -283,7 +405,7 @@ Check that `kid` matches what the MCP server fetched from JWKS, `iss`/`aud` matc
 ## Limitations
 
 - **OpenAPI-backed MCP servers** (`spec_path` set) do not support JWT injection. LiteLLM logs a warning and skips the header. Use SSE/HTTP transport servers to get full JWT injection.
-- The keypair is **in-memory by default** and rotated on each restart unless `MCP_JWT_SIGNING_KEY` is set. FastMCP's `JWTVerifier` handles key rotation transparently via JWKS key ID matching.
+- The keypair is **in-memory by default** and rotated on each restart unless `MCP_JWT_SIGNING_KEY` is set. Each signer and each worker generates its own key, so set `MCP_JWT_SIGNING_KEY` when you run more than one worker or instance. FastMCP's `JWTVerifier` handles key rotation transparently via JWKS key ID matching.
 
 ---
 
