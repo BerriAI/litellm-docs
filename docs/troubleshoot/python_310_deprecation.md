@@ -25,7 +25,7 @@ Starting with the first release that has the notice, `import litellm` on Python 
 
 ## What happens after February 1, 2027
 
-Existing installs keep working. On Python 3.10 `pip install --upgrade litellm` and `uv add litellm` don't fail at all, they just resolve to the last release that still supports Python 3.10 and stay there (no error). That means no new models, no new features and no security fixes until you upgrade Python. The 1.108 LTS line will keep Python 3.10 support until its support window ends, unless a security issue requires dropping it sooner. {/* keep-python-version */}
+Existing installs keep working. On Python 3.10 `pip install --upgrade litellm` and `uv add litellm` don't fail at all, they just resolve to the last release that still supports Python 3.10 and stay there (no error). That means no new models, no new features and no security fixes until you upgrade Python, unless you pin the 1.108 LTS line. The 1.108 LTS line will keep Python 3.10 support until its support window ends, unless a security issue requires dropping it sooner. {/* keep-python-version */}
 
 ## How to migrate
 
@@ -58,4 +58,4 @@ If you've pinned your project to a specific interpreter then you'll need to upda
 
 ## If you cannot upgrade Python yet
 
-Pin LiteLLM to a release prior to the 1st of February 2027 and plan the Python upgrade. Treat this as a temporary measure as that release will receive no further fixes. To keep getting LTS fixes while you plan the upgrade, pin a 1.108.x release instead.
+Pin LiteLLM to a release prior to the 1st of February 2027 and plan the Python upgrade. Treat this as a temporary measure as that release will receive no further fixes. If you need Python 3.10 for now, keep updating to the latest 1.108.x patch while you plan your Python upgrade. {/* keep-python-version */}

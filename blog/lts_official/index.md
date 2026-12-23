@@ -13,12 +13,7 @@ We're thrilled to share that long-term support (LTS) is now an official part of 
 
 When a new LTS line comes out, we plan to keep supporting the previous one for about two weeks to give teams time to upgrade.
 
-| LTS line | First released | Planned support until |
-| --- | --- | --- |
-| [1.108](/release_notes/v1.108.0/v1-108-0) | November 4, 2026 | Around mid-February 2027 |
-| Next LTS line (estimated to be 1.120) | Around late January 2027 | Around late April 2027 |
-
-The future dates are estimates.
+1.108 is the current LTS line. It was [first released on November 4, 2026](/release_notes/v1.108.0/v1-108-0), and we plan to support it until around mid-February 2027.
 
 {/* truncate */}
 
@@ -36,11 +31,11 @@ Other new features, refactors, and performance improvements go into our weekly r
 
 ## What's next
 
-The next LTS line is planned for around late January 2027, and we currently estimate it will be 1.120. We'll confirm the version and the 1.108 end date here on our blog.
+We expect to choose the next LTS line in late January 2027, and we currently estimate it will be 1.120. We'll confirm its release date and the 1.108 end date here on our blog.
 
 ## What this means for you
 
-If you're already on the 1.108 LTS line, there's nothing you need to do right now. If you want to stay on 1.108 while you plan your upgrade to the next LTS line, pin a 1.108.x image, because the `lts` image tag moves to the new LTS line when it comes out.
+If you're already on the 1.108 LTS line, you don't need to switch lines yet. If you want to stay on 1.108 while you plan your upgrade to the next LTS line, pin a 1.108.x image and update the pin as patches ship, because the `lts` image tag moves to the new LTS line when it comes out.
 
 If you're not on LTS yet, you can get started with the newest release marked (LTS) on our [releases page](https://github.com/BerriAI/litellm/releases?q=LTS&expanded=true).
 
