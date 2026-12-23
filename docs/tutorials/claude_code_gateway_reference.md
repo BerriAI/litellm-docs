@@ -316,11 +316,11 @@ On every gateway request the proxy turns the session token into the same `UserAP
 | `request_route` | `/claude_code_gateway/v1/messages` |
 | `jwt_claims` | `None` |
 
-`user_email` and `user_role` come from the developer's user record on every request <SinceVersion v="1.112.0" />, so a changed email or role shows up on the next request without a new `/login`. `team_id` and `team_alias` stay on the team picked at sign-in for as long as the session renews.
+`user_email` and `user_role` come from the developer's user record on every request <SinceVersion v="1.112.0" />, so a changed email or role shows up without a new `/login`. A proxy with one worker shows it on the next request. With more workers or pods, each one reads the user from its cached copy, which reloads from the database within 60 seconds by default (`general_settings.user_api_key_cache_ttl`). `team_id` and `team_alias` stay on the team picked at sign-in for as long as the session renews.
 
 `is_session_token` is how a callback tells a signed-in developer from an API key. It is `False` for a virtual key or the master key. A `lite login` session is the same kind of credential and also reads `True`, so check `request_route` when the callback needs to know that the request came through the gateway.
 
-If `general_settings.user_header_mappings` maps a header to `internal_user`, a request that sends that header gets the header's user in `user_id`. `authenticated_user_id` <SinceVersion v="1.116.0" /> keeps the developer who signed in whatever the header says.
+If `general_settings.user_header_mappings` maps a header to `internal_user`, a request that sends that header gets the header's user in `user_id` and in the logged `user_api_key_user_id`, while `user_email` and `key_alias` still name the developer who signed in. `authenticated_user_id` <SinceVersion v="1.116.0" /> keeps that developer's user ID whatever the header says.
 
 This callback prints who sent each request on a signed-in session.
 
