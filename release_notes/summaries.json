@@ -1,6 +1,17 @@
 [
   {
     "folders": [
+      "v1.108.35"
+    ],
+    "title": "LiteLLM v1.108.35 (LTS) fixes guardrails and updates PgBouncer to 1.26.2",
+    "points": [
+      "Guardrails stop returning 400 for Claude Code requests on `/v1/messages`, and image edits with a pre-call guardrail hold one copy of each image in memory.",
+      "Before you upgrade with both the spend-log collector sidecar and built-in PgBouncer on, make sure `DATABASE_URL` has a password.",
+      "Pass-through requests that were missing from spend logs with stored prompts on are recorded and counted in key spend again."
+    ]
+  },
+  {
+    "folders": [
       "v1.116.0rc1"
     ],
     "title": "LiteLLM v1.116.0rc1 adds Claude on Google Cloud and fixes pip Admin UI",
@@ -220,17 +231,6 @@
       "Keyed requests no longer return 503 `no_db_connection` when the database URL uses `sslmode=verify-ca`, broken since v1.112.0.",
       "`sslmode=verify-ca` keeps checking only the certificate chain after an IAM or Entra token refresh.",
       "Proxy fleets sharing one Postgres no longer run out of connections while writing spend, broken since v1.111.0."
-    ]
-  },
-  {
-    "folders": [
-      "v1.108.26"
-    ],
-    "title": "LiteLLM v1.108.26 (LTS) fixes Bedrock Invoke service tiers and lowercase bearer auth",
-    "points": [
-      "Bedrock Invoke calls now send the requested service tier and bill at the tier Bedrock served, instead of the default rate.",
-      "Any casing of the `Bearer` scheme now authenticates on realtime and HTTP routes.",
-      "Vertex streams with `streamFunctionCallArguments` on no longer fail with `KeyError: 'args'`."
     ]
   }
 ]
