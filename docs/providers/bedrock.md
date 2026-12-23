@@ -71,6 +71,29 @@ model_list:
 </TabItem>
 </Tabs>
 
+## Data retention mode for newer Claude models
+
+Some recent Anthropic models on Bedrock only run after you set your AWS account's data retention mode to `aws_review`. AWS lists Claude Fable 5, Claude Fable 5.1, Claude Fable 5.2 and Claude Opus 5.6 as models that require it. Claude models released before Claude Fable 5 do not need it. The setting lives in AWS, so LiteLLM cannot set it for you, and a LiteLLM upgrade does not change it.
+
+Until you set the mode, Bedrock rejects every request to these models with a `ValidationException`, which LiteLLM returns as a `400`:
+
+```text
+litellm.BadRequestError: BedrockException - {"message":"data retention mode 'default' is not available for this model"}
+```
+
+Set the mode with the AWS CLI in each region that LiteLLM sends requests to (the `aws_region_name` of the deployment), using credentials that are allowed to call `bedrock:PutAccountDataRetention`:
+
+```bash
+aws bedrock put-account-data-retention --mode aws_review --region us-east-1
+
+# check the current mode
+aws bedrock get-account-data-retention --region us-east-1
+```
+
+Under `aws_review`, AWS keeps the inputs and outputs of these models inside AWS for up to 30 days and can review them, because Anthropic requires human review as a condition of access. AWS does not send them to Anthropic. Models that do not require review keep their usual handling. If you already set the legacy `provider_data_share` mode, it still works and you do not need to change it.
+
+The setting applies per region and per endpoint. The bedrock-mantle endpoint that the [`bedrock_mantle/` route](./bedrock_mantle.md) uses keeps a separate setting, and a Bedrock project can override the account mode, so you can limit review to one project. If your organization cannot allow retention, ask your AWS account team about zero data retention for these models. See [Data retention](https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html) in the AWS docs for the full list of models, the mantle and project commands, and IAM controls.
+
 ## Usage
 
 <a target="_blank" href="https://colab.research.google.com/github/BerriAI/litellm/blob/89a6b5fbb26b632ef0faf633b0d3cf317d73deaa/cookbook/LiteLLM_Bedrock.ipynb">

@@ -1421,7 +1421,7 @@ Defaults:
 - allowed_fails: not set
 - cooldown_time: 5s (`DEFAULT_COOLDOWN_TIME_SECONDS` in constants.py)
 
-With no `allowed_fails`, the router uses the rules in [When are deployments cooled down?](#when-are-deployments-cooled-down). Setting any value in `router_settings` of your config.yaml or in `Router(...)`, 3 included, makes the router count failures instead. A deployment then cools down once it fails more than that many calls within `cooldown_time`, and a 429, 401 or 404 counts toward that limit instead of cooling the deployment down at once. A value saved from the Admin UI or `/config/update` counts only when it is not 3, since the Admin UI saves the default back with every change. Before v1.109.0, the router treated an explicit 3 as unset and kept using those rules.
+With no `allowed_fails` the router uses the rules in [When are deployments cooled down?](#when-are-deployments-cooled-down). If you set any value in `router_settings` of your config.yaml or in `Router(...)` (3 included) then the router will count failures instead. A deployment will then cool down once it has failed more than that many calls in `cooldown_time`. A 429, 401 or 404 will count towards that limit rather than cooling the deployment down at once (the only exception being another LiteLLM proxy's model access 404 as described in [When are deployments cooled down?](#when-are-deployments-cooled-down), which will never count). A value saved from the Admin UI or `/config/update` will only count if it is not 3, as the Admin UI saves the default back with every change. Prior to v1.109.0 the router would treat an explicit 3 as unset and would continue to use those rules.
 
 **Set Per Model**
 
@@ -1516,6 +1516,8 @@ When `allowed_fails` and `allowed_fails_policy` are not set, the router cools do
 | **Rate Limiting (429)** | Immediate on 429 response | 5 seconds (default) |
 | **High Failure Rate** | >50% failures in current minute | 5 seconds (default) |
 | **Non-Retryable Errors** | 401 (Auth), 404 (Not Found), 408 (Timeout) | 5 seconds (default) |
+
+A 404 from another LiteLLM proxy that just refused the caller the model (that is to say its body's `litellm_error_type` is a model access type such as `team_model_access_denied`, also when another proxy in between passed that body on) doesn't in any way cool the deployment down <SinceVersion v="1.117.0" /> as it tells you nothing about the health of the deployment. A LiteLLM proxy will return that 404 on its Anthropic routes from 1.117.0 and a 403 prior to that, so when one proxy is sending requests on to another over those routes, you need to upgrade the proxy that is sending the requests first. An older sending proxy will cool the deployment down on the newer proxy's 404, which then effectively blocks all other callers of that deployment for the duration of the cooldown.
 
 During cooldown, the specific deployment is temporarily removed from the available pool, while other healthy deployments continue serving requests.
 

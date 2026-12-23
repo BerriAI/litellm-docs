@@ -1,115 +1,100 @@
 ---
-title: "W&B Inference API with LiteLLM: Setup"
-sidebar_label: "Weights & Biases Inference"
-description: "Run Qwen3 and other models on Weights & Biases Inference with streaming, JSON responses and a fixed seed, and resolve 401, 403 and 429 errors in LiteLLM."
+title: "CoreWeave Serverless Inference with the wandb prefix"
+sidebar_label: "CoreWeave (wandb)"
+description: "Use an existing WANDB_API_KEY with CoreWeave Serverless Inference. List available models and send chat requests with the wandb prefix."
 ---
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# Weights & Biases Inference
-https://weave-docs.wandb.ai/quickstart-inference
+# CoreWeave Serverless Inference with the `wandb/` prefix
 
-:::tip
+Keep your existing `wandb/` model IDs and `WANDB_API_KEY`. For a new [CoreWeave Serverless Inference integration](./coreweave.md), use `coreweave/` and `FORGE_API_KEY`.
 
-Litellm provides support to all models from W&B Inference service. To use a model, set `model=wandb/<any-model-on-wandb-inference-dashboard>` as a prefix for litellm requests. The full list of supported models is provided at https://docs.wandb.ai/guides/inference/models/
+## API key
 
-:::
+Set `WANDB_API_KEY` in the environment where LiteLLM runs. The default API base is `https://api.inference.wandb.ai/v1`.
 
-## API Key
+## List available models
 
-You can get an API key for W&B Inference at - https://wandb.ai/authorize
+<SinceVersion v="1.116.0" />
+
+Use the following call to query CoreWeave for [available models](https://docs.coreweave.com/products/inference/serverless/models). LiteLLM caches the result and includes the `wandb/` prefix in each ID.
 
 ```python
-import os
-# env variable
-os.environ['WANDB_API_KEY']
+from litellm import get_valid_models
+
+models = get_valid_models(custom_llm_provider="wandb", check_provider_endpoint=True)
+print(*models, sep="\n")
 ```
 
-## Sample Usage: Text Generation
+## Text generation
+
 ```python
 from litellm import completion
-import os
 
-os.environ['WANDB_API_KEY'] = "insert-your-wandb-api-key"
 response = completion(
-    model="wandb/Qwen/Qwen3-235B-A22B-Instruct-2507",
+    model="wandb/Qwen/Qwen4-35B-A3B",
     messages=[
         {
             "role": "user",
-            "content": "What character was Wall-e in love with?",
+            "content": "Name a planet in our solar system.",
         }
     ],
-    max_tokens=10,
-    response_format={ "type": "json_object" },
-    seed=123,
-    temperature=0.6,  # either set temperature or `top_p`
-    top_p=0.01,  # to get as deterministic results as possible
 )
 print(response)
 ```
 
-## Sample Usage - Streaming
+## Streaming
+
 ```python
 from litellm import completion
-import os
 
-os.environ['WANDB_API_KEY'] = ""
 response = completion(
-    model="wandb/Qwen/Qwen3-235B-A22B-Instruct-2507",
+    model="wandb/Qwen/Qwen4-35B-A3B",
     messages=[
         {
             "role": "user",
-            "content": "What character was Wall-e in love with?",
+            "content": "Name a planet in our solar system.",
         }
     ],
     stream=True,
-    max_tokens=10,
-    response_format={ "type": "json_object" },
-    seed=123,
-    temperature=0.6,  # either set temperature or `top_p`
-    top_p=0.01,  # to get as deterministic results as possible
 )
 
 for chunk in response:
     print(chunk)
 ```
 
-:::tip
+## LiteLLM Proxy
 
-The above examples may not work if the model has been taken offline. Check the full list of available models at https://docs.wandb.ai/guides/inference/models/.
+For [live model discovery](./coreweave.md#discover-models-through-the-proxy), use `wandb/*` in both model fields and `os.environ/WANDB_API_KEY` for the key. To make a single model available, configure an alias.
 
-:::
-
-## Usage with LiteLLM Proxy Server
-
-Here's how to call a W&B Inference model with the LiteLLM Proxy Server
-
-1. Modify the config.yaml 
+1. Save the proxy configuration.
 
   ```yaml
   model_list:
     - model_name: my-model
       litellm_params:
-        model: wandb/<your-model-name>  # add wandb/ prefix to use W&B Inference as provider
-        api_key: api-key                 # api key to send your model
+        model: wandb/Qwen/Qwen4-35B-A3B
+        api_key: os.environ/WANDB_API_KEY
   ```
-2. Start the proxy 
+2. Start the proxy.
   ```bash
-  $ litellm --config /path/to/config.yaml
+  litellm --config config.yaml --host 127.0.0.1
   ```
 
-3. Send Request to LiteLLM Proxy Server
+3. Set `LITELLM_API_KEY` to your proxy key and send a request.
 
   <Tabs>
 
   <TabItem value="openai" label="OpenAI Python v1.0.0+">
 
   ```python
+  import os
   import openai
   client = openai.OpenAI(
-      api_key="litellm-proxy-key",             # pass litellm proxy key, if you're using virtual keys
-      base_url="http://0.0.0.0:4000" # litellm-proxy-base url
+      api_key=os.environ["LITELLM_API_KEY"],
+      base_url="http://127.0.0.1:4000/v1"
   )
 
   response = client.chat.completions.create(
@@ -117,7 +102,7 @@ Here's how to call a W&B Inference model with the LiteLLM Proxy Server
       messages = [
           {
               "role": "user",
-              "content": "What character was Wall-e in love with?"
+              "content": "Name a planet in our solar system."
           }
       ],
   )
@@ -129,17 +114,17 @@ Here's how to call a W&B Inference model with the LiteLLM Proxy Server
   <TabItem value="curl" label="curl">
 
   ```shell
-  curl --location 'http://0.0.0.0:4000/chat/completions' \
-      --header 'Authorization: litellm-proxy-key' \
+  curl --location 'http://127.0.0.1:4000/v1/chat/completions' \
+      --header "Authorization: Bearer $LITELLM_API_KEY" \
       --header 'Content-Type: application/json' \
       --data '{
       "model": "my-model",
       "messages": [
           {
           "role": "user",
-          "content": "What character was Wall-e in love with?"
+          "content": "Name a planet in our solar system."
           }
-      ],
+      ]
   }'
   ```
   </TabItem>
@@ -148,7 +133,7 @@ Here's how to call a W&B Inference model with the LiteLLM Proxy Server
 
 ## Supported Parameters
 
-The W&B Inference provider supports the following parameters:
+Parameter support depends on the CoreWeave model you select.
 
 ### Chat Completion Parameters
 
@@ -171,7 +156,7 @@ The W&B Inference provider supports the following parameters:
 
 ## Error Handling
 
-The integration uses the standard LiteLLM error handling. Further, here's a list of commonly encountered errors with the W&B Inference API - 
+CoreWeave returns the following errors through LiteLLM.
 
 | Error Code | Message | Cause | Solution |
 | ---------- | ------- | ----- | -------- |
@@ -179,20 +164,20 @@ The integration uses the standard LiteLLM error handling. Further, here's a list
 | 403 | Country, region, or territory not supported | Accessing the API from an unsupported location. | Please see [Geographic restrictions](https://docs.wandb.ai/guides/inference/usage-limits/#geographic-restrictions) |
 | 429 | Concurrency limit reached for requests | Too many concurrent requests. | Reduce the number of concurrent requests or increase your limits. For more information, see [Usage information and limits](https://docs.wandb.ai/guides/inference/usage-limits/). |
 | 429 | You exceeded your current quota, please check your plan and billing details | Out of credits or reached monthly spending cap. | Get more credits or increase your limits. For more information, see [Usage information and limits](https://docs.wandb.ai/guides/inference/usage-limits/). |
-| 429 | W&B Inference isn't available for personal accounts. | Switch to a non-personal account.  | Follow [the instructions below](#error-429-personal-entities-unsupported) for a work around. |
+| 429 | Personal account unsupported | Switch to a non-personal account.  | Follow [the instructions below](#error-429-personal-entities-unsupported) for a work around. |
 | 500 | The server had an error while processing your request | Internal server error. | Retry after a brief wait and contact support if it persists. |
 | 503 | The engine is currently overloaded, please try again later | Server is experiencing high traffic. | Retry your request after a short delay. |
 
 
 ### Error 429: Personal entities unsupported
 
-The user is on a personal account, which doesn't have access to W&B Inference. If one isn't available, create a Team to create a non-personal account. 
+If your W&B key belongs to a personal account, select a team project for inference.
 
-Once done, add the `openai-project` header to your request as shown below:
+Set the `openai-project` header to your team and project.
 
 ```python
 response = completion(
-    model="...",
+    model="wandb/Qwen/Qwen4-35B-A3B",
     extra_headers={"openai-project": "team_name/project_name"},
     # ...
 )

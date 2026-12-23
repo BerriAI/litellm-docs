@@ -902,3 +902,41 @@ docker run --name litellm-proxy \
 ```
 </TabItem>
 </Tabs>
+
+#### Bucket config changes reload without a restart
+
+<SinceVersion v="1.117.0" />
+
+Every worker on every instance re-reads the bucket file on a timer, so most edits take effect without restarting a pod. Upload the changed file, and within one reload interval (30 seconds by default) every worker applies these sections. A pod that just started makes its first check up to about a minute after it starts, since each worker's checks are spread out over the interval:
+
+- In `model_list`, models you added are served, models you deleted are removed, and changed `litellm_params` take effect.
+- In `credential_list`, credentials you add or change are used by the models that name them, and credentials you delete are removed.
+- In `router_settings`, the routing, retry, fallback, and alias keys the Admin UI can also change at runtime, such as `model_group_alias` and `num_retries`, take effect.
+- In `litellm_settings`, the keys the Admin UI can also change at runtime, such as `cost_margin_config` and `public_model_groups`, take effect.
+- In `general_settings`, the keys the proxy reads while serving requests, such as `enforce_user_param` and `user_header_name`, take effect.
+- In `environment_variables`, changed values take effect, and a variable you delete goes back to the value the pod started with.
+
+A key you delete from these sections goes back to the value a fresh start would give it, from the database if one is stored there, else the default.
+
+A few changes still need a restart, and the proxy logs a warning naming each changed key. Those are the other `litellm_settings` keys, including the logging integration settings `datadog_params`, `datadog_llm_observability_params`, `newrelic_params`, `pointfive_params`, and `aws_sqs_callback_params`, which each logger reads once when it starts, the `general_settings` keys the proxy reads only at startup, such as `master_key`, `database_url`, `custom_auth`, `alerting`, and `coordination_redis`, Redis and cache connection settings in `router_settings` such as `redis_host`, `router_settings.content_policy_fallbacks`, and `model_list` entries with an `organization` list. Until the restart, the proxy keeps using the old value. A changed environment variable is set right away, but one the proxy only reads at startup also takes effect after a restart.
+
+To check more or less often, set `proxy_config_reload_interval_seconds` in the file, or the `PROXY_CONFIG_RELOAD_INTERVAL_SECONDS` environment variable. The interval is read at startup. To load the bucket file only at startup, as before, set `LITELLM_CONFIG_BUCKET_RELOAD=false`.
+
+```yaml
+model_list:
+  - model_name: gpt-6.3-astra
+    litellm_params:
+      model: openai/gpt-6.3-astra
+      api_key: os.environ/OPENAI_API_KEY
+
+general_settings:
+  proxy_config_reload_interval_seconds: 30
+```
+
+- If the new file cannot be read, is invalid YAML, or has an invalid setting, the proxy logs a warning and keeps the last good config until you upload a valid file.
+- If the new file references an environment variable with `os.environ/` that neither the file's `environment_variables` nor the pod's own environment sets, the proxy keeps the last good config and logs the variable's name. A value stored in the database with `/config/update` does not count, since models from the file never read those. A pod applies that file once it restarts with the variable, so a rolling key rotation never leaves a model without its key.
+- If the proxy cannot serve one of the models in the new file, such as a model with no provider, it keeps the last good config, logs the model's name, and tries again on the next reload.
+- If a model you add or change names a guardrail in `litellm_params.guardrails` that the pod has not loaded, the proxy keeps the last good config and logs the guardrail's name, so the model never serves without it. Guardrails defined in the file load only at startup, so the pod applies that file once it restarts. A model that already named such a guardrail when the pod started still reloads.
+- If the new file gives a `general_settings` key an invalid value, including through an `os.environ/` reference whose variable alone changed, the proxy keeps the last good config.
+- A file without a `model_list` serves no models from the file, the same as at startup, and its other sections still reload.
+- A reload only removes models that the previous bucket file defined. Models added through the Admin UI or `/model/new` with `store_model_in_db: true` stay.
