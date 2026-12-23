@@ -559,7 +559,7 @@ Here's an example of using a sagemaker model with LiteLLM
 
 ## Embedding Models
 
-By default LiteLLM sends embedding requests in the Hugging Face `inputs` shape, which Text Embeddings Inference (TEI) containers accept. JumpStart's sentence-similarity models need the [`jumpstart/` route](#jumpstart-sentence-similarity-endpoints) instead. Here's how to call the default route:
+By default LiteLLM will be sending the embedding requests in the Hugging Face `inputs` format, which Text Embeddings Inference (TEI) containers will accept. The JumpStart sentence similarity models require the [`jumpstart/` route](#jumpstart-sentence-similarity-endpoints). Here's how you'd call the default route:
 
 ```python
 from litellm import completion
@@ -625,7 +625,7 @@ Provider-specific keys in `litellm_params` are sent in the request body as-is, s
 
 <SinceVersion v="1.117.0" />
 
-Endpoints deployed from JumpStart's Hugging Face sentence-similarity models (model ids starting with `huggingface-sentencesimilarity-`, such as bge-m3) only accept their own request body. On the default route, every embedding call and health check fails with a 424 `Input payload contains an invalid key 'inputs'`. If you see that error, add the `jumpstart/` route in front of the endpoint name.
+Endpoints deployed from JumpStart's Hugging Face sentence similarity models (model ids starting with `huggingface-sentencesimilarity-`, e.g. bge-m3) will only accept their own request body. On the default route every embedding call and health check will fail with a 424 `Input payload contains an invalid key 'inputs'`. If you're seeing that error then you need to add the `jumpstart/` route in front of the endpoint name.
 
 <Tabs>
 <TabItem value="sdk" label="SDK">
@@ -657,22 +657,22 @@ curl http://localhost:4000/v1/embeddings \
   -d '{"model": "bge-m3", "input": ["good morning from litellm"]}'
 ```
 
-The response is a standard OpenAI embeddings list with one vector per input, and `GET /health?model=bge-m3` reports the deployment healthy.
+The response is a standard OpenAI embeddings list (one vector per input), and `GET /health?model=bge-m3` reports healthy.
 
 </TabItem>
 </Tabs>
 
-LiteLLM sends `{"text_inputs": [...], "mode": "embedding"}` to the endpoint and returns the vectors in the OpenAI format. A few things work differently from the default route:
+LiteLLM sends `{"text_inputs": [...], "mode": "embedding"}` to the endpoint and returns the vectors in OpenAI format. A few things are different from the default route:
 
-- `encoding_format` `float` and `base64` both work, so the OpenAI SDK's default base64 request works too. Other `encoding_format` values, `dimensions`, and `user` return a 400, or are dropped when `drop_params: true` is set.
-- Input must be text. Token-id input or an empty list returns a 400 before the endpoint is called. Through the proxy, a list of token-id lists is turned back into text first and works.
-- `mode` is `embedding`. A request that sets another `mode`, such as `nn_corpus`, returns a 400 before the endpoint is called.
-- `additional_drop_params` removes the keys it lists from the body sent to the endpoint, including the `mode` LiteLLM adds. With `mode` listed, a request's own `mode` is dropped too instead of returning a 400.
-- The container returns no token counts, so `usage.prompt_tokens` is counted with LiteLLM's default tokenizer. For bge-m3 that comes out about 30% lower than the model's own count on English text, about 40% lower on code, and about 48% higher on Chinese.
+- `encoding_format` `float` and `base64` both work, so the OpenAI SDK's default base64 request will work too. Any other `encoding_format` values, `dimensions`, and `user` return a 400, or are simply dropped when `drop_params: true` is set.
+- Input has to be text. Token-id input or an empty list will return a 400 prior to the endpoint even being called. Via the proxy a list of token-id lists is converted back into text first and then works.
+- `mode` is `embedding`. A request which sets another `mode` (e.g. `nn_corpus`) will return a 400 prior to the endpoint being called.
+- `additional_drop_params` strips the keys it lists from the body that's sent to the endpoint (including the `mode` LiteLLM adds). With `mode` on the list, the request's own `mode` is also removed rather than returning a 400.
+- The container returns no token counts, so `usage.prompt_tokens` is being counted via LiteLLM's default tokenizer. For bge-m3 that's about 30% less than the model's own count on English text, about 40% less on code, and about 48% more on Chinese.
 
-JumpStart's Hugging Face text-embedding models (model ids starting with `huggingface-textembedding-`) run on several containers. Versions served by Text Embeddings Inference, such as all-MiniLM-L6-v2 2.x, read `inputs`, so keep them on `sagemaker/<your-endpoint-name>`, or use the `openai/` route when the container serves the OpenAI embeddings API.
+JumpStart's Hugging Face text embedding models (model ids starting with `huggingface-textembedding-`) run on a number of containers. Versions served by Text Embeddings Inference (e.g. all-MiniLM-L6-v2 2.x) read `inputs`, so you should keep them on `sagemaker/<your-endpoint-name>` or use the `openai/` route if you're using the container to serve the OpenAI embeddings API.
 
-The older JumpStart text-embedding script, used by `huggingface-textembedding-gpt-j-6b-fp16` 1.0.1 and `huggingface-textembedding-all-MiniLM-L6-v2` 1.0.0, takes only `text_inputs` and `normalize` and rejects `mode`. Use the `jumpstart/` route and drop `mode`:
+The old JumpStart text embedding script (used by `huggingface-textembedding-gpt-j-6b-fp16` 1.0.1 and `huggingface-textembedding-all-MiniLM-L6-v2` 1.0.0) will only take `text_inputs` and `normalize` and will reject `mode`. Take the `jumpstart/` route and drop the `mode`:
 
 ```yaml
 model_list:
