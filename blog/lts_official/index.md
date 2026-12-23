@@ -6,6 +6,8 @@ authors:
   - yuneng
 description: "Long-term support (LTS) is now an official part of how we release LiteLLM. A new LTS line comes out every 12 weeks, and 1.108 is supported until around February 10, 2027."
 tags: [release, support]
+image: ./hero.png
+image_alt: "LTS is now official, with a new LTS every 12 weeks. A timeline shows 1.108 LTS and the next LTS, with both lines supported for 2 weeks."
 hide_table_of_contents: false
 ---
 
