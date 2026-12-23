@@ -18,7 +18,7 @@ The flow will work with any SSO provider that LiteLLM supports (Google, Microsof
 
 ## How it works
 
-Claude Code reads the gateway URL from the managed settings file, pulls the gateway's OAuth discovery document and then asks the developer once to trust the gateway. It then kicks off an [OAuth device authorization](https://www.rfc-editor.org/rfc/rfc8628) flow: the terminal displays a short code and opens the browser to LiteLLM's sign in. The developer signs in via their identity provider or the Admin UI login form <SinceVersion v="1.114.0" />, selects a team if they are on more than one <SinceVersion v="1.109.0" /> and there is no [default team](#set-a-default-team-for-gateway-sign-in) configured, and confirms the code. At this point Claude Code (which has been polling the token endpoint) has received a LiteLLM CLI token and a refresh token. The CLI token is a JWT scoped to the developer's user and team and is valid for 24 hours by default. Claude Code will then use the refresh token to renew the CLI token prior to it expiring so a developer who continues to use Claude Code won't be sent back to the browser (see [Session lifetime and sign-out](#session-lifetime-and-sign-out)). Both tokens are stored, the managed settings are fetched using the CLI token and every inference request is then sent to `/claude_code_gateway/v1/messages` with the CLI token as the bearer token. Under the hood the gateway is reusing the proxy's existing [CLI SSO device flow](../proxy/cli_sso) so anything that works for `lite login` (SSO providers, team membership, model access, budgets) will work here.
+Claude Code reads the gateway URL from the managed settings file, pulls the gateway's OAuth discovery document and then asks the developer once to trust the gateway. It then kicks off an [OAuth device authorization](https://www.rfc-editor.org/rfc/rfc8628) flow: the terminal displays a short code and opens the browser to LiteLLM's sign in. The developer signs in via their identity provider or the Admin UI login form <SinceVersion v="1.114.0" />, selects a team if they are on more than one <SinceVersion v="1.109.0" /> and there is no [default team](#set-a-default-team-for-gateway-sign-in) configured, and confirms the code. At this point Claude Code (which has been polling the token endpoint) has received a LiteLLM CLI token and a refresh token. The CLI token is a LiteLLM credential that the proxy encrypts, scoped to the developer's user and team and valid for 24 hours by default. It carries no identity provider claims, and [a custom callback reads the developer](#identify-the-developer-in-a-custom-callback) from the fields the proxy fills in instead. Claude Code will then use the refresh token to renew the CLI token prior to it expiring so a developer who continues to use Claude Code won't be sent back to the browser (see [Session lifetime and sign-out](#session-lifetime-and-sign-out)). Both tokens are stored, the managed settings are fetched using the CLI token and every inference request is then sent to `/claude_code_gateway/v1/messages` with the CLI token as the bearer token. Under the hood the gateway is reusing the proxy's existing [CLI SSO device flow](../proxy/cli_sso) so anything that works for `lite login` (SSO providers, team membership, model access, budgets) will work here.
 
 ## 1. Turn the gateway on
 
@@ -299,6 +299,60 @@ Claude Code applies it the next time a dev signs in or starts a session and `/mo
 ## 5. Telemetry
 
 In sessions signed in via `/login`, Claude Code sends its OpenTelemetry exports (OTLP over HTTP - gRPC is not supported on gateway sessions) to the gateway rather than to a locally configured `OTEL_EXPORTER_OTLP_ENDPOINT` (unless a managed setting tells it to point at some other collector). The `env` block above turns the exporters on and points them at the proxy which serves `POST /claude_code_gateway/v1/metrics`, `/v1/logs` and `/v1/traces` (all of which are authenticated with the same token) and which responds with `200`. The proxy currently receives these exports and just drops them. All per-request usage, spend and logs are coming from the proxy's own logging on `/claude_code_gateway/v1/messages` rather than from the OTLP stream. If you're already collecting Claude Code telemetry then set `OTEL_EXPORTER_OTLP_ENDPOINT` in the managed settings to point at your collector instead.
+
+## Identify the developer in a custom callback
+
+On every gateway request the proxy turns the session token into the same `UserAPIKeyAuth` object that a virtual key gets, filled in for the developer who signed in. A [custom callback](../observability/custom_callback.md) reads the developer from that object, which proxy hooks such as `async_pre_call_hook` receive as `user_api_key_dict`.
+
+| Field | Value on a gateway session |
+|---|---|
+| `user_id` | The developer's LiteLLM user ID |
+| `user_email` | The email on that user |
+| `user_role` | That user's current role |
+| `team_id` | The team the session was issued for |
+| `team_alias` | That team's alias |
+| `is_session_token` | `True` |
+| `key_alias` | `cli-session-<user_id>` |
+| `request_route` | `/claude_code_gateway/v1/messages` |
+| `jwt_claims` | `None` |
+
+`user_email` and `user_role` come from the developer's user record on every request <SinceVersion v="1.112.0" />, so a changed email or role shows up on the next request without a new `/login`. `team_id` and `team_alias` stay on the team picked at sign-in for as long as the session renews.
+
+`is_session_token` is how a callback tells a signed-in developer from an API key. It is `False` for a virtual key or the master key. A `lite login` session is the same kind of credential and also reads `True`, so check `request_route` when the callback needs to know that the request came through the gateway.
+
+If `general_settings.user_header_mappings` maps a header to `internal_user`, a request that sends that header gets the header's user in `user_id`. `authenticated_user_id` <SinceVersion v="1.116.0" /> keeps the developer who signed in whatever the header says.
+
+This callback prints who sent each request on a signed-in session.
+
+```python title="gateway_identity.py"
+from litellm.integrations.custom_logger import CustomLogger
+
+
+class GatewayIdentity(CustomLogger):
+    async def async_pre_call_hook(self, user_api_key_dict, cache, data, call_type):
+        if user_api_key_dict.is_session_token:
+            print(
+                f"{user_api_key_dict.user_email} ({user_api_key_dict.user_id}) "
+                f"on team {user_api_key_dict.team_alias} via {user_api_key_dict.request_route}"
+            )
+        return data
+
+
+proxy_handler_instance = GatewayIdentity()
+```
+
+```yaml title="config.yaml"
+litellm_settings:
+  callbacks: gateway_identity.proxy_handler_instance
+```
+
+A prompt from a developer signed in to Claude Code as `ana@example.com` on team `platform-dev` prints this line.
+
+```text
+ana@example.com (dev-ana) on team platform-dev via /claude_code_gateway/v1/messages
+```
+
+A logging callback such as `async_log_success_event` gets the same developer in `kwargs["standard_logging_object"]["metadata"]` as `user_api_key_user_id`, `user_api_key_user_email`, `user_api_key_team_id`, `user_api_key_team_alias` and `user_api_key_request_route`. That metadata has no `is_session_token` field, and `user_api_key_alias` reads `cli-session-<user_id>` on a session.
 
 ## Deployment topologies
 
