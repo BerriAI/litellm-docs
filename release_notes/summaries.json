@@ -1,6 +1,17 @@
 [
   {
     "folders": [
+      "v1.115.1"
+    ],
+    "title": "LiteLLM v1.115.1 restores the Admin UI in the pip package",
+    "points": [
+      "`/ui` works again on pip installs, which returned 404 since v1.114.0.",
+      "Entra SCIM can return the LiteLLM user ID as `userName` when `scim_settings.attribute_mapping.userName` is `user_id`.",
+      "`/v1/messages`, `generateContent`, and Interactions return the FireRouter served model and trace ID headers."
+    ]
+  },
+  {
+    "folders": [
       "v1.116.0rc1"
     ],
     "title": "LiteLLM v1.116.0rc1 adds Claude on Google Cloud and fixes pip Admin UI",
@@ -220,17 +231,6 @@
       "Keyed requests no longer return 503 `no_db_connection` when the database URL uses `sslmode=verify-ca`, broken since v1.112.0.",
       "`sslmode=verify-ca` keeps checking only the certificate chain after an IAM or Entra token refresh.",
       "Proxy fleets sharing one Postgres no longer run out of connections while writing spend, broken since v1.111.0."
-    ]
-  },
-  {
-    "folders": [
-      "v1.108.26"
-    ],
-    "title": "LiteLLM v1.108.26 (LTS) fixes Bedrock Invoke service tiers and lowercase bearer auth",
-    "points": [
-      "Bedrock Invoke calls now send the requested service tier and bill at the tier Bedrock served, instead of the default rate.",
-      "Any casing of the `Bearer` scheme now authenticates on realtime and HTTP routes.",
-      "Vertex streams with `streamFunctionCallArguments` on no longer fail with `KeyError: 'args'`."
     ]
   }
 ]
