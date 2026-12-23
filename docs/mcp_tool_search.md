@@ -3,7 +3,19 @@ import TabItem from '@theme/TabItem';
 
 # MCP Tool Search
 
-Point your agent at `/mcp/proxy` instead of `/mcp` and it gets three tools, `search_tools`, `get_tool_schema` and `call_tool`, in place of every tool your key can reach. The agent searches all of your MCP servers when it needs a tool, reads that one schema and calls it. Nothing has to be turned on for your key or team. `/mcp` keeps returning the full list, so clients that expect it keep working.
+Point your agent at `/mcp/proxy` instead of `/mcp`. It gets three tools, `search_tools`, `get_tool_schema` and `call_tool`, in place of every tool your key can reach, and searches all of your MCP servers when it needs one. Nothing has to be turned on for your key or team, and `/mcp` keeps returning the full list.
+
+With 250 tools across 25 servers, Claude picked the right tool as often as it did with every tool loaded (48 of 50 tasks against 49 of 50) while sending 93% fewer input tokens and costing 90% less per task.
+
+| 250 tools, 25 servers, 50 tasks | Every tool on `/mcp` | `/mcp/proxy` |
+|---|---|---|
+| Right tool called | 49/50 | 48/50 |
+| Input tokens per task | 50,765 | 3,441 |
+| Cost per task | $0.170 | $0.016 |
+| One `search_tools` call | | 84 ms |
+| Time to the tool call, p50 | 2.3 s | 4.6 s |
+
+The extra time is the model's extra turn to search, not the search itself. See [Benchmarks](#benchmarks) for the setup and the other options we measured.
 
 :::info[Related Documentation]
 - [MCP Overview](./mcp.md)
@@ -13,9 +25,7 @@ Point your agent at `/mcp/proxy` instead of `/mcp` and it gets three tools, `sea
 
 ## Quick start
 
-### 1. Connect your agent
-
-Use the same [virtual key](./proxy/virtual_keys.md) you use for `/mcp`. Set `LITELLM_API_KEY` in the environment that launches your client and `LITELLM_BASE_URL` to your gateway URL, without a trailing slash.
+Add `/mcp/proxy` to your client with the same [virtual key](./proxy/virtual_keys.md) you use for `/mcp`, with `LITELLM_BASE_URL` set to your gateway URL and no trailing slash.
 
 <Tabs>
 <TabItem value="claude-code" label="Claude Code">
@@ -58,45 +68,9 @@ This example uses Claude Code's environment variable syntax. For other clients, 
 </TabItem>
 </Tabs>
 
-### 2. Ask your agent to do something
+Your agent now sees three tools however many servers your key can reach, and only ever finds tools its key can reach. A `tool_id` is opaque, so the agent can only call a tool that search gave it.
 
-Your agent now sees three tools no matter how many servers your key can reach. This is Claude Code with a key that can reach one test server with 60 tools for Jira, GitHub, Slack, Salesforce and more, asked to "find my open Jira tickets":
-
-```console
-> Find my open Jira tickets
-
-● litellm-search - search_tools (query: "Jira tickets issues search")
-  ⎿ bank_tools-search_jira   Search a Jira issue or ticket   0.53
-    bank_tools-list_jira     List a Jira issue or ticket     0.47
-    ...
-
-● litellm-search - get_tool_schema (tool_id: "9dc7e703dae46c06ac7bf06f901894e1")
-  ⎿ bank_tools-search_jira  {"query": {"type": "string"}}
-
-● litellm-search - call_tool (tool_id: "9dc7e703dae46c06ac7bf06f901894e1",
-    arguments: {"query": "assignee = currentUser() AND status != Done"})
-  ⎿ ...
-```
-
-The agent only ever sees tools its key can reach. A `tool_id` is opaque, so it can only call a tool that search gave it.
-
-### 3. (Optional) Rank by meaning
-
-Search matches keywords out of the box. To rank by meaning, a proxy admin points `embedding_model` at a model in `model_list`. This one setting applies to every client on `/mcp/proxy`.
-
-```yaml title="config.yaml" showLineNumbers
-model_list:
-  - model_name: text-embedding-3-small
-    litellm_params:
-      model: openai/text-embedding-3-small
-      api_key: os.environ/OPENAI_API_KEY
-
-litellm_settings:
-  mcp_tool_search:
-    embedding_model: text-embedding-3-small
-```
-
-There is no index to build at startup. The first search embeds each tool's name and description once and caches it by that text, so every later search only embeds the query. An edited tool description is new text and gets embedded once on the next search. See [Ranking](#ranking) for reranking, thresholds and pinned tools.
+Search matches keywords by default, which needs no setup and was as accurate as embeddings in our [benchmarks](#benchmarks). To rank by meaning instead, a proxy admin sets `litellm_settings.mcp_tool_search.embedding_model` to a model in `model_list`; see [Ranking](#ranking).
 
 ## Use it in code
 
@@ -170,6 +144,21 @@ asyncio.run(main())
 ```
 
 `search_tools` returns a list of `{"tool_id", "name", "description", "score"}`, best match first. In a real agent you list the session's tools, hand them to the model and pass its tool calls to `session.call_tool`.
+
+## Benchmarks
+
+We gave Claude Sonnet 4.6 on Amazon Bedrock 250 tools from 25 realistic MCP servers (GitHub, Jira, Slack, Salesforce, Stripe, Snowflake and others, with real schemas) and 50 tasks, two per server. Half of the tasks name the action plainly and half use other words, such as "fix the bot's post" for `update_message`. A task counts as right when the first tool Claude calls is the expected one. Embeddings use Amazon Titan Text Embeddings v2.
+
+| Setup | Right tool | Input tokens per task | Cost per task | p50 | Model calls |
+|---|---|---|---|---|---|
+| Every tool on `/mcp` | 49/50 | 50,765 | $0.170 | 2.3 s | 1.0 |
+| `/mcp/proxy`, keyword search (default) | 48/50 | 3,441 | $0.016 | 4.6 s | 2.7 |
+| `/mcp/proxy`, embedding search | 46/50 | 3,486 | $0.016 | 4.8 s | 2.7 |
+| [Semantic filter](./mcp_semantic_filter.md) on `/v1/responses` | 47/50 | 3,309 | $0.016 | 4.5 s | 1.0 |
+
+Cost uses Bedrock list prices without prompt caching; caching the full tool list would narrow the cost gap but not the token gap. The semantic filter row also includes the model's final answer after the tool runs, which the other rows stop before.
+
+Keyword search does well on `/mcp/proxy` because the agent writes the query itself, in short tool-like words such as "Slack update message". Ranking alone shows the same pattern. With the agent's queries, the right tool was in the top five 98% of the time for keyword search in 0.5 ms and 100% for embeddings in about 240 ms. With the user's raw sentence, which is what the semantic filter sees, embeddings reached 98% and keyword search 90%. So keep the default keyword search for `/mcp/proxy`, and use embeddings for the semantic filter.
 
 ## `/mcp` or `/mcp/proxy`
 
