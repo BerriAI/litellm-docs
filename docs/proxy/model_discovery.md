@@ -151,6 +151,29 @@ litellm_settings:
 
 The listing signs with the deployment's AWS credentials (keys, `aws_role_name`, `aws_profile_name`, web identity, or the default chain), or with a Bedrock API key (`api_key` or `AWS_BEARER_TOKEN_BEDROCK`), and needs two IAM permissions the invoke path does not: `bedrock:ListInferenceProfiles` and `bedrock:ListFoundationModels`. It calls the Bedrock control plane (`bedrock.<region>.amazonaws.com`), not the runtime endpoint, so a VPC that only exposes `bedrock-runtime` needs a `bedrock` interface endpoint too. When the permissions are missing or the control plane does not answer, the deployment adds nothing to `/v1/models` and the proxy logs `Error getting valid models` on each listing call
 
+### Private or FIPS control-plane endpoint
+
+<SinceVersion v="1.117.0" />
+
+Set `aws_bedrock_control_plane_endpoint` on the deployment to list through a VPC interface endpoint or a FIPS endpoint instead of `bedrock.<region>.amazonaws.com`. When that endpoint fails, lists no models, or is not an absolute `http(s)` URL, discovery logs a warning and lists through the regional host instead, so a typo in the endpoint never empties `/v1/models`.
+
+Set `aws_bedrock_control_plane_regional_fallback: false` when no Bedrock call may leave for the regional host, for example on a FIPS-only network. Discovery then lists only through the configured endpoint, and a failing or malformed endpoint adds nothing to `/v1/models` while the proxy logs `Error getting valid models`.
+
+```yaml
+model_list:
+  - model_name: bedrock/*
+    litellm_params:
+      model: bedrock/*
+      aws_region_name: us-east-1
+      aws_bedrock_control_plane_endpoint: https://bedrock-fips.us-east-1.amazonaws.com
+      aws_bedrock_control_plane_regional_fallback: false
+
+litellm_settings:
+  check_provider_endpoint: true
+```
+
+A deployment that signs with a Bedrock API key lists only through the regional host, so with `aws_bedrock_control_plane_regional_fallback: false` and an endpoint set it lists nothing. Without an endpoint, the setting changes nothing.
+
 ## OpenRouter
 
 <SinceVersion v="1.110.0" />
