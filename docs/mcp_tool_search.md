@@ -72,6 +72,24 @@ Your agent now sees three tools however many servers your key can reach, and onl
 
 Search matches keywords by default, which needs no setup and was as accurate as embeddings in our [benchmarks](#benchmarks). To rank by meaning instead, a proxy admin sets `litellm_settings.mcp_tool_search.embedding_model` to a model in `model_list`; see [Ranking](#ranking).
 
+## Pick a search type
+
+Add the search type to the URL ([litellm#60818](https://github.com/BerriAI/litellm/pull/60818)), the same way you pick Claude's `tool_search_tool_bm25` or `tool_search_tool_regex` tool. Every type returns the same three tools and enforces the same permissions. Plain `/mcp/proxy` uses whatever the proxy admin configured, which is keyword search unless they set an embedding model.
+
+| URL | How `search_tools` ranks | Right tool, 250 tools | One search |
+|---|---|---|---|
+| `/mcp/proxy/keyword` | Counts the query words found in each tool's name and description | 48/50 | 84 ms |
+| `/mcp/proxy/bm25` | BM25 over names and descriptions, with names split on underscores | 47/50 | 183 ms |
+| `/mcp/proxy/regex` | The agent sends a regular expression, matched case-insensitively, name matches first | 25/50 | 139 ms |
+| `/mcp/proxy/embedding` | Embedding similarity, using the proxy's `mcp_tool_search.embedding_model` | 46/50 | 475 ms |
+
+```bash
+claude mcp add --transport http litellm-search "$LITELLM_BASE_URL/mcp/proxy/bm25" \
+  --header 'x-litellm-api-key: Bearer ${LITELLM_API_KEY}'
+```
+
+Start with keyword. It needs no setup and was the most accurate and fastest for agents in our [benchmarks](#benchmarks). Regex suits agents you prompt to write patterns, since general agents often write a phrase that matches nothing and search again. `/mcp/proxy/embedding` returns an error until the proxy admin sets an embedding model. An unknown type in the URL returns a 422.
+
 ## Use it in code
 
 Code has two ways in, and both search every MCP server the key can reach. If your code calls the model through LiteLLM, LiteLLM can search for it. If your code runs its own agent loop over MCP, connect that loop to `/mcp/proxy`.
