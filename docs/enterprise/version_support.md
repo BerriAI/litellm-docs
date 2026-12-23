@@ -25,7 +25,7 @@ For a high-severity problem, LiteLLM can still release a fix outside the window.
 
 ## LTS support
 
-A new LTS line comes out every 12 weeks. The previous LTS line then gets 2 weeks of additional support to aid in upgrades, and both lines get patches during that time. Thus each LTS line is supported for about 14 weeks.
+We plan to release a new LTS line every 12 weeks. When a new one comes out, we'll keep supporting the previous line for 2 more weeks so you have time to upgrade. That's about 14 weeks of support for each line.
 
 LTS patches focus on security fixes, major LLM translation fixes, and major cost tracking fixes, including support for selected new models and endpoints. Other new features, refactors, and performance improvements go into the weekly releases.
 
@@ -35,7 +35,7 @@ A fix for each supported line is an additional release. The cost increases with 
 
 ## Find your status
 
-1. If you're on the current LTS line (1.108), or on the previous LTS line during its 2 weeks of additional support, your line is supported. Install its latest patch.
+1. If you're on the current LTS line (1.108), or on the previous LTS line within 2 weeks of a new one coming out, your line is supported. Install its latest patch.
 2. Find the latest stable line in the [release notes](/release_notes).
 3. Count back four lines from the latest stable line.
 4. If your version is older than these four lines, plan an upgrade.

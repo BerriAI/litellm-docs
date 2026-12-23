@@ -7,7 +7,7 @@ description: A new LiteLLM long-term support (LTS) line comes out every 12 weeks
 
 The LTS line is for deployments that want to stay on one version and keep getting fixes, without upgrading every week. Its patches focus on security fixes, major LLM translation fixes, and major cost tracking fixes, including support for selected new models and endpoints.
 
-A new LTS line comes out every 12 weeks. The previous line then gets 2 weeks of additional support to aid in upgrades, so each line is supported for about 14 weeks in total.
+We plan to release a new LTS line every 12 weeks. When a new one comes out, we'll keep supporting the previous line for 2 more weeks so you have time to upgrade. That's about 14 weeks of support for each line.
 
 The current LTS line is 1.108, and we plan to support it until around February 10, 2027. The next one is 1.120, planned for around January 26, 2027. See [the announcement](/blog/lts-official). {/* keep-version-note */}
 
