@@ -345,6 +345,22 @@ EMAIL_INSTRUCTIONS_KEY_CREATED="Follow the setup steps at https://docs.example.c
 
 These Enterprise settings accept literal text, including line breaks and URLs. HTML and braces are displayed as text. Email clients determine whether a plain-text URL is clickable.
 
+### Signature on budget alert emails
+
+Budget alert emails sent with `general_settings.alerting: ["email"]` end with "Best, The LiteLLM team" by default. On an Enterprise proxy, `EMAIL_SIGNATURE` replaces that sign-off with your HTML, and an empty value removes the sign-off so the email ends after the support contact line.
+
+```dotenv
+# Replace the sign-off
+EMAIL_SIGNATURE="<p>Best regards,<br/>Your Company Team</p>"
+
+# Send budget alert emails with no sign-off
+EMAIL_SIGNATURE=""
+```
+
+Leave `EMAIL_SIGNATURE` unset to keep the default sign-off. An empty `EMAIL_SIGNATURE` also removes the footer from the invitation and key emails. Without an Enterprise license the default sign-off is kept and the proxy logs a warning.
+
+You can also set a signature under Settings > Logging & Alerts > Email Alerts in the Admin UI. That page does not save an empty field, so use the environment variable to remove the sign-off.
+
 ## HTML Support in Email Signature
 
 The `EMAIL_SIGNATURE` field supports HTML formatting for rich, branded email footers. Here's an example of what you can include:
