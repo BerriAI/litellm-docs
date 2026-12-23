@@ -1,7 +1,7 @@
 ---
 title: "Bedrock Image Generation with LiteLLM"
 sidebar_label: "AWS Bedrock - Image Generation"
-description: "Generate images on AWS Bedrock with Stable Diffusion and Titan Image Generator through the LiteLLM SDK or AI Gateway."
+description: "Generate images with Stability AI on AWS Bedrock through the LiteLLM SDK or AI Gateway."
 ---
 
 import Tabs from '@theme/Tabs';
@@ -9,7 +9,7 @@ import TabItem from '@theme/TabItem';
 
 # AWS Bedrock - Image Generation
 
-Use Bedrock for image generation with Stable Diffusion and Amazon Titan Image Generator models.
+Use Bedrock for image generation with Stability AI models. The examples use Stable Image Core 1.0 in `us-west-2`. AWS lists this model as [legacy](https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle-legacy.html), so check that your account has access before using it.
 
 <SinceVersion v="1.115.0" /> LiteLLM no longer translates image generation or edit requests for the retired Amazon Nova Canvas model. Switch generation requests to a supported model below and edit requests to a supported Stability AI edit model.
 
@@ -17,11 +17,7 @@ Use Bedrock for image generation with Stable Diffusion and Amazon Titan Image Ge
 
 | Model Name              | Function Call                               | Cost Tracking |
 |-------------------------|---------------------------------------------|---------------|
-| Stable Diffusion 3 - v0 | `image_generation(model="bedrock/stability.stability.sd3-large-v1:0", prompt=prompt)` | ✅ |
-| Stable Diffusion - v0   | `image_generation(model="bedrock/stability.stable-diffusion-xl-v0", prompt=prompt)` | ✅ |
-| Stable Diffusion - v1   | `image_generation(model="bedrock/stability.stable-diffusion-xl-v1", prompt=prompt)` | ✅ |
-| Amazon Titan Image Generator - v1 | `image_generation(model="bedrock/amazon.titan-image-generator-v1", prompt=prompt)` | ✅ |
-| Amazon Titan Image Generator - v2 | `image_generation(model="bedrock/amazon.titan-image-generator-v2:0", prompt=prompt)` | ✅ |
+| Stable Image Core 1.0 | `image_generation(model="bedrock/stability.stable-image-core-v1:1", prompt=prompt, aws_region_name="us-west-2")` | ✅ |
 
 ## Usage
 
@@ -36,11 +32,11 @@ from litellm import image_generation
 
 os.environ["AWS_ACCESS_KEY_ID"] = ""
 os.environ["AWS_SECRET_ACCESS_KEY"] = ""
-os.environ["AWS_REGION_NAME"] = ""
+os.environ["AWS_REGION_NAME"] = "us-west-2"
 
 response = image_generation(
     prompt="A cute baby sea otter",
-    model="bedrock/stability.stable-diffusion-xl-v0",
+    model="bedrock/stability.stable-image-core-v1:1",
 )
 print(f"response: {response}")
 ```
@@ -53,15 +49,13 @@ from litellm import image_generation
 
 os.environ["AWS_ACCESS_KEY_ID"] = ""
 os.environ["AWS_SECRET_ACCESS_KEY"] = ""
-os.environ["AWS_REGION_NAME"] = ""
+os.environ["AWS_REGION_NAME"] = "us-west-2"
 
 response = image_generation(
     prompt="A cute baby sea otter",
-    model="bedrock/stability.stable-diffusion-xl-v0",
-    ### OPENAI-COMPATIBLE ###
-    size="128x512", # width=128, height=512
-    ### PROVIDER-SPECIFIC ### see `AmazonStabilityConfig` in bedrock.py for all params
-    seed=30
+    model="bedrock/stability.stable-image-core-v1:1",
+    aspect_ratio="16:9",
+    seed=30,
 )
 print(f"response: {response}")
 ```
@@ -75,8 +69,8 @@ print(f"response: {response}")
 model_list:
   - model_name: bedrock-image-generator
     litellm_params:
-      model: bedrock/amazon.titan-image-generator-v2:0
-      aws_region_name: "us-east-1"
+      model: bedrock/stability.stable-image-core-v1:1
+      aws_region_name: "us-west-2"
       aws_access_key_id: my-id # OPTIONAL - all boto3 auth params supported
       aws_secret_access_key: my-key # OPTIONAL - all boto3 auth params supported
 ```
@@ -106,7 +100,7 @@ curl -L -X POST 'http://0.0.0.0:4000/v1/images/generations' \
 
 ## Using Inference Profiles with Image Generation
 
-For AWS Bedrock Application Inference Profiles with image generation, use the `model_id` parameter to specify the inference profile ARN:
+For AWS Bedrock Application Inference Profiles with image generation, set `model_id` to your inference profile ARN. Use a profile for Stable Image Core 1.0 in `us-west-2` with these examples:
 
 <Tabs>
 <TabItem value="sdk" label="SDK">
@@ -115,8 +109,9 @@ For AWS Bedrock Application Inference Profiles with image generation, use the `m
 from litellm import image_generation
 
 response = image_generation(
-    model="bedrock/amazon.titan-image-generator-v2:0",
+    model="bedrock/stability.stable-image-core-v1:1",
     model_id="<application-inference-profile-arn>",
+    aws_region_name="us-west-2",
     prompt="A cute baby sea otter"
 )
 print(f"response: {response}")
@@ -129,8 +124,9 @@ print(f"response: {response}")
 model_list:
   - model_name: bedrock-image-inference-profile
     litellm_params:
-      model: bedrock/amazon.titan-image-generator-v2:0
+      model: bedrock/stability.stable-image-core-v1:1
       model_id: <application-inference-profile-arn>
+      aws_region_name: "us-west-2"
 ```
 
 </TabItem>

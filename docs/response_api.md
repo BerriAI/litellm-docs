@@ -14,7 +14,7 @@ Requests to /chat/completions may be bridged here automatically when the provide
 
 The reverse also happens: a deployment whose provider has no Responses API config of its own (`custom_openai/`, `baseten/`, `openai_like/` and most other OpenAI-compatible providers) bridges `/v1/responses` through `/v1/chat/completions`. When the server serves `/responses` itself, add `supported_endpoints: ["/v1/responses"]` under the deployment's `model_info` to forward the request untranslated. See [Native /v1/responses passthrough](./response_api_native_passthrough.md)
 
-<SinceVersion v="1.115.0" /> When a native Responses backend does not support `reasoning.mode` or `reasoning.context`, LiteLLM returns HTTP 400 instead of forwarding the unsupported field. This also applies to a reasoning object sent in `extra_body`. Stop sending the unsupported field or enable `drop_params` to let LiteLLM omit it. An `openai/` deployment on a custom, non-OpenAI `api_base` still forwards the fields unchanged.
+<SinceVersion v="1.115.0" /> On the native Responses route for xAI, Fireworks AI, Perplexity, and GitHub Copilot, LiteLLM returns HTTP 400 for unsupported `reasoning.mode` or `reasoning.context`, including when sent in `extra_body`. Omit the unsupported field or enable `drop_params` to let LiteLLM remove it. This validation does not reject these fields for OpenAI: by default LiteLLM forwards them upstream, including on `openai/` deployments with a custom, non-OpenAI `api_base`.
 
 | Feature | Supported | Notes |
 |---------|-----------|--------|

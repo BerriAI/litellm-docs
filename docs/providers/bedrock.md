@@ -2567,7 +2567,7 @@ response = embedding(
 
 ## Image Generation
 
-See [Bedrock Image Generation](./bedrock_image_gen) for using Stable Diffusion and Amazon Titan Image Generator models on Bedrock.
+See [Bedrock Image Generation](./bedrock_image_gen) for using Stability AI models on Bedrock.
 
 
 ## Rerank API

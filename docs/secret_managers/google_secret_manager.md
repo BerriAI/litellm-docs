@@ -50,4 +50,4 @@ general_settings:
     store_virtual_keys: true
 ```
 
-LiteLLM creates the secret when it generates the virtual key, adds a version when it rotates the key, and deletes the secret when it deletes the key. Google Secret Manager uses flat IDs. LiteLLM maps names containing unsupported characters, such as a prefix with `/`, to valid, deterministic secret IDs.
+LiteLLM creates the secret when it generates the virtual key, adds a version when it rotates the key, and deletes the secret when it deletes the key. Google Secret Manager uses flat IDs. LiteLLM replaces unsupported characters with hyphens and trims the prefix as needed to fit the ID limit. It appends a hyphen and the first 16 hexadecimal characters of the SHA-256 hash of the original name to every managed virtual-key secret ID, even if the name contains only supported characters.
