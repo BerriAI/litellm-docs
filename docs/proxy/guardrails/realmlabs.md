@@ -10,13 +10,13 @@ import TabItem from '@theme/TabItem';
 
 <SinceVersion v="1.117.0" />
 
-The Realm Labs guardrail sends prompts and model replies routed through LiteLLM to RealmGuard, which checks them against your Realm Labs policies and blocks or redacts what they do not allow.
+The Realm Labs guardrail sends the prompts and model responses through LiteLLM to RealmGuard which then checks them against your Realm Labs policies and either blocks or redacts what it doesn't allow.
 
 ## Quick Start
 
 ### 1. Get your Realm Labs app ID and endpoint
 
-From Realm Labs, get the base URL of the RealmGuard LiteLLM integration, an API key, and the ID of the Realm Labs application whose policies should apply.
+From Realm Labs you get the base URL of the RealmGuard LiteLLM integration, an API key and the ID of the Realm Labs app whose policies you'd like to apply.
 
 ### 2. Add Realm Labs to your LiteLLM config.yaml
 
@@ -39,9 +39,9 @@ guardrails:
         realm_app_id: os.environ/REALM_APP_ID
 ```
 
-`api_base` is required, for example `https://realmguard.realmlabs.ai/api/integrations/v1/litellm`. LiteLLM appends `/beta/litellm_basic_guardrail_api` to it and sends `api_key` in the `x-api-key` header.
+`api_base` is required for example `https://realmguard.realmlabs.ai/api/integrations/v1/litellm`. LiteLLM tacks on `/beta/litellm_basic_guardrail_api` and sends `api_key` in the `x-api-key` header.
 
-Every check must name a Realm Labs app. Set `realm_app_id` under `additional_provider_specific_params` to use one app for all traffic, or let each caller choose one by listing `x-realm-appid` under `extra_headers` and sending that header on the request:
+Every check must name a Realm Labs app. Set `realm_app_id` under `additional_provider_specific_params` to use one app for all traffic or allow each caller to pick one by listing `x-realm-appid` under `extra_headers` and sending that header on the request.
 
 ```yaml title="config.yaml"
 guardrails:
@@ -51,12 +51,13 @@ guardrails:
       mode: [pre_call, post_call]
       api_base: os.environ/REALMLABS_API_BASE
       api_key: os.environ/REALMLABS_API_KEY
+      default_on: true
       extra_headers: [x-realm-appid]
 ```
 
-A `realm_app_id` set in the config takes precedence over one sent with the request. Sending `realm_app_id` in the request's `extra_body` requires a LiteLLM Enterprise license.
+A `realm_app_id` set in the config takes precedence over one in the request's `extra_body` and sending it in the latter requires a LiteLLM Enterprise license. LiteLLM doesn't drop the forwarded `x-realm-appid` header so if the config also has an `realm_app_id` then Realm Labs will receive both.
 
-By default the guardrail fails closed: a request is blocked when Realm Labs is unreachable, returns an error, receives no app ID, or names an app RealmGuard runs no policy for.
+By default the guardrail fails closed (a request is blocked if Realm Labs is unreachable, returns an error, receives no app ID or names an app that RealmGuard runs no policy for).
 
 ### 3. Start LiteLLM Proxy
 
@@ -70,7 +71,7 @@ litellm --config config.yaml
 
 ### 4. Make your first request
 
-The blocked example assumes a policy on your Realm Labs app blocks the prompt.
+The blocked example assumes that a policy on your Realm Labs app blocks the prompt.
 
 <Tabs>
 <TabItem label="Blocked request" value="blocked">
@@ -98,7 +99,7 @@ curl -sSLX POST 'http://0.0.0.0:4000/v1/chat/completions' \
 }
 ```
 
-The message is the reason returned by Realm Labs.
+The message is the one returned by Realm Labs.
 
 </TabItem>
 <TabItem label="Permitted request" value="allowed">
@@ -115,7 +116,7 @@ curl -sSLX POST 'http://0.0.0.0:4000/v1/chat/completions' \
 }'
 ```
 
-The request reaches the model, and the reply is checked by Realm Labs before it is returned.
+The request goes to the model and the response is checked by Realm Labs prior to being returned.
 
 </TabItem>
 </Tabs>
@@ -127,22 +128,22 @@ The request reaches the model, and the reply is checked by Realm Labs before it 
 | `api_base` | Yes | Base URL of the Realm Labs LiteLLM integration. LiteLLM appends `/beta/litellm_basic_guardrail_api`. |
 | `api_key` | No | API key sent to Realm Labs in the `x-api-key` header. |
 | `additional_provider_specific_params` | No | Values sent to Realm Labs with every check, such as `realm_app_id` and `patterns`. |
-| `extra_headers` | No | Request header names to forward to Realm Labs. List `x-realm-appid` to let callers name the app per request. |
-| `unreachable_fallback` | No | Behavior when Realm Labs is unreachable. `"fail_closed"` (default) blocks the request; `"fail_open"` logs a critical error and lets it through. |
-| `fail_on_error` | No | `true` (default) blocks the request when the guardrail returns an error other than an explicit block. `false` lets it through, including a request that names no Realm Labs app or names one RealmGuard runs no policy for. |
+| `extra_headers` | No | Request header names to forward to Realm Labs. `x-realm-appid` to be used to allow the caller to name the app per request. |
+| `unreachable_fallback` | No | Behavior when Realm Labs is unreachable. `"fail_closed"` (default) will block the request. `"fail_open"` will log a critical error and allow it through. |
+| `fail_on_error` | No | `true` (default) blocks the request if the guardrail returns an error other than an explicit block. `false` will allow it through, including where the request names no Realm Labs app at all or where it names one RealmGuard runs no policy for. |
 
 ## Streaming
 
-These settings control how a streamed reply is checked. Set them directly under `litellm_params` or under `optional_params`.
+These settings dictate how a streamed reply is checked. They can be set directly under `litellm_params` or under `optional_params`.
 
 | Parameter | Default | Description |
 |---|---|---|
-| `streaming_transform_mode` | `incremental_diff` | How redactions reach a streamed reply. `incremental_diff` withholds the raw chunks and streams the redacted text instead, on `/v1/chat/completions` only. A streamed reply Realm Labs redacts on any other route, or under `block_only`, is blocked. |
-| `streaming_buffer_until_moderated` | `true` | Withholds a streamed reply's text until Realm Labs has checked it, so nothing it blocks or redacts reaches the client. The first token waits for that check. |
-| `streaming_end_of_stream_only` | unset | When `true`, checks the assembled reply once at the end of the stream instead of every `streaming_sampling_rate` chunks. |
+| `streaming_transform_mode` | `incremental_diff` | How redactions get to a streamed reply. `incremental_diff` holds the raw chunks and instead streams the redacted text (only on `/v1/chat/completions`). A streamed reply Realm Labs redacts on any other path or under `block_only` is blocked. |
+| `streaming_buffer_until_moderated` | `true` | Withholds the text of a streamed reply until Realm Labs have had a chance to check it (so nothing they block or redact gets to the client). The first token will be held until that check has been performed. |
+| `streaming_end_of_stream_only` | `false` | When `true`, checks the assembled reply just once at the end of the stream rather than after every `streaming_sampling_rate` chunks. |
 | `streaming_sampling_rate` | `5` | Checks the streamed reply every Nth chunk when `streaming_end_of_stream_only` is not `true`. |
 
-A streamed tool call is held until Realm Labs checks it, and is blocked if Realm Labs redacts its arguments.
+A streamed tool call is held until Realm Labs gets to it and is blocked if Realm Labs redacts its arguments.
 
 ## Further reading
 
