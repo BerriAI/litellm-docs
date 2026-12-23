@@ -37,8 +37,12 @@ The callback repairs `/chat/completions` responses, plain and streamed, in the m
 
 ## How a URL is matched
 
-A URL in the reply is replaced only when it matches exactly one URL from the request once `/` and `-` are treated as the same character, has the same host, and at least one of the swapped separators sits inside a date. Zero or several matches leave the URL as the model wrote it. A URL the user typed can only be repaired from `-` back to `/`, so a broken link pasted by the user does not overwrite a good one. The assistant's own earlier turns are never used as sources.
+A URL in the reply is replaced only when it matches a URL from the request once `/` and `-` are treated as the same character, has the same host, and at least one of the swapped separators sits inside a date. URLs from tool results and the system prompt win over URLs from user messages. No match, or more than one match in the winning group, leaves the URL as the model wrote it. A URL the user typed can only be repaired from `-` back to `/`, so a broken link pasted by the user does not overwrite a good one. The assistant's own earlier turns are never used as sources.
 
-Set `URL_DATE_SLASH_RESTORE_LOG=/path/repairs.jsonl` to log every decision, and `URL_DATE_SLASH_RESTORE_DISABLE=1` to turn the callback off without editing the config. For clients that use `/v1/responses` or the Anthropic `/v1/messages` route, the package also has a standalone reverse proxy, `url-date-slash-restore-proxy`, that you can put between LiteLLM and the model server.
+Set `URL_DATE_SLASH_RESTORE_LOG=/path/repairs.jsonl` to log repairs and skipped near-matches (the log holds full URLs, query strings included), and `URL_DATE_SLASH_RESTORE_DISABLE=1` to turn the callback off without editing the config. For clients that use `/v1/responses` or the Anthropic `/v1/messages` route, the package also has a standalone reverse proxy, `url-date-slash-restore-proxy`, that you can put between LiteLLM and the model server. It needs the proxy extra:
+
+```shell
+pip install "url-date-slash-restore[proxy]"
+```
 
 {/* keep-version-note */}
