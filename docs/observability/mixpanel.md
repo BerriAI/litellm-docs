@@ -79,7 +79,7 @@ Mixpanel requires a non-empty `user.id` attribute on every span and maps `user.i
 | 1 | `metadata["user.id"]` (also read from `litellm_metadata`, and as nested `metadata["user"]["id"]`) | No |
 | 2 | `metadata["user_id"]` | Yes |
 | 3 | `metadata["trace_user_id"]` | No |
-| 4 | W3C `baggage` request header or in-process Baggage, key `user.id`. The header is ignored when `OTEL_IGNORE_CONTEXT_PROPAGATION` is `true`. | No |
+| 4 | W3C `baggage` request header or in-process Baggage, key `user.id` | No |
 | 5 | The proxy's end user: `x-litellm-customer-id` and the other customer headers, the `user` parameter, `litellm_metadata.user`, `safety_identifier`, or the virtual key's `end_user_id` | Yes |
 
 A blank value, a boolean, a value over 1024 characters or one with a control character is skipped, and the next source is used. A number is sent as a string.
