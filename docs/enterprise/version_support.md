@@ -37,7 +37,7 @@ A fix for each supported line is an additional release. The cost increases with 
 
 1. If you're on the current LTS line (1.108), or on the previous LTS line within 2 weeks of a new one coming out, your line is supported. Install its latest patch.
 2. If you're not on either of those LTS lines, find the latest stable line in the [release notes](/release_notes).
-3. Count back four lines from the latest stable line.
+3. Check the four most recent stable lines, including the latest.
 4. If your version is older than these four lines, plan an upgrade.
 
 ## Recommended upgrade practice
