@@ -132,6 +132,32 @@ litellm_settings:
     s3_path: litellm-audit
 ```
 
+### Stdout Example
+
+To print each audit log to the proxy's standard output, add `stdout` to `audit_log_callbacks`. This suits deployments where a log collector, such as an OpenTelemetry Collector DaemonSet, already reads container stdout and forwards it to your SIEM.
+
+```yaml
+litellm_settings:
+  store_audit_logs: true
+  audit_log_callbacks: ["stdout"]       # or ["stdout", "s3_v2"] to also export to S3
+```
+
+Each audit event is written as one JSON object on its own line with the fields `id`, `updated_at`, `changed_by`, `changed_by_api_key`, `action`, `table_name`, `object_id`, `before_value`, and `updated_values`. `before_value` and `updated_values` are JSON strings, or `null`, exactly as stored in the database, with the same masking applied. The line is written as is and does not depend on `JSON_LOGS` or the log level.
+
+```json
+{"id": "6f0c...", "updated_at": "2026-03-09T12:00:00+00:00", "changed_by": "default_user_id", "changed_by_api_key": "88dc28...", "action": "updated", "table_name": "LiteLLM_TeamTable", "object_id": "team-1", "before_value": "{\"team_alias\": \"old\"}", "updated_values": "{\"team_alias\": \"new\"}"}
+```
+
+`stdout` is only valid in `audit_log_callbacks`. It does not print request logs.
+
+:::caution
+
+Anything that can read the proxy's stdout can read these audit logs, including who made each change and the masked before and after values. Only enable it where stdout is collected into a store with access controls suited to audit data.
+
+:::
+
+Lines from one worker come out in the order the events were sent. With several workers there is no order across workers, and lines longer than 4096 bytes written to a shared pipe can interleave with another worker's line. Lines still waiting to be written when the proxy shuts down can be lost.
+
 ## Advanced
 
 ### Attribute Management changes to Users
