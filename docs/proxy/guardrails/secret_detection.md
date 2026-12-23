@@ -143,9 +143,9 @@ guardrails:
       }
 ```
 
-`plugins_used` replaces the [default plugin list](#default-config-used). A config without `plugins_used` keeps the default list.
+`plugins_used` replaces the [default list](#default-config-used). Leave it out to keep the defaults.
 
-To turn off only some detectors and keep the rest of the defaults, list them under `plugins_removed`:
+To keep the defaults but turn off a few detectors, list them under `plugins_removed`:
 
 ```yaml
 guardrails:
@@ -160,7 +160,7 @@ guardrails:
       }
 ```
 
-`plugins_removed` applies to `plugins_used` when both are set. Each entry is a `{"name": ...}` object. The proxy logs a warning when the guardrail loads for a name that matches no detector in the list, and ignores a `plugins_removed` in any other shape with a warning.
+If you also set `plugins_used`, the names come off your list instead. A name that matches no detector, or a `plugins_removed` that is not a list of `{"name": ...}` entries, is ignored with a warning in the proxy logs.
 
 **2. Start proxy**
 
