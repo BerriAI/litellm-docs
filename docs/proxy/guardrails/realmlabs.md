@@ -51,10 +51,11 @@ guardrails:
       mode: [pre_call, post_call]
       api_base: os.environ/REALMLABS_API_BASE
       api_key: os.environ/REALMLABS_API_KEY
+      default_on: true
       extra_headers: [x-realm-appid]
 ```
 
-A `realm_app_id` set in the config takes precedence over one sent with the request. Sending `realm_app_id` in the request's `extra_body` requires a LiteLLM Enterprise license.
+A `realm_app_id` set in the config takes precedence over one sent in the request's `extra_body`, and sending it there requires a LiteLLM Enterprise license. LiteLLM does not drop a forwarded `x-realm-appid` header, so when the config also sets `realm_app_id`, Realm Labs receives both.
 
 By default the guardrail fails closed: a request is blocked when Realm Labs is unreachable, returns an error, receives no app ID, or names an app RealmGuard runs no policy for.
 
@@ -139,7 +140,7 @@ These settings control how a streamed reply is checked. Set them directly under 
 |---|---|---|
 | `streaming_transform_mode` | `incremental_diff` | How redactions reach a streamed reply. `incremental_diff` withholds the raw chunks and streams the redacted text instead, on `/v1/chat/completions` only. A streamed reply Realm Labs redacts on any other route, or under `block_only`, is blocked. |
 | `streaming_buffer_until_moderated` | `true` | Withholds a streamed reply's text until Realm Labs has checked it, so nothing it blocks or redacts reaches the client. The first token waits for that check. |
-| `streaming_end_of_stream_only` | unset | When `true`, checks the assembled reply once at the end of the stream instead of every `streaming_sampling_rate` chunks. |
+| `streaming_end_of_stream_only` | `false` | When `true`, checks the assembled reply once at the end of the stream instead of every `streaming_sampling_rate` chunks. |
 | `streaming_sampling_rate` | `5` | Checks the streamed reply every Nth chunk when `streaming_end_of_stream_only` is not `true`. |
 
 A streamed tool call is held until Realm Labs checks it, and is blocked if Realm Labs redacts its arguments.
