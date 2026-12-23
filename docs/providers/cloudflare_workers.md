@@ -92,3 +92,25 @@ All models listed here https://developers.cloudflare.com/workers-ai/models/text-
 ## Clairic extraction
 
 [Clairic](https://developers.cloudflare.com/workers-ai/models/clairic/) is Cloudflare's typed extraction model. Call it as `cloudflare/@cf/cloudflare/clairic` or `cloudflare/clairic` with the same `CLOUDFLARE_API_KEY` and `CLOUDFLARE_ACCOUNT_ID`, on the proxy's `/v1/extraction` route or with `litellm.extraction`. See [/v1/extraction](../extraction.md) for the request and response format, errors and pricing. <SinceVersion v="1.108.0" />
+
+## Image Generation
+
+<SinceVersion v="1.114.0" />
+
+LiteLLM supports Cloudflare Workers AI text-to-image models through `litellm.image_generation()` and the proxy's `/v1/images/generations` endpoint using `CLOUDFLARE_API_KEY` and `CLOUDFLARE_ACCOUNT_ID` (routing to `/ai/run/{model}`).
+
+```python
+import os
+import litellm
+
+os.environ["CLOUDFLARE_API_KEY"] = "your-cloudflare-api-key"
+os.environ["CLOUDFLARE_ACCOUNT_ID"] = "your-cloudflare-account-id"
+
+response = litellm.image_generation(
+    model="cloudflare/@cf/black-forest-labs/flux-1-schnell",
+    prompt="A red fox in a snowy forest",
+    size="1024x1024",
+)
+```
+
+Supported OpenAI parameters are `n` and `size` (formatted as `<width>x<height>`, mapped to Workers AI `width` and `height`), and responses return base64-encoded image data (`b64_json`). Pass model-specific Workers AI fields such as `steps`, `seed`, or `guidance` in `extra_body`.
