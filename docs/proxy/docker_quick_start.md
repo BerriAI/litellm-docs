@@ -9,6 +9,7 @@ import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import QuickStartBox from '@site/src/components/QuickStartBox';
 import {OneClickDeploy} from '@site/src/components/Conversion';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # Quickstart
 
@@ -28,9 +29,26 @@ printf 'LITELLM_MASTER_KEY=sk-%s\nLITELLM_SALT_KEY=sk-%s\n' "$(openssl rand -hex
 docker compose -f docker-compose.quickstart.yml up -d
 ```
 
-The [compose file](https://github.com/BerriAI/litellm/blob/f52f26d9c636038c6e3609cc7d17cf625d434c3e/docker/docker-compose.quickstart.yml) starts the full LiteLLM proxy on port 4000 and PostgreSQL. Pin a tested release tag or digest before production.
+The [compose file](https://github.com/BerriAI/litellm/blob/main/litellm/deploy/docker/docker-compose.quickstart.yml) starts the full LiteLLM proxy on port 4000 and PostgreSQL. Pin a tested release tag or digest before production.
 
 For Kubernetes, see the [Helm guide](./deploy/helm.md).
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'Quickstart Docker Compose',
+      path: 'docker-compose.quickstart.yml',
+      description: 'Inspect the quickstart compose stack (LiteLLM proxy on port 4000 and PostgreSQL) before running it.',
+      href: 'https://github.com/BerriAI/litellm/blob/main/litellm/deploy/docker/docker-compose.quickstart.yml',
+    },
+    {
+      title: 'LiteLLM on GitHub',
+      path: 'BerriAI/litellm',
+      description: 'Browse the AI Gateway source code, production compose files, and releases.',
+      href: 'https://github.com/BerriAI/litellm',
+    },
+  ]}
+/>
 
 ### Where did the `litellm-non_root` Docker image go? {#non-root-docker-image}
 

@@ -16,7 +16,7 @@ Codex, OpenCode) with their LLM traffic routed through the proxy.
 
 | Feature | What you can do | Try |
 |---|---|---|
-| [Coding Agents](#run-coding-agents-through-the-proxy) | Run Claude Code, Codex, or OpenCode through the proxy | `lite claude` |
+| [Coding Agents](#run-coding-agents-through-the-proxy) | Run Claude Code, Codex, OpenCode, or Copilot CLI through the proxy | `lite claude` |
 | [Sign In](#authentication-using-cli) | Sign in with SSO, or use a virtual key | `lite login` |
 | [Models Management](#models-management) | List, add, update, and delete models | `lite models list` |
 | [Credentials Management](#credentials-management) | Manage provider credentials | `lite credentials list` |
@@ -155,6 +155,7 @@ Launch a coding agent with all of its LLM traffic routed through your LiteLLM pr
 lite claude
 lite codex
 lite opencode
+lite copilot
 ```
 
 Anything after the agent name is forwarded to the agent untouched, so its own flags keep working:
@@ -168,19 +169,21 @@ Each command resolves your LiteLLM key (logging in via SSO when none is stored a
 
 The variables are chosen per agent. Claude Code gets `ANTHROPIC_BASE_URL` (the proxy root, so it appends `/v1/messages`) and `ANTHROPIC_AUTH_TOKEN`, with any stray `ANTHROPIC_API_KEY` cleared so the proxy token wins. Codex and OpenCode get `OPENAI_BASE_URL` (the proxy plus `/v1`) and `OPENAI_API_KEY`. Codex ignores `OPENAI_BASE_URL`, so it is additionally pointed at the proxy through a custom provider passed as `-c` config overrides (HTTP/SSE Responses transport, since the proxy does not speak the Responses WebSocket protocol).
 
+GitHub Copilot CLI gets the proxy as its custom model provider so it doesn't need any GitHub sign in: `COPILOT_PROVIDER_TYPE=openai`, `COPILOT_PROVIDER_BASE_URL` (the proxy plus `/v1`) and your key as both `COPILOT_PROVIDER_API_KEY` and `COPILOT_PROVIDER_BEARER_TOKEN`. You need to export `COPILOT_PROVIDER_TYPE=anthropic` prior to launch in order to have Copilot CLI run on `/v1/messages` (in which case the base URL is the proxy root). A `COPILOT_PROVIDER_API_KEY_COMMAND` or `COPILOT_PROVIDERS_CONFIG` already in your environment will be dropped for the launch as Copilot CLI will use either one in place of the proxy. Copilot CLI won't start up on a custom provider without a model so `lite copilot` will set `COPILOT_MODEL` to the first chat model your key can see on `/v1/models` unless you've already exported it. With `--skip-verify` that lookup is also skipped so you'll need to set `COPILOT_MODEL` or pass `--model` yourself.
+
 `--skip-verify` skips the pre-launch key check, which helps offline or with non-standard auth. It belongs to the wrapper, so put it before the agent's own flags:
 
 ```bash
 lite claude --skip-verify --resume
 ```
 
-To pin the model, pass the agent's own model flag (`lite claude --model my-proxy-model` or `lite codex -m my-proxy-model`) or export the variable the agent reads (`ANTHROPIC_MODEL` / `ANTHROPIC_SMALL_FAST_MODEL` for Claude Code); the wrapper preserves anything you already set. Whatever model the agent requests must exist on the proxy, since requests land on the proxy's `/v1/messages` (Anthropic) or `/v1/chat/completions` and `/v1/responses` (OpenAI) endpoints.
+To pin the model, pass the agent's own model flag (`lite claude --model my-proxy-model`, `lite codex -m my-proxy-model`, or `lite copilot --model my-proxy-model`) or export the variable the agent reads (`ANTHROPIC_MODEL` / `ANTHROPIC_SMALL_FAST_MODEL` for Claude Code, `COPILOT_MODEL` for Copilot CLI); the wrapper preserves anything you already set. Whatever model the agent requests must exist on the proxy, since requests land on the proxy's `/v1/messages` (Anthropic) or `/v1/chat/completions` and `/v1/responses` (OpenAI) endpoints.
 
 ### The `lite login` credential
 
 The token minted by `lite login` is a short-lived, per-session agent credential, not a managed virtual key. It is scoped to the user and team you authenticated as, inherits that user's and team's models and budgets, and is enforced on the proxy exactly like a virtual key on the same team (guardrails, routing, logging, spend). Spend is tracked against the shared team and user budgets, so running several agents (or logging in more than once) does not give each session its own budget; they all draw down the same team and user allowance, and there is no separate per-session cap.
 
-The credential is short-lived by design (default 24h, configurable via `LITELLM_CLI_JWT_EXPIRATION_HOURS`); run `lite login` again to refresh it, which also re-reads your latest team and user settings. It does not appear in the Keys UI and cannot be rotated or revoked mid-session, and `lite claude`, `lite codex`, and `lite opencode` work with it on a default deployment. If you need a long-lived, rotatable key that shows up in the Keys UI, create a dedicated virtual key in the dashboard and pass it via `--api-key` or `LITELLM_PROXY_API_KEY` instead.
+The credential is short-lived by design (default 24h, configurable via `LITELLM_CLI_JWT_EXPIRATION_HOURS`); run `lite login` again to refresh it, which also re-reads your latest team and user settings. It does not appear in the Keys UI and cannot be rotated or revoked mid-session, and `lite claude`, `lite codex`, `lite opencode`, and `lite copilot` work with it on a default deployment. If you need a long-lived, rotatable key that shows up in the Keys UI, create a dedicated virtual key in the dashboard and pass it via `--api-key` or `LITELLM_PROXY_API_KEY` instead.
 
 `lite login` keeps the credential in your OS keychain (macOS Keychain, Windows Credential Manager, or Linux Secret Service) under the service `litellm-cli` and the account `credential`. Only the non-secret half lands in `~/.litellm/token.json`: the gateway URL, your user id, email, and role, the auth header name, and the sign-in timestamp. That file is created `0600` inside a `0700` directory. Reaching the keychain needs the `keyring` package, which ships with the `cli` extra, so install with `pip install 'litellm[cli]'` rather than a bare `pip install litellm` or `pip install 'litellm[proxy]'` if you want keychain storage. Code that reads the credential back through `litellm.get_litellm_gateway_api_key()` needs `keyring` for the same reason: without it the call cannot see a keychain entry and returns `None`, even though `lite login` stored one
 

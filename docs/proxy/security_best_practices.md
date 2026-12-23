@@ -1,6 +1,6 @@
 # Security Best Practices
 
-Security is a top priority at LiteLLM. Use the following practices for production and enterprise deployments. For a control-by-control view against the OWASP Top 10 for LLM Applications 2026, including the limits of each control, see the [OWASP LLM Top 10 mapping](./security_owasp_llm_top10).
+Use this checklist to harden production and enterprise LiteLLM deployments. This page covers the security half of going live; for sizing, workers, Redis, database tuning, and migrations, work through [Production Best Practices](./prod) alongside it. For a control-by-control view against the OWASP Top 10 for LLM Applications 2026, including the limits of each control, see the [OWASP LLM Top 10 mapping](./security_owasp_llm_top10).
 
 ## 1. Monitor security emails and upgrade promptly
 
@@ -65,7 +65,7 @@ Enable [SCIM](../tutorials/scim_litellm) to automatically provision and deprovis
 
 ## 5. Restrict network access
 
-Run the LiteLLM Gateway on a private network when possible and expose only the routes clients need. Review [public route settings](./public_routes) before deployment.
+Do not expose the LiteLLM Gateway to the public internet. Deploy it on a private network (VPC or VNet) behind an internal load balancer, private ingress, or VPN so only your applications, CI runners, and authorized operators can reach it, and keep PostgreSQL and Redis on private subnets with no public endpoints. If external clients must reach the gateway, front it with a reverse proxy or API gateway that enforces IP allowlists or mTLS, restrict exposed routes at the ingress or with [public route settings](./public_routes), and keep the Admin UI and management endpoints off the public edge. See [Cloud Deployments](./deploy/cloud/overview) for private-network reference architectures.
 
 Use TLS for client-to-gateway and gateway-to-provider traffic. Keep certificate verification enabled; if your organization uses a private CA, configure a [custom CA bundle](../guides/security_settings).
 

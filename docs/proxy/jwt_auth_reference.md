@@ -37,6 +37,7 @@ The first provider's `sub` identifies a user; the second provider's `sub` identi
 | `audience` | Expected audience. Required unless `disable_audience_validation: true` is set. |
 | `disable_audience_validation` | Explicitly skip the audience check. Cannot be combined with `audience`. |
 | `jwks_url` | Optional JWKS URL. Otherwise LiteLLM reads the issuer's OIDC discovery document and follows `jwks_uri`. |
+| `spiffe_trust_domain` | <SinceVersion v="1.116.0" /> The SPIFFE trust domain this issuer signs for, such as `example.org`. When set, LiteLLM accepts only JWT-SVIDs for IDs in that domain, and this issuer's `virtual_key_claim_field` and `unregistered_jwt_client_behavior` default to `sub` and `reject` instead of the global values. See [Authenticate SPIFFE workloads](./spiffe_auth.md). |
 | Claim mappings | `user_id_jwt_field`, `user_email_jwt_field`, `team_id_jwt_field`, `team_ids_jwt_field`, `org_id_jwt_field`, and `end_user_id_jwt_field` override their global counterparts for this issuer. |
 
 Mappings omitted from an issuer entry fall back to global `litellm_jwtauth` settings. Move mappings into the issuer entries when a claim has different meanings across providers.

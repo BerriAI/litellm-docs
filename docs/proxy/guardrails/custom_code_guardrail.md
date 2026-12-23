@@ -62,6 +62,7 @@ curl -X POST http://localhost:4000/chat/completions \
 | `custom_code` | string | ✅ | Python-like code with `apply_guardrail` function |
 | `default_on` | bool | ❌ | Run on all requests (default: `false`) |
 | `timeout` | float | ❌ | Wall-clock limit in seconds for one run of `apply_guardrail`, module-level code included (default: `30`). A run that exceeds it fails the request instead of stalling the proxy. See [Execution timeout](#execution-timeout) |
+| `full_request_metadata` | bool | ❌ | <SinceVersion v="1.112.9" /> When `true`, `apply_guardrail` receives the merged request metadata as the proxy built it instead of a plain-data copy (default: `false`). Still excludes `user_api_key_auth`. |
 
 ## Writing Custom Code
 
@@ -106,6 +107,8 @@ async def apply_guardrail(inputs, request_data, input_type):
 | `team_id` | `str` | Team ID from API key |
 | `end_user_id` | `str` | End user ID |
 | `metadata` | `dict` | Request metadata |
+
+<SinceVersion v="1.112.9" /> `request_data["metadata"]` no longer includes the `user_api_key_auth` key record object; if guardrail code references `user_api_key_auth`, the proxy logs a warning when compiling the guardrail. Read `request_data["user_id"]`, `request_data["team_id"]`, `request_data["end_user_id"]`, or the flat `request_data["metadata"]["user_api_key_*"]` keys instead. By default (`full_request_metadata: false`), `inputs` and `request_data["metadata"]` are passed as plain-data copies (strings, numbers, booleans, `None`, `datetime`, enum values, dicts, and lists), with non-plain objects removed. Set `full_request_metadata: true` under `litellm_params` to pass the merged request metadata without stripping non-plain objects (`user_api_key_auth` is still omitted).
 
 ### Return Values
 

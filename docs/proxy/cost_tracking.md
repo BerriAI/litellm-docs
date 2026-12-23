@@ -1,6 +1,7 @@
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import Image from '@theme/IdealImage';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # Spend Tracking
 
@@ -10,10 +11,17 @@ Track spend for keys, users, and teams across 100+ LLMs.
 
 LiteLLM automatically tracks spend for all known models. See how the [model cost map](./model_cost_map) prices each request
 
+<GitHubSourceCard
+  title="Model Pricing & Context Window Map"
+  path="model_prices_and_context_window.json"
+  description="Inspect or PR live token pricing, cache rates, and context limits for every supported model."
+  href="https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json"
+/>
+
 Provider-specific cost tracking (e.g., [Vertex AI PayGo / priority pricing](../providers/vertex.md#paygo--priority-cost-tracking), [Bedrock service tiers](../providers/bedrock.md#usage---service-tier), [Azure base model mapping](./custom_pricing.md#set-base_model-for-cost-tracking-eg-azure-deployments)) is applied automatically when the response includes tier metadata.
 
 :::tip[Keep Pricing Data Updated]
-[Sync model pricing data from GitHub](./sync_models_github.md) to ensure accurate cost tracking.
+[Sync model pricing data from GitHub](./keep_prices_up_to_date.md) to ensure accurate cost tracking.
 :::
 
 :::info[Cost does not match your provider bill?]
@@ -434,6 +442,8 @@ Daily reports, drilldowns and exports keep usage with missing model or key value
 | Other nonempty values, including whitespace | Unchanged |
 
 Literal model names that equal fallback labels share those model buckets. The `unattributed` key bucket has no clickable key details.
+
+A user who signs in without a virtual key (i.e. a JWT, custom auth that returns no key, or a trusted login header) is logged under key `jwt-session-<user_id>` so spend logs, daily activity and the Usage page all show one key per user. Previous versions of the system logged an empty key for these requests which meant that the entire team's users ended up in `unattributed` (the rows pre-upgrade still have the empty key). The session key is just a usage label and is not a virtual key. A request with no user id still results in an empty key. `lite login` sessions are logged in the same manner under `cli-session-<user_id>`.
 
 Pass the reporting identity to the `api_key` query parameter. For example, to filter the literal stored key `unattributed`, use `raw:unattributed`. For the literal stored key `raw:example`, use `raw:raw:example`. To select missing keys instead, use `unattributed`.
 
