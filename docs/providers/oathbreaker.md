@@ -6,9 +6,9 @@ description: "Call Oathbreaker's abliterated GLM-5.3, DeepSeek V4.1 Flash, Kimi 
 
 # Oathbreaker
 
-<SinceVersion v="1.116.0" />
+<SinceVersion v="1.117.0" />
 
-Use [Oathbreaker AI](https://oathbreaker.ai) through LiteLLM with the `oathbreaker/` model prefix. LiteLLM reads `OATHBREAKER_API_KEY` and sends Chat Completions requests to `https://oathbreaker.ai/v1`.
+Use [Oathbreaker AI](https://oathbreaker.ai) through LiteLLM with the `oathbreaker/` model prefix. LiteLLM reads `OATHBREAKER_API_KEY` and sends Chat Completions, Responses, and Anthropic Messages requests to `https://oathbreaker.ai/v1`.
 
 Oathbreaker serves abliterated variants of Z.ai GLM-5.3, GLM-5.3 Flash, DeepSeek V4.1 Flash (1214 and Fast 1017), Moonshot AI Kimi K3.1 Pro and Qwen4-35B-A3B. It provides the gateway and account experience. See the [GLM-5.3](https://oathbreaker.ai/models/glm-5-3-abliterated), [Flash](https://oathbreaker.ai/models/glm-5-3-flash-abliterated), [DeepSeek 1214](https://oathbreaker.ai/models/deepseek-v4-1-flash-1214-abliterated), [DeepSeek](https://oathbreaker.ai/models/deepseek-v4-1-flash-abliterated), [Kimi](https://oathbreaker.ai/models/kimi-k3-1-pro-abliterated) and [Qwen4](https://oathbreaker.ai/models/qwen4-35b-a3b-abliterated) details for model provenance.
 
@@ -129,11 +129,11 @@ Chat Completions supports `tools`, `tool_choice`, and `parallel_tool_calls`. You
 
 Use `reasoning_effort="low"`, `"high"`, or `"max"`. When a request omits it, GLM-5.3 and Kimi K3.1 Pro use `high` without tools and `low` on agent requests (tools, `tool_choice`, or tool results), and the other models use their own default. Both `max_tokens` and `max_completion_tokens` are accepted, but use only one per request. Reasoning and final text share that output budget.
 
-The endpoint accepts `response_format` for JSON objects and schemas, but does not guarantee strict schema enforcement. Validate the returned data in your application. LiteLLM does not advertise strict response-schema support for this model.
+The endpoint accepts `response_format` for JSON objects and schemas, but does not guarantee strict schema enforcement. Validate the returned data in your application. LiteLLM marks these models as accepting `json_schema` response formats.
 
 ## Endpoint support and retries
 
-This integration registers Chat Completions only. It does not register Oathbreaker's own Responses or Anthropic Messages endpoints.
+LiteLLM sends `/v1/chat/completions`, `/v1/responses`, and `/v1/messages` requests to Oathbreaker's own endpoints of the same name, so Claude Code and Codex reach it without a format translation. Chat Completions requests that carry a field Oathbreaker rejects, such as `stop` or `prompt_cache_key`, answer 400 unless `drop_params` is on.
 
 Requests have a ten-minute upstream deadline. A client timeout does not prove that generation stopped. Check account usage and held credit before repeating a timed-out request. The examples disable automatic retries.
 
