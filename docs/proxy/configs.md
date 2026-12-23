@@ -887,7 +887,7 @@ docker run --name litellm-proxy \
 
 #### Bucket config changes reload without a restart
 
-<SinceVersion v="1.116.0" />
+<SinceVersion v="1.117.0" />
 
 Every worker on every instance re-reads the bucket file on a timer, so most edits take effect without restarting a pod. Upload the changed file, and within one reload interval (30 seconds by default) every worker applies these sections. A pod that just started makes its first check up to about a minute after it starts, since each worker's checks are spread out over the interval:
 
