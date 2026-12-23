@@ -91,7 +91,7 @@ for chunk in response:
 
 ### Responses API
 
-Cysuo serves `/v1/responses` natively, so LiteLLM sends `litellm.responses` calls straight to it.
+Cysuo serves `/v1/responses` natively, so LiteLLM sends `litellm.responses` calls straight to it. Cysuo does not keep past responses, so a request with `previous_response_id` returns a 400. Send the whole conversation in `input` instead.
 
 ```python showLineNumbers title="Cysuo Responses API"
 import os
@@ -203,9 +203,9 @@ You can also add Cysuo from the Admin UI. Go to Models, then Add Model, pick Cys
 
 ## Cost Tracking
 
-LiteLLM's model cost map has prices for the 10 models above, so spend is tracked without extra config. Cached prompt tokens are billed at each model's cached-input rate. The cost is returned in the `x-litellm-response-cost` response header and recorded in spend logs.
+LiteLLM's model cost map has prices for the 9 models above, so spend is tracked without extra config. Cached prompt tokens are billed at each model's cached-input rate. The cost is returned in the `x-litellm-response-cost` response header and recorded in spend logs.
 
-Each supplier resource on Cysuo bills at or below the list price, so LiteLLM's spend can read higher than your Cysuo bill. To match the resources your key uses, set the price on the deployment:
+Each supplier resource on Cysuo bills at or below the list price, and most bill well below it. For example, the resources serving `cysuo/deepseek-v4.1-flash-1017` charge 0.56 to 0.8 CNY per million input tokens against its 2 CNY list price. So LiteLLM's spend can read two to three times your Cysuo bill, and a key budget blocks the key that much sooner. To match the resource your key uses, set its price on the deployment, converted to USD per token:
 
 ```yaml showLineNumbers title="config.yaml"
 model_list:
