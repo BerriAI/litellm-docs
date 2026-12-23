@@ -233,4 +233,4 @@ general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
 ```
 
-Changing the master key signs everyone out of the Admin UI, because UI session tokens are signed with it. Log in again with the new key.
+Changing the master key signs everyone out of the Admin UI, because UI session tokens are signed with it. It also ends `lite login`, Claude Code gateway and LiteAdmin sessions <SinceVersion v="1.117.0" />, because their `litellm_login_` tokens are sealed with a key that comes from the master key. Log in again with the new key.
