@@ -27,7 +27,7 @@ LiteLLM can bill every successful call in [Meteroid](https://meteroid.com), an o
 In Meteroid:
 
 1. **Settings → AI** turns on the AI module, which receives LiteLLM's calls.
-2. **AI models → Set up LLM billing** creates the metrics `llm_tokens`, `llm_units` and `llm_cost`, with price cards holding each provider's prices plus your markup, kept up to date as prices change.
+2. **Settings → AI → Set up LLM billing** creates the metrics `llm_tokens`, `llm_units` and `llm_cost`, with price cards holding each provider's prices plus your markup, kept up to date as prices change.
 3. Put the price cards in a plan and subscribe your customers to it. Each customer's **alias** is the identity LiteLLM sends for it (see [Customer resolution](#customer-resolution)).
 4. **Developers → API keys** creates the key LiteLLM sends.
 
@@ -147,9 +147,9 @@ Cache reads and writes, audio, image and video tokens are taken out of `input`, 
 | `pricing_tier` | The provider's service tier, such as `priority` or `flex`, when not the standard one |
 | `request_id` | LiteLLM's call id |
 | `cost_reported`, `cost_currency` | LiteLLM's computed cost of the call in USD, as plain decimal text, on the first event of the call only |
-| `payer` | `metadata.payer` of the request, when set |
+| `payer` | `metadata.payer` of the request, when set. Any caller can set it, so it labels the call and never decides who is billed |
 
-A call LiteLLM answers from its own cache is not billed: the provider charged nothing for it. A batch Meteroid refuses with another `4xx` is dropped and logged. Calls Meteroid rejects one by one, such as one naming an unknown customer, are logged with Meteroid's reason, and the rest of the batch is kept. The queue holds 50,000 calls and drops the oldest unsent ones beyond that, never the batch being sent. Calls sent with `no-log` are billed too: only their logging is skipped. On LiteLLM Enterprise, callers can turn callbacks off with the `x-litellm-disable-callbacks` header, so set `allow_dynamic_callback_disabling: false` under `litellm_settings` to keep every call billed. Calls made with the synchronous SDK never wait on Meteroid: their usage is batched and sent from a background thread, and what is still queued when the process exits is sent then.
+A call LiteLLM answers from its own cache is not billed: the provider charged nothing for it. While Meteroid can't take calls, such as with its AI module off, they wait in the queue and LiteLLM logs one warning until they go through. A batch Meteroid refuses with another `4xx` is dropped and logged. Calls Meteroid rejects one by one, such as one naming an unknown customer, are logged with Meteroid's reason, and the rest of the batch is kept. The queue holds 50,000 calls and drops the oldest unsent ones beyond that, never the batch being sent. Calls sent with `no-log` are billed too: only their logging is skipped. On LiteLLM Enterprise, callers can turn callbacks off with the `x-litellm-disable-callbacks` header, so set `allow_dynamic_callback_disabling: false` under `litellm_settings` to keep every call billed. Calls made with the synchronous SDK never wait on Meteroid: their usage is batched and sent from a background thread, and what is still queued when the process exits is sent then.
 
 ## Customer resolution
 
