@@ -40,6 +40,7 @@ items={[
   { icon: <Logo src="/img/integrations/langfuse.png" />, title: "Langfuse", description: "LLM observability and analytics.", to: "/docs/observability/langfuse_integration" },
   { icon: <Logo src="/img/integrations/datadog.png" />, title: "Datadog", description: "Metrics, traces, and dashboards.", to: "/docs/observability/datadog" },
   { icon: <Logo src="/img/integrations/grafana.png" />, title: "Grafana Cloud", description: "LLM traces, GenAI metrics, and dashboards.", to: "/docs/observability/grafana_cloud" },
+  { icon: <Logo src="/img/integrations/coralogix.png" />, title: "Coralogix", description: "OTLP traces with conversations in AI Center.", to: "/docs/observability/coralogix" },
   { icon: <Logo src="/img/integrations/opentelemetry.png" />, title: "OpenTelemetry", description: "Vendor-neutral tracing.", to: "/docs/observability/opentelemetry_integration" },
   { icon: <Logo src="/img/integrations/langsmith.png" />, title: "LangSmith", description: "LLM debugging and evaluation.", to: "/docs/observability/langsmith_integration" },
   { icon: <Logo src="/img/integrations/arize.png" />, title: "Arize AX", description: "Hosted LLM observability and evaluation.", to: "/docs/observability/arize_integration" },
