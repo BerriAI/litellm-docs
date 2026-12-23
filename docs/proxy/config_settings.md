@@ -714,6 +714,8 @@ Size for the total number of waiting requests across deployments and workers. Te
 | ANTHROPIC_WORKSPACE_ID | Fallback for `ANTHROPIC_AWS_WORKSPACE_ID`
 | ANYSCALE_API_BASE | Base URL for Anyscale. Default is https://api.endpoints.anyscale.com/v1
 | APISERPENT_API_BASE | Base URL for the APISerpent search provider
+| APORIA_API_BASE | <SinceVersion v="1.117.0" /> Base URL for the Aporia guardrail, used when the guardrail config sets no `api_base`. While the older misspelled `APORIO_*` name of any field the config leaves out (`APORIO_API_KEY` or `APORIO_API_BASE`) holds a non-empty value, every field the config leaves out is read from its `APORIO_*` name instead and the proxy logs a warning to rename them
+| APORIA_API_KEY | <SinceVersion v="1.117.0" /> API key for the Aporia guardrail, used when the guardrail config sets no `api_key`. The older `APORIO_API_KEY` name wins in the same way as for `APORIA_API_BASE`
 | APSCHEDULER_COALESCE | Whether to combine multiple pending executions of a job into one. **Default is False**
 | APSCHEDULER_MAX_INSTANCES | Maximum number of concurrent instances of each job. **Default is 1**
 | APSCHEDULER_MISFIRE_GRACE_TIME | Grace time in seconds for misfired jobs. **Default is 1**
