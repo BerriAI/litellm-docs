@@ -1,6 +1,18 @@
 [
   {
     "folders": [
+      "v1.116.0rc1"
+    ],
+    "title": "LiteLLM v1.116.0rc1 adds Claude on Google Cloud and fixes pip Admin UI",
+    "points": [
+      "Claude on Google Cloud is a new provider, and Anthropic deployments accept Claude subscription OAuth credentials with account failover.",
+      "The proxy can rotate `LITELLM_SALT_KEY` at boot and keep stored credentials.",
+      "`/ui` works again on pip installs, which returned 404 since v1.114.0.",
+      "Before you upgrade, set `custom_pricing_overrides_provider_returned_cost: true` to keep custom prices when the provider returns a cost."
+    ]
+  },
+  {
+    "folders": [
       "v1.108.34"
     ],
     "title": "LiteLLM v1.108.34 (LTS) tightens SSO email matching and fixes guardrails",
@@ -219,17 +231,6 @@
       "Keyed requests no longer return 503 `no_db_connection` when the database URL uses `sslmode=verify-ca`, broken since v1.112.0.",
       "`sslmode=verify-ca` keeps checking only the certificate chain after an IAM or Entra token refresh.",
       "Proxy fleets sharing one Postgres no longer run out of connections while writing spend, broken since v1.111.0."
-    ]
-  },
-  {
-    "folders": [
-      "v1.108.26"
-    ],
-    "title": "LiteLLM v1.108.26 (LTS) fixes Bedrock Invoke service tiers and lowercase bearer auth",
-    "points": [
-      "Bedrock Invoke calls now send the requested service tier and bill at the tier Bedrock served, instead of the default rate.",
-      "Any casing of the `Bearer` scheme now authenticates on realtime and HTTP routes.",
-      "Vertex streams with `streamFunctionCallArguments` on no longer fail with `KeyError: 'args'`."
     ]
   }
 ]
