@@ -4,16 +4,16 @@ title: "LTS is now official: three months of support for every LiteLLM LTS line"
 date: 2026-12-22
 authors:
   - yuneng
-description: "Long-term support (LTS) is now an official part of how we release LiteLLM. We plan to support each LTS line for three months, and 1.108 until around mid-February 2027."
+description: "Long-term support (LTS) is now an official part of how we release LiteLLM. A new LTS line comes out every 12 weeks, and 1.108 is supported until around February 10, 2027."
 tags: [release, support]
 hide_table_of_contents: false
 ---
 
 We're thrilled to share that long-term support (LTS) is now an official part of how we release LiteLLM, with three months of planned support for each LTS line! LTS gives your team one version to rely on for months at a time, while you keep getting security fixes and fixes to the core product.
 
-When a new LTS line comes out, we plan to keep supporting the previous one for about two weeks to give teams time to upgrade.
+We plan to release a new LTS line every 12 weeks. When it comes out, the previous line gets 2 weeks of additional support to aid in upgrades, so each line is supported for about 14 weeks in total.
 
-1.108 is the current LTS line. It was [first released on November 4, 2026](/release_notes/v1.108.0/v1-108-0), and we plan to support it until around mid-February 2027.
+1.108 is the current LTS line. It was [first released on November 4, 2026](/release_notes/v1.108.0/v1-108-0), and we plan to support it until around February 10, 2027.
 
 {/* truncate */}
 
@@ -31,7 +31,7 @@ Other new features, refactors, and performance improvements go into our weekly r
 
 ## What's next
 
-We expect to choose the next LTS line in late January 2027, and we currently estimate it will be 1.120. We'll confirm its release date and the 1.108 end date here on our blog.
+The next LTS line is 1.120, and we expect to release it around January 26, 2027. 1.108 then gets 2 weeks of additional support, until around February 10, 2027. If the 1.120 release date moves, the 1.108 end date moves with it, and we'll post the new dates here on our blog.
 
 ## What this means for you
 

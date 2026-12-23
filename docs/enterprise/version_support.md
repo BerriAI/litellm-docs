@@ -7,11 +7,11 @@ description: LiteLLM supports the four most recent stable minor lines and the cu
 
 :::info[Long-term support (LTS)]
 
-**Update (December 22, 2026):** LTS is now official. We plan to support 1.108 until around mid-February 2027. We expect to choose the next LTS line in late January 2027, and we'll confirm the 1.108 end date after that. See [the announcement](/blog/lts-official).
+**Update (December 22, 2026):** LTS is now official. A new LTS line comes out every 12 weeks. The next one is 1.120, planned for around January 26, 2027, and we plan to support 1.108 until around February 10, 2027. See [the announcement](/blog/lts-official).
 
 :::
 
-LiteLLM supports the four most recent stable minor lines and the current LTS line. Each of these lines gets patch releases. When a new LTS line comes out, the previous one keeps getting patches for about two weeks. The current release candidate (rc) also gets fixes until it becomes stable. Older lines are at end of life and do not get updates.
+LiteLLM supports the four most recent stable minor lines and the current LTS line. Each of these lines gets patch releases. When a new LTS line comes out, the previous one keeps getting patches for 2 more weeks. The current release candidate (rc) also gets fixes until it becomes stable. Older lines are at end of life and do not get updates.
 
 Enterprise and open source use one image and one version number. The license key enables the Enterprise features. Thus this policy applies to Enterprise and to open source in the same way.
 
@@ -25,7 +25,7 @@ For a high-severity problem, LiteLLM can still release a fix outside the window.
 
 ## LTS support
 
-We plan to support each LTS line for three months, and to keep the previous LTS line supported for about two weeks after the next one ships. Both lines get patches during that time.
+A new LTS line comes out every 12 weeks. The previous LTS line then gets 2 weeks of additional support to aid in upgrades, and both lines get patches during that time. Thus each LTS line is supported for about 14 weeks.
 
 LTS patches focus on security fixes, major LLM translation fixes, and major cost tracking fixes, including support for selected new models and endpoints. Other new features, refactors, and performance improvements go into the weekly releases.
 
@@ -35,7 +35,7 @@ A fix for each supported line is an additional release. The cost increases with 
 
 ## Find your status
 
-1. If you're on the current LTS line (1.108), your line is supported. Install its latest patch.
+1. If you're on the current LTS line (1.108), or on the previous LTS line during its 2 weeks of additional support, your line is supported. Install its latest patch.
 2. Find the latest stable line in the [release notes](/release_notes).
 3. Count back four lines from the latest stable line.
 4. If your version is older than these four lines, plan an upgrade.
