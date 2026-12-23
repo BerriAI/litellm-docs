@@ -61,6 +61,10 @@ curl -L -X POST 'http://0.0.0.0:4000/chat/completions' \
 }'
 ```
 
+Use `callbacks` rather than `failure_callback`, which does not send failed calls to Tokenize.
+
+Set `TOKENIZE_LITELLM_URL` before you start the proxy. If it is missing and `GENERIC_LOGGER_ENDPOINT` is set for another integration, LiteLLM sends the logs and your Tokenize key to that endpoint.
+
 ## SDK
 
 Set the same two environment variables, then create the logger inside your running event loop. Setting `litellm.callbacks = ["tokenize"]` by name only works on the proxy.
