@@ -8,6 +8,8 @@ import TabItem from '@theme/TabItem';
 
 # Realm Labs
 
+<SinceVersion v="1.117.0" />
+
 The Realm Labs guardrail sends prompts and model replies routed through LiteLLM to RealmGuard, which checks them against your Realm Labs policies and blocks or redacts what they do not allow.
 
 ## Quick Start
