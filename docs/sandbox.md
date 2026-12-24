@@ -281,7 +281,7 @@ print(followup.output_text)
 </TabItem>
 </Tabs>
 
-Cross-tenant isolation is enforced by combining the client-supplied `session_id` with the proxy-minted `user_api_key_hash` to form the cache key (`{hash}:{session_id}`), so two API keys sending the same `session_id` never share a sandbox. Each API key is capped at 10 live session-scoped sandboxes; when a new session would exceed the cap, the least-recently-used session for that key is evicted and its sandbox deleted. Active sessions do not expire mid-conversation because the TTL resets on every access. Omitting `session_id` keeps the original ephemeral per-request behavior.
+Cross-tenant isolation is enforced by combining the client-supplied `session_id` with the caller's identity to form the cache key, so two callers sending the same `session_id` never share a sandbox. The identity is the virtual key when the request has one. A request without a virtual key (a JWT, OAuth2 token or custom auth) is scoped to the signed-in user (user id, email, team, organization and the token's `sub` and `iss`), and a login session token is scoped to that login. A proxy request with no identity at all ignores `session_id` and gets a fresh sandbox per request. Each proxy worker keeps at most 10 live session-scoped sandboxes across all callers; when a new session would exceed the cap, LiteLLM evicts the least-recently-used session of the caller holding the most sandboxes and deletes its sandbox, picking one that is not running code when it can. Active sessions do not expire mid-conversation because the TTL resets on every access. Omitting `session_id` keeps the original ephemeral per-request behavior.
 
 ### Notes
 

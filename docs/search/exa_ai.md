@@ -84,16 +84,18 @@ response = search(
 
 ## Exa Response Fields
 
-Exa results carry the same `title`, `url`, `snippet` and `date` fields as every other search provider. On top of those, each result keeps Exa's `highlights`, `highlight_scores` and `score` whenever Exa returned them, and the response keeps every top-level field Exa sent except `results` (such as `requestId`, `searchTime` and `costDollars`) under `provider_metadata`. A result Exa sent without these fields keeps the plain shape.
+Exa results carry the same `title`, `url`, `snippet` and `date` fields as every other search provider. On top of those, each result keeps Exa's `id`, `author`, `image`, `favicon`, `highlights`, `highlight_scores`, `summary`, `extras`, `score`, `subpages` and `entities` whenever Exa returned them, and the response keeps Exa's documented top-level fields (`requestId`, `costDollars`, `searchTime`, `resolvedSearchType`, `context`, `output`, `decisions`, `warnings` and `notices`) under `provider_metadata`. A result Exa sent without these fields keeps the plain shape.
 
 | Field | Where | Present when |
 |-------|-------|--------------|
 | `results[].highlights` | each result | you request `contents.highlights` |
 | `results[].highlight_scores` | each result | Exa scores the highlights |
 | `results[].score` | each result | you use `type="neural"` |
+| `results[].summary` | each result | you request `contents.summary` |
+| `results[].subpages` | each result | you request subpages |
 | `provider_metadata` | the response | every Exa response |
 
-`highlights` are the sentences Exa picked from the page as the best match for your query. When you ask for highlights without text, `snippet` is those highlights joined together. `provider_metadata.costDollars` is what Exa charged for the call, so you can reconcile it with the cost LiteLLM tracked in `x-litellm-response-cost` and the spend logs.
+`highlights` are the sentences Exa picked from the page as the best match for your query. When you ask for highlights without text, `snippet` is those highlights joined together. `provider_metadata.costDollars` is what Exa charged for the call. LiteLLM tracks `costDollars.total` as the cost of the call in `x-litellm-response-cost` and the spend logs, unless you set your own price for the model. When Exa reports no total, LiteLLM estimates the cost from Exa's list price for the search type, the number of results and any summaries.
 
 ```python showLineNumbers title="Exa AI Search with highlights"
 import os

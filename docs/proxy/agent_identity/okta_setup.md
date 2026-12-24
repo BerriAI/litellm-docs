@@ -42,7 +42,7 @@ Choose one path and use it throughout the guide:
    - **Audience** (for example `api://litellm-gateway`)
 
 :::tip Custom authorization server required for direct tokens
-Direct Okta access tokens require a custom authorization server URL with `/oauth2/<server-id>` (such as `https://acme.okta.com/oauth2/default`). An org URL without `/oauth2/<server-id>` (`https://acme.okta.com`) only works for [inbound Okta Cross App Access (ID-JAG)](./subagents_and_mcp.md#call-litellm-with-inbound-okta-cross-app-access-id-jag-okta-only).
+Direct Okta access tokens require a custom authorization server URL with `/oauth2/<server-id>` (such as `https://acme.okta.com/oauth2/default`). An org URL without `/oauth2/<server-id>` (`https://acme.okta.com`) only works for [inbound Okta Cross App Access (ID-JAG)](./subagents_and_mcp.md#call-litellm-with-inbound-okta-cross-app-access-id-jag-okta-only). LiteLLM rejects creating an Okta agent in `autonomous` mode on an org URL, or switching one to it, with a 400. Use a custom authorization server issuer, or set `execution_mode` to `delegated` or `both`.
 :::
 
 ### 1b. Add a scope for LiteLLM
