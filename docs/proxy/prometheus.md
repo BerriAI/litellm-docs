@@ -463,6 +463,7 @@ Use this for LLM API Error monitoring and tracking remaining rate limits and tok
 | `litellm_deployment_success_responses`              | Total number of successful LLM API calls for deployment. Labels: `"model_group", "requested_model", "litellm_model_name", "model_id", "api_base", "api_provider", "hashed_api_key", "api_key_alias", "team", "team_alias", "client_ip", "user_agent"` |
 | `litellm_deployment_failure_responses`              | Total number of failed LLM API calls for a specific LLM deployment. Labels: `"model_group", "requested_model", "litellm_model_name", "model_id", "api_base", "api_provider", "exception_status", "exception_class", "hashed_api_key", "api_key_alias", "team", "team_alias", "client_ip", "user_agent"` |
 | `litellm_deployment_total_requests`                 | Total number of LLM API calls for deployment - success + failure. Labels: `"model_group", "requested_model", "litellm_model_name", "model_id", "api_base", "api_provider", "hashed_api_key", "api_key_alias", "team", "team_alias", "client_ip", "user_agent"` |
+| `litellm_provider_filtered_responses_total` | <SinceVersion v="1.117.0" /> Successful responses that the provider's own content filter blocked or cut short, such as a Gemini or Vertex AI `200` with a safety block. LiteLLM cache hits are not counted. Labels: `"model", "api_provider", "reason"`, where `reason` is the provider's finish or block reason, such as `SAFETY`, or `content_filter` when the provider gives no known one |
 
 ### Remaining Requests and Tokens
 
