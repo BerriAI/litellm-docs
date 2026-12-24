@@ -68,7 +68,8 @@ mcp_servers:
 | `token_exchange_endpoint` | Yes | The identity provider endpoint that accepts RFC 8693 token exchange requests. |
 | `client_id` | Yes | OAuth client identifier LiteLLM uses when calling the token exchange endpoint. |
 | `client_secret` | Yes | OAuth client secret LiteLLM uses when calling the token exchange endpoint. |
-| `audience` | Recommended | Resource identifier for the MCP server. LiteLLM sends this as the token exchange `audience`. |
+| `audience` | Provider-specific | If your provider expects an `audience` parameter, specify the MCP server's identifier. |
+| `upstream_resource` | Provider-specific | Sets the RFC 8693 `resource` parameter. [WorkOS Connect](#workos-connect) requires the registered MCP server URI. Use `auto` to strip the query string, fragment, and trailing slash from the server URL. If you omit the field or leave it blank, LiteLLM omits `resource`. |
 | `scopes` | Optional | Scopes LiteLLM requests for the exchanged token. LiteLLM joins the list into the OAuth `scope` parameter. |
 | `subject_token_type` | Optional | RFC 8693 subject token type. Defaults to `urn:ietf:params:oauth:token-type:access_token`. |
 | `upstream_token_header` | Optional | Which upstream header carries the exchanged token. Defaults to `Authorization`. See [sending the token on a different header](#sending-the-exchanged-token-on-a-different-header). |
@@ -145,6 +146,46 @@ LiteLLM then calls the MCP server with:
 ```http
 Authorization: Bearer scoped-token-for-mcp-server
 ```
+
+## WorkOS Connect
+
+<SinceVersion v="1.117.0" />
+
+The client requests a WorkOS access token for the LiteLLM gateway. LiteLLM exchanges it for a token that lets it call the MCP server on behalf of the same user.
+
+| Token | Audience (`aud`) in this example | Where to set the URI |
+| --- | --- | --- |
+| Client to LiteLLM | `https://litellm.example.com/internal_tools/mcp` | Set `resource` in the client's authorization request to WorkOS. |
+| LiteLLM to the MCP server | `https://tools.example.com/mcp` | Set `upstream_resource` in `config.yaml`. |
+
+### Configure token exchange
+
+1. In the same WorkOS environment, register both URIs as [resource indicators](https://workos.com/docs/reference/authkit/oauth-resource) and enable token exchange.
+2. Create a first-party, confidential [WorkOS Connect OAuth application](https://workos.com/docs/authkit/connect/oauth) for LiteLLM.
+3. In the LiteLLM environment, set `WORKOS_CONNECT_CLIENT_ID` and `WORKOS_CONNECT_CLIENT_SECRET` to the application's client ID and secret. The WorkOS environment client ID and management API key can't authenticate this exchange.
+4. Add the MCP server to `config.yaml`. Replace `<your-authkit-domain>` with your AuthKit domain.
+
+```yaml title="config.yaml" showLineNumbers
+mcp_servers:
+  internal_tools:
+    url: "https://tools.example.com/mcp"
+    transport: "http"
+    auth_type: oauth2_token_exchange
+    token_exchange_endpoint: "https://<your-authkit-domain>/oauth2/token"
+    client_id: os.environ/WORKOS_CONNECT_CLIENT_ID
+    client_secret: os.environ/WORKOS_CONNECT_CLIENT_SECRET
+    upstream_resource: "https://tools.example.com/mcp"
+```
+
+If you use the management API, set `credentials.upstream_resource` in the request body for `POST /v1/mcp/server` or `PUT /v1/mcp/server`.
+
+LiteLLM sends the URI as `resource` in the [WorkOS token exchange request](https://workos.com/docs/reference/workos-connect/token/token-exchange-grant). WorkOS requires this parameter even if you set `audience`. If you change the URI, LiteLLM uses a separate cache entry for the new target.
+
+### Verify the exchange
+
+1. Sign in through the client and request a user access token for the gateway URI. WorkOS can't exchange a client credentials token on behalf of a user.
+2. [Call the MCP server through LiteLLM](#calling-an-obo-mcp-server). Send the user token in `Authorization` and the LiteLLM key in `x-litellm-api-key`.
+3. At the MCP server, [verify the token's signature](https://workos.com/blog/mcp-server-call-api-on-behalf-of-user), issuer, expiration, and scopes. Check that `aud` matches the MCP server URI, `sub` identifies the original user, and `act.sub` matches the client ID of LiteLLM's Connect application.
 
 ## Microsoft Entra ID (Azure AD)
 
@@ -258,6 +299,7 @@ If you also need machine-to-machine access to the same MCP server, register a se
 | Symptom | Check |
 |---------|-------|
 | MCP server receives the LiteLLM key | Move the LiteLLM key to `x-litellm-api-key` and use `Authorization` for the user token. |
+| WorkOS returns `invalid_request` or `invalid_target` | For `invalid_request`, check that LiteLLM sends `resource`. For `invalid_target`, check that `upstream_resource` matches the registered MCP server URI, including the path and trailing slash. |
 | Token exchange endpoint returns 400 | Confirm `audience`, `scopes`, `client_id`, and `subject_token_type` match your identity provider configuration. |
 | MCP server receives no `Authorization` header | Confirm the MCP server has `auth_type: oauth2_token_exchange` and the inbound request includes a user bearer token. |
 | Identity provider is called on every request | Confirm the identity provider returns `expires_in`, and that the same user token and MCP server are being reused. |

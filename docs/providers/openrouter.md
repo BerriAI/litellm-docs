@@ -1,7 +1,13 @@
+---
+title: "OpenRouter API in Python with LiteLLM"
+sidebar_label: "OpenRouter"
+description: "Call any OpenRouter model, pass transforms and route, embed text, create or edit images with Gemini image models, and reach Jev decision models via the proxy."
+---
+
 # OpenRouter
 LiteLLM supports all the text / chat / vision / embedding models from [OpenRouter](https://openrouter.ai/docs)
 
-<a target="_blank" href="https://colab.research.google.com/github/BerriAI/litellm/blob/f8933ecae4d610f07be2ecc3edf78537e5b1480f/cookbook/LiteLLM_OpenRouter.ipynb">
+<a target="_blank" href="https://colab.research.google.com/github/BerriAI/litellm/blob/89a6b5fbb26b632ef0faf633b0d3cf317d73deaa/cookbook/LiteLLM_OpenRouter.ipynb">
   <img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"/>
 </a>
 
@@ -92,6 +98,24 @@ response = embedding(
     input=["good morning from litellm", "this is another item"],
 )
 print(response)
+```
+
+## Text to Speech
+
+<SinceVersion v="1.115.0" />
+
+Use a speech model with the `openrouter/` prefix through the SDK or the proxy's [`POST /v1/audio/speech`](../text_to_speech.md) route. Set `OPENROUTER_API_KEY` in the environment. Pass `input` as one string and `voice` as a voice ID string supported by the model. You can also pass `response_format`, `speed`, and `instructions` where the upstream model supports them.
+
+```python
+from litellm import speech
+
+audio = speech(
+    model="openrouter/google/gemini-3.1-flash-tts-preview",
+    input="Hello from LiteLLM.",
+    voice="Kore",
+    response_format="mp3",
+)
+audio.stream_to_file("speech.mp3")
 ```
 
 ## Image Generation

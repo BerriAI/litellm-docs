@@ -1,6 +1,11 @@
+---
+keywords: [mcp gateway, model context protocol gateway]
+---
+
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import Image from '@theme/IdealImage';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # MCP Overview
 
@@ -11,6 +16,23 @@ LiteLLM Proxy provides an MCP Gateway that allows you to use a fixed endpoint fo
   style={{width: '100%', display: 'block', margin: '2rem auto'}}
 />
 <p style={{textAlign: 'left', color: '#666'}}>LiteLLM MCP Architecture: Use MCP tools with all LiteLLM supported models</p>
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'MCP Gateway Source',
+      path: 'litellm/proxy/mcp_server',
+      description: 'Inspect the MCP server manager, tool routing, OAuth discovery, and transport handlers.',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/proxy/mcp_server',
+    },
+    {
+      title: 'Built-In MCP Registry',
+      path: 'litellm/proxy/mcp_registry.json',
+      description: 'Browse preconfigured MCP server definitions and metadata shipped with the proxy.',
+      href: 'https://github.com/BerriAI/litellm/blob/main/litellm/proxy/mcp_registry.json',
+    },
+  ]}
+/>
 
 ## Overview
 | Feature | Description |
@@ -163,7 +185,7 @@ For MCP servers hosted on [AWS Bedrock AgentCore](https://docs.aws.amazon.com/be
 
 Fill in your AWS region, service name (defaults to `bedrock-agentcore`), and optionally your AWS access key and secret. If credentials are omitted, LiteLLM falls back to the boto3 credential chain (IAM roles, environment variables, etc.).
 
-[**See full SigV4 setup guide**](./mcp_aws_sigv4.md)
+[SigV4 setup and troubleshooting](./mcp_aws_sigv4.md) · [Add GPU-backed tools to the LiteLLM MCP Gateway](./mcp_aws_sigv4.md#gpu-backed-tools)
 
 <br/>
 
@@ -370,6 +392,22 @@ curl -s http://localhost:4000/v1/mcp/server \
 `server_id` must be a non-empty string. Config entries cannot reuse an id or another entry's name or alias. Clashes with a database-backed server only log a warning: if the id matches, the database server wins and the config one is unreachable, and if it matches that server's name or alias, permissions naming it reach the config server instead.
 
 If `LITELLM_USE_SHORT_MCP_TOOL_PREFIX` is enabled, changing the id also changes the server's tool prefix. Servers added through the UI or `/v1/mcp/server` already have stable ids.
+
+### Forwarding client `_meta`
+
+<SinceVersion v="1.114.0" />
+
+By default, LiteLLM does not forward client-supplied `params._meta` fields to upstream MCP servers. Set `forward_client_meta: true` on a server in `config.yaml` (or via `/v1/mcp/server`) to forward client `_meta` keys on `tools/call` requests:
+
+```yaml
+mcp_servers:
+  internal_docs:
+    url: "https://docs.internal.example/mcp"
+    transport: "http"
+    forward_client_meta: true
+```
+
+LiteLLM always strips `progressToken`, W3C tracing headers (`traceparent`, `tracestate`, `baggage`), and keys starting with `io.modelcontextprotocol/` so the proxy's own envelope is never overwritten. A `_meta` object that is not JSON-serializable or exceeds 16 KiB is dropped whole.
 
 ### Skipping Tool Output Validation
 
@@ -825,7 +863,7 @@ asyncio.run(main())
 - Customer budgets are applied
 - All tool calls are tracked under `customer_123`
 
-[Learn more about customer management →](./proxy/customers)
+[Legacy customer object permissions](./proxy/legacy_end_users.md#setting-customer-object-permissions). For customer spend and budgets from v1.111, use [Customer Management](./proxy/customers.md).
 
 ## Calling the Proxy's /v1/responses Endpoint
 
