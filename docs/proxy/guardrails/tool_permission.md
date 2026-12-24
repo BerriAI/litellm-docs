@@ -95,6 +95,8 @@ guardrails:
 
 ### Code execution rules
 
+<SinceVersion v="1.117.0" />
+
 A rule which disallows Claude's code execution tool also disallows any request which effectively turns code execution on without explicitly stating that it should. Any tool whose `allowed_callers` list includes a code execution version (e.g. `code_execution_20260120`) is covered. So are Anthropic's web search and web fetch tools from the `20260209` versions onwards as they default to that caller when `allowed_callers` is not specified.
 
 ```yaml
