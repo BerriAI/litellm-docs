@@ -1,3 +1,9 @@
+---
+title: "OpenAI API with LiteLLM: Python SDK and Gateway"
+sidebar_label: "OpenAI"
+description: "Call GPT-5, GPT-4.1 and o-series models with reasoning effort, web search, vision, PDF input and the Responses API bridge, and transcribe audio with gpt-transcribe."
+---
+
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
@@ -9,6 +15,8 @@ LiteLLM supports OpenAI Chat + Embedding calls.
 :::
 
 For Fast mode on supported OpenAI models and Ultrafast on GPT-6 Astra, see [Fast & Ultrafast mode](./openai/ultrafast.md) for Admin UI setup, gateway configuration, and request examples.
+
+For common OpenAI troubleshooting and failover configs, see [429 RateLimitError](/docs/errors/openai/rate-limit-error), [context_length_exceeded](/docs/errors/openai/context-length-exceeded), [401 invalid_api_key](/docs/errors/openai/invalid-api-key), [content_policy_violation](/docs/errors/openai/content-policy-violation), and [500 & 503 Server Errors](/docs/errors/openai/server-error).
 
 ### Required API Keys
 
@@ -142,18 +150,12 @@ print(response)
 <TabItem value="langchain" label="Langchain">
 
 ```python
-from langchain.chat_models import ChatOpenAI
-from langchain.prompts.chat import (
-    ChatPromptTemplate,
-    HumanMessagePromptTemplate,
-    SystemMessagePromptTemplate,
-)
-from langchain.schema import HumanMessage, SystemMessage
+from langchain_openai import ChatOpenAI
+from langchain_core.messages import HumanMessage, SystemMessage
 
 chat = ChatOpenAI(
     openai_api_base="http://0.0.0.0:4000", # set openai_api_base to the LiteLLM Proxy
-    model = "{{openai_small}}",
-    temperature=0.1
+    model = "{{openai_small}}"
 )
 
 messages = [
@@ -164,7 +166,7 @@ messages = [
         content="test from litellm. tell me why it's amazing in 1 sentence"
     ),
 ]
-response = chat(messages)
+response = chat.invoke(messages)
 
 print(response)
 ```
@@ -292,7 +294,7 @@ OpenAI has two ways to use web search, depending on the endpoint:
 
 | Approach | Endpoint | Models | How to enable |
 |----------|----------|--------|---------------|
-| **Search Models** | `/chat/completions` | `gpt-5-search-api`, `gpt-4o-search-preview`, `gpt-4o-mini-search-preview` | Pass `web_search_options` parameter |
+| **Search Models** | `/chat/completions` | `gpt-5-search-api` | Pass `web_search_options` parameter |
 | **Web Search Tool** | `/responses` | `{{openai_large}}`, `{{openai_small}}`, and other regular models | Pass `web_search_preview` tool |
 
 <Tabs>
@@ -348,6 +350,20 @@ model_list:
 </Tabs>
 
 For full details, see the [Web Search guide](../completion/web_search.md).
+
+## Latest model aliases
+
+<SinceVersion v="1.109.0" />
+
+`openai/<family>-latest` names follow a model family as LiteLLM moves them to newer models, so your application keeps one model string. Use them like any other OpenAI model name. LiteLLM sends OpenAI the current target model and bills at that model's price. See [Latest model aliases](../model_latest_aliases.md) for how aliases work and the full list across providers.
+
+| Alias | Model family |
+| --- | --- |
+| `openai/gpt-luna-latest` | GPT Luna |
+| `openai/gpt-sol-latest` | GPT Sol |
+| `openai/gpt-terra-latest` | GPT Terra |
+| `openai/gpt-astra-latest` | GPT Astra |
+| `openai/gpt-mini-latest` | GPT Mini |
 
 ## OpenAI Vision Models
 | Model Name            | Function Call                                                   |
@@ -475,13 +491,14 @@ curl -X POST 'http://0.0.0.0:4000/chat/completions' \
 
 ## OpenAI Fine Tuned Models
 
+OpenAI shuts these base models down on 14th January 2027 and each fine-tuned model ceases to work with its base model ([OpenAI deprecations](https://developers.openai.com/api/docs/deprecations)).
+
 | Model Name                | Function Call                                                          |
 |---------------------------|-----------------------------------------------------------------|
-| fine tuned `gpt-4-0613`    | `response = completion(model="ft:gpt-4-0613", messages=messages)`     |
-| fine tuned `gpt-4o-2024-05-13` | `response = completion(model="ft:gpt-4o-2024-05-13", messages=messages)` |
-| fine tuned `gpt-3.5-turbo-0125` | `response = completion(model="ft:gpt-3.5-turbo-0125", messages=messages)` |
-| fine tuned `gpt-3.5-turbo-1106` | `response = completion(model="ft:gpt-3.5-turbo-1106", messages=messages)` |
-| fine tuned `gpt-3.5-turbo-0613` | `response = completion(model="ft:gpt-3.5-turbo-0613", messages=messages)` |
+| fine tuned `gpt-4.1-2025-04-14` | `response = completion(model="ft:gpt-4.1-2025-04-14", messages=messages)` |
+| fine tuned `gpt-4.1-mini-2025-04-14` | `response = completion(model="ft:gpt-4.1-mini-2025-04-14", messages=messages)` |
+| fine tuned `gpt-4o-2024-08-06` | `response = completion(model="ft:gpt-4o-2024-08-06", messages=messages)` |
+| fine tuned `gpt-4o-mini-2024-07-18` | `response = completion(model="ft:gpt-4o-mini-2024-07-18", messages=messages)` |
 
 ## [BETA] Route all .completions requests to Responses API (better quality)
  When enabled, LiteLLM sends OpenAI traffic from `litellm.completion()` and the proxy `/chat/completions` endpoint through the [Responses API](https://platform.openai.com/docs/api-reference/responses) instead of Chat Completions. That path generally matches OpenAI’s latest model behavior and quality (for example, reasoning output on GPT‑5 class models).
@@ -976,9 +993,7 @@ Supported models:
 
 | Model Name                | Function Call                                                          |
 |---------------------------|-----------------------------------------------------------------|
-| `whisper-1`    | `response = completion(model="whisper-1", file=audio_file)`     |
-| `gpt-4o-transcribe` | `response = completion(model="gpt-4o-transcribe", file=audio_file)` |
-| `gpt-4o-mini-transcribe` | `response = completion(model="gpt-4o-mini-transcribe", file=audio_file)` |
+| `gpt-transcribe` | `response = transcription(model="gpt-transcribe", file=audio_file)` |
 
 <Tabs>
 <TabItem value="sdk" label="SDK">
@@ -991,7 +1006,7 @@ import os
 os.environ["OPENAI_API_KEY"] = ""
 audio_file = open("/path/to/audio.mp3", "rb")
 
-response = transcription(model="gpt-4o-transcribe", file=audio_file)
+response = transcription(model="gpt-transcribe", file=audio_file)
 
 print(f"response: {response}")
 ```
@@ -1003,9 +1018,9 @@ print(f"response: {response}")
 
 ```yaml
 model_list:
-- model_name: gpt-4o-transcribe
+- model_name: gpt-transcribe
   litellm_params:
-    model: gpt-4o-transcribe
+    model: gpt-transcribe
     api_key: os.environ/OPENAI_API_KEY
   model_info:
     mode: audio_transcription
@@ -1026,7 +1041,7 @@ litellm --config config.yaml
 curl --location 'http://0.0.0.0:4000/v1/audio/transcriptions' \
 --header "Authorization: Bearer $LITELLM_API_KEY" \
 --form 'file=@"/Users/krrishdholakia/Downloads/gettysburg.wav"' \
---form 'model="gpt-4o-transcribe"'
+--form 'model="gpt-transcribe"'
 ```
 
 

@@ -1,3 +1,8 @@
+---
+title: "Secret Detection Guardrail in LiteLLM (Enterprise)"
+sidebar_label: "Secret Detection/Redaction (Enterprise-only)"
+description: "Redact API keys and secrets from requests on the LiteLLM AI Gateway before they reach an LLM, turned on per key or team, with detector control."
+---
 # Secret Detection/Redaction (Enterprise-only)
 Use this to REDACT API Keys, Secrets sent in requests to an LLM.
 
@@ -99,7 +104,7 @@ https://api.groq.com/openai/v1/ \
 
 ## Skip tool results
 
-hide-secrets masks secrets in tool calls and tool results as well as in user text. To send tool results to the model as returned, set `skip_tool_message_in_guardrail: true` on the guardrail, or in `litellm_settings` to apply it to every guardrail. A per-guardrail value wins over the global one, so `false` on hide-secrets keeps tool results masked while other guardrails skip them. See [Skip tool messages in guardrail evaluation](./quick_start.md#skip-tool-messages-in-guardrail-evaluation).
+hide-secrets masks secrets in tool calls and tool results as well as in user text. On `/v1/decisions` it also checks the keys and string values inside [`input_json` parts](../../decisions.md#json-input). To send tool results to the model as returned, set `skip_tool_message_in_guardrail: true` on the guardrail, or in `litellm_settings` to apply it to every guardrail. A per-guardrail value wins over the global one, so `false` on hide-secrets keeps tool results masked while other guardrails skip them. See [Skip tool messages in guardrail evaluation](./quick_start.md#skip-tool-messages-in-guardrail-evaluation).
 
 ```yaml
 guardrails:
@@ -137,6 +142,25 @@ guardrails:
         ]
       }
 ```
+
+`plugins_used` replaces the [default list](#default-config-used). Leave it out to keep the defaults.
+
+To keep the defaults but turn off a few detectors, list them under `plugins_removed`:
+
+```yaml
+guardrails:
+  - guardrail_name: "hide-secrets"
+    litellm_params:
+      guardrail: "hide-secrets"
+      mode: "pre_call"
+      detect_secrets_config: {
+        "plugins_removed": [
+          {"name": "Base64HighEntropyString"}
+        ]
+      }
+```
+
+If you also set `plugins_used`, the names come off your list instead. A name that matches no detector, or a `plugins_removed` that is not a list of `{"name": ...}` entries, is ignored with a warning in the proxy logs.
 
 **2. Start proxy**
 
@@ -231,7 +255,7 @@ _default_detect_secrets_config = {
         },
         {
             "name": "BittrexDetector",
-            "path": _custom_plugins_path + "/beamer_api_token.py",
+            "path": _custom_plugins_path + "/bittrex.py",
         },
         {
             "name": "BitbucketDetector",
@@ -239,7 +263,7 @@ _default_detect_secrets_config = {
         },
         {
             "name": "BeamerApiTokenDetector",
-            "path": _custom_plugins_path + "/bittrex.py",
+            "path": _custom_plugins_path + "/beamer_api_token.py",
         },
         {
             "name": "ClojarsApiTokenDetector",

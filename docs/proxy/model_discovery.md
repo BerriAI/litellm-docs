@@ -16,6 +16,7 @@ Use this to give users an accurate list of models available behind provider endp
 - Eden AI
 - Bedrock
 - OpenRouter
+- [CoreWeave Serverless Inference](../providers/coreweave.md#discover-models-through-the-proxy) (`coreweave/*` and `wandb/*`)
 
 ### Usage
 

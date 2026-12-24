@@ -1,9 +1,17 @@
+---
+title: "Azure OpenAI API with LiteLLM AI Gateway"
+sidebar_label: "Azure OpenAI"
+description: "Route Azure OpenAI deployments, including GPT-5, o-series, vision and audio models, through the Python SDK or AI Gateway with Entra ID auth and Batches."
+---
+
 
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
 # Azure OpenAI
+
+Azure OpenAI Service provides REST API access to OpenAI models such as GPT-5 and GPT-4o; LiteLLM calls your Azure deployments with the `azure/` prefix through the same OpenAI-format API from the Python SDK or AI Gateway.
 
 ## Overview
 
@@ -13,6 +21,7 @@ import TabItem from '@theme/TabItem';
 | Provider Route on LiteLLM | `azure/`, [`azure/o_series/`](#o-series-models), [`azure/gpt5_series/`](#gpt-5-models). Claude models via Azure Foundry use the [`azure_ai/claude-*`](/docs/providers/azure/azure_anthropic) route instead. |
 | Supported Operations | [`/chat/completions`](#azure-openai-chat-completion-models), [`/responses`](/docs/providers/azure/azure_responses), [`/completions`](#azure-instruct-models), [`/embeddings`](/docs/providers/azure/azure_embedding), [`/audio/speech`](/docs/providers/azure/azure_speech), [`/audio/transcriptions`](/docs/audio_transcription), `/fine_tuning`, [`/batches`](#azure-batches-api), `/files`, [`/images`](/docs/image_generation#azure-openai-image-generation-models) |
 | Link to Provider Doc | [Azure OpenAI ↗](https://learn.microsoft.com/en-us/azure/ai-services/openai/overview), [Azure Foundry Claude ↗](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-claude)
+| Error Guides | [Content Filter (400)](/docs/errors/azure/content-filter), [404 DeploymentNotFound](/docs/errors/azure/deployment-not-found), [429 RateLimitError](/docs/errors/azure/rate-limit-error), [401 & 403 Auth Errors](/docs/errors/azure/authentication-error) |
 
 ## API Keys, Params
 api_key, api_base, api_version etc can be passed directly to `litellm.completion` - see here or set as `litellm.api_key` params see here
@@ -151,18 +160,12 @@ print(response)
 <TabItem value="langchain" label="Langchain">
 
 ```python
-from langchain.chat_models import ChatOpenAI
-from langchain.prompts.chat import (
-    ChatPromptTemplate,
-    HumanMessagePromptTemplate,
-    SystemMessagePromptTemplate,
-)
-from langchain.schema import HumanMessage, SystemMessage
+from langchain_openai import ChatOpenAI
+from langchain_core.messages import HumanMessage, SystemMessage
 
 chat = ChatOpenAI(
     openai_api_base="http://0.0.0.0:4000", # set openai_api_base to the LiteLLM Proxy
-    model = "{{openai_small}}",
-    temperature=0.1
+    model = "{{openai_small}}"
 )
 
 messages = [
@@ -173,7 +176,7 @@ messages = [
         content="test from litellm. tell me why it's amazing in 1 sentence"
     ),
 ]
-response = chat(messages)
+response = chat.invoke(messages)
 
 print(response)
 ```
@@ -229,6 +232,20 @@ model_list:
 | gpt-3.5-turbo-0613    | `completion('azure/<your deployment name>', messages)` |
 | gpt-3.5-turbo-16k    | `completion('azure/<your deployment name>', messages)` |
 | gpt-3.5-turbo-16k-0613    | `completion('azure/<your deployment name>', messages)`
+
+## Latest model aliases
+
+<SinceVersion v="1.109.0" />
+
+`azure/<family>-latest` names follow a model family as LiteLLM moves them to newer models, so your application keeps one model string. Use them like any other Azure OpenAI model name. LiteLLM sends Azure OpenAI the current target model and bills at that model's price. See [Latest model aliases](../../model_latest_aliases.md) for how aliases work and the full list across providers.
+
+| Alias | Model family |
+| --- | --- |
+| `azure/gpt-luna-latest` | GPT Luna |
+| `azure/gpt-sol-latest` | GPT Sol |
+| `azure/gpt-terra-latest` | GPT Terra |
+| `azure/gpt-astra-latest` | GPT Astra |
+| `azure/gpt-mini-latest` | GPT Mini |
 
 ## Azure OpenAI Vision Models 
 | Model Name            | Function Call                                                   |

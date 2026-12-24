@@ -149,7 +149,7 @@ proxy_config:
 </TabItem>
 <TabItem value="terraform" label="Terraform">
 
-Add these inputs to your existing [LiteLLM AWS or Google Cloud module](../deploy.md#use-the-modules-directly). Set `var.agent_client_secret_ref` to the secret ARN on AWS or Secret Manager resource ID on Google Cloud.
+Add these inputs to your existing [LiteLLM AWS or Google Cloud module](../deploy/terraform.md). Set `var.agent_client_secret_ref` to the secret ARN on AWS or Secret Manager resource ID on Google Cloud.
 
 ```hcl title="Existing LiteLLM module inputs"
 gateway_extra_env = { PROXY_BASE_URL = "https://litellm.example.com" }
@@ -239,7 +239,7 @@ proxy_config:
 </TabItem>
 <TabItem value="terraform" label="Terraform">
 
-Add these inputs to your existing [LiteLLM AWS or Google Cloud module](../deploy.md#use-the-modules-directly). Set `var.agent_client_secret_ref` to the secret ARN on AWS or Secret Manager resource ID on Google Cloud.
+Add these inputs to your existing [LiteLLM AWS or Google Cloud module](../deploy/terraform.md). Set `var.agent_client_secret_ref` to the secret ARN on AWS or Secret Manager resource ID on Google Cloud.
 
 ```hcl title="Existing LiteLLM module inputs"
 gateway_extra_env = { PROXY_BASE_URL = "https://litellm.example.com" }
@@ -451,7 +451,7 @@ curl -s -X POST https://litellm.example.com/mcp \
 | Response or log | Cause and fix |
 |-----------------|---------------|
 | `invalid_target` or `unauthorized_client` from Okta | Under **Directory > AI Agents > Resource connections**, check the LiteLLM issuer URL, allowed scopes, user assignments, and agent activation. |
-| `400 unsupported_grant_type` | Check the enterprise license, database, shared Redis, JWT authentication, `PROXY_BASE_URL`, and nonempty requesting-app allowlist. Restart after configuration changes. Leave `virtual_key_claim_field` and `jwt_client_id_field` unset on this gateway. |
+| `400 unsupported_grant_type` | Check the enterprise license, database, shared Redis, JWT authentication, `PROXY_BASE_URL`, and nonempty requesting-app allowlist. Restart after configuration changes. Leave `virtual_key_claim_field`, `jwt_client_id_field`, and `spiffe_trust_domain` unset on this gateway. |
 | `400 invalid_request`: missing `client_id` or `assertion` | Send `client_id` in the form or HTTP Basic authentication, and the ID-JAG in the `assertion` form field. |
 | `401 invalid_client` | Match the allowlisted client ID and secret. Configure a secret only for a confidential client. |
 | `400 invalid_grant`: wrong `typ` or malformed JWT | Send the ID-JAG returned by the IdP exchange, rather than the user's login token or an ordinary bearer token. |
@@ -469,7 +469,7 @@ curl -s -X POST https://litellm.example.com/mcp \
 
 | Response or log | Cause and fix |
 |-----------------|---------------|
-| `400 unsupported_grant_type` | Check the enterprise license, database, shared Redis, JWT authentication, `PROXY_BASE_URL`, and nonempty requesting-app allowlist. Restart after configuration changes. Leave `virtual_key_claim_field` and `jwt_client_id_field` unset on this gateway. |
+| `400 unsupported_grant_type` | Check the enterprise license, database, shared Redis, JWT authentication, `PROXY_BASE_URL`, and nonempty requesting-app allowlist. Restart after configuration changes. Leave `virtual_key_claim_field`, `jwt_client_id_field`, and `spiffe_trust_domain` unset on this gateway. |
 | `400 invalid_request`: missing `client_id` or `assertion` | Send `client_id` in the form or HTTP Basic authentication, and the ID-JAG in the `assertion` form field. |
 | `401 invalid_client` | Match the allowlisted client ID and secret. Configure a secret only for a confidential client. |
 | `400 invalid_grant`: wrong `typ` or malformed JWT | Send the ID-JAG returned by the IdP exchange, rather than the user's login token or an ordinary bearer token. |

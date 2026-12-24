@@ -4,7 +4,7 @@ import TabItem from '@theme/TabItem';
 
 # Vertex AI SDK
 
-Pass-through endpoints for Vertex AI - call provider-specific endpoint, in native format (no translation).
+Pass-through endpoints for Vertex AI - call the provider specific endpoint in native format (no translation).
 
 | Feature | Supported | Notes | 
 |-------|-------|-------|
@@ -27,11 +27,11 @@ Just replace `https://REGION-aiplatform.googleapis.com` with `LITELLM_PROXY_BASE
 
 LiteLLM supports 3 flows for calling Vertex AI endpoints via pass-through:
 
-1. **Specific Credentials**: Admin sets passthrough credentials for a specific project/region.
+1. **Specific Credentials**: Admin sets passthrough credentials for a given project/region.
 
 2. **Default Credentials**: Admin sets default credentials.
 
-3. **Client-Side Credentials**: User can send client-side credentials through to Vertex AI (default behavior - if no default or mapped credentials are found, the request is passed through directly).
+3. **Client-Side Credentials**: User can send their client side credentials through to Vertex AI (this is the default behavior - if no default or mapped credentials are found the request is simply passed through).
 
 
 ## Example Usage
@@ -173,11 +173,11 @@ generateContent();
 
 ## Vertex AI Live API WebSocket
 
-LiteLLM can now proxy the Vertex AI Live API to help you experiment with streaming audio/text from Gemini Live models without exposing Google credentials to clients.
+LiteLLM can now proxy the Vertex AI Live API to allow you to experiment with streaming audio/text from the Gemini Live models without having to expose your Google credentials to your clients.
 
-- Configure default Vertex credentials via `default_vertex_config` or environment variables (see examples above).
-- Connect to `wss://<PROXY_URL>/vertex_ai/live`. LiteLLM will exchange your saved credentials for a short-lived access token and forward messages bidirectionally.
-- Optional query params `vertex_project`, `vertex_location`, and `model` let you override defaults for multi-project setups or global-only models.
+- Set up your default Vertex credentials via `default_vertex_config` or environment variables (see the examples above).
+- Connect to `wss://<PROXY_URL>/vertex_ai/live`. LiteLLM will take your saved credentials and swap them for a short-lived access token which it will then use to pass the messages back and forth.
+- Optional query params `vertex_project`, `vertex_location` and `model` allow you to override the defaults in a multi-project scenario or when using a global only model.
 
 ```python title="client.py"
 import asyncio
@@ -257,7 +257,6 @@ curl http://localhost:4000/vertex-ai/v1/projects/${PROJECT_ID}/locations/us-cent
 
 - Gemini API
 - Embeddings API
-- Imagen API
 - Code Completion API
 - Batch prediction API
 - Tuning API
@@ -298,16 +297,6 @@ curl http://localhost:4000/vertex_ai/v1/projects/${PROJECT_ID}/locations/us-cent
 ```
 
 
-### Imagen API
-
-```shell
-curl http://localhost:4000/vertex_ai/v1/projects/${PROJECT_ID}/locations/us-central1/publishers/google/models/imagen-3.0-generate-001:predict \
-  -H "Content-Type: application/json" \
-  -H "x-litellm-api-key: Bearer $LITELLM_API_KEY" \
-  -d '{"instances":[{"prompt": "make an otter"}], "parameters": {"sampleCount": 1}}'
-```
-
-
 ### Count Tokens API
 
 ```shell
@@ -338,7 +327,7 @@ curl http://localhost:4000/vertex_ai/v1/projects/${PROJECT_ID}/locations/us-cent
 Pre-requisites
 - [Setup proxy with DB](../proxy/virtual_keys.md#setup)
 
-Use this, to avoid giving developers the raw Anthropic API key, but still letting them use Anthropic endpoints.
+Use this to avoid handing developers the raw Anthropic API key, whilst still allowing them to make calls to the Anthropic endpoints.
 
 ### Use with Virtual Keys 
 
@@ -397,7 +386,7 @@ curl http://localhost:4000/vertex_ai/v1/projects/${PROJECT_ID}/locations/us-cent
 
 Use this if you wants `tags` to be tracked in the LiteLLM DB and on logging callbacks
 
-Pass `tags` in request headers as a comma separated list. In the example below the following tags will be tracked 
+Pass `tags` in the request headers as a comma separated list. In the example below the following tags will be tracked. 
 
 ```
 tags: ["vertex-js-sdk", "pass-through-endpoint"]
@@ -464,9 +453,9 @@ generateContent();
 
 ### Using Anthropic Beta Features on Vertex AI
 
-When using Anthropic models via Vertex AI passthrough (e.g., Claude on Vertex), you can enable Anthropic beta features like extended context windows.
+When using the Anthropic models via the Vertex AI passthrough (e.g. Claude on Vertex) you can enable the Anthropic beta features such as extended context windows.
 
-The `anthropic-beta` header is automatically forwarded to Vertex AI when calling Anthropic models.
+The `anthropic-beta` header is automatically passed on to Vertex AI when you're calling the Anthropic models.
 
 ```bash
 curl http://localhost:4000/vertex_ai/v1/projects/${PROJECT_ID}/locations/us-east5/publishers/anthropic/models/{{anthropic}}:rawPredict \
@@ -482,13 +471,13 @@ curl http://localhost:4000/vertex_ai/v1/projects/${PROJECT_ID}/locations/us-east
 
 ### Forwarding Custom Headers with `x-pass-` Prefix
 
-You can forward any custom header to the provider by prefixing it with `x-pass-`. The prefix is stripped before the header is sent to the provider.
+You can forward any custom header to the provider by prefixing it with `x-pass-`. The prefix is removed prior to being sent to the provider.
 
 For example:
 - `x-pass-anthropic-beta: value` becomes `anthropic-beta: value`
 - `x-pass-custom-header: value` becomes `custom-header: value`
 
-This is useful when you need to send provider-specific headers that aren't in the default allowlist.
+This is useful when you need to send in provider specific headers that aren't in the default allowlist.
 
 ```bash
 curl http://localhost:4000/vertex_ai/v1/projects/${PROJECT_ID}/locations/us-east5/publishers/anthropic/models/{{anthropic}}:rawPredict \
@@ -504,20 +493,20 @@ curl http://localhost:4000/vertex_ai/v1/projects/${PROJECT_ID}/locations/us-east
 ```
 
 :::info
-The `x-pass-` prefix works for all LLM pass-through endpoints, not just Vertex AI.
+The `x-pass-` prefix works for all LLM pass through endpoints (not just Vertex AI).
 :::
 
 ### Removing Anthropic Beta Values Vertex AI Rejects
 
 <SinceVersion v="1.108.0" />
 
-Some `anthropic-beta` values that the Anthropic API accepts get a 400 from Claude on Vertex AI, such as ``Unexpected value(s) `files-api-2025-04-14` for the `anthropic-beta` header``. When a client you do not control sends one, list it in `general_settings.vertex_ai_pass_through_drop_anthropic_betas`, and the `/vertex_ai/*` and `/vertex-ai/*` routes remove it before calling Vertex AI.
+Some `anthropic-beta` values that the Anthropic API will accept will get a 400 back from Claude on Vertex AI. Examples of this are ``Unexpected value(s) `files-api-2025-04-14` for the `anthropic-beta` header``. When a client you do not control sends one, list it in `general_settings.vertex_ai_pass_through_drop_anthropic_betas`, and the `/vertex_ai/*` and `/vertex-ai/*` routes will strip it out prior to making the call to Vertex AI.
 
 ```yaml
 general_settings:
   vertex_ai_pass_through_drop_anthropic_betas: ["files-api-2025-04-14"]
 ```
 
-With this config, a request sent with `anthropic-beta: interleaved-thinking-2025-05-14,files-api-2025-04-14` reaches Vertex AI with `anthropic-beta: interleaved-thinking-2025-05-14`. The client's other values keep their order, and the header is left out when no value remains. A value sent as `x-pass-anthropic-beta` is removed too. Matching is exact and case-sensitive after trimming spaces, and an entry that holds several comma-separated values is split like the header.
+With this config a request sent with `anthropic-beta: interleaved-thinking-2025-05-14,files-api-2025-04-14` gets to Vertex AI with `anthropic-beta: interleaved-thinking-2025-05-14`. The client's other values stay in order and the header is dropped if there's nothing left. A value sent as `x-pass-anthropic-beta` is also stripped. Matching is exact and case sensitive after trimming spaces and an entry that has multiple comma separated values is split up as per the header.
 
-The list applies to every Vertex AI Claude model. If you list a beta that another model needs, it is removed for that model too, and a request that uses that feature's body field then gets the 400 from Vertex AI. A value that is not a list of strings stops the proxy at startup with a validation error that names the key. A config reload applies a change without a restart, and so does `/config/field/update` on a proxy with `store_model_in_db: true`.
+The list applies to all Vertex AI Claude models. If you list a beta that another model requires then it is stripped out for that model too and a request which uses that feature's body field will then get a 400 from Vertex AI. A value that isn't a list of strings causes the proxy to fail at startup with a validation error which names the key. A config reload will apply a change without a restart and so will `/config/field/update` on a proxy that has `store_model_in_db: true`.
