@@ -205,7 +205,7 @@ You can also add Cysuo from the Admin UI. Go to Models, then Add Model, pick Cys
 
 LiteLLM's model cost map has prices for the 9 models above, so spend is tracked without extra config. Cached prompt tokens are billed at each model's cached-input rate. The cost is returned in the `x-litellm-response-cost` response header and recorded in spend logs.
 
-Each supplier resource on Cysuo bills at or below the list price, and most bill well below it. For example, the resources serving `cysuo/deepseek-v4.1-flash-1017` charge 0.56 to 0.8 CNY per million input tokens against its 2 CNY list price. So LiteLLM's spend can read two to three times your Cysuo bill, and a key budget blocks the key that much sooner. To match the resource your key uses, set its price on the deployment, converted to USD per token:
+Each supplier resource on Cysuo bills at or below the list price, and most bill well below it. For example, the resources serving `cysuo/deepseek-v4.1-flash-1017` charge 0.56 to 0.8 CNY per million input tokens against its 2 CNY list price. So LiteLLM's spend can read 2.5 to 3.6 times your Cysuo bill, and a key budget blocks the key that much sooner. To match the resource your key uses, set its price on the deployment, converted to USD per token:
 
 ```yaml showLineNumbers title="config.yaml"
 model_list:
