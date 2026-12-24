@@ -14,6 +14,8 @@ Supported Providers:
 - Vertex AI Chirp, transcription only ([see full docs](/docs/providers/vertex_transcription#chirp-realtime-transcription))
 - Bedrock
 - Meta Muse Voice, transcription only ([see full docs](/docs/providers/meta#muse-voice-realtime-transcription))
+- ElevenLabs Scribe v2 Realtime and Scribe v3 Live, transcription only ([see full docs](/docs/providers/elevenlabs#realtime-transcription-scribe-v2-realtime)) <SinceVersion v="1.113.0" />
+- Gnani Prisma, transcription only ([see full docs](/docs/providers/gnani#realtime-transcription)) <SinceVersion v="1.113.0" />
 - OpenAI Live models such as `gpt-live-1`, on their own `/v1/live/sessions` route ([see full docs](/docs/live_sessions))
 - Live transcription with `gpt-live-transcribe` on OpenAI and Azure ([see below](#live-transcription-with-gpt-live-transcribe))
 - Live speech translation with `gpt-realtime-translate` on OpenAI and Azure, on its own `/v1/realtime/translations` route ([see full docs](/docs/realtime_translation))
@@ -269,14 +271,12 @@ ws.on("open", function open() {
 ws.on("message", function incoming(message) {
     const data = JSON.parse(message);
     if (data.type === "error") {
-        // Guardrail block is sent as an error event before the connection closes
-        console.error("Guardrail error:", data.error.message);
+        console.error(data.error.type, data.error.message);
     }
 });
 
 ws.on("close", function close(code, reason) {
     console.log("Closed:", code, reason.toString());
-    // code 1011 = blocked by guardrail at pre_call
 });
 ```
 
@@ -297,23 +297,25 @@ async def main():
             import json
             data = json.loads(msg)
             if data["type"] == "error":
-                print("Guardrail blocked:", data["error"]["message"])
-                break
+                print(data["error"]["type"], data["error"]["message"])
 
 asyncio.run(main())
 ```
 
-When a guardrail blocks the request, the proxy sends an `error` event over the WebSocket and then closes the connection:
+When a guardrail blocks a message or a spoken turn, the proxy sends an `error` event over the WebSocket:
 
 ```json
 {
     "type": "error",
     "error": {
-        "type": "guardrail_error",
-        "message": "Guardrail blocked this request: <reason>"
+        "type": "guardrail_violation",
+        "message": "<block reason>",
+        "code": "content_policy_violation"
     }
 }
 ```
+
+On OpenAI the session will stay open after a block. A `litellm_content_filter` guardrail can close it instead (with `on_violation: end_session` or `end_session_after_n_fails`), but a Bedrock guardrail will ignore both of those settings. See [Realtime API Guardrails](/docs/proxy/guardrails/realtime_guardrails) for what a block does on Bedrock Nova Sonic and what happens when a guardrail itself fails.
 
 ## Logging
 
@@ -331,3 +333,11 @@ litellm_settings:
   ## OR ## 
   logged_real_time_event_types: ["session.created", "response.create", "response.done"] # Log only these event types
 ```
+
+### Hang-ups mid-answer
+
+If a client closes an OpenAI or Azure realtime session whilst an answer is still streaming then the provider will still charge for what it generated. LiteLLM will cancel the open answer, wait for the provider to report its usage and then log the session with those tokens and the cost of those tokens (which will also be counted against the key's `tpm_limit`). <SinceVersion v="1.116.0" />
+
+The wait is controlled by [`REALTIME_OPEN_RESPONSE_USAGE_WAIT_SECONDS`](./proxy/config_settings#environment-variables---reference) and is 5 seconds by default. The `max_parallel_requests` slot is free as soon as the client hangs up so an app can re-connect immediately whilst the old session is waiting. If the provider doesn't report the usage in the wait period then the session is logged without it and the proxy will log a warning for that session.
+
+The same wait applies when LiteLLM terminates the session itself whilst an answer is streaming (e.g. when it can't forward a client message to the provider or fails whilst relaying a provider event). The client gets an `error` event and an `1011` close immediately and the truncated answer is charged once the provider reports its usage or the wait times out.

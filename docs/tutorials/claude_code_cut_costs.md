@@ -43,7 +43,7 @@ curl -X POST http://localhost:4000/key/generate \
 
 Once the developer burns $20 of Opus in a day, subsequent Opus requests silently reroute to Sonnet; if Sonnet is also tapped out, Haiku picks up. Fallback models without a `model_max_budget` entry are treated as unlimited.
 
-Learn more: [Budget Windows](../proxy/users#set-multiple-budget-windows-on-a-key) and [Budget Fallbacks](../proxy/budget_fallbacks).
+Learn more: [Budget Windows](../proxy/budget_windows) and [Budget Fallbacks](../proxy/budget_fallbacks).
 
 ## 2. Automatic Prompt Caching
 
@@ -128,7 +128,7 @@ Learn more: [MCP Tool Search](../mcp_tool_search).
 
 ## 5. Auto routing
 
-Send every request to the smallest model that can handle it, so cheap requests never touch the expensive model. LiteLLM ships three flavors: Semantic (embedding match), Complexity (rule-based, zero external call), and Adaptive (learns from live traffic, beta).
+Send every request to the smallest model that can handle it, so cheap requests never touch the expensive model. LiteLLM ships three flavors: Semantic (embedding match), Complexity (rule-based, zero external call), and Adaptive (learns from live traffic).
 
 Complexity router is the fastest to set up. Point Claude Code at `smart-router` and it classifies each request into a tier:
 

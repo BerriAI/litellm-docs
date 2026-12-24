@@ -24,7 +24,7 @@ If you see your LiteLLM key arriving at the upstream MCP server (the debug heade
 | Endpoint | Protocol | Use when | Required headers | Server scope | Expected response |
 |----------|----------|----------|------------------|--------------|-------------------|
 | `/mcp` | MCP JSON-RPC (streamable HTTP) | A direct MCP client (Claude Desktop/Code, Cursor, MCP Inspector, FastMCP) should see every server the key can access | `x-litellm-api-key: Bearer sk-...`; optionally `x-mcp-servers: <name1>,<group1>` to narrow the set | All servers the key/team is permitted to use, optionally narrowed by `x-mcp-servers` | MCP `initialize` / `tools/list` / `tools/call` JSON-RPC responses; tool names are prefixed with the server alias (e.g. `github_mcp-search_issues`) |
-| `/{server_name}/mcp` or `/mcp/{server_name}` | MCP JSON-RPC (streamable HTTP) | A direct MCP client should see exactly one server (or a comma-separated list `/{name1,name2}/mcp`). Both URL forms behave the same | `x-litellm-api-key: Bearer sk-...` | The named server(s), toolset, or access group only | Same JSON-RPC responses, scoped to that server |
+| `/{server_name}/mcp` or `/mcp/{server_name}` | MCP JSON-RPC (streamable HTTP) | A direct MCP client should see exactly one server (or a comma-separated list `/{name1,name2}/mcp`). Both URL forms behave the same | `x-litellm-api-key: Bearer sk-...` | The named server(s), toolset, or access group only | Same JSON-RPC responses, scoped to that server. For one server, you can [remove the server name from tool names](#remove-the-server-name-from-tool-names) |
 | `/toolset/{toolset_name}/mcp` | MCP JSON-RPC (streamable HTTP) | A direct MCP client should see exactly the tools in a [toolset](./mcp_toolsets) | `x-litellm-api-key: Bearer sk-...` | The named toolset | Same JSON-RPC responses, scoped to the toolset |
 | `server_url: "litellm_proxy"` inside `tools` | LLM API (`/v1/responses` or `/v1/chat/completions`) | The LLM should discover and execute MCP tools during a completion. `litellm_proxy` is a literal sentinel, never a URL | `Authorization: Bearer sk-...` on the LLM request; per-server upstream creds via `x-mcp-...` headers or the tool's `headers` object | All permitted servers, or use `litellm_proxy/mcp/<server_alias>` for a server or toolset | Responses / Chat Completions output; `require_approval: "never"` enables execution of model-selected tools |
 | `GET /v1/mcp/server` | REST | List configured servers and fetch a real `server_id` / `server_name` | `Authorization: Bearer sk-...` or `x-litellm-api-key: sk-...` | All servers visible to the key | JSON array of server objects |
@@ -46,6 +46,52 @@ curl -s -X POST http://localhost:4000/mcp \
 ```
 
 Expected: a JSON-RPC `result` whose `tools` array contains prefixed tool names from reachable servers the key can access. Inspect per-server outcomes in `result._meta` when an upstream returns no tools. A `401` means the gateway credential is wrong; a `404` on `/{server_name}/mcp` means the server name, toolset, or access group does not exist
+
+## Remove the server name from tool names
+
+<SinceVersion v="1.117.0" />
+
+LiteLLM puts the server name in front of every tool name, so `ask_wiki_question` on a server called `deepwiki_mcp` shows up as `deepwiki_mcp-ask_wiki_question`. This keeps tools apart when a client uses several servers at once. If your client connects to one server and needs the tool's original name, turn on `mcp_remove_single_server_prefix` in `config.yaml` and restart the proxy:
+
+```yaml title="config.yaml"
+general_settings:
+  mcp_remove_single_server_prefix: true
+```
+
+The setting is off by default. It applies to every MCP server on the gateway, but only when the client connects to a URL for one server. The following table shows the name a client sees for `ask_wiki_question`:
+
+| Client connects to | Setting off | Setting on |
+|--------------------|-------------|------------|
+| `/mcp/deepwiki_mcp` or `/deepwiki_mcp/mcp` | `deepwiki_mcp-ask_wiki_question` | `ask_wiki_question` |
+| `/mcp`, with or without `x-mcp-servers` | `deepwiki_mcp-ask_wiki_question` | `deepwiki_mcp-ask_wiki_question` |
+| `/deepwiki_mcp,github_mcp/mcp` | `deepwiki_mcp-ask_wiki_question` | `deepwiki_mcp-ask_wiki_question` |
+
+Prompts, resources, and resource templates follow the same rule. Toolsets and access groups keep the server name.
+
+To check the names your client gets, list the tools on the server's URL:
+
+```bash
+curl -s -X POST http://localhost:4000/mcp/deepwiki_mcp \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "x-litellm-api-key: Bearer $LITELLM_API_KEY" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
+```
+
+The `tools` array contains `"name":"ask_wiki_question"`.
+
+### Update clients that saved the old names
+
+When the setting is on, `deepwiki_mcp-ask_wiki_question` stops working on that server's URL, and a call to it returns `Unknown tool`. If a client saved the old name in a prompt or an allowlist, change it to `ask_wiki_question`. You don't need to change tool permissions on keys or teams, because LiteLLM still checks them against the same names.
+
+### When a tool keeps the server name
+
+LiteLLM keeps the server name when the short name could mean something else:
+
+- The short name belongs to a tool that LiteLLM adds, such as `mcp_tool_search`, or matches another tool's display name.
+- The name in the URL also belongs to another server, or to an access group that has other servers in it.
+
+[MCP Tool Search](./mcp_tool_search) results also keep the server name. Run those tools with `mcp_tool_call`.
 
 ## Transport matrix
 

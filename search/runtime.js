@@ -3,13 +3,14 @@ const path = require('node:path');
 const {loadIndex} = require('./engine');
 const {BASE_URL} = require('./gateway');
 const {isContentUrl} = require('./content');
+const {gatewayTracing} = require('./tracing');
 
 function readConfig(env, defaults = {}) {
   // Select the endpoint and key together; a partial cutover must not reuse an old key.
   const proxyConfigured = env.LITELLM_PROXY_API_BASE !== undefined || env.LITELLM_PROXY_API_KEY !== undefined;
   const cloudflareConfigured = env.CF_ACCESS_CLIENT_ID !== undefined || env.CF_ACCESS_CLIENT_SECRET !== undefined;
   const botCloudflareConfigured = env.DOCS_BOT_CF_ACCESS_CLIENT_ID !== undefined || env.DOCS_BOT_CF_ACCESS_CLIENT_SECRET !== undefined;
-  return {
+  const config = {
     ...defaults,
     baseUrl: proxyConfigured ? env.LITELLM_PROXY_API_BASE
       : env.DOCS_AI_BASE_URL || (cloudflareConfigured ? undefined : BASE_URL),
@@ -24,20 +25,17 @@ function readConfig(env, defaults = {}) {
       cfAccessClientSecret: env.DOCS_BOT_CF_ACCESS_CLIENT_SECRET,
     },
     botServiceToken: env.DOCS_BOT_SERVICE_TOKEN,
-    botTracingKey: env.DOCS_BOT_TRACING_KEY,
-    tracing: {
-      endpoint: env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT,
-      key: env.LITELLM_TRACING_KEY,
-      protocol: env.OTEL_EXPORTER_OTLP_TRACES_PROTOCOL || env.OTEL_EXPORTER_OTLP_PROTOCOL,
-      cloudflareAccess: env.LENS_USE_DOCS_CLOUDFLARE_ACCESS === 'true' ? {
-        clientId: env.CF_ACCESS_CLIENT_ID,
-        clientSecret: env.CF_ACCESS_CLIENT_SECRET,
-      } : undefined,
-    },
+    // Retain redaction while old deployments still have these unused secrets.
+    retiredTracingSecrets: [env.LITELLM_TRACING_KEY, env.DOCS_BOT_TRACING_KEY].filter(Boolean),
     publicAIEnabled: env.DOCS_AI_PUBLIC_ENABLED === 'true',
     publicRerankEnabled: env.DOCS_SEARCH_RERANK_ENABLED === 'true',
     origin: env.DOCS_ORIGIN || defaults.origin || 'https://docs.litellm.ai',
   };
+  config.tracing = gatewayTracing(config, {
+    disabled: env.OTEL_SDK_DISABLED === 'true',
+    protocol: env.OTEL_EXPORTER_OTLP_TRACES_PROTOCOL || env.OTEL_EXPORTER_OTLP_PROTOCOL,
+  });
+  return config;
 }
 async function loadCorpus(buildDir) {
   return loadCorpusFiles(path.join(buildDir, 'search-index.json'), path.join(buildDir, 'search-documents.json'));

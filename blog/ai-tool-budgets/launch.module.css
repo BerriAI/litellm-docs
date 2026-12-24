@@ -1,0 +1,107 @@
+:global(html:has(#ai-tool-budgets-title) article) {
+  background: #f7f9fc;
+  --ifm-background-color: #f7f9fc;
+  --ifm-background-surface-color: #fff;
+  --ifm-navbar-background-color: #f7f9fc;
+  --ifm-font-color-base: #344054;
+  --ifm-heading-color: #14203a;
+  --ifm-color-primary: #174bff;
+  --ifm-link-color: #174bff;
+  --ifm-link-hover-color: #1236b5;
+  --ifm-color-emphasis-300: #dce3ef;
+  --aurora-surface: #f7f9fc;
+  --aurora-nav-bg: rgba(247, 249, 252, .96);
+  --aurora-muted: #637089;
+  --aurora-soft: #637089;
+  --aurora-line: #dce3ef;
+  --aurora-line-strong: #c4cfdf;
+  --aurora-tint: #eef3fb;
+  --aurora-accent-ink: #174bff;
+  --aurora-active-bg: #e8eeff;
+  --aurora-code-bg: #eef3fb;
+  --aurora-inline-code-bg: #e8eeff;
+}
+
+:global(html:has(#ai-tool-budgets-title) article .markdown) { color: #344054; --lb-text: #344054; --ifm-font-color-base: #344054; }
+:global(html:has(#ai-tool-budgets-title) article .markdown :is(h2, h3)) { color: #14203a; }
+:global(html:has(#ai-tool-budgets-title) article .markdown a) { color: #174bff; text-decoration-color: #b4c7f4; }
+:global(html:has(#ai-tool-budgets-title) article .markdown a:hover) { color: #1236b5; }
+:global(html:has(#ai-tool-budgets-title) .theme-admonition.alert--secondary) { --co-bg: #eef3fb; --co-border: #dce3ef; --co-title: #14203a; --co-accent: #637089; }
+:global(html:has(#ai-tool-budgets-title) article .markdown table) { background: #fff; color: #344054; --ifm-table-stripe-background: #eef3fb; --ifm-table-border-color: #dce3ef; }
+:global(html:has(#ai-tool-budgets-title) article .markdown thead tr) { background: #eef3fb; color: #14203a; }
+
+.hero { container-type: inline-size; width: 100%; margin: 0; overflow: hidden; color: #fff; background: #0117be; }
+.heroInner { position: relative; width: min(100%, 1920px); margin: auto; aspect-ratio: 16 / 9; }
+.masthead { position: absolute; inset: 6% 6% auto; display: flex; align-items: center; justify-content: space-between; padding-bottom: 1.5cqw; border-bottom: 1px solid #ffffff38; }
+.masthead img { display: block; width: 8.6cqw; height: auto; margin: 0; }
+.masthead span { color: #d6ddff; font: 500 .72cqw / 1.4 'Geist Mono', monospace; letter-spacing: .1em; }
+.title { position: absolute; left: 6.7%; top: 20%; width: 57%; margin: 0 !important; color: #fff !important; font: 450 5.25cqw / 1.04 Geist, Arial, sans-serif !important; letter-spacing: -.06em; }
+.tools { position: absolute; left: 7%; top: 45%; width: 54%; display: flex; gap: 1.2cqw; }
+.tool { flex: 1; min-width: 0; text-align: center; }
+.toolLogo { display: flex; align-items: center; justify-content: center; margin: 0 auto 1.05cqw; width: 7.3cqw; height: 7.3cqw; border-radius: 1.25cqw; background: #fff; }
+.toolLogo img { display: block; width: 6.05cqw; height: 6.05cqw; object-fit: contain; }
+.toolName { color: #fff; font: 450 1.42cqw / 1.3 Geist, Arial, sans-serif; letter-spacing: -.025em; white-space: nowrap; }
+.toolSpend { margin-top: .4cqw; color: #fff; font: 500 2.05cqw / 1.4 Geist, Arial, sans-serif; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.toolSpend span { color: #d6ddff; font-size: 1.02cqw; font-weight: 400; letter-spacing: 0; }
+.consumption { position: absolute; left: 7%; top: 77%; width: 54%; }
+.consumptionValue { display: flex; align-items: baseline; justify-content: space-between; gap: 1cqw; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.consumptionValue strong { color: #fff; font: 500 2.7cqw / 1.1 Geist, Arial, sans-serif; }
+.consumptionValue strong span { font-size: 1.55cqw; font-weight: 400; letter-spacing: -.02em; }
+.consumptionValue > span { color: #d6ddff; font: 400 1.7cqw / 1.2 Geist, Arial, sans-serif; }
+.consumptionTrack { height: .58cqw; margin: .9cqw 0 .8cqw; overflow: hidden; border-radius: .3cqw; background: #ffffff26; }
+.consumptionTrack span { display: block; height: 100%; border-radius: inherit; background: #d6e1ff; }
+.consumptionDetail { display: flex; justify-content: space-between; color: #d6ddff; font: 400 .95cqw / 1.4 Geist, Arial, sans-serif; }
+.interface { position: absolute; right: 6%; top: 25%; width: 28%; margin: 0 !important; }
+.interface img { display: block; width: 100%; height: auto; margin: 0; border-radius: .65cqw; box-shadow: 0 2cqw 4cqw -1cqw #00084e66; }
+.interface figcaption { margin-top: 1cqw; color: #d6ddff; font: 400 .7cqw / 1.4 'Geist Mono', monospace; text-align: right; }
+.heroFoot { position: absolute; left: 6%; right: 6%; bottom: 3.8%; display: flex; justify-content: space-between; color: #d6ddff; font: 400 .63cqw / 1.5 'Geist Mono', monospace; letter-spacing: .04em; }
+
+.byline { width: min(880px, calc(100% - 48px)); margin: 32px auto; --lb-ink: #14203a; --lb-text: #344054; --lb-muted: #637089; --lb-line: #dce3ef; }
+.productShot { width: min(1120px, calc(100% - 48px)) !important; margin: 46px auto !important; }
+.productShot a { display: block; }
+.productShot img { display: block; width: 100%; height: auto; border: 1px solid #dce3ef; border-radius: 12px; }
+.productShot figcaption { max-width: 760px; margin: 15px auto 0; color: #637089; font-size: 13px; line-height: 1.6; text-align: center; }
+.productShot figcaption a { display: inline; }
+
+@media (min-width: 1921px) {
+  .masthead img { width: 165px; }
+  .masthead span { font-size: 14px; }
+  .title { font-size: 101px !important; }
+  .toolLogo { width: 140px; height: 140px; border-radius: 24px; margin-bottom: 20px; }
+  .toolLogo img { width: 116px; height: 116px; }
+  .toolName { font-size: 27px; }
+  .toolSpend { font-size: 39px; margin-top: 8px; }
+  .toolSpend span { font-size: 20px; }
+  .consumptionValue strong { font-size: 52px; }
+  .consumptionValue strong span { font-size: 30px; }
+  .consumptionValue > span { font-size: 33px; }
+  .consumptionTrack { height: 11px; margin: 17px 0 15px; }
+  .consumptionDetail { font-size: 18px; }
+  .interface figcaption { font-size: 13px; margin-top: 19px; }
+  .heroFoot { font-size: 12px; }
+}
+
+@media (max-width: 900px) {
+  .heroInner { aspect-ratio: auto; padding: 28px 24px; }
+  .masthead { position: relative; inset: auto; padding-bottom: 20px; }
+  .masthead img { width: 100px; }
+  .masthead span { font-size: 8px; }
+  .title { position: relative; top: auto; left: auto; width: 100%; margin-top: 30px !important; font-size: clamp(36px, 8.8vw, 70px) !important; }
+  .tools { position: relative; left: auto; top: auto; width: 100%; margin-top: 34px; gap: 12px; }
+  .toolLogo { width: 72px; height: 72px; margin-bottom: 14px; border-radius: 14px; }
+  .toolLogo img { width: 60px; height: 60px; }
+  .toolName { min-height: 32px; font-size: 12px; white-space: normal; }
+  .toolSpend { margin-top: 4px; font-size: 24px; }
+  .toolSpend span { font-size: 12px; }
+  .consumption { position: relative; top: auto; left: auto; width: 100%; margin-top: 30px; }
+  .consumptionValue strong { font-size: 34px; }
+  .consumptionValue strong span { font-size: 20px; }
+  .consumptionValue > span { font-size: 24px; }
+  .consumptionTrack { height: 8px; margin: 14px 0 12px; border-radius: 4px; }
+  .consumptionDetail { font-size: 12px; }
+  .interface { position: relative; top: auto; right: auto; width: 100%; max-width: 560px; margin: 34px auto 0 !important; }
+  .interface img { border-radius: 10px; }
+  .interface figcaption { margin-top: 12px; font-size: 10px; }
+  .heroFoot { position: relative; bottom: auto; left: auto; right: auto; flex-direction: column; gap: 8px; margin-top: 28px; font-size: 9px; }
+  .productShot { width: calc(100% - 28px) !important; margin: 32px auto !important; }
+}

@@ -1,4 +1,5 @@
 ---
+keywords: [litellm overview, litellm documentation, getting started with litellm]
 id: index
 title: Getting Started
 sidebar_label: Quickstart
@@ -10,6 +11,7 @@ import NavigationCards from '@site/src/components/NavigationCards';
 import LiteLLMFlow from '@site/src/components/LiteLLMFlow';
 import QuickStartBox from '@site/src/components/QuickStartBox';
 import ThemedVideo from '@site/src/components/ThemedVideo';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 <LiteLLMFlow copyCommand={false} agentPrompt={false} />
 
@@ -24,6 +26,23 @@ import ThemedVideo from '@site/src/components/ThemedVideo';
 
 [![PyPI](https://img.shields.io/pypi/v/litellm.svg)](https://pypi.org/project/litellm/)
 [![GitHub Stars](https://img.shields.io/github/stars/BerriAI/litellm?style=social)](https://github.com/BerriAI/litellm)
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'LiteLLM on GitHub',
+      path: 'BerriAI/litellm',
+      description: 'Browse the Python SDK and AI Gateway source code, releases, and issue tracker.',
+      href: 'https://github.com/BerriAI/litellm',
+    },
+    {
+      title: 'Gateway Docker Compose',
+      path: 'docker-compose.quickstart.yml',
+      description: 'Inspect the self-hosted quickstart compose stack with Postgres and the Admin UI.',
+      href: 'https://github.com/BerriAI/litellm/blob/main/litellm/deploy/docker/docker-compose.quickstart.yml',
+    },
+  ]}
+/>
 
 ---
 
@@ -409,7 +428,7 @@ print(response.choices[0].message.content)
 Use **`/utils/transform_request`** to inspect exactly what LiteLLM sends to any provider. It helps when debugging prompt formatting, header issues, and provider-specific parameters.
 :::
 
-[Interactive API explorer (Swagger) →](https://docs.litellm.ai/api-reference/)
+[API reference →](https://docs.litellm.ai/api-reference/)
 
 ---
 

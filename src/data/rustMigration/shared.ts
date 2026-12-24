@@ -181,10 +181,20 @@ export interface Component {
   work: Work[];
 }
 
+// A target we announced for a goal, kept on its chart once its day passes so
+// the page shows where the goal stands against it. `percent` is the estimate
+// as announced, not derived, since the catalog has moved since.
+export interface Target {
+  date: IsoDay;
+  percent: number;
+  label: string;
+}
+
 export interface Goal {
   id: string;
   text: string;
   endsOn?: IsoDay;
+  targets?: readonly Target[];
   summary?: string;
   disabled?: boolean;
   size: number;

@@ -65,6 +65,28 @@ Some rewrites cannot be made stable because the input itself changed. A prompt t
 
 If your application cannot guarantee that, prefer `prefix_mismatch_behavior: drop_block` over `error`: the request still succeeds, the model answers without its earlier reasoning, and the `thinking_dropped` entry tells you which block was affected
 
+## Conversations stored before an upgrade
+
+Claude can write a thinking block, some text, another thinking block and more text in a single turn. LiteLLM versions that include [PR #60994](https://github.com/BerriAI/litellm/pull/60994) return each thinking block at the position Claude wrote it and send it back in that order, so new turns replay cleanly on `/v1/responses` and `/v1/chat/completions`
+
+A turn that a client such as Open WebUI stored from an older LiteLLM version has no positions for its thinking blocks. When that turn holds two or more thinking blocks, LiteLLM cannot rebuild the original order, and a follow-up in that conversation returns a 400 `Invalid signature in thinking block. The block is bound to a different conversation`, even after the upgrade. Set `drop_block` on the model so Claude drops the blocks it cannot verify and answers without that earlier reasoning
+
+```yaml
+model_list:
+  - model_name: claude-opus
+    litellm_params:
+      model: anthropic/{{anthropic_large}}
+      api_key: os.environ/ANTHROPIC_API_KEY
+      thinking:
+        type: adaptive
+        block_binding:
+          prefix_mismatch_behavior: drop_block
+      extra_headers:
+        anthropic-beta: thinking-binding-controls-2026-08-01
+```
+
+The same `thinking` and `extra_headers` settings work on Vertex AI models. Leave the setting on for as long as clients can reopen conversations they stored before the upgrade
+
 ## Append-only conversations
 
 The rule that keeps blocks bound is to never edit what was already sent. Replay each assistant message exactly as LiteLLM returned it, `thinking_blocks` included, add new user, tool result, and reminder messages at the end, and keep `system`, `tools`, and prompt variables fixed for the conversation. LiteLLM's placement of mid-conversation `system` messages, its PII masking, and its dummy tool results all follow the same rule, so a client that only appends sends a byte-identical prefix on every turn
