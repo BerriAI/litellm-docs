@@ -22,19 +22,19 @@
  */
 export const announcements = [
   {
-    id: 'october_townhall_2026',
-    // Ends when the town hall ends: 23 October 2026, 8:30 AM PT.
-    expiresAt: '2026-10-23T15:30:00Z',
+    id: 'artifacts_workshop_2026_12_16',
+    // Ends when the workshop ends: 16 December 2026, 1:00 PM PT (UTC-8).
+    expiresAt: '2026-12-16T21:00:00Z',
     html:
-      '<a class="announcement-link" href="https://forms.gle/F8tTYR8rfjKBA4D67" target="_blank" rel="noopener noreferrer">' +
-      '<strong>LiteLLM October Town Hall.</strong> Friday, Oct 23 at 7:30 AM PT. ' +
-      'Product updates, roadmap and Q&amp;A. Register now &rarr;</a>',
+      '<a class="announcement-link" href="https://www.crowdcast.io/c/94g282zoqseg" target="_blank" rel="noopener noreferrer">' +
+      '<strong>Live today: the LiteLLM Artifacts workshop.</strong> ' +
+      'Free on Crowdcast at 12:00 PM PT. Save your spot &rarr;</a>',
   },
   {
     id: 'decisions_api_2026_10',
     html:
       '<a class="announcement-link" href="/docs/decisions">' +
-      '<strong>Decisions API is here.</strong> Call Jev, Clef or any decision model ' +
+      '<strong>Decisions API is here.</strong> Call Gemini Decision 1, Jev, Clef or any decision model ' +
       'through one /v1/decisions endpoint. &rarr;</a>',
   },
 ];

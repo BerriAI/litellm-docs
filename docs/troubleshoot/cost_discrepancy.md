@@ -2,7 +2,7 @@
 
 Cost discrepancies between LiteLLM and your provider bill usually come from one of three areas: token ingestion, the cost formula LiteLLM applies, or stale or incorrect pricing in the model map. This page walks through how to tell which case you are in.
 
-For OpenAI, LiteLLM can run this comparison for you. The [spend capture-rate check](../proxy/spend_capture_rate) reads the OpenAI bill through the Organization Costs API, compares it to the spend LiteLLM tracked for the same UTC days, and alerts when the share LiteLLM captured drops under a threshold. Use the steps below for other providers, or to work out where a gap the check reports comes from
+For OpenAI, Anthropic, Amazon Bedrock, Azure, and Google Vertex AI, LiteLLM can run this comparison for you. [Provider cost reconciliation](../proxy/spend_capture_rate) reads the provider's bill, compares it to the spend LiteLLM tracked for the same UTC days, and alerts when the share LiteLLM captured leaves a configured range. <SinceVersion v="1.114.2" /> Set `LITELLM_ENABLE_EXPERIMENTAL_SPEND_RECONCILIATION=true` to use it. Use the steps below when the flag is off, the provider is not supported, or you need to investigate a gap the check reports.
 
 ## Step 1: Pick a time range
 
@@ -204,6 +204,6 @@ If Path A and Path B do not close the case after triage, **you** should reach ou
 ## See also
 
 - [Spend tracking](../proxy/cost_tracking)
-- [Spend capture rate](../proxy/spend_capture_rate)
-- [Sync model pricing from GitHub](../proxy/sync_models_github)
+- [Provider cost reconciliation](../proxy/spend_capture_rate)
+- [Keep Model Prices Up to Date](../proxy/keep_prices_up_to_date)
 - [Model missing after Reload Price Data](./missing_model)

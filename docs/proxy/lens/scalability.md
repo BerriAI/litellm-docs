@@ -145,7 +145,7 @@ These results describe how cost scales on one machine with warm caches. Producti
 
 ## Load tests {#load-tests}
 
-The implemented query and scheduling changes have the load tests below. Each test measures the cost of an operation, adds data the operation should never touch, and asserts that the cost does not grow. Each was also run with its optimization reverted to confirm that it fails.
+The implemented query and scheduling changes had the load tests below. Each test measures the cost of an operation, adds data the operation should never touch, and asserts that the cost does not grow. Each was also run with its optimization reverted to confirm that it fails.
 
 | Test | Adds | Measured with the design | With the design reverted |
 |---|---|---|---|
@@ -153,4 +153,4 @@ The implemented query and scheduling changes have the load tests below. Each tes
 | `lens_content_reads_scale_with_trace_not_retention` | 24 older days under the same trace id | 2,000 rows read before and after | fails, 2,000 grows to 50,000 |
 | `test_lens_claim_reads_scale_with_due_lenses_not_total_lenses` | 200 lenses that are not due | 52,156 bytes loaded before and after | fails, 1.1 MB grows to 11.5 MB |
 
-The two ClickHouse tests live in `litellm-rust/crates/traces-clickhouse/tests/load.rs` and assert that `read_rows` from `system.query_log` grows by at most 5%. The scheduler test lives in `tests/integration/database/test_lens_scheduler_load.py` and asserts that the claim loads exactly the same lens data and still claims the due lens. A heartbeat WAL test ships with the narrow lease change
+At that revision the two ClickHouse tests lived in `litellm-rust/crates/traces-clickhouse/tests/load.rs` and asserted that `read_rows` from `system.query_log` grows by at most 5%. They now live in the Lens repository at `src/worker/crates/traces-clickhouse/tests/load.rs`. The scheduler test lived in `tests/integration/database/test_lens_scheduler_load.py`, asserted that the claim loads exactly the same lens data and still claims the due lens, and was removed with the gateway worker-claim endpoint. A heartbeat WAL test ships with the narrow lease change

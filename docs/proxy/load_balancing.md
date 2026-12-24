@@ -116,6 +116,8 @@ router_settings:
 
 `rpm` and `tpm` can be set at the top level of the deployment, inside `litellm_params`, or inside `model_info`. `rpd`, `tpd` and `daily_reset_time` go inside `litellm_params`.
 
+<SinceVersion v="1.115.0" /> Deployment TPM counts cached input tokens by default. Set `tpm_counts_cached_tokens: false` under a deployment's `litellm_params` to leave prompt cache reads out of its TPM usage. Cache writes and output tokens still count. This setting does not change the proxy's [caller rate limits](./rate_limits.md).
+
 ### How It Works
 
 | Limit Type | Enforcement | Accuracy |
@@ -453,7 +455,9 @@ router_settings:
 
 This ensures requests containing encrypted content are routed to the deployment that created them, while other requests continue to load balance normally.
 
-When that deployment is not in the healthy pool for a follow-up (it is cooled down, it was removed, or the turn was routed to another model group) and no deployment has the same `api_base` and `api_key`, LiteLLM drops the encrypted reasoning from the request, keeps the rest of the conversation, forwards it to a healthy deployment, and logs a router warning, so the turn succeeds with fresh reasoning instead of failing
+When that deployment is not in the healthy pool for a follow-up (it is cooled down, it was removed, or the turn was routed to another model group) and no deployment has the same `api_base` and `api_key`, LiteLLM drops the encrypted reasoning from the request, keeps the rest of the conversation, forwards it to a healthy deployment, and logs a router warning, so the turn succeeds with fresh reasoning instead of failing. Endpoints that share one provider organization but differ in `api_base`, such as regional endpoints of one OpenAI organization, keep the reasoning when they set the same `model_info.encrypted_content_boundary` <SinceVersion v="1.110.0" />; see [declaring a shared encryption boundary](../response_api.md#declaring-a-shared-encryption-boundary)
+
+A retry follows the same rule once the pinned deployment has failed an earlier attempt of that request, even with cooldowns disabled. After a server error, a 429, or a connection error from the deployment that produced the reasoning, the next retry goes to a deployment on the same encryption boundary, or to a healthy deployment with the encrypted reasoning dropped, and the retry of a stream that failed early does the same <SinceVersion v="1.110.0" />. The pin holds only when the request's `previous_response_id` was issued by that deployment, since the stored response lives there.
 
 A fallback hop does the same whether or not the check is on. An order-based hop to the next `order`, a configured `fallbacks` hop to another model group, and the retry of a Responses stream that broke mid-stream each drop the encrypted reasoning the hop target cannot decrypt and keep the summaries, with no per-deployment switch. Keep the check on for an ordered group of two providers all the same: it marks each reasoning item with the deployment that produced it, so a turn dispatched straight to `order: 2` while `order: 1` is cooled down (no hop, so no hop strip) drops the reasoning too, and the turn after a hop keeps the reasoning of the deployment that answers it instead of paying one failed call first
 
