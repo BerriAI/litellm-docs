@@ -7,25 +7,18 @@ description: Mask known token-shaped secrets in stored spend log content without
 
 <SinceVersion v="1.110.0" />
 
-LiteLLM replaces known token-shaped secrets in stored spend log content with `REDACTED_BY_LITELM`. The `general_settings.redact_tokens_in_spend_logs` flag is **on by default**. Leaving it unset or setting it to `true` enables redaction. Set it explicitly to `false` to opt out.
+LiteLLM replaces known token-shaped secrets in stored spend log content with `REDACTED_BY_LITELM`. The `general_settings.redact_tokens_in_spend_logs` flag is **off by default**. Set it to `true` to enable redaction. Leaving it unset or setting it to `false` stores token-shaped strings as they were sent.
 
 This setting applies only to content retained with `store_prompts_in_spend_logs: true`. It does not enable prompt storage itself. A key or team that [opts out of prompt storage](./ui_logs.md#turn-off-prompt-storage-for-a-key-or-team) still stores no request or response content.
 
 ## Configuration
 
-Enable prompt storage in your `config.yaml` and restart the proxy. Token redaction applies by default, so no additional flag is needed.
+Enable prompt storage and token redaction together in your `config.yaml`, then restart the proxy. Prompt storage alone does not redact anything.
 
 ```yaml
 general_settings:
   store_prompts_in_spend_logs: true
-```
-
-To opt out and keep token-shaped strings in the stored content, set the flag to `false`.
-
-```yaml
-general_settings:
-  store_prompts_in_spend_logs: true
-  redact_tokens_in_spend_logs: false
+  redact_tokens_in_spend_logs: true
 ```
 
 Keep your existing model and database configuration. See [request and response storage](./ui_logs.md#tracking---request--response-content-in-logs-page) for how to enable spend log content.
@@ -36,7 +29,7 @@ Redaction covers string values in the stored request body in `proxy_server_reque
 
 The setting filters the stored copy, not the live payload. The request sent to the provider and the response returned to the client are unchanged. It does not rewrite rows already in the database.
 
-`/v1/responses` follow-ups using `previous_response_id` rebuild history from spend logs, so replayed turns contain the masked value, while `redact_tokens_in_spend_logs: false` preserves the original in new spend logs.
+`/v1/responses` follow-ups using `previous_response_id` rebuild history from spend logs, so replayed turns contain the masked value, while leaving `redact_tokens_in_spend_logs` unset or `false` preserves the original in new spend logs.
 
 ## Token shapes
 
@@ -74,7 +67,7 @@ This pass does not match keywords such as `password`, `Basic` or `Bearer`. Ordin
 
 ## Stored tool result example
 
-With `redact_tokens_in_spend_logs: false`, a tool result can retain a synthetic GitHub token in its stored content.
+With `redact_tokens_in_spend_logs` unset or `false`, a tool result can retain a synthetic GitHub token in its stored content.
 
 ```json
 {
