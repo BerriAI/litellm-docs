@@ -1,5 +1,6 @@
 ---
-title: "v1.105.1 - Batched model usage writes and single spend log on the Responses bridge"
+title: "LiteLLM v1.105.1 fixes SpendLogs rows and daily model usage writes"
+description: "Fixes dropped SpendLogs rows with batched daily model usage writes, and logs spend once for large requests on the chat to Responses bridge."
 slug: "v1-105-1"
 date: 2026-10-14T04:33:53
 authors:
@@ -12,7 +13,7 @@ authors:
     url: https://www.linkedin.com/in/reffajnaahsi/
     image_url: https://pbs.twimg.com/profile_images/1613813310264340481/lz54oEiB_400x400.jpg
   - name: Kerry Lu
-    title: Rust Engineer, LiteLLM
+    title: Software Engineer, LiteLLM
     url: https://github.com/kerrylu-berri
     image_url: https://github.com/kerrylu-berri.png
 hide_table_of_contents: false

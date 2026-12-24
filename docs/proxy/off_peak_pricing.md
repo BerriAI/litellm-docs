@@ -4,7 +4,7 @@ Some providers charge less during fixed clock windows; DeepSeek, for example, ha
 
 ## Daily windows
 
-`off_peak_pricing` is a model pricing key, the same kind of entry as `input_cost_per_token` in the [model cost map](./custom_model_cost_map). Attach it under `model_info` on a deployment:
+`off_peak_pricing` is a model pricing key, the same kind of entry as `input_cost_per_token` in the [model cost map](./model_cost_map). Attach it under `model_info` on a deployment:
 
 ```yaml
 model_list:
@@ -53,4 +53,4 @@ A request is priced by its completion time. A request that starts at the standar
 
 Malformed windows and weekday values never match, so a typo in the schedule bills at the standard rate rather than applying the discount at the wrong time. Verify a new schedule by comparing tracked spend for the same request inside and outside a window, via `/spend/logs` or the usage dashboard.
 
-`off_peak_pricing` works wherever a model pricing entry lives: deployment `model_info` as above, an entry in a [custom hosted cost map](./custom_model_cost_map#option-2-serve-your-own-cost-map), or `litellm.register_model` in the SDK. It is not a [custom pricing override](./custom_pricing), so setting it inside `litellm_params` has no effect.
+`off_peak_pricing` works wherever a model pricing entry lives: deployment `model_info` as above, an entry in a [custom hosted cost map](./keep_prices_up_to_date#serve-your-own-cost-map), or `litellm.register_model` in the SDK. It is not a [custom pricing override](./custom_pricing), so setting it inside `litellm_params` has no effect.

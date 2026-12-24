@@ -1,12 +1,36 @@
+---
+title: Admin UI Quick Start
+sidebar_label: Quick Start
+keywords: [admin ui, proxy dashboard, admin console]
+---
+
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # Quick Start
 
 Create keys, track spend, add models without worrying about the config / CRUD endpoints.
 
 <Image img={require('../../img/litellm_ui_create_key.png')} dark={require('../../img/litellm_ui_create_key_dark.png')} alt="The Virtual Keys page with the Create New Key button" />
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'LiteLLM on GitHub',
+      path: 'BerriAI/litellm',
+      description: 'Explore the open-source AI Gateway repository, quickstart setup, and issue tracker.',
+      href: 'https://github.com/BerriAI/litellm',
+    },
+    {
+      title: 'Latest Releases',
+      path: 'BerriAI/litellm/releases',
+      description: 'Check recent Admin UI updates, container image tags, and release notes.',
+      href: 'https://github.com/BerriAI/litellm/releases',
+    },
+  ]}
+/>
 
 ## Quick Start
 
@@ -29,11 +53,9 @@ litellm --config /path/to/config.yaml
 http://0.0.0.0:4000/ui # <proxy_base_url>/ui
 ```
 
-### 3. Get Admin UI Link on Swagger
+### 3. Open the Admin UI from the API reference
 
-Your Proxy Swagger is available on the root of the Proxy: e.g.: `http://localhost:4000/`
-
-<Image img={require('../../img/ui_link.png')} alt="Swagger page with the Admin UI link" />
+Open your proxy's API reference at `http://localhost:4000/` and select the Admin Panel link in the introduction.
 
 ### 4. Sign in for the first time
 
@@ -82,6 +104,32 @@ ROOT_REDIRECT_URL="/ui"       # Redirect root path (/) to /ui
 
 By default, `DOCS_URL` is `"/"`, so this setting is only needed when you've changed `DOCS_URL` to a different path.
 
+## Keep a break-glass admin account for SSO outages
+
+If your admins normally sign in with SSO and `disable_env_credential_login` is on, keep one shared `proxy_admin` database user with a password for the times your SSO provider is down, and store its email and password in your password vault. It signs in at `/fallback/login` with its email as the username. `disable_env_credential_login` does not block it, because that setting turns off only the `UI_USERNAME`/`UI_PASSWORD` and master key login, while database users with a password keep signing in. Give it an email that no account in your SSO provider uses, since an SSO sign-in with the same email is matched to this user and can change its role.
+
+The simplest way to create it is from the dashboard while signed in as an admin. Go to `Internal Users` -> `+ Invite User`, enter an email such as `breakglass-admin@example.com`, and set `Global Proxy Role` to `Admin (All Permissions)`. Without SSO, open the invitation link it shows to set the password. With SSO configured, that link only signs the user in through SSO, so open the actions menu on the new user's row in `Internal Users`, choose `Reset password`, and open that link to set the password instead. Open the link in a private window, since setting the password signs that browser in as the new account. A password set through either link is ready to use, with no forced change at first sign-in.
+
+You can also create it over the API with the master key. `/user/new` does not accept a password, so set it with `/user/update`, and pass `"auto_create_key": false` so `/user/new` does not also create an admin API key for this user:
+
+```bash
+curl -X POST "$PROXY_BASE_URL/user/new" \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"user_id": "breakglass-admin", "user_email": "breakglass-admin@example.com", "user_role": "proxy_admin", "auto_create_key": false}'
+
+curl -X POST "$PROXY_BASE_URL/user/update" \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"user_id": "breakglass-admin", "password": "<password>"}'
+```
+
+The password must pass the proxy's password policy, by default at least 12 characters with an uppercase letter, a lowercase letter, a digit, and a special character, or `/user/update` answers 400. From v1.104.0, a password an admin sets with `/user/update` must be changed at first sign-in. The dashboard opens the Change Password page, and until the password is changed the session can only change it or sign out. So sign in once at `/fallback/login` right after creating the account, choose the final password there, and save that one in the vault.
+
+Test the account before you need it. Sign out, open `/fallback/login`, and sign in with the vault credentials. You should land in the dashboard as an admin. To rotate the password later, sign in as the account and use `Change Password` in the account menu (from v1.104.0), or have another admin open `Reset password` on its row in `Internal Users`, then update the vault.
+
+This account cannot sign in when `disable_password_login_when_sso_enabled` is on, since that setting rejects every username/password login once SSO is fully configured, so leave it off if you rely on a break-glass account. Failed sign-ins on it count toward the [sign-in limit](#limit-failed-sign-in-attempts) below.
+
 ## Limit failed sign-in attempts
 
 Failed username and password sign-ins to the Admin UI are counted per source address. More than 10 wrong passwords from one address within 60 seconds, across all usernames, blocks that address for 5 minutes. Accounts are never locked: the same username can still sign in from any other address. Half the address limit (5 by default) is the allowance for a single username from that address. Going over it blocks only that address and username pair, and its further failures no longer count toward the address, so one script stuck on one account does not lock out everyone else behind a shared office address.
@@ -125,7 +173,7 @@ For detailed information on model management, see [Model Management](./model_man
 For information on sharing models and agents, see [AI Hub](./ai_hub.md).
 
 :::tip[Sync Model Pricing Data]
-[Sync model pricing data from GitHub](./sync_models_github.md) to keep your model cost information current.
+[Sync model pricing data from GitHub](./keep_prices_up_to_date.md) to keep your model cost information current.
 :::
 
 ## Disable Admin UI

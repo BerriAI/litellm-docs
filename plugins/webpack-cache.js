@@ -83,25 +83,28 @@ function logCacheSizes(phase, siteDir) {
 }
 
 module.exports = function webpackCachePlugin(context) {
+  // Rspack never reads webpack's cache, but a restored build cache still carries
+  // the old one (1.90 GB), which every build would otherwise keep re-uploading.
+  if (context.siteConfig.future?.experimental_faster?.rspackBundler) {
+    fs.rmSync(path.join(context.siteDir, 'node_modules/.cache/webpack'), {recursive: true, force: true});
+  }
   logCacheSizes('before build', context.siteDir);
   return {
     name: 'webpack-cache',
     postBuild() {
       logCacheSizes('after build', context.siteDir);
     },
-    configureWebpack(config, isServer) {
-      // Docusaurus names its production compilers "client" and "server".
-      // Avoid overlapping their peak allocations on the 8 GB build machine.
+    configureWebpack(config) {
+      // The client and server compilers run together. The 16 GB build machine
+      // has room for both; a build peaks near 10 GB.
       const production = config.mode === 'production';
-      const buildOptions = production
-        ? {parallelism: 16, ...(isServer ? {dependencies: ['client']} : {})}
-        : {};
-      if (!config.cache || typeof config.cache !== 'object' || config.cache.type !== 'filesystem') return buildOptions;
+      // Rspack runs without a persistent cache, so only webpack reaches the rest.
+      if (!config.cache || typeof config.cache !== 'object' || config.cache.type !== 'filesystem') return {};
 
       // Webpack's default maxAge retains unused entries for 60 days, letting the cache exceed Vercel's 1.50 GB build-cache limit; Vercel then discards the whole cache.
       const cache = {...config.cache, maxAge: 60 * 60 * 1000,
         ...(production ? {compression: 'gzip', maxMemoryGenerations: 0, allowCollectingMemory: true} : {})};
-      return {...buildOptions, cache, mergeStrategy: {cache: 'replace'}};
+      return {cache, mergeStrategy: {cache: 'replace'}};
     },
   };
 };

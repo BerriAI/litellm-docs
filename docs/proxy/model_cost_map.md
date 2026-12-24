@@ -1,6 +1,10 @@
 # Model Cost Map
 
-LiteLLM prices every request from its model cost map, [`model_prices_and_context_window.json`](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json). Each entry maps a model to its rates, context limits, and capabilities. The raw JSON is large enough that GitHub will not render it, so browse the same data at [models.litellm.ai](https://models.litellm.ai/), which lists every model with its prices, context window, and supported features and lets you search by model name or provider. The proxy fetches the latest map from GitHub at startup, so new models and price changes arrive without upgrading LiteLLM. To change a price for your own deployment, see [Custom LLM Pricing](./custom_pricing) and [Custom Model Cost Map](./custom_model_cost_map).
+LiteLLM prices every request from its model cost map, [`model_prices_and_context_window.json`](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json). Each entry maps a model to its rates, context limits, and capabilities. The raw JSON is large enough that GitHub will not render it, so browse the same data at [models.litellm.ai](https://models.litellm.ai/), which lists every model with its prices, context window, and supported features and lets you search by model name or provider. The proxy fetches the latest map from GitHub at startup, so new models and price changes arrive without upgrading LiteLLM. To change a price for your own deployment, see [Custom LLM Pricing](./custom_pricing) and [Serve your own cost map](./keep_prices_up_to_date#serve-your-own-cost-map). To get new models, price changes and deprecations in Slack or an RSS reader, see [Subscribe to Model and Price Updates](./model_updates_feed).
+
+For each non-price field an entry can carry (e.g. capability flags, context limits, reasoning effort levels) see [Model Cost Map Field Reference](./model_cost_map_fields).
+
+The map also contains [fallback generalizations](../fallback_generalizations.md) for new IDs. These rules infer providers and capability defaults when exact entries are missing. The shipped rules contain no prices, so add verified rates before relying on cost tracking for an unmapped model.
 
 ## Every price is USD per billable unit
 
@@ -15,7 +19,7 @@ Every price in the map is in US dollars for one unit of what the provider bills.
 | `input_cost_per_query` | USD per search or tool query | `0.005` is $5 per 1,000 queries |
 | `input_cost_per_character` | USD per input character | `1.5e-05` is $15 per 1M characters |
 
-Variants of a rate keep the same unit and add a suffix. `_batches`, `_priority` and `_flex` are the batch and service-tier rates, `_above_200k_tokens` and `_above_272k_tokens` are long-context rates that apply once the prompt crosses that size, and `cache_creation_input_token_cost_above_1hr` is the 1-hour prompt cache write rate.
+Variants of a rate keep the same unit and add a suffix. `_batches`, `_priority` and `_flex` are the batch and service-tier rates, `_above_200k_tokens` and `_above_272k_tokens` are long-context rates that apply once the prompt crosses that size, `cache_creation_input_token_cost_above_1hr` is the 1-hour prompt cache write rate (Anthropic), and `cache_creation_input_token_cost_above_12hr` is the 12-hour prompt cache write rate (OpenAI GPT-5.6 and newer on `/responses`).
 
 To convert a vendor's "$X per 1M tokens" price into a cost map value, divide by 1,000,000. For example, $2.50 per 1M tokens is `2.5e-06`.
 

@@ -1,12 +1,26 @@
+---
+keywords: [guardrails, configure guardrails, guardrails setup]
+title: "LLM Guardrails on LiteLLM AI Gateway: Quick Start"
+sidebar_label: "Guardrails - Quick Start"
+description: "Add prompt injection detection and PII masking to the LiteLLM AI Gateway: define guardrails in config.yaml, pick a mode and set default-on rules."
+---
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # Guardrails - Quick Start
 
 Setup Prompt Injection Detection, PII Masking on LiteLLM Proxy (AI Gateway)
 
 To see where guardrails and the rest of the gateway stand against the OWASP Top 10 for LLM Applications 2026, read the [OWASP LLM Top 10 mapping](../security_owasp_llm_top10).
+
+<GitHubSourceCard
+  title="Guardrails Source & Integrations"
+  path="litellm/proxy/guardrails"
+  description="Inspect built-in guardrail adapters, PII masking hooks, and custom guardrail base classes."
+  href="https://github.com/BerriAI/litellm/tree/main/litellm/proxy/guardrails"
+/>
 
 ## 1. Define guardrails on your LiteLLM config.yaml
 
@@ -83,7 +97,7 @@ For generic guardrail APIs you can also set **static headers** (`headers`: key/v
 - `pre_call` Run **before** LLM call, on **input**
 - `post_call` Run **after** LLM call, on **input & output**
 - `during_call` Run **during** LLM call, on **input** Same as `pre_call` but runs in parallel as LLM call.  Response not returned until guardrail check completes
-- `logging_only` Scan logged input and output without changing the client response. Support depends on the guardrail integration
+- `logging_only` Scan logged input and output after the call finishes, on the background logging worker, without changing the client response or adding latency to it. Support depends on the guardrail integration
 - A list of the supported values to run multiple modes, e.g. `mode: [pre_call, post_call]`
 
 ### Run on streaming or non-streaming requests only with `stream_scope`
@@ -164,12 +178,15 @@ A `stream_scope` value other than `streaming`, `non_streaming` or `both` (or a m
 
 ### Observe only one direction with `logging_only_scope`
 
+A `logging_only` scan runs after the call finishes, inside the proxy's success logging on the background logging worker, so the client request never waits for it and its latency does not reach the response. The worker's `LOGGING_WORKER_CONCURRENCY`, `LOGGING_WORKER_MAX_TIME_PER_COROUTINE` and `LOGGING_WORKER_MAX_QUEUE_SIZE` settings in [config settings](/docs/proxy/config_settings) bound how many scans run at once and how long one request's logging may take.
+
 A `logging_only` guardrail observes the request and the response by default. Set `logging_only_scope` under the guardrail's `litellm_params` to choose which direction the scan observes:
 
 - `input` — scan only the request
 - `output` — scan only the response
-- `both` — scan both directions (the default directions)
 - unset / `null` (default): scans both directions and keeps the pre-existing behavior, so existing deployments are unchanged
+
+`both` is not a value. Leaving the scope unset already scans both directions, and a `both` value is logged and ignored at startup and rejected with `422` on create and update.
 
 ```yaml
 guardrails:
@@ -198,31 +215,33 @@ guardrails:
       logging_only_scope: output
       api_base: os.environ/GUARDRAIL_API_BASE
       default_on: true
-
-  # explicitly scans both directions
-  - guardrail_name: "observe-both"
-    litellm_params:
-      guardrail: generic_guardrail_api
-      mode: logging_only
-      logging_only_scope: both
-      api_base: os.environ/GUARDRAIL_API_BASE
-      default_on: true
 ```
 
 The scan never blocks or changes the client call in any of these cases; each verdict, including a would-block verdict, is recorded in `guardrail_information` on the spend log and counted in the Guardrails Monitor.
 
 #### If the input scan fails
 
-In `logging_only` mode nothing is actually blocked, so a request the input scan flags still reaches the model and the conversation continues. The scope decides whether the response is still observed:
+In `logging_only` mode nothing is actually blocked, so a request the input scan flags still reaches the model and the conversation continues. `logging_only_continue_on_input_failure` decides whether the response is still observed:
 
-- **Scope unset** (default): if the input scan fails (the guardrail errors, or returns a verdict that would have blocked the call), the output scan is skipped and only the input verdict/error is logged. This is the pre-existing behavior, unchanged for existing deployments.
-- **Explicit `both`**: the input failure is logged as a warning and the response is **still scanned**, so you get both verdicts. Since nothing is blocked in `logging_only` mode, explicit `both` keeps watching the responses of flagged conversations.
+- **Unset or `false`** (default): if the input scan fails (the guardrail errors, or returns a verdict that would have blocked the call), the output scan is skipped and only the input verdict/error is logged. This is the pre-existing behavior, unchanged for existing deployments.
+- **`logging_only_continue_on_input_failure: true`**: the input failure is logged as a warning and the response is **still scanned**, so you get both verdicts. Since nothing is blocked in `logging_only` mode, this keeps watching the responses of flagged conversations.
 
-`input` and `output` only ever scan one direction, so this distinction applies to unset and `both`.
+```yaml
+guardrails:
+  - guardrail_name: "observe-both-verdicts"
+    litellm_params:
+      guardrail: generic_guardrail_api
+      mode: logging_only
+      logging_only_continue_on_input_failure: true
+      api_base: os.environ/GUARDRAIL_API_BASE
+      default_on: true
+```
+
+`input` and `output` only ever scan one direction, so the flag is ignored when `logging_only_scope` is set.
 
 #### Validation
 
-- A `logging_only_scope` value other than `input`, `output` or `both` is rejected with `422` on create and update.
+- A `logging_only_scope` value other than `input` or `output` is rejected with `422` on create and update.
 - A scope the guardrail cannot use (`logging_only_scope` set without `logging_only` in `mode`, or `input`/`output` on a guardrail that runs its own logging hook) returns `400` on create, and `422` on an update that sets such a scope. The rejected write is rolled back, so the stored guardrail keeps its previous configuration.
 - At startup, whether loaded from a config file or a stored database row, an invalid `logging_only_scope` is ignored with an error log and the guardrail keeps its configured mode.
 
@@ -235,6 +254,10 @@ Editing a guardrail (for example, a description-only PUT) no longer reorders gua
 ### Skip system messages in guardrail evaluation
 
 You can stop guardrails from scanning `role: system` content while still sending the full `messages` list to the model.
+
+Since v1.103.0, guardrails on Anthropic `/v1/messages` also scan the top-level `system` prompt. Claude Desktop and Cowork send a long system prompt with every request, and a strict prompt-attack filter, such as a Bedrock guardrail's `PROMPT_ATTACK` filter, can block it even when the user's own text is harmless. Set this flag to keep that prompt out of the scan.
+
+On `/v1/messages` the flag skips only the top-level `system` prompt. A `role: system` entry inside `messages` is client input, so guardrails scan it even with the flag set. Claude Code sends these entries mid-conversation, for example its environment details and corrections typed while a tool runs. To keep them out of a Bedrock guardrail's scan, set [`experimental_use_latest_role_message_only: true`](./bedrock#experimental-only-send-latest-user-message) on the guardrail.
 
 **Global**, in `litellm_settings`:
 
@@ -279,7 +302,7 @@ litellm_settings:
 
 ### Where the skip flags apply
 
-**Where these apply:** The **unified** guardrail path (providers that implement `apply_guardrail` and run through LiteLLM’s message translation layer) on **OpenAI Chat Completions** (`/v1/chat/completions`) and **Anthropic Messages** (`/v1/messages`). Examples include Presidio, Bedrock guardrails, `litellm_content_filter`, OpenAI Moderation, Generic Guardrail API, and custom code guardrails that define `apply_guardrail`. **Lakera v2** also honors both flags, despite running via a direct hook rather than the unified path; see [Lakera AI](./lakera_ai#supported-params).
+**Where these apply:** The **unified** guardrail path (providers that implement `apply_guardrail` and run through LiteLLM's message translation layer) on **OpenAI Chat Completions** (`/v1/chat/completions`), **Anthropic Messages** (`/v1/messages`), and [realtime sessions](./realtime_guardrails#choose-which-messages-a-guardrail-screens). Examples would be Presidio, Bedrock guardrails, `litellm_content_filter`, OpenAI Moderation, the Generic Guardrail API, and custom code guardrails that define `apply_guardrail`. **Lakera v2** also respects both flags on Chat Completions and Anthropic Messages, even though it's running via a direct hook rather than the unified path (see [Lakera AI](./lakera_ai#supported-params)). **hide-secrets** respects `skip_tool_message_in_guardrail` on those two routes in the same way, but not the system message flag (see [Secret Detection](./secret_detection#skip-tool-results)). Neither of these runs on realtime sessions.
 
 **Where these do *not* apply:** Other guardrails that run only via direct hooks on the raw request (e.g. Aporia, DynamoAI, Javelin, Lasso, Pangea, Model Armor, Azure Content Safety hooks, Guardrails AI, AIM, Cato Networks, tool permission, MCP security). These flags also do not apply to other routes until those endpoints use the same translation layer (e.g. Responses API, embeddings, speech).
 
@@ -290,6 +313,39 @@ Need to distribute guardrail requests across multiple accounts or regions? See [
 - Load balancing across multiple AWS Bedrock accounts (useful for rate limit management)
 - Weighted distribution across guardrail instances
 - Multi-region guardrail deployments
+
+### Refuse to start when a guardrail fails to load
+
+<SinceVersion v="1.116.0" />
+
+By default, when a guardrail in `config.yaml` fails its configuration checks, for example because a PANW Prisma AIRS guardrail has no API key, its `mode` is not supported, or one of its `litellm_params` has an invalid value, the proxy logs `Skipping guardrail '<name>': invalid configuration, proxy is starting WITHOUT this guardrail` and starts anyway. Traffic is then served without that guardrail, even when it is `default_on: true` or a request names it. A guardrail that fails at startup with any other kind of error already stops the proxy, with or without this setting. Guardrails that read their API key only on the first request, such as Lakera, load without a key, so the missing key shows up as a request error instead.
+
+Set `fail_startup_on_invalid_guardrail: true` under `general_settings` to make the proxy refuse to start instead. The startup error names every guardrail that failed and says why each one failed. With the setting on, an invalid or misplaced `logging_only_scope`, `logging_only_continue_on_input_failure`, or `scan_tool_descriptions_as_text`, or an invalid `stream_scope`, which the proxy would otherwise log and ignore, also stops startup. For example, a `logging_only_scope` on a guardrail whose `mode` has no `logging_only` stops startup.
+
+```yaml
+general_settings:
+  fail_startup_on_invalid_guardrail: true
+
+guardrails:
+  - guardrail_name: panw-prisma-airs
+    litellm_params:
+      guardrail: panw_prisma_airs
+      mode: pre_call
+      api_key: os.environ/PANW_PRISMA_AIRS_API_KEY
+      profile_name: my-security-profile
+      default_on: true
+```
+
+If `PANW_PRISMA_AIRS_API_KEY` is not set, the proxy stops during startup, and its log shows these lines.
+
+```text
+litellm.proxy.guardrails.init_guardrails.GuardrailInitializationError: Guardrail 'panw-prisma-airs' failed to initialize and general_settings.fail_startup_on_invalid_guardrail is true, so the proxy will not start: PANW Prisma AIRS: api_key is required. Set it via config or PANW_PRISMA_AIRS_API_KEY environment variable.
+ERROR:    Application startup failed. Exiting.
+```
+
+With `--num_workers` above 1, the parent process can exit with code 0 once its workers fail (seen with uvicorn 0.52.4), so check the log as well as the exit code.
+
+`litellm --config config.yaml --validate_config` fails with the same error, so you can catch a broken guardrail in CI before you deploy. The setting covers guardrails defined in the config file, not guardrails stored in the database. It does not check keys a guardrail does not recognize, so a misspelled `default_on`, or an `os.environ/` reference for it whose variable is unset, still loads the guardrail, which then runs only on requests that name it. Set it in `config.yaml`, because the proxy reads it before it connects to its database, so `/config/update` and `/config/field/update` refuse it with a 400. The value must read as a boolean. With an `os.environ/` reference, set the variable to `true` or `false`. An unset variable, or a value that does not read as a boolean, such as `enabled`, stops startup.
 
 ## 2. Start LiteLLM Gateway
 
@@ -303,16 +359,16 @@ litellm --config config.yaml --detailed_debug
 
 
 
-Expect this to fail since since `ishaan@berri.ai` in the request is PII
+Expect this to fail since since `bob@example.com` in the request is PII
 
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-npnwjPQciVRok5yNZgKmFQ" \
+  -H "Authorization: Bearer sk-your-key" \
   -d '{
     "model": "{{openai_small}}",
     "messages": [
-      {"role": "user", "content": "hi my email is ishaan@berri.ai"}
+      {"role": "user", "content": "hi my email is bob@example.com"}
     ],
     "guardrails": ["aporia-pre-guard", "aporia-post-guard"]
   }'
@@ -347,7 +403,7 @@ Expected response on failure
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-npnwjPQciVRok5yNZgKmFQ" \
+  -H "Authorization: Bearer sk-your-key" \
   -d '{
     "model": "{{openai_small}}",
     "messages": [
@@ -383,11 +439,11 @@ In this request, the guardrail `aporia-pre-guard` will run on every request beca
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-npnwjPQciVRok5yNZgKmFQ" \
+  -H "Authorization: Bearer sk-your-key" \
   -d '{
     "model": "{{openai_small}}",
     "messages": [
-      {"role": "user", "content": "hi my email is ishaan@berri.ai"}
+      {"role": "user", "content": "hi my email is bob@example.com"}
     ]
   }'
 ```
@@ -417,11 +473,11 @@ Pass `guardrails` to your request body to test it
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-npnwjPQciVRok5yNZgKmFQ" \
+  -H "Authorization: Bearer sk-your-key" \
   -d '{
     "model": "{{openai_small}}",
     "messages": [
-      {"role": "user", "content": "hi my email is ishaan@berri.ai"}
+      {"role": "user", "content": "hi my email is bob@example.com"}
     ],
     "guardrails": ["aporia-pre-guard", "aporia-post-guard"]
   }'
@@ -550,11 +606,11 @@ Send `mock_response` to test guardrails without making an LLM call. More info on
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-npnwjPQciVRok5yNZgKmFQ" \
+  -H "Authorization: Bearer sk-your-key" \
   -d '{
     "model": "{{openai_small}}",
     "messages": [
-      {"role": "user", "content": "hi my email is ishaan@berri.ai"}
+      {"role": "user", "content": "hi my email is bob@example.com"}
     ],
     "mock_response": "This is a mock response",
     "guardrails": ["aporia-pre-guard", "aporia-post-guard"]
@@ -684,25 +740,33 @@ curl --location 'http://0.0.0.0:4000/key/update' \
     --header "Authorization: Bearer $LITELLM_API_KEY" \
     --header 'Content-Type: application/json' \
     --data '{
-        "key": "sk-jNm1Zar7XfNdZXp49Z1kSQ",
+        "key": "sk-your-key",
         "guardrails": ["aporia-pre-guard", "aporia-post-guard"]
 }'
 ```
 
+<SinceVersion v="1.111.0" />
 
+Guardrail names are checked when they are saved. `/key/generate`, `/key/service-account/generate`, `/key/update`, `/key/regenerate`, `/team/new`, `/team/update`, `/user/new`, `/project/new` and `/project/update` return a 400 for a name that is neither loaded from config.yaml nor an active guardrail in the database, whether it is sent as `guardrails` or as `metadata.guardrails`. `/v2/guardrails/list` shows the valid names. Only the names a request adds are checked, so an edit that resends a stored name whose guardrail has since been deleted still succeeds. A `metadata.guardrails` value that is not a list of names is also rejected with a 400. The team setting `{"modify_guardrails": false}`, described in [Disable team from turning on/off guardrails](#disable-team-from-turning-onoff-guardrails), is still accepted.
+
+```json
+{
+  "error": "Unknown guardrail(s): aporia-pre-guardd. Create the guardrail first, or check the name against /v2/guardrails/list."
+}
+```
 
 **Step 2** Test it with new key
 
 ```shell
 curl --location 'http://0.0.0.0:4000/chat/completions' \
-    --header 'Authorization: Bearer sk-jNm1Zar7XfNdZXp49Z1kSQ' \
+    --header 'Authorization: Bearer sk-your-key' \
     --header 'Content-Type: application/json' \
     --data '{
     "model": "{{openai_small}}",
     "messages": [
         {
         "role": "user",
-        "content": "my email is ishaan@berri.ai"
+        "content": "my email is bob@example.com"
         }
     ]
 }'
@@ -798,7 +862,7 @@ model_list:
       api_key: os.environ/ANTHROPIC_API_KEY
       api_base: https://api.anthropic.com/v1
       guardrails: ["azure-text-moderation"]
-  - model_name: openai-gpt-4o
+  - model_name: openai-{{openai_large}}
     litellm_params:
       model: openai/{{openai_large}}
 
@@ -867,12 +931,6 @@ curl --location 'http://0.0.0.0:4000/chat/completions' \
 }
 ```
 
-Expect to NOT see `+1 412-612-9992` in your server logs on your callback. 
-
-:::info
-The `pii_masking` guardrail ran on this request because api key=sk-jNm1Zar7XfNdZXp49Z1kSQ has `"permissions": {"pii_masking": true}`
-:::
-
 ## Specification
 
 ### `guardrails` Configuration on YAML
@@ -886,7 +944,8 @@ guardrails:
       api_key: string          # Required: API key for the guardrail service
       api_base: string         # Optional: Base URL for the guardrail service
       default_on: boolean      # Optional: Default False. When set to True, will run on every request, does not need client to specify guardrail in request
-      logging_only_scope: string # Optional: "input" (request only), "output" (response only), or "both" (both directions). Unset scans both directions and keeps the pre-existing behavior
+      logging_only_scope: string # Optional: "input" (request only) or "output" (response only). Unset scans both directions and keeps the pre-existing behavior
+      logging_only_continue_on_input_failure: boolean # Optional: when true, a flagged or failing logging_only request scan is logged and the response is still scanned. Ignored when logging_only_scope is set
     guardrail_info:            # Optional[Dict]: Additional information about the guardrail
       
 ```

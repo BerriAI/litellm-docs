@@ -1,5 +1,6 @@
 ---
-title: "v1.103.0 - Config File Ownership, Fuse Routing & Gateway Hardening"
+title: "LiteLLM v1.103.0 adds Fuse V2, TypeSafe Jev and config file ownership"
+description: "Adds Fuse V2 routing, per-model Fast mode and 408 models. The proxy now ignores database values for keys that config.yaml sets."
 slug: "v1-103-0"
 date: 2026-09-27T00:00:00
 authors:
@@ -50,6 +51,8 @@ pip install litellm==1.103.0
 These callouts cover changes to behavior available in `v1.102.0`, the previous stable release
 
 **This release adds an index on `LiteLLM_SpendLogs`, which blocks spend log writes while it builds at startup.** On a large table that can take a long time. To avoid this, build the index yourself before upgrading with `CONCURRENTLY`, which does not block writes. The migration then finds it and skips the build. See [PR #37983](https://github.com/BerriAI/litellm/pull/37983)
+
+Upgrading to [`v1.103.11`](/release_notes/v1.103.11/v1-103-11), [`v1.104.9`](/release_notes/v1.104.9/v1-104-9), or [`v1.105.0`](/release_notes/v1.105.0/v1-105-0) and later instead builds the `LiteLLM_SpendLogs` indexes automatically, so you can skip the manual steps below. The [migration job](/docs/proxy/database_migrations#run-the-migration-job) builds them after migrations run, and a proxy that runs its own migrations builds them in the background once it serves. The build does not block spend log writes, works on partitioned and non-partitioned tables, and reuses an index you already built by hand. See [PR #43948](https://github.com/BerriAI/litellm/pull/43948), [PR #50856](https://github.com/BerriAI/litellm/pull/50856) and [PR #50823](https://github.com/BerriAI/litellm/pull/50823). Use the steps below only if you upgrade to an earlier version
 
 ```sql
 SET statement_timeout = 0;

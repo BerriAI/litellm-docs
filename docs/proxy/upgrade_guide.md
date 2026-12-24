@@ -1,76 +1,104 @@
 ---
 title: Upgrade Guide
-description: How to plan and run a LiteLLM Proxy upgrade, including how database migrations run and how long they take at production scale.
+description: Upgrade LiteLLM without downtime. Prepare a rolling deployment, protect active streams, verify the new version, and keep a rollback path.
+toc_max_heading_level: 2
 ---
 
-# Upgrade Guide
+# Upgrade LiteLLM with zero downtime
 
-Upgrading LiteLLM Proxy means rolling out a new image and letting it bring the database schema up to date. The image swap is quick; the database work is what needs planning, because its cost depends on how large your tables are and on what the new release changes. This page covers how to prepare, how migrations run, and how long to expect them to take.
+## Overview
 
-## Before you upgrade
+Keep the current version serving until replacements are ready. Route new requests to healthy instances and let active requests finish before retiring old instances.
 
-Read the [release notes](/release_notes) for every version between the one you run and the one you are moving to, and look for anything marked as a breaking change or a database change. Pin the exact image tag you are moving to rather than a floating tag such as `main-latest`, so every pod in the rollout runs the same code.
+**Prepare → Migrate if needed → Roll out and drain → Verify**
 
-How you pick the new version depends on how you deploy. With Docker or Helm, set the image tag to the release you want. With the [Terraform modules](./deploy.md#deploy-with-terraform-aws-and-gcp), bump the module `version` instead; each module version defaults all four component images to the same LiteLLM release, so leave the image inputs alone unless you deliberately pin something else.
+Use rolling deployments for routine upgrades, [blue/green](./deploy/ha/blue_green.md) to test a full replacement before cutover, or a [canary](./deploy/ha/canary.md) to shift traffic gradually.
 
-Take a backup or snapshot of the database first. Migrations only move forward, so restoring that backup is how you go back if an upgrade has to be reversed. If your spend log table is large, run the upgrade once against a restored copy of production before doing it for real; it is the only way to get a firm duration for your hardware and data, and it shows you exactly which migrations will apply.
+## Before you start {#before-you-upgrade}
 
-## How migrations run
+| Check | Required for this workflow |
+| --- | --- |
+| Availability | At least two healthy instances behind a load balancer, an autoscaler minimum of two, and spare compute/database connections for replacements. |
+| Release | Pin the image and chart/module versions. Review [release notes](/release_notes) for every version you cross. Save the current image and configuration. |
+| Shared state | Keep the same database, Redis, authentication settings, and `LITELLM_SALT_KEY`. See [production configuration](./prod.md). |
+| Rehearsal | Back up the database. Test both versions against a migrated production-sized copy, and test a long stream during instance replacement. |
 
-By default every proxy pod runs `prisma migrate deploy` when it starts, and only one of them does the work at a time: the others wait on a database lock and then find nothing left to apply. Once migrations finish, the pod starts serving and builds the request log indexes in the background. Larger deployments usually move this out of the pods into the [Helm PreSync migrations job](./prod.md#run-migrations-from-the-helm-presync-hook) and set `DISABLE_SCHEMA_UPDATE=true` on the pods, so a rollout waits for one job instead of racing pods against each other. See [Use prisma migrate deploy](./prod.md#use-prisma-migrate-deploy) for how migrations ship with each release.
+## 1. Configure a rolling deployment
 
-## Database migrations
+Merge this into your [Helm values](./deploy/helm.md), preserving existing `extraEnv` entries. This HPA example assumes a **600-second request limit**; adjust timeouts for your longest request, including streams.
 
-### What takes time
-
-Each migration falls into one of two groups, and only the second depends on how much data you have.
-
-Most migrations only change schema: they add a table, add a nullable column, add a column with a constant default, or add an index to a small table. On PostgreSQL 11 or later, adding a column, even one with a default, updates the catalog without touching existing rows, so these finish in milliseconds whether `LiteLLM_SpendLogs` is empty or holds a year of traffic. The fixed cost of an upgrade made up of these migrations is starting the Prisma CLI and checking migration state, roughly 15 seconds, regardless of how many migrations are pending.
-
-The second group reads or rewrites every row of a table, so its time grows with the table. Building an index on `LiteLLM_SpendLogs`, changing a column's type, adding a constraint that must be validated, and backfilling data with `UPDATE` are in this group. LiteLLM builds the request log indexes on `LiteLLM_SpendLogs` with `CREATE INDEX CONCURRENTLY` after the migrations finish, which keeps spend log writes flowing during the build. A migration that builds a plain `CREATE INDEX` on a large table, or rewrites one, holds a lock that stops spend log writes for the whole time it runs.
-
-`LiteLLM_SpendLogs` is the table that grows. At 100 requests per second it gains roughly 3 billion rows a year, and at 10,000 requests per second hundreds of billions, which is tens of GB to tens of TB on disk depending on whether you store request and response bodies. The daily spend tables, keys, teams, and users stay small enough that operations on them take seconds at any traffic level.
-
-### Expected duration
-
-The table below gives expected times by the size of `LiteLLM_SpendLogs` (`pg_total_relation_size`, table plus indexes) for each kind of work. The 10 GB row is measured; the larger rows are extrapolated from it and from a 35 GB table, where the request log index build took 2 minutes 12 seconds. The plain index and rewrite estimates also apply the slowdown described below.
-
-The columns are the kinds of work described above. "Request log indexes" is the concurrent build LiteLLM runs after migrations, during which spend log writes continue. "Plain index" is one `CREATE INDEX` on `LiteLLM_SpendLogs` inside a migration, which blocks spend log writes while it runs. "Table rewrite" is a migration that rewrites the table, such as a column type change, which blocks reads and writes.
-
-| Table size | Schema only | Request log indexes | Plain index | Table rewrite |
-|---|---|---|---|---|
-| 10 GB (measured) | about 15 s | about 20 s | 4 to 8 s | about 1 min |
-| 100 GB (estimate) | about 15 s | about 6 min | 1 to 2 min | about 15 min |
-| 1 TB (estimate) | about 15 s | about 1 h | 10 to 20 min | about 2.5 h |
-| 10 TB (estimate) | about 15 s | about 10 h | 1.5 to 3.5 h | about 1 day |
-
-The measurements come from PostgreSQL 14 on an 8 vCPU, 32 GB machine with the database on local disk, default `maintenance_work_mem`, and no other traffic, using synthetic spend log rows without stored request or response bodies. Per GB, the index build ran about 1.7 times slower on the 35 GB table than on the 10 GB one, once the table no longer fit in memory, so read the estimates as a floor rather than a ceiling. Network attached storage, a busy primary, or a smaller instance will be slower. Rows that store request and response bodies are larger, so the same number of requests makes a bigger table. When you need a firm figure, time the upgrade against a restored copy of your production database.
-
-The request log index build does not delay a proxy that runs its own migrations: it runs in the background once the proxy is serving, and a build that is interrupted resumes on the next start. The [Helm migrations job](./prod.md#run-migrations-from-the-helm-presync-hook) is different. It builds the indexes before it exits, and the chart stops it after `migrationJob.activeDeadlineSeconds` (default 1800 seconds), so on a table of several hundred GB or more raise that value, and the `--timeout` of `helm upgrade`, to cover the request log indexes column above.
-
-Schema only migrations are the common case, and most upgrades contain nothing else. The two right hand columns are what to look for before upgrading a large deployment, because they hold a lock on `LiteLLM_SpendLogs` for the whole time they run.
-
-### Check what an upgrade will apply
-
-To see which migrations your database already has, query the Prisma migration history:
-
-```sql
-SELECT migration_name, finished_at
-FROM "_prisma_migrations"
-ORDER BY finished_at DESC
-LIMIT 10;
+```yaml title="values.yaml"
+gateway:
+  hpa:
+    minReplicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  terminationGracePeriodSeconds: 650
+  extraEnv:
+    - name: GRACEFUL_SHUTDOWN_TIMEOUT
+      value: "610"
+  lifecycle:
+    preStop:
+      exec:
+        command: ["sh", "-c", "sleep 10"]
 ```
 
-Every migration in the [`litellm-proxy-extras` migrations folder](https://github.com/BerriAI/litellm/tree/main/litellm-proxy-extras/litellm_proxy_extras/migrations) for the target version that is not in that list will run. Open the `migration.sql` of each one and look for statements that touch `LiteLLM_SpendLogs`: a `CREATE INDEX` without `CONCURRENTLY`, `ALTER COLUMN ... TYPE`, `ADD CONSTRAINT`, or `UPDATE` means the upgrade will take time proportional to that table and will block writes to it while it runs, so schedule it in a maintenance window. If the only statements are `CREATE TABLE`, `ADD COLUMN`, and indexes on other tables, expect the fixed cost above.
+**These settings apply to new pods.** Check the existing pods' shutdown settings before replacement. If they cannot drain your longest requests, start replacement capacity, remove old pods from new traffic, and let active requests finish before terminating them.
 
-### Keep migrations fast
+Keep the chart's [`/health/readiness` probe](./health.md#probe-endpoints) enabled. With KEDA, set `gateway.keda.minReplicaCount: 2`; without autoscaling, set `gateway.replicaCount: 2`. Apply equivalent settings to separate backend/UI components.
 
-The most effective way to keep upgrades short is to keep `LiteLLM_SpendLogs` from growing without bound. Set a [retention period](./spend_logs_deletion.md) so old rows are deleted, and at high volume [partition the table](./spend_logs_deletion.md#partitioning-for-high-volume-deployments) so retention drops whole partitions and each index build only has to cover the partitions that remain.
+The `preStop` delay allows traffic routing to update; the server then drains requests on shutdown. Keep termination grace above **preStop + server drain + cleanup time**. Align ingress timeouts and test stream completion; see [shutdown settings](./server_tuning.md#keep-restarts-hitless).
 
-### When a migration is slow or stuck
+`maxUnavailable: 0` preserves the desired number of available replicas during the update, but the surge pod still needs schedulable CPU, memory, and database connections. A PodDisruptionBudget governs voluntary evictions and does not control the Deployment's own rolling update. See Kubernetes' [rolling update settings](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-update-deployment) and [pod termination flow](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination-flow).
 
-Every schema change has to take a lock on its table, so a long running query or an idle transaction holding a lock on a LiteLLM table delays the migration until it ends. If a migration seems stuck, look in `pg_stat_activity` for sessions that have been open a long time against LiteLLM tables.
+## 2. Prepare the database {#database-migrations}
 
-On PostgreSQL 10, adding a column with a default rewrites the whole table under an `ACCESS EXCLUSIVE` lock, which turns a migration that is instant elsewhere into one that scales with table size. See [Upgrade stalls on PostgreSQL 10](../troubleshoot/prisma_migrations.md#5-upgrade-to-v1990-or-later-stalls-on-20260818000000_add_spend_log_timestamps-postgresql-10) for the measured cost and how to handle it.
+Skip this step without a database. Helm runs schema changes through a separate migration job automatically. For upgrades from older versions or custom deployments, review the [migration safeguards](./database_migrations.md#upgrading-from-a-version-before-v11040) before rollout.
 
-The proxy stops `prisma migrate deploy` after `LITELLM_PRISMA_MIGRATE_DEPLOY_TIMEOUT` seconds (default 600) and retries it. If you expect an upgrade to run longer than that, for example one that builds a plain index on a large spend log table, raise the timeout for that rollout so the proxy does not cut the migration off partway. The request log index build is not covered by this timeout.
+Run one migration job with the **target image** before application rollout. Require successful schema migration and request-log indexing. Helm and the official Terraform modules provide this job; custom deployments use [`litellm --skip_server_startup`](./database_migrations.md#run-the-migration-job). See [dry runs](./database_migrations.md#dry-run-the-migrations-before-the-upgrade) and [job timeouts](./database_migrations.md#migration-duration-and-timeouts).
+
+## 3. Roll out the new version {#upgrade-with-helm-or-terraform}
+
+| Deployment | Action |
+| --- | --- |
+| [Helm](./deploy/helm.md) | Pin `image.tag` or `image.digest`. Keep `migrationJob.enabled: true` and the Helm pre-upgrade hook enabled. Run the command below. |
+| [Argo CD](./deploy/helm.md) | Pin the chart/image. Enable the Argo CD migration hook and disable the Helm hook. Sync the full Application so PreSync completes first. |
+| [Terraform](./deploy/terraform.md) | Pin the module revision and `image`. Run `terraform init -upgrade`, review `terraform plan`, then apply. Confirm replacement capacity and draining for your cloud runtime. |
+| Custom containers or VMs | Start new instances behind the load balancer, wait for readiness, then stop sending new requests to old instances. Keep them running until active requests finish. |
+
+For Helm, set the chart version and measured timeout below. Use your existing release name and namespace:
+
+```bash
+helm upgrade litellm oci://ghcr.io/berriai/litellm/chart/litellm \
+  --version "$CHART_VERSION" \
+  --namespace litellm --values values.yaml \
+  --wait --timeout "$UPGRADE_TIMEOUT"
+```
+
+In another terminal, inspect the migration job and replacement pods. Discover the gateway Deployment name, then watch its rollout, replacing `<gateway-deployment>` with that name:
+
+```bash
+kubectl -n litellm get jobs,pods
+kubectl -n litellm get deployments -l app.kubernetes.io/instance=litellm
+kubectl -n litellm rollout status deployment/<gateway-deployment> --timeout=10m
+kubectl -n litellm get events --sort-by=.lastTimestamp
+```
+
+The observation timeout above does not cancel or undo the rollout. Inspect a failing job's logs or an unready pod's events before retrying. Do not assume that a failed Helm command restored the previous application or database state.
+
+If migrations fail, replacements stay unready, or errors rise, stop the rollout. Keep healthy instances serving while you investigate.
+
+## 4. Verify the upgrade
+
+Confirm every new instance passes `/health/readiness`. Through the normal ingress, send an authenticated model request and a streaming request using an existing virtual key. Check that streams finish, model permissions work, spend is recorded, and required callbacks arrive.
+
+Compare errors, latency, and interrupted streams with your baseline for the observation period you selected. Verify the target image on every serving component, including separate backend/UI deployments. Finish when all instances run the target version, old instances have drained, and metrics stay within the agreed limits. Readiness and a successful Helm command do not test provider calls; see [health checks](./health.md).
+
+## Roll back if needed
+
+Restore the previous image and configuration, or switch traffic back to blue, **only if that version was tested against the current database schema**. Skip migration hooks/jobs for this application rollback and drain the failed version.
+
+An image rollback does not undo migrations. If the old version cannot use the new schema, stop and follow the tested database recovery plan; restoring a snapshot requires downtime and can lose writes made since the snapshot. See [database recovery](./database_migrations.md#recovery-when-migration-history-is-ahead-of-the-schema).

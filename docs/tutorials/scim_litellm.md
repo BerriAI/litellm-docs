@@ -8,6 +8,8 @@ import Image from '@theme/IdealImage';
 
 Enables identity providers (Okta, Azure AD, OneLogin, etc.) to automate user and team (group) provisioning, updates, and deprovisioning on LiteLLM.
 
+For directories that expose LDAP, [LDAP team sync](../proxy/ldap_sync.md) periodically reads groups and maintains team memberships for existing LiteLLM users. It does not provision or delete users, delete teams, or handle login. Use one membership source per team so LDAP and SCIM do not overwrite each other's rosters.
+
 
 This tutorial will walk you through the steps to connect your IDP to LiteLLM SCIM Endpoints.
 
@@ -92,7 +94,21 @@ LiteLLM processes the following attributes from SCIM user resources submitted to
 
 `displayName` is not processed by `POST` or `PUT`. A `PATCH` operation that targets `displayName` updates `user_alias`, so the final alias depends on the most recent applicable request.
 
-SCIM read and write representations differ. `GET /scim/v2/Users` constructs `userName` and `displayName` from `user_email`, while write operations store `userName` as `user_id`. The `externalId` value is not included in read responses. To support identity provider lookup workflows, a `userName eq` filter matches against both `user_email` and `user_id`, allowing providers such as Okta to locate a previously provisioned user before applying a lifecycle update.
+SCIM read and write representations differ by default. `GET /scim/v2/Users` constructs `userName` and `displayName` from `user_email`, while write operations store `userName` as `user_id`. The `externalId` value is not included in read responses. To support identity provider lookup workflows, a `userName eq` filter matches against both `user_email` and `user_id`, allowing providers such as Okta to locate a previously provisioned user before applying a lifecycle update.
+
+### Map SCIM `userName` to `user_id` (Microsoft Entra ID) {#map-scim-username-to-user_id-microsoft-entra-id}
+
+<SinceVersion v="1.114.2" /> Microsoft Entra ID can skip updates with `DuplicateTargetEntries` when `objectId` is mapped to `userName`, because filtered lookups match `user_id` while direct reads return `user_email` as `userName`. Add the opt-in `scim_settings` mapping in `config.yaml` to return `user_id` consistently:
+
+```yaml title="config.yaml"
+scim_settings:
+  attribute_mapping:
+    userName: user_id
+```
+
+Enabling this setting does not migrate existing accounts. If an existing LiteLLM `user_id` differs from the Entra object ID, provisioning with the same email fails with `409 Conflict`, so reconcile mismatched user IDs before turning it on.
+
+With `userName: user_id` enabled, `GET /scim/v2/Users` and direct reads return `user_id` as `userName` (while `displayName` still uses `user_email`), `userName eq` filters match only `user_id`, and the SCIM User schema marks `userName` as `immutable` instead of `readWrite`. `POST /scim/v2/Users` requires a non-empty `userName` (`400` if omitted or blank) and returns `409 Conflict` instead of re-keying when `emails[0].value` matches a different `user_id`. `PUT` and `PATCH` reject attempts to change or remove `userName` with `400` (`scimType: "mutability"`).
 
 ## Provisioning a user who already exists
 
@@ -105,7 +121,7 @@ This behavior is independent of `litellm_settings.scim_upsert_user`. That settin
 
 ## Assigning the proxy admin role
 
-By default, newly provisioned SCIM users receive the role configured in `litellm_settings.default_internal_user_params.user_role`. If no role is configured, LiteLLM assigns `internal_user_view_only`. Existing users retain their current role.
+By default, newly provisioned SCIM users receive the role configured in `litellm_settings.default_internal_user_params.user_role`. If no role is configured, LiteLLM assigns `internal_user_viewer`. Existing users retain their current role.
 
 Configure `scim_admin_group` to manage global roles through SCIM group membership:
 

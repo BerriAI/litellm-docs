@@ -1,9 +1,17 @@
+---
+title: "Azure OpenAI API with LiteLLM AI Gateway"
+sidebar_label: "Azure OpenAI"
+description: "Route Azure OpenAI deployments, including GPT-5, o-series, vision and audio models, through the Python SDK or AI Gateway with Entra ID auth and Batches."
+---
+
 
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
 # Azure OpenAI
+
+Azure OpenAI Service provides REST API access to OpenAI models such as GPT-5 and GPT-4o; LiteLLM calls your Azure deployments with the `azure/` prefix through the same OpenAI-format API from the Python SDK or AI Gateway.
 
 ## Overview
 
@@ -13,6 +21,7 @@ import TabItem from '@theme/TabItem';
 | Provider Route on LiteLLM | `azure/`, [`azure/o_series/`](#o-series-models), [`azure/gpt5_series/`](#gpt-5-models). Claude models via Azure Foundry use the [`azure_ai/claude-*`](/docs/providers/azure/azure_anthropic) route instead. |
 | Supported Operations | [`/chat/completions`](#azure-openai-chat-completion-models), [`/responses`](/docs/providers/azure/azure_responses), [`/completions`](#azure-instruct-models), [`/embeddings`](/docs/providers/azure/azure_embedding), [`/audio/speech`](/docs/providers/azure/azure_speech), [`/audio/transcriptions`](/docs/audio_transcription), `/fine_tuning`, [`/batches`](#azure-batches-api), `/files`, [`/images`](/docs/image_generation#azure-openai-image-generation-models) |
 | Link to Provider Doc | [Azure OpenAI ↗](https://learn.microsoft.com/en-us/azure/ai-services/openai/overview), [Azure Foundry Claude ↗](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-claude)
+| Error Guides | [Content Filter (400)](/docs/errors/azure/content-filter), [404 DeploymentNotFound](/docs/errors/azure/deployment-not-found), [429 RateLimitError](/docs/errors/azure/rate-limit-error), [401 & 403 Auth Errors](/docs/errors/azure/authentication-error) |
 
 ## API Keys, Params
 api_key, api_base, api_version etc can be passed directly to `litellm.completion` - see here or set as `litellm.api_key` params see here
@@ -151,18 +160,12 @@ print(response)
 <TabItem value="langchain" label="Langchain">
 
 ```python
-from langchain.chat_models import ChatOpenAI
-from langchain.prompts.chat import (
-    ChatPromptTemplate,
-    HumanMessagePromptTemplate,
-    SystemMessagePromptTemplate,
-)
-from langchain.schema import HumanMessage, SystemMessage
+from langchain_openai import ChatOpenAI
+from langchain_core.messages import HumanMessage, SystemMessage
 
 chat = ChatOpenAI(
     openai_api_base="http://0.0.0.0:4000", # set openai_api_base to the LiteLLM Proxy
-    model = "{{openai_small}}",
-    temperature=0.1
+    model = "{{openai_small}}"
 )
 
 messages = [
@@ -173,7 +176,7 @@ messages = [
         content="test from litellm. tell me why it's amazing in 1 sentence"
     ),
 ]
-response = chat(messages)
+response = chat.invoke(messages)
 
 print(response)
 ```
@@ -229,6 +232,20 @@ model_list:
 | gpt-3.5-turbo-0613    | `completion('azure/<your deployment name>', messages)` |
 | gpt-3.5-turbo-16k    | `completion('azure/<your deployment name>', messages)` |
 | gpt-3.5-turbo-16k-0613    | `completion('azure/<your deployment name>', messages)`
+
+## Latest model aliases
+
+<SinceVersion v="1.109.0" />
+
+`azure/<family>-latest` names follow a model family as LiteLLM moves them to newer models, so your application keeps one model string. Use them like any other Azure OpenAI model name. LiteLLM sends Azure OpenAI the current target model and bills at that model's price. See [Latest model aliases](../../model_latest_aliases.md) for how aliases work and the full list across providers.
+
+| Alias | Model family |
+| --- | --- |
+| `azure/gpt-luna-latest` | GPT Luna |
+| `azure/gpt-sol-latest` | GPT Sol |
+| `azure/gpt-terra-latest` | GPT Terra |
+| `azure/gpt-astra-latest` | GPT Astra |
+| `azure/gpt-mini-latest` | GPT Mini |
 
 ## Azure OpenAI Vision Models 
 | Model Name            | Function Call                                                   |
@@ -517,6 +534,10 @@ curl http://localhost:4000/v1/chat/completions \
 
 </TabItem>
 </Tabs>
+
+## Azure Realtime Translation
+
+For live speech-to-speech translation, add `azure/gpt-realtime-translate` with your `api_base` and `api_key`, then connect to `/v1/realtime/translations` on the proxy. See [Realtime translation](/docs/realtime_translation) for the config, a WebSocket client, WebRTC, and pricing.
 
 ## Azure Instruct Models
 
@@ -1040,7 +1061,7 @@ In your config.yaml, set `enable_loadbalancing_on_batch_endpoints: true`
 
 ```yaml keep-model-ids
 model_list:
-  - model_name: "batch-gpt-4o-mini"
+  - model_name: "batch-model"
     litellm_params:
       model: "azure/gpt-5.6-luna"
       api_key: os.environ/AZURE_API_KEY
@@ -1057,7 +1078,7 @@ Note: Response is in the OpenAI-format.
 
 1. Upload a file 
 
-Just set `model: batch-gpt-4o-mini` in your .jsonl.
+Just set `model: batch-model` in your .jsonl.
 
 ```bash
 curl http://localhost:4000/v1/files \
@@ -1071,9 +1092,9 @@ curl http://localhost:4000/v1/files \
 Note: `model` should be your azure deployment name.
 
 ```json
-{"custom_id": "task-0", "method": "POST", "url": "/chat/completions", "body": {"model": "batch-gpt-4o-mini", "messages": [{"role": "system", "content": "You are an AI assistant that helps people find information."}, {"role": "user", "content": "When was Microsoft founded?"}]}}
-{"custom_id": "task-1", "method": "POST", "url": "/chat/completions", "body": {"model": "batch-gpt-4o-mini", "messages": [{"role": "system", "content": "You are an AI assistant that helps people find information."}, {"role": "user", "content": "When was the first XBOX released?"}]}}
-{"custom_id": "task-2", "method": "POST", "url": "/chat/completions", "body": {"model": "batch-gpt-4o-mini", "messages": [{"role": "system", "content": "You are an AI assistant that helps people find information."}, {"role": "user", "content": "What is Altair Basic?"}]}}
+{"custom_id": "task-0", "method": "POST", "url": "/chat/completions", "body": {"model": "batch-model", "messages": [{"role": "system", "content": "You are an AI assistant that helps people find information."}, {"role": "user", "content": "When was Microsoft founded?"}]}}
+{"custom_id": "task-1", "method": "POST", "url": "/chat/completions", "body": {"model": "batch-model", "messages": [{"role": "system", "content": "You are an AI assistant that helps people find information."}, {"role": "user", "content": "When was the first XBOX released?"}]}}
+{"custom_id": "task-2", "method": "POST", "url": "/chat/completions", "body": {"model": "batch-model", "messages": [{"role": "system", "content": "You are an AI assistant that helps people find information."}, {"role": "user", "content": "What is Altair Basic?"}]}}
 ```
 
 Expected Response (OpenAI-compatible)
@@ -1092,7 +1113,7 @@ curl http://0.0.0.0:4000/v1/batches \
     "input_file_id": "file-f0be81f654454113a922da60acb0eea6",
     "endpoint": "/v1/chat/completions",
     "completion_window": "24h",
-    "model": "batch-gpt-4o-mini"
+    "model": "batch-model"
   }'
 ```
 

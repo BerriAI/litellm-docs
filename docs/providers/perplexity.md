@@ -1,7 +1,18 @@
+---
+title: "Perplexity API with LiteLLM: Sonar and Agent API"
+sidebar_label: "Perplexity AI"
+description: "Call Perplexity Sonar models and the Agent API via LiteLLM with the perplexity/ prefix from the Python SDK or AI Gateway, with web search and reasoning."
+---
+
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
 # Perplexity AI (pplx-api)
+
+Perplexity offers the Sonar models and an Agent API with a web search tool; LiteLLM calls both with the `perplexity/` prefix from the Python SDK or AI Gateway.
+
+To call Claude, GPT, Gemini, Grok and other vendors' models through Perplexity's Orchestrator API, with model IDs such as `anthropic/claude-haiku-5-5`, use the [Perplexity Orchestrator provider](./perplexity_orchestrator.md).
+
 https://www.perplexity.ai
 
 ## API Key
@@ -41,7 +52,7 @@ for chunk in response:
 
 ## Reasoning Effort
 
-Requires v1.72.6+
+<SinceVersion v="1.72.6" />
 
 :::info
 
@@ -122,7 +133,7 @@ All models listed here https://docs.perplexity.ai/docs/model-cards are supported
 
 ## Agent API (Responses API)
 
-Requires v1.72.6+
+<SinceVersion v="1.72.6" />
 
 
 ### Using Presets
@@ -473,8 +484,6 @@ response = responses(
         {"type": "fetch_url"}
     ],
     instructions="Use web_search to find relevant information and fetch_url to retrieve detailed content from sources. Provide citations for all claims.",
-    max_output_tokens=1000,
-    temperature=0.7,
 )
 
 print(f"Response ID: {response.id}")
