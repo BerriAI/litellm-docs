@@ -86,7 +86,7 @@ The file currently carries no timestamp or revision, so the entry count is the o
 
 ## See also
 
-- [Sync model pricing from GitHub](../proxy/sync_models_github)
-- [Custom model cost map](../proxy/custom_model_cost_map)
+- [Keep Model Prices Up to Date](../proxy/keep_prices_up_to_date)
+- [Serve your own cost map](../proxy/keep_prices_up_to_date#serve-your-own-cost-map)
 - [Custom pricing per deployment](../proxy/custom_pricing)
 - [Debugging a cost discrepancy](./cost_discrepancy)

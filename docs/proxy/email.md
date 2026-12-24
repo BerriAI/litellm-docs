@@ -97,15 +97,25 @@ general_settings:
 
 #### Budget Alert Types
 
-**Soft Budget Alerts**: Automatically triggered when a key exceeds its soft budget limit. These alerts help you monitor spending before reaching critical thresholds.
+**Soft Budget Alerts**: Sent to the owner of the key that made the request once a key's or project's spend reaches its `soft_budget`. These alerts help you monitor spending before reaching critical thresholds.
 
 **Max Budget Alerts**: Automatically triggered when a key reaches a specified percentage of its maximum budget (default: 80%). These alerts warn you when you're approaching budget exhaustion.
 
-Each configured percentage has its own 24-hour suppression window. Fixed-dollar alerts have a separate suppression window.
+[Soft budgets and budget alerts](./budget_alerts.md#settings) lists the settings for how soon an alert can repeat and for the default 80% threshold.
+
+#### Organization budget thresholds and recipients
+
+<SinceVersion v="1.115.0" />
+
+Set `metadata.max_budget_alert_emails` when you create or update an organization with a positive `max_budget`. For example, `{"max_budget_alert_emails": {"50": ["finance@example.com"], "90": ["ops@example.com"]}}` sends to finance and ops at different thresholds. Use whole-number percentages from 1 to 100.
+
+With `email` enabled in `general_settings.alerting` and an email integration configured, LiteLLM queues each alert when recorded organization spend crosses the threshold, even if no later request arrives. Each recipient is notified once per threshold per budget period, or once for the lifetime of a budget that does not reset. Only the configured recipients receive these alerts.
 
 #### Per-key thresholds and recipients
 
 By default a max budget alert fires at one threshold and goes only to the email of the user who owns the key, so a key with no owner email sends nothing. To choose your own thresholds and notify additional people, set `max_budget_alert_emails` in the key's metadata. Each entry maps a percentage of that key's `max_budget` to the recipients notified once spend crosses it.
+
+<SinceVersion v="1.115.0" /> A key budget email identifies the key by its alias, or by the first 12 characters of its key hash if no alias is set.
 
 ```shell showLineNumbers
 curl -X POST 'http://0.0.0.0:4000/key/generate' \
@@ -123,9 +133,9 @@ curl -X POST 'http://0.0.0.0:4000/key/generate' \
   }'
 ```
 
-With the key above, spend of $50 emails the owner, $75 emails the owner and finance, and $100 emails on-call. Recipients can be a list or a comma separated string, and the key owner's email is always included alongside whoever you configure. Each threshold sends at most one email per key per `EMAIL_BUDGET_ALERT_TTL`. A 100% threshold still fires on the request that exhausts the budget, because the alert check runs before the request is rejected.
+With the key above, spend of $50 emails the owner, $75 emails the owner and finance, and $100 emails on-call. Recipients can be a list or a comma separated string, and the key owner's email is always included alongside whoever you configure. A 100% threshold still fires on the request that exhausts the budget, because the alert check runs before the request is rejected.
 
-Configuring `max_budget_alert_emails` on a key replaces the default 80% alert for that key. To change thresholds on an existing key, send the same `metadata` block to `/key/update`.
+Configuring `max_budget_alert_emails` on a key, or `default_key_max_budget_alert_emails` for every key, replaces the default 80% alert. To change thresholds on an existing key, send the same `metadata` block to `/key/update`.
 
 Configure these thresholds in the key create/edit form, or through `/key/generate` or `/key/update`.
 
@@ -158,17 +168,11 @@ When you use `/team/update`, include any other metadata you want to keep. `/team
 
 In this example, alerts become eligible at $500, $750, and $900 of combined team spend. Recorded team spend is checked on the next inference request, so one request can send several levels at once. Non-inference checks, such as team eligibility and MCP grantor lookups, do not send these emails. Only the configured recipients are emailed; key owners are not added, and `default_key_max_budget_alert_emails` does not apply to teams.
 
-Each percentage sends at most once per team every `EMAIL_BUDGET_ALERT_TTL` (24 hours), however many keys the team has or rotates through. Key budget alerts are tracked separately. Budget resets do not clear this window, so an alert can repeat a day later while spend stays above its threshold.
-
-These alerts are email only. Hard-budget enforcement and its Slack, Microsoft Teams, and webhook notifications are unchanged.
-
 Team create and update requests are rejected if a percentage is not a plain whole number from 1 to 100 (for example, `"050"` is rejected), a percentage has no recipients, or `max_budget` is missing or not positive. To remove `max_budget`, remove the alerts in the same update. To turn off percentage alerts, remove `max_budget_alert_emails` from the team's metadata.
 
 ##### Legacy fixed-dollar team alerts
 
-Fixed-dollar team alerts (`soft_budget` with `metadata.soft_budget_alerting_emails`) are deprecated in favor of percentage alerts. They still work and remain editable, and nothing is converted automatically.
-
-If both are configured, both send. Percentage alerts require `email` in `general_settings.alerting` and legacy alerts do not, so enable it before you migrate. To migrate, add the percentages and recipients, then remove `soft_budget_alerting_emails` from the team's metadata. Percentage alerts follow `max_budget`: a 75% alert fires at $750 on a $1,000 budget, but at $1,500 if the budget becomes $2,000. Teams without a maximum budget can keep using fixed-dollar alerts.
+Fixed-dollar team alerts (`soft_budget` with `metadata.soft_budget_alerting_emails`) are deprecated in favor of percentage alerts, and [Team soft budget alerts](./budget_alerts.md#team-soft-budget-alerts) covers how the two work together. To migrate, add `email` to `general_settings.alerting`, add the percentages and recipients, then remove `soft_budget_alerting_emails` from the team's metadata.
 
 #### Team member budget thresholds and recipients
 
@@ -190,7 +194,7 @@ curl -X POST 'http://0.0.0.0:4000/team/update' \
   }'
 ```
 
-With the team above, a member who has spent $50 of their $100 budget gets an email, and at $100 both the member and finance get one. The member's own email (from their user record) is always included, so an empty list means only the member is notified, and a member with no email on file gets nothing while the configured recipients still do. Alerts fire once per member, per team, per threshold within `EMAIL_BUDGET_ALERT_TTL`, and the 100% alert is sent on the request that exhausts the budget, before that request is rejected. Once spend reaches the lowest configured threshold, Slack and webhook destinations also get a `Team Member Budget` event for that member at the fixed points other budget types use (15% and 5% remaining, and budget crossed), with `event_group` set to `team_member`.
+With the team above, a member who has spent $50 of their $100 budget gets an email, and at $100 both the member and finance get one. The member's own email (from their user record) is always included, so an empty list means only the member is notified, and a member with no email on file gets nothing while the configured recipients still do. The 100% alert is sent on the request that exhausts the budget, before that request is rejected.
 
 The same block is available in the Admin UI under the team's Team Member Settings, and `/team/new` accepts it in `metadata` as well. Invalid entries, such as a threshold that is not a whole number from 1 to 100, are ignored.
 
@@ -205,19 +209,6 @@ general_settings:
 litellm_settings:
   default_key_max_budget_alert_emails:
     "80": ["platform-team@your-company.com"]
-```
-
-#### Configuration Options
-
-Customize budget alert behavior using these environment variables:
-
-```bash showLineNumbers title=".env"
-# Percentage of max budget that triggers alerts (as decimal: 0.8 = 80%)
-# Only applies to keys without max_budget_alert_emails configured
-EMAIL_BUDGET_ALERT_MAX_SPEND_ALERT_PERCENTAGE=0.8
-
-# Time-to-live for alert deduplication in seconds (default: 24 hours)
-EMAIL_BUDGET_ALERT_TTL=86400
 ```
 
 ### 4. Configure Key Expiry Alerts (Optional)
@@ -353,7 +344,7 @@ LiteLLM allows you to customize various aspects of your email notifications. Bel
 | Include API Key | `EMAIL_INCLUDE_API_KEY` | boolean | true | `"false"` | Whether to include the actual API key in emails (set to false for enhanced security) |
 | Proxy Base URL | `PROXY_BASE_URL` | string | http://0.0.0.0:4000 | `"https://proxy.your-company.com"` | Base URL for the LiteLLM Proxy (used in email links) |
 
-Set the message and instructions independently for each event. An unset, empty, or whitespace-only value uses the built-in copy. Custom instructions replace the stock guide and documentation links. The invitation button, key visibility setting, and rotation warning still apply.
+Set the message and instructions independently for each event <SinceVersion v="1.114.0" />. An unset, empty, or whitespace-only value uses the built-in copy. Custom instructions replace the stock guide and documentation links. The invitation button, key visibility setting, and rotation warning still apply.
 
 For example, a proxy administrator can configure the key creation email with:
 

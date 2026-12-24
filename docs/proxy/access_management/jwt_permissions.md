@@ -217,7 +217,7 @@ To control which registered agents a caller can invoke, use [Agent Access](./age
 
 Only proxy admins can create, update, or delete mappings. Proxy admins and admin viewers can list and inspect them.
 
-Once a mapping exists, LiteLLM validates the JWT and uses the linked key's permissions. Standard JWT role, scope, custom-validation, and email-domain policies run when using the fallback path or before automatically creating a mapping. Maintain ongoing permissions through [Access Management](./overview.md).
+Once a mapping exists, LiteLLM validates the JWT and uses the linked key's permissions. Standard JWT role, scope, custom-validation, and email-domain policies run when using the fallback path or before automatically creating a mapping. Maintain ongoing permissions through [Access Management](./inheritance.md).
 
 Manage the identity-to-key relationship through [mapping lifecycle operations](../jwt_key_mapping.md#managing-mappings).
 

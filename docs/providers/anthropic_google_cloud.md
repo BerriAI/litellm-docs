@@ -9,7 +9,7 @@ import TabItem from '@theme/TabItem';
 
 # Claude on Google Cloud (Anthropic managed)
 
-<SinceVersion v="1.114.0" />
+<SinceVersion v="1.116.0" />
 
 [Claude on Google Cloud, Anthropic managed](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed) is the Claude API run by Anthropic and billed through Google Cloud. Requests go to `claude.googleapis.com` and authenticate with Google credentials. Request bodies, streaming and model names are the same as the Claude API, and LiteLLM tracks its spend at the Claude API prices.
 

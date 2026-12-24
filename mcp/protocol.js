@@ -121,7 +121,7 @@ function createMcpHandler({serverInfo, instructions, tools, log = (entry) => con
 
   // One JSON-RPC message in, one response object out (null for notifications
   // and client responses, which need no reply).
-  async function answer(message, started) {
+  async function answer(message, started, meta = {}) {
     if (!message || typeof message !== 'object' || Array.isArray(message) || message.jsonrpc !== '2.0') {
       return rpcError(null, INVALID_REQUEST, 'Invalid JSON-RPC 2.0 message');
     }
@@ -140,8 +140,16 @@ function createMcpHandler({serverInfo, instructions, tools, log = (entry) => con
       ? rpcError(message.id, outcome.error[0], outcome.error[1])
       : {jsonrpc: '2.0', id: message.id, result: outcome.result};
     // Tool arguments are never logged: queries can carry pasted secrets.
-    log({event: 'mcp_request', method: short(message.method), tool: outcome.tool, status: outcome.status ?? (outcome.error ? 'rpc_error' : 'ok'),
-      bytes: Buffer.byteLength(JSON.stringify(body)), ms: Date.now() - started});
+    log({
+      event: 'mcp_request',
+      method: short(message.method),
+      tool: outcome.tool,
+      status: outcome.status ?? (outcome.error ? 'rpc_error' : 'ok'),
+      bytes: Buffer.byteLength(JSON.stringify(body)),
+      ms: Date.now() - started,
+      ...(meta.user_agent ? {user_agent: meta.user_agent} : {}),
+      ...(meta.protocol_version ? {protocol_version: meta.protocol_version} : {}),
+    });
     return body;
   }
 
@@ -163,15 +171,19 @@ function createMcpHandler({serverInfo, instructions, tools, log = (entry) => con
     if (parsed.error) {
       return json(res, parsed.status, rpcError(null, parsed.status === 400 ? PARSE_ERROR : INVALID_REQUEST, parsed.error));
     }
+    const meta = {
+      user_agent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'].slice(0, 160) : '',
+      protocol_version: typeof version === 'string' ? version : '',
+    };
     const message = parsed.body;
     if (Array.isArray(message)) {
       if (!message.length || message.length > MAX_BATCH) {
         return json(res, 400, rpcError(null, INVALID_REQUEST, `Send 1 to ${MAX_BATCH} messages in a batch`));
       }
-      const replies = (await Promise.all(message.map((m) => answer(m, started)))).filter(Boolean);
+      const replies = (await Promise.all(message.map((m) => answer(m, started, meta)))).filter(Boolean);
       return replies.length ? json(res, 200, replies) : json(res, 202);
     }
-    const reply = await answer(message, started);
+    const reply = await answer(message, started, meta);
     if (!reply) return json(res, 202);
     return json(res, reply.error?.code === INVALID_REQUEST ? 400 : 200, reply);
   };

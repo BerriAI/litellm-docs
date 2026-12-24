@@ -10,7 +10,7 @@ description: Choose Docker Compose, Helm, or the AWS Terraform deployment for a 
 | --- | --- | --- |
 | A server with Docker Compose | [Docker release bundle](#docker-compose) | Modal by default, or AWS Lambda MicroVMs |
 | An AWS account with Lambda MicroVM and Bedrock access | [EC2 quickstart](./aws.md) | Lambda MicroVMs in your AWS account |
-| An EKS cluster | [Install with Helm](./helm.md) | [Lambda MicroVMs](./helm.md#eks-with-lambda-workspaces) or [isolated pods inside the cluster](./helm.md#eks-with-kubernetes-computers) |
+| An EKS cluster | [Install with Helm](./helm.md) or [use Terraform for in-cluster pods](./terraform.md) | [Lambda MicroVMs](./helm.md#eks-with-lambda-workspaces) or [isolated pods inside the cluster](./helm.md#eks-with-kubernetes-computers) |
 | A GKE Standard cluster | [Install with a gVisor node pool (preview)](./gke.md) | One gVisor pod per active workspace |
 | Another Kubernetes cluster | [Moyai Helm chart](#kubernetes) | Modal by default |
 
