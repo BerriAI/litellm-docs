@@ -176,6 +176,20 @@ When you go and change which LiteLLM models your key can use, Codex can take aro
 
 Codex prior to 0.166.0-alpha.1 drops the entire model catalog when it is over 1 MiB, so the proxy just lists the models that it can fit and logs a warning about how many it's had to exclude. The newer Codex versions have the full catalog <SinceVersion v="1.111.0" />, and an older proxy will trim it for each Codex version.
 
+To determine which of the LiteLLM models Codex lists first, set `model_info.codex_priority` on their deployments <SinceVersion v="1.117.0" />. That only affects the order of the models in the catalog that LiteLLM presents to Codex. All other clients of `/v1/models` will see the same order as before.
+
+```yaml title="config.yaml"
+model_list:
+  - model_name: claude-sonnet-4-5
+    litellm_params:
+      model: anthropic/claude-sonnet-4-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+    model_info:
+      codex_priority: 1
+```
+
+Models are listed lowest `codex_priority` first, ties remain in the order they appear in `/v1/models` and models without a `codex_priority` come after in that same order. A model name with multiple deployments will use the smallest value of any of those deployments. The value must be an integer and LiteLLM will log a warning and simply ignore anything else. When the catalog has to be trimmed down to fit an older Codex the models with a `codex_priority` are kept first.
+
 ### Restrict a key with an access group
 
 A key with a model allowlist will need a rule for the ChatGPT models that OpenAI adds over time. Put the subscription wildcards in one [model access group](../proxy/model_access_groups.md) under `chatgpt/` names:
