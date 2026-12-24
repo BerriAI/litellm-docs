@@ -209,10 +209,12 @@ An `audio_speech` probe sends the voice the deployment is set up with. LiteLLM t
 
 1. `health_check_voice` in `model_info`.
 2. `voice` in `model_info.health_check_params`.
-3. `voice` in `litellm_params`, unless `health_check_model`, or a `model` or `custom_llm_provider` in `health_check_params`, points the probe at a model or provider the deployment does not serve. A wildcard deployment serves every model its pattern matches.
+3. `voice` in `litellm_params`.
 4. `alloy`.
 
-The Admin UI's Test Connection button probes with the same voice.
+When the provider rejects a voice from step 2 or 3, the probe runs once more with `alloy` and reports that result, so a voice the provider does not take reads no worse than in earlier releases. When `alloy` fails too, the check shows the error for the configured voice. A `health_check_voice` the provider rejects reads unhealthy with the provider's error, so set it to test one voice on its own.
+
+The Admin UI's Test Connection button probes the same way.
 
 So a provider that rejects OpenAI voice names, such as DashScope, gets probed with its own `voice` without a separate `health_check_voice`. Earlier releases sent `alloy` unless `health_check_voice` was set.
 
@@ -227,9 +229,7 @@ model_list:
       mode: audio_speech
 ```
 
-In LiteLLM's tests in December 2026, DashScope's `qwen3-tts-flash` sometimes answered a valid voice with `Invalid voice specified, the requested voice does not exist or is not licensed for use`, so one voice failed some probes and passed others. With [health check routing](./health_check_routing.md) on, each failed probe takes the deployment out of routing until the next check, so set `BadRequestErrorAllowedFails` in [`allowed_fails_policy`](./health_check_routing.md#allowed_fails_policy-fields) to tolerate those failures. A voice that never passes is the one to fix.
-
-Before upgrading, check that each text to speech deployment's `voice`, and any `voice` in its `health_check_params`, is one its provider accepts. A wrong voice in either place now reads unhealthy. With [health check routing](./health_check_routing.md) on, requests skip that deployment while the model has another healthy one. With `general_settings.model_list_healthy_only: true` and no `allowed_fails_policy`, a model whose deployments all fail this way drops out of `/v1/models` and `/v1/model/info`, though requests to it still work. The model names a wildcard deployment serves stay listed. `healthy_only=true` on `/v1/models` does the same for one request when `model_list_healthy_only` or health check routing is on. Fix the voice, or set `health_check_voice`, which changes only the probe.
+In LiteLLM's tests in December 2026, DashScope's `qwen3-tts-flash` sometimes answered a valid voice with `Invalid voice specified, the requested voice does not exist or is not licensed for use`, so one voice failed some probes and passed others. DashScope rejects `alloy` too, so the retry does not save those probes. With [health check routing](./health_check_routing.md) on, each failed probe takes the deployment out of routing until the next check, so set `BadRequestErrorAllowedFails` in [`allowed_fails_policy`](./health_check_routing.md#allowed_fails_policy-fields) to tolerate those failures. A voice that never passes is the one to fix.
 
 ### Audio output chat models
 
@@ -261,7 +261,7 @@ Set these under a model's `model_info` unless noted otherwise. They control how 
 | `health_check_max_tokens_reasoning` | unset | `max_tokens` for reasoning models when `health_check_max_tokens` is not set |
 | `health_check_max_tokens_non_reasoning` | unset | `max_tokens` for non-reasoning models when `health_check_max_tokens` is not set |
 | `health_check_reasoning_effort` | unset | `reasoning_effort` on the probe (chat, completion, batch, responses modes only) |
-| `health_check_voice` | unset | Voice for `audio_speech` probes, ahead of the deployment's own voice (see [Text to speech models](#text-to-speech-models)), and for chat probes of [OpenAI and Azure models that output audio](#audio-output-chat-models) <SinceVersion v="1.109.0" />, which send `alloy` when it is unset. Gemini TTS deployments map `alloy` and the other OpenAI voice names to a Gemini prebuilt voice (`alloy` becomes `Kore`, see [the mapping](../providers/gemini#voice-names)) from v1.107.0, so the `alloy` fallback passes. Set a Gemini name like `Kore` to pick one directly, which earlier releases need |
+| `health_check_voice` | unset | Voice for `audio_speech` probes, ahead of any other voice and never swapped for `alloy` when the provider rejects it (see [Text to speech models](#text-to-speech-models)), and for chat probes of [OpenAI and Azure models that output audio](#audio-output-chat-models) <SinceVersion v="1.109.0" />, which send `alloy` when it is unset. Gemini TTS deployments map `alloy` and the other OpenAI voice names to a Gemini prebuilt voice (`alloy` becomes `Kore`, see [the mapping](../providers/gemini#voice-names)) from v1.107.0, so the `alloy` fallback passes. Set a Gemini name like `Kore` to pick one directly, which earlier releases need |
 | `health_check_model` | unset | Concrete model a wildcard route probes |
 | `disable_background_health_check` | false | Skip this model in the background loop |
 
