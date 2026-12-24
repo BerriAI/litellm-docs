@@ -212,7 +212,7 @@ An `audio_speech` probe sends the voice the deployment is set up with. LiteLLM t
 3. `voice` in `litellm_params`.
 4. `alloy`.
 
-When the provider rejects a voice from step 2 or 3, the probe runs once more with `alloy` and reports that result, so a voice the provider does not take reads no worse than in earlier releases. When `alloy` fails too, the check shows the error for the configured voice. A `health_check_voice` the provider rejects reads unhealthy with the provider's error, so set it to test one voice on its own.
+When a probe with a voice from step 2 or 3 fails, the probe runs once more with `alloy` and reports that result, so a voice the provider does not take reads no worse than in earlier releases. A timeout, a rate limit, an overloaded provider, or a credential error gets no second probe, since no voice causes those. When `alloy` fails too, the check shows the error for the configured voice. A `health_check_voice` the provider rejects reads unhealthy with the provider's error, so set it to test one voice on its own.
 
 The Admin UI's Test Connection button probes the same way.
 
