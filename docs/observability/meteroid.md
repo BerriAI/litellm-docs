@@ -24,7 +24,7 @@ LiteLLM can bill every successful call in [Meteroid](https://meteroid.com), an o
 
 ## Quick start
 
-Billing needs AI Monetization on your Meteroid account. Without it, Meteroid answers 403 `feature_not_available`.
+Billing needs Meteroid Cloud or licensed Enterprise with AI Monetization enabled. The open-source edition has no LiteLLM endpoint and answers 404, and an account without AI Monetization answers 403 `feature_not_available`.
 
 In Meteroid:
 
