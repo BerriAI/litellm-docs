@@ -327,6 +327,7 @@ Use these to measure per-pod queue depth and diagnose latency that occurs **befo
 | Metric Name | Type | Description |
 |---|---|---|
 | `litellm_in_flight_requests` | Gauge | Number of HTTP requests currently in-flight on this uvicorn worker. Tracks the pod's queue depth in real time. With multiple workers, values are summed across all live workers (`livesum`). |
+| `litellm_event_loop_lag_seconds` | Gauge | Seconds the worker's event loop ran its last one second timer late. Stays near `0` on a healthy worker and grows when the loop is saturated, even while the pod sits below its CPU limit. Sampled once a second while the `prometheus` callback is on. With multiple workers, each live worker reports its own series with a `pid` label (`liveall`). |
 | `litellm_admission_admitted_requests` | Gauge | Requests currently holding a per-worker admission slot. Only populated when [per-worker admission control](./server_tuning#per-worker-admission-control) is enabled. Summed across live workers (`livesum`). |
 | `litellm_admission_queued_requests` | Gauge | Requests waiting for a per-worker admission slot. Summed across live workers (`livesum`). |
 | `litellm_admission_rejected_requests_total` | Counter | Requests rejected with `503` by admission control, labelled by `reason`: `queue_full` (queue already at its cap on arrival) or `queue_timeout` (waited `admission_queue_timeout_seconds` without getting a slot). |
@@ -339,6 +340,14 @@ LiteLLM measures latency from when its handler starts. If a request waits in uvi
 high in_flight_requests + high ALB TargetResponseTime → pod overloaded, scale out
 low  in_flight_requests + high ALB TargetResponseTime → delay is pre-ASGI (event loop blocking)
 ```
+
+`litellm_event_loop_lag_seconds` measures that event loop wait directly. A value that stays above a few hundred milliseconds means requests are queueing inside the worker, so it works as a scale-out signal for an HPA or an alert when CPU use still looks low. Take the worst worker of each pod:
+
+```promql
+max by (pod) (litellm_event_loop_lag_seconds)
+```
+
+The gauge holds the latest one second sample, so a spike that ends between two scrapes is not recorded.
 
 You can also check the current value directly without Prometheus:
 
