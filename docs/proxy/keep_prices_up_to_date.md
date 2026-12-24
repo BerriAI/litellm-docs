@@ -97,7 +97,7 @@ If the upstream price is wrong or missing, also fix it at the source so the over
 
 The map lives at [model_prices_and_context_window.json](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json) in the LiteLLM repo, and we update it routinely with new models and prices. The proxy downloads it from `raw.githubusercontent.com` at startup, on `POST /reload/model_cost_map`, and on the reload schedule if you set one (for example `POST /schedule/model_cost_map_reload?hours=6`, see [Schedule a reload](#the-recommended-setup)). In an air-gapped deployment that download fails, and LiteLLM falls back to the map bundled with the version you installed. That copy is frozen at release time, so models released after it are missing from the providers list and the model picker in the Admin UI, and requests to them price at $0.
 
-Customers usually handle this in one of three ways. The simplest is to allowlist `https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json` in your egress rules so the download succeeds, and then turn on a reload schedule so new models show up without a restart. If no outbound access is allowed, mirror the file from our repo into an internal repo or bucket on a schedule and point `LITELLM_MODEL_COST_MAP_URL` at the mirror, as described in [Serve your own cost map](#serve-your-own-cost-map). If you only care about a few models, subscribe to the RSS feed at [models.litellm.ai/changelog](https://models.litellm.ai/changelog) (the feed URL is `https://models.litellm.ai/changelog.xml`, and `?providers=` and `?models=` narrow it) and update your mirror or your [per-deployment pricing](./custom_pricing) when a model you use is added or changes price.
+Customers generally deal with this in one of three ways. The simplest is to allowlist `https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json` in your egress rules so the download works and then turn on a reload schedule so new models get in without a restart. If you have no outbound access then mirror the file from our repo into an internal repo or bucket on a schedule and point `LITELLM_MODEL_COST_MAP_URL` at the mirror as per [Serve your own cost map](#serve-your-own-cost-map) or ship a reviewed copy with the proxy and point the variable at it with a [`file://` URL](#reading-the-map-from-a-local-file). If you only care about a handful of models then subscribe to the RSS feed at [models.litellm.ai/changelog](https://models.litellm.ai/changelog) (the feed URL is `https://models.litellm.ai/changelog.xml` and `?providers=` and `?models=` filter it) and update your mirror or your [per-deployment pricing](./custom_pricing) when a model you use is added or changes price.
 
 Whichever way you choose, check `GET /model/cost_map/source` after the first deploy. It reports `source: "local"` and a `fallback_reason` when the proxy is still running on the bundled copy. To skip the download entirely and use the bundled copy on purpose, set `LITELLM_LOCAL_MODEL_COST_MAP=True` or turn on [offline mode](./outbound_requests).
 
@@ -111,9 +111,11 @@ export LITELLM_MODEL_COST_MAP_URL="https://your-host.example.com/model_prices.js
 export LITELLM_MODEL_COST_MAP_URL="s3://my-bucket/prices/model_prices.json"
 # or from a private Google Cloud Storage bucket
 export LITELLM_MODEL_COST_MAP_URL="gs://my-bucket/prices/model_prices.json"
+# or from a file on the proxy's own host
+export LITELLM_MODEL_COST_MAP_URL="file:///etc/litellm/model_prices.json"
 ```
 
-The map is fetched at startup with a 5 second timeout, so the variable must be set in the proxy's environment before it starts (a `.env` file, `docker run -e`, or the Kubernetes `env:` block); setting it under `environment_variables` in `config.yaml` is too late. The URL can be HTTP(S), `s3://` or `gs://`; `file://` paths are not supported. To run fully offline instead, set `LITELLM_LOCAL_MODEL_COST_MAP=True`, which skips the fetch and uses the backup map bundled with the package (`litellm/model_prices_and_context_window_backup.json`), a file you can overwrite in your own image.
+The map is pulled at startup with a 5 second timeout so the variable must be set in the proxy's environment prior to it starting (in a `.env` file, `docker run -e` or the Kubernetes `env:` block); setting it under `environment_variables` in `config.yaml` is too late. The URL can be HTTP(S), `s3://`, `gs://` or `file://` <SinceVersion v="1.117.0" />. To run fully offline instead set `LITELLM_LOCAL_MODEL_COST_MAP=True` which will skip the fetch and use the backup map that's bundled with the package (`litellm/model_prices_and_context_window_backup.json`) which you can of course overwrite in your own image.
 
 ### Reading the map from S3
 
@@ -144,6 +146,18 @@ The proxy authenticates with Google application default credentials, looked up i
 HTTP 429 and 5xx responses are retried, and so is a failure to get an access token, because a new GKE pod's metadata server can refuse requests for its first few seconds. At startup the proxy serves the bundled map while that retry runs in the background, then installs the bucket's map. A 401, 403 or 404 is not retried; startup falls back to the bundled map with the status in `fallback_reason` (for example `Remote fetch failed: HTTP 403 from gs://my-bucket/prices/model_prices.json`), and a reload keeps the current map.
 
 When `STORAGE_EMULATOR_HOST` is set, the fetch goes to that emulator instead of `storage.googleapis.com` and sends no credentials, the same as Google's own storage clients. A value without a scheme, such as `localhost:4443`, is read as `http://localhost:4443`. The object name ends at the first `?` or `#`, so object names containing either character, and gsutil's `#generation` suffix, are not supported.
+
+### Reading the map from a local file
+
+<SinceVersion v="1.117.0" />
+
+A `file://` URL reads the map from the proxy's own filesystem so an air-gapped proxy can serve up a reviewed copy with no network access at all. The path must be absolute (e.g. `file:///etc/litellm/model_prices.json`). `file://localhost/etc/litellm/model_prices.json` will work too and `%20` in the path is read as a space. Relative paths (e.g. `file:model_prices.json`) and a URL which names another host are rejected.
+
+LiteLLM reads the file prior to the proxy serving its first request (rather than in the background as it does with a remote URL). Each uvicorn worker will wait at most 1 second for the file at startup and will serve the bundled map if the file hasn't been read by that time. `POST /reload/model_cost_map`, the scheduled reload, and the Rust gateway all wait up to the 5 second fetch timeout. Every reload will re-read the file so you can edit it in place and then reload to change the prices without a restart.
+
+The file goes through the same checks as a downloaded map (see [Start from the full upstream file](#start-from-the-full-upstream-file)) and any file over 100 MiB is refused. A missing, unreadable or rejected file will leave the proxy on the bundled map at startup (or on its current map after a reload) and `GET /model/cost_map/source` will contain the reason in `fallback_reason`. Once the file has loaded, the same endpoint reports `"source": "remote"` along with the `file://` URL and the git blob id of the file as `source_revision`.
+
+Set the URL in the proxy's process environment. A `file://` URL saved under `environment_variables` in `config.yaml` or in the database is ignored so access to the Admin UI or the config API alone won't point the proxy at a file on its host. [Offline mode](./outbound_requests) still reads a `file://` URL as it doesn't require any network to do so, while `LITELLM_LOCAL_MODEL_COST_MAP=True` still takes precedence and serves the bundled copy. `litellm.register_model()` takes a `file://` URL as well (offline mode included).
 
 ### Start from the full upstream file
 
