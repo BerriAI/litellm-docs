@@ -1,3 +1,9 @@
+---
+title: "Vertex AI Embeddings with LiteLLM"
+sidebar_label: "Vertex AI Embedding"
+description: "Create embeddings on Gemini Enterprise Agent Platform (formerly Vertex AI) via LiteLLM from the Python SDK or AI Gateway, including multimodal."
+---
+
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -51,7 +57,7 @@ $ litellm --config /path/to/config.yaml
 ```python
 import openai
 
-client = openai.OpenAI(api_key="sk-1234", base_url="http://0.0.0.0:4000")
+client = openai.OpenAI(api_key="sk-<your-litellm-api-key>", base_url="http://0.0.0.0:4000")
 
 response = client.embeddings.create(
     model="snowflake-arctic-embed-m-long-1731622468876", 
@@ -100,7 +106,7 @@ All models listed [here](https://github.com/BerriAI/litellm/blob/57f37f743886a02
 ```python
 response = litellm.embedding(
     model="vertex_ai/text-embedding-004",
-    input=["good morning from litellm", "gm"]
+    input=["good morning from litellm", "gm"],
     input_type = "RETRIEVAL_DOCUMENT",
     dimensions=1,
 )
@@ -112,7 +118,7 @@ response = litellm.embedding(
 ```python
 import openai
 
-client = openai.OpenAI(api_key="sk-1234", base_url="http://0.0.0.0:4000")
+client = openai.OpenAI(api_key="sk-<your-litellm-api-key>", base_url="http://0.0.0.0:4000")
 
 response = client.embeddings.create(
     model="text-embedding-004", 
@@ -149,7 +155,7 @@ You can pass any vertex specific params to the embedding model. Just pass them t
 ```python
 response = litellm.embedding(
     model="vertex_ai/text-embedding-004",
-    input=["good morning from litellm", "gm"]
+    input=["good morning from litellm", "gm"],
     task_type = "RETRIEVAL_DOCUMENT",
     title = "test",
     dimensions=1,
@@ -163,7 +169,7 @@ response = litellm.embedding(
 ```python
 import openai
 
-client = openai.OpenAI(api_key="sk-1234", base_url="http://0.0.0.0:4000")
+client = openai.OpenAI(api_key="sk-<your-litellm-api-key>", base_url="http://0.0.0.0:4000")
 
 response = client.embeddings.create(
     model="text-embedding-004", 
@@ -232,7 +238,7 @@ $ litellm --config /path/to/config.yaml
 ```python showLineNumbers title="Making requests to BGE"
 import openai
 
-client = openai.OpenAI(api_key="sk-1234", base_url="http://0.0.0.0:4000")
+client = openai.OpenAI(api_key="sk-<your-litellm-api-key>", base_url="http://0.0.0.0:4000")
 
 response = client.embeddings.create(
     model="bge-embedding",
@@ -261,13 +267,13 @@ model_list:
 
 ### Gemini Embedding 2 Preview (Multimodal)
 
-`gemini-embedding-2-preview` supports **unified multimodal embeddings**—text, images, audio, video, and PDF in a single request. See [blog post](/blog/gemini_embedding_2_multimodal) for details. The GA model id `gemini-embedding-2` exposes the same behavior—swap the model name in any example below. See [GA blog](/blog/gemini_embedding_2_ga) for cost-map coverage and pricing notes.
+`gemini-embedding-2-preview` supports **unified multimodal embeddings**: text, images, audio, video, and PDF in a single request. See [blog post](/blog/gemini_embedding_2_multimodal) for details. The GA model id `gemini-embedding-2` exposes the same behavior, so swap the model name in any example below. See [GA blog](/blog/gemini_embedding_2_ga) for cost-map coverage and pricing notes.
 
-:::warning Response shape — Vertex returns one combined vector
+:::info[Response shape]
 
-Vertex AI's Gemini embedding endpoint only exposes single-content `embedContent` (no `batchEmbedContents`), so passing `N` items in `input=[...]` returns **1 unified embedding** that fuses all parts—not N separate vectors. To get one vector per item, call `embedding(...)` once per input.
+Each element of `input` returns its **own** embedding, indexed `0..N-1` in input order, the same semantics as OpenAI's `/embeddings` and the Gemini API path. LiteLLM sends a single input in one `embedContent` call and a list in `batchEmbedContents` calls of up to 250 inputs each, the way Google's `google-genai` SDK sends a list on Vertex AI, and adds up the usage. To embed several parts into **one** vector, such as a caption and its image, wrap them in a nested list: `input=[["a red shoe", "data:image/png;base64,..."]]` returns one combined embedding. See [combined multimodal embeddings](../embedding/supported_embedding#combined-multimodal-embeddings).
 
-This differs from the Gemini API path (`gemini/gemini-embedding-2-preview`), which returns one embedding per input element (OpenAI-compatible). See [Gemini embedding docs](../embedding/supported_embedding#gemini-embedding-2-preview-multimodal).
+Older LiteLLM releases combined every element of a list into one vector on this path. Code that relied on that behavior gets the same vector by wrapping its list in one nested list.
 
 :::
 
@@ -275,8 +281,11 @@ This differs from the Gemini API path (`gemini/gemini-embedding-2-preview`), whi
 **Input formats:**
 - **Data URIs:** `data:image/png;base64,<encoded_data>`
 - **GCS URLs:** `gs://bucket/path/to/file.png` (MIME type inferred from extension)
+- **File content blocks:** `{"type": "file", "file": {...}}`, the same block chat completions take, when a media part needs an explicit MIME type or a video clip (see [below](#video-clips-and-explicit-mime-types))
 
-**Supported MIME types:** `image/png`, `image/jpeg`, `audio/mpeg`, `audio/wav`, `video/mp4`, `video/quicktime`, `application/pdf`
+**Supported MIME types:** `image/png`, `image/jpeg`, `image/webp`, `image/bmp`, `image/heic`, `image/heif`, `image/avif`, `audio/mpeg`, `audio/wav`, `video/mp4`, `video/quicktime`, `application/pdf`
+
+Vertex AI [documents](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models/gemini/embedding-2) WebP, BMP, HEIC, HEIF, and AVIF images for this model on top of PNG and JPEG, and a `gs://` URL ending in `.webp`, `.bmp`, `.heic`, `.heif`, or `.avif` gets its MIME type from that extension <SinceVersion v="1.115.0" />. The Gemini API path (`gemini/`) keeps PNG and JPEG only, as Google [documents](https://ai.google.dev/gemini-api/docs/embeddings) for that platform.
 
 <Tabs>
 <TabItem value="sdk" label="SDK">
@@ -288,7 +297,7 @@ from litellm import embedding
 litellm.vertex_project = "your-project-id"
 litellm.vertex_location = "us-central1"
 
-# Text + Image (GCS URL)
+# Text and image (GCS URL): one embedding each
 response = embedding(
     model="vertex_ai/gemini-embedding-2-preview",
     input=[
@@ -297,13 +306,13 @@ response = embedding(
     ],
 )
 
-# Text + Image (base64)
+# Text and image (base64) combined into one embedding
 response = embedding(
     model="vertex_ai/gemini-embedding-2-preview",
-    input=[
+    input=[[
         "The food was delicious",
         "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAIAQMAAAD+wSzIAAAABlBMVEX///+/v7+jQ3Y5AAAADklEQVQI12P4AIX8EAgALgAD/aNpbtEAAAAASUVORK5CYII"
-    ],
+    ]],
 )
 ```
 
@@ -321,7 +330,7 @@ model_list:
 
 ```bash
 curl -X POST http://localhost:4000/embeddings \
-  -H "Authorization: Bearer sk-1234" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "model": "vertex-gemini-embedding-2-preview",
@@ -331,6 +340,28 @@ curl -X POST http://localhost:4000/embeddings \
 
 </TabItem>
 </Tabs>
+
+#### Video Clips and Explicit MIME Types
+
+To embed one window of a video, or to name a MIME type LiteLLM cannot infer from a GCS extension or a data URI, pass the element as the OpenAI file content block that [chat completions](./vertex#video-metadata-control) already take: `file.file_id` (`gs://...`) or `file.file_data` (a data URI), an optional `file.format` MIME type, and an optional `file.video_metadata` with `fps`, `start_offset`, and `end_offset`, which LiteLLM forwards as the part's `videoMetadata`. On Vertex the block gets its own embedding like any other element, or joins the other parts of its nested list in one combined embedding.
+
+```python
+response = embedding(
+    model="vertex_ai/gemini-embedding-2-preview",
+    input=[
+        {
+            "type": "file",
+            "file": {
+                "file_id": "gs://my-bucket/clip.mp4",
+                "video_metadata": {"start_offset": "3s", "end_offset": "6s"},
+            },
+        },
+        "a solid blue clip",
+    ],
+)
+```
+
+The Gemini embeddings API always runs OCR on PDF inputs and has no parameter for it, so there is nothing to pass.
 
 ### multimodalembedding@001 (Legacy)
 
@@ -396,7 +427,7 @@ Requests with GCS Image / Video URI
 ```python
 import openai
 
-client = openai.OpenAI(api_key="sk-1234", base_url="http://0.0.0.0:4000")
+client = openai.OpenAI(api_key="sk-<your-litellm-api-key>", base_url="http://0.0.0.0:4000")
 
 # # request sent to model set on litellm proxy, `litellm --model`
 response = client.embeddings.create(
@@ -412,7 +443,7 @@ Requests with base64 encoded images
 ```python
 import openai
 
-client = openai.OpenAI(api_key="sk-1234", base_url="http://0.0.0.0:4000")
+client = openai.OpenAI(api_key="sk-<your-litellm-api-key>", base_url="http://0.0.0.0:4000")
 
 # # request sent to model set on litellm proxy, `litellm --model`
 response = client.embeddings.create(
@@ -436,7 +467,7 @@ embeddings_models = "multimodalembedding@001"
 embeddings = OpenAIEmbeddings(
     model="multimodalembedding@001",
     base_url="http://0.0.0.0:4000",
-    api_key="sk-1234",  # type: ignore
+    api_key="sk-<your-litellm-api-key>",  # type: ignore
 )
 
 
@@ -457,7 +488,7 @@ embeddings_models = "multimodalembedding@001"
 embeddings = OpenAIEmbeddings(
     model="multimodalembedding@001",
     base_url="http://0.0.0.0:4000",
-    api_key="sk-1234",  # type: ignore
+    api_key="sk-<your-litellm-api-key>",  # type: ignore
 )
 
 
@@ -500,7 +531,7 @@ from vertexai.vision_models import VideoSegmentConfig
 from google.auth.credentials import Credentials
 
 
-LITELLM_PROXY_API_KEY = "sk-1234"
+LITELLM_PROXY_API_KEY = "sk-<your-litellm-api-key>"
 LITELLM_PROXY_BASE = "http://0.0.0.0:4000/vertex-ai"
 
 import datetime
@@ -618,7 +649,7 @@ Text + Image
 ```python
 import openai
 
-client = openai.OpenAI(api_key="sk-1234", base_url="http://0.0.0.0:4000")
+client = openai.OpenAI(api_key="sk-<your-litellm-api-key>", base_url="http://0.0.0.0:4000")
 
 # # request sent to model set on litellm proxy, `litellm --model`
 response = client.embeddings.create(
@@ -633,7 +664,7 @@ Text + Video
 ```python
 import openai
 
-client = openai.OpenAI(api_key="sk-1234", base_url="http://0.0.0.0:4000")
+client = openai.OpenAI(api_key="sk-<your-litellm-api-key>", base_url="http://0.0.0.0:4000")
 
 # # request sent to model set on litellm proxy, `litellm --model`
 response = client.embeddings.create(
@@ -648,7 +679,7 @@ Image + Video
 ```python
 import openai
 
-client = openai.OpenAI(api_key="sk-1234", base_url="http://0.0.0.0:4000")
+client = openai.OpenAI(api_key="sk-<your-litellm-api-key>", base_url="http://0.0.0.0:4000")
 
 # # request sent to model set on litellm proxy, `litellm --model`
 response = client.embeddings.create(

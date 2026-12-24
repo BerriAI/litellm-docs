@@ -1,7 +1,8 @@
 ---
-title: "v1.81.3 - Performance - 25% CPU Usage Reduction"
+title: "LiteLLM v1.81.3 - Performance - 25% CPU Usage Reduction"
+description: "Adds gpt-audio pricing and ChatGPT subscription support. Cuts CPU usage by 25% and fixes Bedrock AgentCore streaming."
 slug: "v1-81-3"
-date: 2026-01-26T10:00:00
+date: 2026-02-08T00:28:27
 authors:
   - name: Krrish Dholakia
     title: CEO, LiteLLM
@@ -80,7 +81,7 @@ pip install litellm==1.81.3.rc.2
 - **[Bedrock](../../docs/providers/bedrock)**
     - support for output format for bedrock invoke via v1/messages - [PR #19560](https://github.com/BerriAI/litellm/pull/19560)
     
-- **[Azure](../../docs/providers/azure/azure)**
+- **[Azure](/docs/providers/azure)**
     - Add support for Azure OpenAI v1 API - [PR #19313](https://github.com/BerriAI/litellm/pull/19313)
     - preserve content_policy_violation details for images (#19328) - [PR #19372](https://github.com/BerriAI/litellm/pull/19372)
     - Support OpenAI-format nested tool definitions for Responses API - [PR #19526](https://github.com/BerriAI/litellm/pull/19526)
@@ -92,7 +93,7 @@ pip install litellm==1.81.3.rc.2
     - Support Volcengine responses api - [PR #18508](https://github.com/BerriAI/litellm/pull/18508)
 
 - **[Anthropic](../../docs/providers/anthropic)**
-    - Add Support for calling Claude Code Max subscriptions via LiteLLM - [PR #19453](https://github.com/BerriAI/litellm/pull/19453)
+    - Add support for Claude Code subscription sign-in via LiteLLM - [PR #19453](https://github.com/BerriAI/litellm/pull/19453)
     - Add Structured output for /v1/messages with Anthropic API, Azure Anthropic API, Bedrock Converse - [PR #19545](https://github.com/BerriAI/litellm/pull/19545)
 
 - **[Brave Search](../../docs/search/brave)**

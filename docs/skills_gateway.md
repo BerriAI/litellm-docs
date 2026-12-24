@@ -1,111 +1,79 @@
+---
+title: Skills Gateway
+sidebar_label: Overview
+description: Share agent skills in LiteLLM Skills Hub. Review uploads, sync changes from GitHub or GitLab, and control which skills your team can install.
+---
+
 # Skills Gateway
 
-<iframe width="840" height="500" src="https://www.loom.com/embed/cb74eb79df3e4c2b83a6efae54a589f9" frameborder="0" webkitallowfullscreen mozallowfullscreen allowfullscreen></iframe>
+Use **Skills Gateway** to share agent skills across your organization. A [skill](https://agentskills.io/specification) combines instructions in `SKILL.md` with any scripts or reference files an agent needs. **Skills Hub** is the catalog where your team can find, review, and download those skills.
 
-LiteLLM acts as a **Skills Registry** — a central place to register, manage, and discover Claude Code skills across your organization. Teams can publish skills once and have agents and developers find them through a single hub.
+## Share a skill
 
-## How it works
+<span id="use-skills-hub-in-the-dashboard" />
+<span id="upload-a-skill" />
+<span id="sync-skills-from-github-or-gitlab" />
+<span id="before-you-begin" />
+<span id="configure-the-repository" />
+<span id="require-security-checks-before-upload" />
+<span id="verify-the-sync" />
 
-```mermaid
-graph TD
-    Dev["👨‍💻 Developer<br/>registers a skill<br/>(GitHub URL or subdir)"] -->|POST /claude-code/plugins| Proxy["LiteLLM Proxy<br/>(Skills Registry)"]
+Choose how to send a skill to Skills Hub.
 
-    Admin["🔑 Admin<br/>publishes skill<br/>(marks as public)"] -->|enable via UI or API| Proxy
+| If you want to | Start here |
+| --- | --- |
+| Import a GitHub skill once | [UI][github-ui] or [API][github-api] |
+| Sync GitHub skills after every merge | [Configure GitHub Actions](./skills_gateway/github.md) |
+| Upload a ZIP | [Use the dashboard](./skills_gateway/dashboard.md#upload-a-skill) or [call the API](./skills_gateway/api.md#upload-or-import) |
+| Sync GitLab skills after every merge | [Configure GitLab CI/CD](./skills_gateway/gitlab.md) |
+| Publish from a script or an internal service | [Use the Skills Hub API](./skills_gateway/api.md) |
 
-    Proxy -->|GET /public/skill_hub| SkillHub["🗂️ Skill Hub<br/>(AI Hub → Skill Hub tab)"]
-    Proxy -->|GET /claude-code/marketplace.json| Marketplace["📦 Claude Code<br/>Marketplace endpoint"]
+[github-ui]: /docs/skills_gateway/github_import?method=dashboard
+[github-api]: /docs/skills_gateway/github_import?method=api
 
-    SkillHub --> Human["🧑 Human<br/>browses & discovers skills<br/>in AI Hub UI"]
-    Marketplace --> Agent["🤖 Agent / Claude Code<br/>installs skill with<br/>/plugin marketplace add &lt;name&gt;"]
+<span id="review-a-submission" />
+<span id="optional-security-scans" />
+<span id="publish-a-new-version" />
+<span id="see-who-downloads-a-skill" />
 
-    style Proxy fill:#1a73e8,color:#fff
-    style SkillHub fill:#e8f0fe,color:#1a73e8
-    style Marketplace fill:#e8f0fe,color:#1a73e8
-```
+Proxy admins review member submissions in the [dashboard](./skills_gateway/dashboard.md#review-a-submission) or [through the API](./skills_gateway/api.md#submissions-and-approval). They can [scan the files](./skills_gateway/api.md#optional-security-scans) before approval or publish their own changes directly. The dashboard shows [previous versions](./skills_gateway/dashboard.md#publish-a-new-version) and [download history](./skills_gateway/dashboard.md#see-who-downloads-a-skill).
 
-## Quick start
+## Install a skill
 
-### 1. Register a skill
+<span id="private-skills" />
+<span id="how-it-works" />
+<span id="quick-start" />
+<span id="1-register-a-skill" />
+<span id="2-publish-or-unpublish" />
+<span id="3-browse-the-hub" />
+<span id="4-install-in-claude-code" />
+<span id="agent-skills-discovery-index" />
+<span id="install-in-codex-and-claude-code" />
 
-Paste any GitHub URL into the Skills UI — LiteLLM auto-detects the source type and skill name.
+Open a published skill in **Skills Hub** and select **Install / Share**. You can also use the [Claude Code marketplace](./skills_gateway/claude_code.md) or [install public skills in Codex and Claude Code](./skills_gateway/discovery.md).
 
-```bash
-curl -X POST https://your-proxy/claude-code/plugins \
-  -H "Authorization: Bearer $LITELLM_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "grill-me",
-    "source": {
-      "source": "git-subdir",
-      "url": "https://github.com/mattpocock/skills",
-      "path": "grill-me"
-    },
-    "description": "Interview skill for relentless questioning",
-    "domain": "Productivity",
-    "namespace": "interviews"
-  }'
-```
+New skills are public in the marketplace by default, even when the source repository is private. [Restrict access to specific keys or teams](./skills_gateway/access.md) before you share internal skills.
 
-Skills nested in subdirectories (e.g. `github.com/org/repo/tree/main/skill-name`) are supported — LiteLLM parses the URL automatically in the UI.
+## Integrate with the gateway
 
-### 2. Publish to hub
+<span id="portable-agent-skills-api" />
+<span id="upload-or-import" />
+<span id="browse-and-download" />
+<span id="versions-and-updates" />
+<span id="submissions-and-approval" />
+<span id="download-counts-and-history" />
 
-In the Admin UI: **AI Hub → Skill Hub → Select Skills to Make Public**.
+Use the Skills Hub API to [upload packages](./skills_gateway/api.md#upload-or-import), [download files](./skills_gateway/api.md#browse-and-download), [update versions](./skills_gateway/api.md#versions-and-updates), [review submissions](./skills_gateway/api.md#submissions-and-approval), or [check download counts](./skills_gateway/api.md#download-counts-and-history).
 
-Or via API:
+<span id="skill-fields" />
+<span id="source-formats" />
+<span id="api-reference" />
 
-```bash
-curl -X POST https://your-proxy/claude-code/plugins/grill-me/enable \
-  -H "Authorization: Bearer $LITELLM_KEY"
-```
+For existing Claude Code integrations, see the [legacy API](./skills_gateway/claude_code.md#api-reference), [skill fields](./skills_gateway/claude_code.md#skill-fields), and [source formats](./skills_gateway/claude_code.md#source-formats).
 
-### 3. Browse the hub
+<details>
+<summary>Watch the Skills Gateway walkthrough</summary>
 
-Public skills appear at:
-- **Admin UI**: AI Hub → Skill Hub tab
-- **Public page**: `/ui/model_hub` → Skill Hub tab (no login required)
-- **API**: `GET /public/skill_hub`
+<iframe title="Skills Gateway walkthrough" width="840" height="500" style={{maxWidth: "100%"}} src="https://www.loom.com/embed/cb74eb79df3e4c2b83a6efae54a589f9" frameBorder="0" allowFullScreen></iframe>
 
-### 4. Install in Claude Code
-
-Point Claude Code at your proxy marketplace once:
-
-```json title="~/.claude/settings.json"
-{
-  "extraKnownMarketplaces": {
-    "my-org": {
-      "source": "url",
-      "url": "https://your-proxy/claude-code/marketplace.json"
-    }
-  }
-}
-```
-
-Then install any skill:
-
-```
-/plugin marketplace add grill-me
-```
-
-## Skill fields
-
-| Field | Description |
-|-------|-------------|
-| `name` | Unique skill identifier (used in `/plugin marketplace add`) |
-| `source` | Git source — `github`, `url`, or `git-subdir` |
-| `description` | Short description shown in the hub |
-| `domain` | Category for grouping (e.g. `Engineering`, `Productivity`) |
-| `namespace` | Subcategory within a domain (e.g. `quality`, `meetings`) |
-| `keywords` | Tags for search and filtering |
-| `version` | Semver string |
-
-## API reference
-
-| Endpoint | Auth | Description |
-|----------|------|-------------|
-| `POST /claude-code/plugins` | Required | Register a skill |
-| `GET /claude-code/plugins` | Required | List all skills (admin) |
-| `POST /claude-code/plugins/{name}/enable` | Required | Publish a skill |
-| `POST /claude-code/plugins/{name}/disable` | Required | Unpublish a skill |
-| `GET /public/skill_hub` | None | List public skills |
-| `GET /claude-code/marketplace.json` | None | Claude Code marketplace manifest |
+</details>

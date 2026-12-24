@@ -3,6 +3,8 @@ import TabItem from '@theme/TabItem';
 
 # Coordination Redis
 
+<SinceVersion v="1.93.0" />
+
 The proxy uses a Redis instance to share state between pods and workers. This is the **coordination Redis**, and it is configured under `general_settings.coordination_redis`, independently of the LLM response cache
 
 Everything that has to agree across replicas rides on it:
@@ -42,7 +44,7 @@ general_settings:
 
 :::tip
 
-Prefer `host`, `port`, and `password` over `url` in production. See [Redis 'port', 'host', 'password'. NOT 'redis_url'](./prod#4-use-redis-porthost-password-not-redis_url)
+Prefer `host`, `port`, and `password` over `url` in production. See the [Redis and Valkey cache page](./caching_redis.md) for the performance difference.
 
 :::
 

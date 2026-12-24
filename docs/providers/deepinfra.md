@@ -1,7 +1,16 @@
+---
+title: "DeepInfra API with LiteLLM: Chat and Rerank"
+sidebar_label: "DeepInfra"
+description: "Call Llama 3, Llama 2 and CodeLlama chat models on DeepInfra from the Python SDK or AI Gateway, with streaming and Qwen3 rerankers on the /rerank endpoint."
+---
+
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
 # DeepInfra
+
+LiteLLM calls every DeepInfra model with the `deepinfra/` prefix from the Python SDK or AI Gateway and adds a Cohere-compatible `/rerank` endpoint for DeepInfra rerank models.
+
 https://deepinfra.com/
 
 :::tip
@@ -123,7 +132,7 @@ litellm --config /path/to/config.yaml
 
 ```bash 
 curl -L -X POST 'http://0.0.0.0:4000/rerank' \
--H 'Authorization: Bearer sk-1234' \
+-H "Authorization: Bearer $LITELLM_API_KEY" \
 -H 'Content-Type: application/json' \
 -d '{
     "model": "Qwen/Qwen3-Reranker-0.6B",
@@ -147,6 +156,9 @@ curl -L -X POST 'http://0.0.0.0:4000/rerank' \
 | ------------------ | ----------- | ----------------------------------------------- |
 | `query`            | `str`       | The query to rerank the documents against       |
 | `documents`        | `list[str]` | The documents to rerank                         |
+| `top_n`            | `int`       | <SinceVersion v="1.115.0" /> Return at most this many results. Omit it to return every result. |
+
+<SinceVersion v="1.115.0" /> Results are sorted by descending relevance score. Use each result's `index` to find the original document instead of assuming that results preserve input order.
 
 
 ### Provider-specific parameters

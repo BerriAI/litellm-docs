@@ -1,5 +1,6 @@
 ---
-title: "v1.72.0-stable"
+title: "LiteLLM v1.72.0-stable"
+description: "Adds vector store permissions per key, team and organization, sliding window rate limits, aiohttp transport by default and Bedrock Agents."
 slug: "v1-72-0-stable"
 date: 2025-05-31T10:00:00
 authors:
@@ -134,9 +135,9 @@ print(result)
 - **[Image Edits API](../../docs/image_generation)**
     - Azure support for /v1/images/edits - [PR](https://github.com/BerriAI/litellm/pull/11160)
     - Cost tracking for image edits endpoint (OpenAI, Azure) - [PR](https://github.com/BerriAI/litellm/pull/11186)
-- **[Completions API](../../docs/completion/chat)**
+- **[Completions API](/docs/completion)**
     - Codestral latency overhead tracking on /v1/completions - [PR](https://github.com/BerriAI/litellm/pull/10879)
-- **[Audio Transcriptions API](../../docs/audio/speech)**
+- **[Audio Transcriptions API](/docs/text_to_speech)**
     - GPT-4o mini audio preview pricing without date - [PR](https://github.com/BerriAI/litellm/pull/11207)
     - Non-default params support for audio transcription - [PR](https://github.com/BerriAI/litellm/pull/11212)
 - **[Responses API](../../docs/response_api)**
@@ -229,6 +230,6 @@ Here's a Demo Instance to test changes:
 - Instance: https://demo.litellm.ai/
 - Login Credentials:
     - Username: admin
-    - Password: sk-1234
+    - Password: `sk-<your-master-key>`
 
 ## [Git Diff](https://github.com/BerriAI/litellm/releases)

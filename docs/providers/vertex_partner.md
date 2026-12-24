@@ -1,3 +1,9 @@
+---
+title: "Vertex AI Partner Models: Claude, DeepSeek, Llama"
+sidebar_label: "Vertex AI - Anthropic, DeepSeek, Model Garden, xAI"
+description: "Call Claude, DeepSeek, Llama, Mistral, Qwen and Grok on Gemini Enterprise Agent Platform (formerly Vertex AI) via LiteLLM with config.yaml setup."
+---
+
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -13,16 +19,34 @@ import TabItem from '@theme/TabItem';
 | DeepSeek | `vertex_ai/deepseek-ai/{MODEL}` | [Vertex AI - DeepSeek Models](https://cloud.google.com/vertex-ai/generative-ai/docs/maas/deepseek) |
 | ZAI (GLM) | `vertex_ai/zai-org/{MODEL}` | [Vertex AI - GLM Models](https://cloud.google.com/vertex-ai/generative-ai/docs/maas/zaiorg/glm-47) |
 | Meta/Llama | `vertex_ai/meta/{MODEL}` | [Vertex AI - Meta Models](https://cloud.google.com/vertex-ai/generative-ai/docs/partner-models/llama) |
+| Meta Muse | `vertex_ai/meta/muse-*` | [Vertex AI - Meta Muse Models](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/meta) |
 | Mistral | `vertex_ai/mistral-*` | [Vertex AI - Mistral Models](https://cloud.google.com/vertex-ai/generative-ai/docs/partner-models/mistral) |
 | AI21 (Jamba) | `vertex_ai/jamba-*` | [Vertex AI - AI21 Models](https://cloud.google.com/vertex-ai/generative-ai/docs/partner-models/ai21) |
 | Qwen | `vertex_ai/qwen/*` | [Vertex AI - Qwen Models](https://cloud.google.com/vertex-ai/generative-ai/docs/maas/qwen) |
 | OpenAI (GPT-OSS) | `vertex_ai/openai/gpt-oss-*` | [Vertex AI - GPT-OSS Models](https://console.cloud.google.com/vertex-ai/publishers/openai/model-garden/) |
 | xAI (Grok) | `vertex_ai/xai/{MODEL}` | [xAI models (incl. Vertex)](https://docs.x.ai/docs/models), [Vertex AI Model Garden](https://cloud.google.com/vertex-ai/generative-ai/docs/model-garden/explore-models) |
 
+## Latest model aliases
+
+<SinceVersion v="1.109.0" />
+
+`vertex_ai/<family>-latest` names follow a model family as LiteLLM moves them to newer models, so your application keeps one model string. Use them like any other Vertex AI model name. LiteLLM sends Vertex AI the current target model and bills at that model's price. See [Latest model aliases](../model_latest_aliases.md) for how aliases work and the full list across providers.
+
+| Alias | Model family |
+| --- | --- |
+| `vertex_ai/claude-opus-latest` | Claude Opus |
+| `vertex_ai/claude-sonnet-latest` | Claude Sonnet |
+| `vertex_ai/claude-haiku-latest` | Claude Haiku |
+| `vertex_ai/claude-fable-latest` | Claude Fable |
+| `vertex_ai/grok-latest` | Grok |
+
 ## Vertex AI - Anthropic (Claude)
+
+This is Claude run by Google on Vertex AI. For Claude run by Anthropic and billed through Google Cloud at `claude.googleapis.com`, see [Claude on Google Cloud (Anthropic managed)](./anthropic_google_cloud.md).
 
 | Model Name       | Function Call                        |
 |------------------|--------------------------------------|
+| claude-sonnet-4-5@20250929   | `completion('vertex_ai/claude-sonnet-4-5@20250929', messages)` |
 | claude-3-opus@20240229   | `completion('vertex_ai/claude-3-opus@20240229', messages)` |
 | claude-3-5-sonnet@20240620  | `completion('vertex_ai/claude-3-5-sonnet@20240620', messages)` |
 | claude-3-sonnet@20240229   | `completion('vertex_ai/claude-3-sonnet@20240229', messages)` |
@@ -40,7 +64,7 @@ import os
 
 os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = ""
 
-model = "claude-3-sonnet@20240229"
+model = "{{anthropic}}"
 
 vertex_ai_project = "your-vertex-project" # can also set this as os.environ["VERTEXAI_PROJECT"]
 vertex_ai_location = "your-vertex-location" # can also set this as os.environ["VERTEXAI_LOCATION"]
@@ -63,12 +87,12 @@ print("\nModel Response", response)
 model_list:
     - model_name: anthropic-vertex
       litellm_params:
-        model: vertex_ai/claude-3-sonnet@20240229
+        model: vertex_ai/{{anthropic}}
         vertex_ai_project: "my-test-project"
         vertex_ai_location: "us-east-1"
     - model_name: anthropic-vertex
       litellm_params:
-        model: vertex_ai/claude-3-sonnet@20240229
+        model: vertex_ai/{{anthropic}}
         vertex_ai_project: "my-test-project"
         vertex_ai_location: "us-west-1"
 ```
@@ -85,10 +109,10 @@ litellm --config /path/to/config.yaml
 
 ```bash
 curl --location 'http://0.0.0.0:4000/chat/completions' \
-      --header 'Authorization: Bearer sk-1234' \
+      --header "Authorization: Bearer $LITELLM_API_KEY" \
       --header 'Content-Type: application/json' \
       --data '{
-            "model": "anthropic-vertex", # 👈 the 'model_name' in config
+            "model": "anthropic-vertex", # the 'model_name' in config
             "messages": [
                 {
                 "role": "user",
@@ -113,7 +137,7 @@ curl --location 'http://0.0.0.0:4000/chat/completions' \
 from litellm import completion
 
 resp = completion(
-    model="vertex_ai/claude-3-7-sonnet-20250219",
+    model="vertex_ai/{{anthropic}}",
     messages=[{"role": "user", "content": "What is the capital of France?"}],
     thinking={"type": "enabled", "budget_tokens": 1024},
 )
@@ -127,9 +151,9 @@ resp = completion(
 1. Setup config.yaml
 
 ```yaml
-- model_name: claude-3-7-sonnet-20250219
+- model_name: {{anthropic}}
   litellm_params:
-    model: vertex_ai/claude-3-7-sonnet-20250219
+    model: vertex_ai/{{anthropic}}
     vertex_ai_project: "my-test-project"
     vertex_ai_location: "us-west-1"
 ```
@@ -147,7 +171,7 @@ curl http://0.0.0.0:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <YOUR-LITELLM-KEY>" \
   -d '{
-    "model": "claude-3-7-sonnet-20250219",
+    "model": "{{anthropic}}",
     "messages": [{"role": "user", "content": "What is the capital of France?"}],
     "thinking": {"type": "enabled", "budget_tokens": 1024}
   }'
@@ -163,7 +187,7 @@ curl http://0.0.0.0:4000/v1/chat/completions \
 ModelResponse(
     id='chatcmpl-c542d76d-f675-4e87-8e5f-05855f5d0f5e',
     created=1740470510,
-    model='claude-3-7-sonnet-20250219',
+    model='{{anthropic}}',
     object='chat.completion',
     system_fingerprint=None,
     choices=[
@@ -286,7 +310,7 @@ litellm --config /path/to/config.yaml
 
 ```bash
 curl --location 'http://0.0.0.0:4000/chat/completions' \
-      --header 'Authorization: Bearer sk-1234' \
+      --header "Authorization: Bearer $LITELLM_API_KEY" \
       --header 'Content-Type: application/json' \
       --data '{
             "model": "glm-4.7",
@@ -370,10 +394,10 @@ litellm --config /path/to/config.yaml
 
 ```bash
 curl --location 'http://0.0.0.0:4000/chat/completions' \
-      --header 'Authorization: Bearer sk-1234' \
+      --header "Authorization: Bearer $LITELLM_API_KEY" \
       --header 'Content-Type: application/json' \
       --data '{
-            "model": "anthropic-llama", # 👈 the 'model_name' in config
+            "model": "anthropic-llama", # the 'model_name' in config
             "messages": [
                 {
                 "role": "user",
@@ -385,6 +409,102 @@ curl --location 'http://0.0.0.0:4000/chat/completions' \
 
 </TabItem>
 </Tabs>
+
+## VertexAI Meta Muse API
+
+<SinceVersion v="1.112.0" />
+
+Meta Muse models on Vertex AI use the Meta publisher's Responses API. LiteLLM sends every Muse request to the global endpoint with the bare model ID. Chat Completions (`/chat/completions`) and Anthropic Messages (`/v1/messages`) requests go through LiteLLM's Responses bridge, so all three endpoints work with the same deployment.
+
+Google lists these models in Preview. Enable the model in your Google Cloud project before calling it. See [Google's Meta model guide](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/meta).
+
+| Model Name | Usage |
+|------------|-------|
+| `vertex_ai/meta/muse-wonder-1.0` | `responses('vertex_ai/meta/muse-wonder-1.0', input)` |
+| `vertex_ai/meta/muse-ember-1.0` | `responses('vertex_ai/meta/muse-ember-1.0', input)` |
+| `vertex_ai/meta/muse-spark-1.3` | `responses('vertex_ai/meta/muse-spark-1.3', input)` |
+
+#### Usage
+
+<Tabs>
+<TabItem value="sdk" label="SDK">
+
+```python
+import litellm
+
+response = litellm.responses(
+    model="vertex_ai/meta/muse-spark-1.3",
+    input="Write a Python binary search function with type annotations.",
+    vertex_project="your-vertex-project",  # or os.environ["VERTEXAI_PROJECT"]
+    vertex_credentials="/path/to/service_account.json",  # optional, defaults to Application Default Credentials
+    max_output_tokens=4096,
+)
+print(response.output_text)
+```
+
+</TabItem>
+<TabItem value="proxy" label="Proxy">
+
+**1. Add to config**
+
+```yaml
+model_list:
+    - model_name: muse-spark
+      litellm_params:
+        model: vertex_ai/meta/muse-spark-1.3
+        vertex_project: "my-test-project"
+        vertex_location: "global"
+        vertex_credentials: /path/to/service_account.json
+```
+
+**2. Start proxy**
+
+```bash
+litellm --config /path/to/config.yaml
+
+# RUNNING at http://0.0.0.0:4000
+```
+
+**3. Test it!**
+
+```bash
+curl --location 'http://0.0.0.0:4000/v1/responses' \
+      --header "Authorization: Bearer $LITELLM_API_KEY" \
+      --header 'Content-Type: application/json' \
+      --data '{
+            "model": "muse-spark",
+            "input": "what llm are you",
+            "max_output_tokens": 1024
+        }'
+```
+
+The same deployment answers Chat Completions.
+
+```bash
+curl --location 'http://0.0.0.0:4000/chat/completions' \
+      --header "Authorization: Bearer $LITELLM_API_KEY" \
+      --header 'Content-Type: application/json' \
+      --data '{
+            "model": "muse-spark",
+            "messages": [{"role": "user", "content": "what llm are you"}],
+            "max_tokens": 1024
+        }'
+```
+
+</TabItem>
+</Tabs>
+
+#### Supported parameters
+
+Muse models reason before they answer, and reasoning tokens count against `max_output_tokens` (or `max_tokens`). A small limit can return an empty answer.
+
+Vertex AI serves Muse from the `global` location only. A deployment with any other `vertex_location` gets a 400 error. With `drop_params: true`, LiteLLM ignores the location and calls the global endpoint.
+
+Muse requests are stateless. `store: true`, `background`, `previous_response_id`, and `conversation` get a 400 error. With `drop_params: true`, LiteLLM drops them and sends `store: false`. Send the full conversation in `input` on every request.
+
+Muse accepts only `tool_choice: "auto"`. `required`, `none`, and named tool choices get a 400 error. With `drop_params: true`, LiteLLM sends `auto` instead, and for `none` it also removes the tools from the request so the model cannot call one. A downgraded `required` or named choice lets the model answer in text, so check for a missing tool call in your application.
+
+Muse accepts `function` and `namespace` tools only. Vertex AI answers 400 for built-in tools such as `web_search`, `local_shell`, `mcp`, and custom tools. With `drop_params: true`, LiteLLM removes those tools and keeps the rest, so clients like Codex that send `web_search` by default still work.
 
 ## VertexAI Mistral API
 
@@ -464,10 +584,10 @@ litellm --config /path/to/config.yaml
 
 ```bash
 curl --location 'http://0.0.0.0:4000/chat/completions' \
-      --header 'Authorization: Bearer sk-1234' \
+      --header "Authorization: Bearer $LITELLM_API_KEY" \
       --header 'Content-Type: application/json' \
       --data '{
-            "model": "vertex-mistral", # 👈 the 'model_name' in config
+            "model": "vertex-mistral", # the 'model_name' in config
             "messages": [
                 {
                 "role": "user",
@@ -491,7 +611,7 @@ Note: You can also call Codestral via `/chat/completion`.
 <TabItem value="sdk" label="SDK">
 
 ```python
-from litellm import completion
+from litellm import text_completion
 import os
 
 # os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = ""
@@ -549,10 +669,10 @@ litellm --config /path/to/config.yaml
 
 ```bash
 curl -X POST 'http://0.0.0.0:4000/completions' \
-      -H 'Authorization: Bearer sk-1234' \
+      -H "Authorization: Bearer $LITELLM_API_KEY" \
       -H 'Content-Type: application/json' \
       -d '{
-            "model": "vertex-codestral", # 👈 the 'model_name' in config
+            "model": "vertex-codestral", # the 'model_name' in config
             "prompt": "def is_odd(n): \n return n % 2 == 1 \ndef test_is_odd():", 
             "suffix":"return True",                                              # optional
             "temperature":0,                                                     # optional
@@ -586,7 +706,7 @@ import os
 
 os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = ""
 
-model = "meta/jamba-1.5-mini@001"
+model = "jamba-1.5-mini@001"
 
 vertex_ai_project = "your-vertex-project" # can also set this as os.environ["VERTEXAI_PROJECT"]
 vertex_ai_location = "your-vertex-location" # can also set this as os.environ["VERTEXAI_LOCATION"]
@@ -630,7 +750,7 @@ litellm --config /path/to/config.yaml
 
 ```bash
 curl --location 'http://0.0.0.0:4000/chat/completions' \
-      --header 'Authorization: Bearer sk-1234' \
+      --header "Authorization: Bearer $LITELLM_API_KEY" \
       --header 'Content-Type: application/json' \
       --data '{
             "model": "jamba-1.5-large",
@@ -716,10 +836,10 @@ litellm --config /path/to/config.yaml
 
 ```bash
 curl --location 'http://0.0.0.0:4000/chat/completions' \
-      --header 'Authorization: Bearer sk-1234' \
+      --header "Authorization: Bearer $LITELLM_API_KEY" \
       --header 'Content-Type: application/json' \
       --data '{
-            "model": "vertex-qwen", # 👈 the 'model_name' in config
+            "model": "vertex-qwen", # the 'model_name' in config
             "messages": [
                 {
                 "role": "user",
@@ -796,10 +916,10 @@ litellm --config /path/to/config.yaml
 
 ```bash
 curl --location 'http://0.0.0.0:4000/chat/completions' \
-      --header 'Authorization: Bearer sk-1234' \
+      --header "Authorization: Bearer $LITELLM_API_KEY" \
       --header 'Content-Type: application/json' \
       --data '{
-            "model": "gpt-oss", # 👈 the 'model_name' in config
+            "model": "gpt-oss", # the 'model_name' in config
             "messages": [
                 {
                 "role": "user",
@@ -933,7 +1053,7 @@ litellm --config /path/to/config.yaml
 
 ```bash
 curl --location 'http://0.0.0.0:4000/chat/completions' \
-      --header 'Authorization: Bearer sk-1234' \
+      --header "Authorization: Bearer $LITELLM_API_KEY" \
       --header 'Content-Type: application/json' \
       --data '{
             "model": "grok-vertex",

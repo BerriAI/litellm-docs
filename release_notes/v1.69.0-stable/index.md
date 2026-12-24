@@ -1,5 +1,6 @@
 ---
-title: v1.69.0-stable - Loadbalance Batch API Models
+title: "LiteLLM v1.69.0-stable - Loadbalance Batch API Models"
+description: "Adds load balancing across Azure batch deployments, Email Invites 2.0 with Resend support, the Nscale provider and Bedrock /v1/messages."
 slug: v1.69.0-stable
 date: 2025-05-10T10:00:00
 authors:
@@ -122,7 +123,7 @@ For LiteLLM Cloud Users, please reach out to us if you want this enabled for you
 ## LLM API Endpoints
 - **[Messages API](../../docs/anthropic_unified)**: 
     - 🆕 Added support for using Bedrock Anthropic models with /v1/messages format - [PR](https://github.com/BerriAI/litellm/pull/10681) and streaming support - [PR](https://github.com/BerriAI/litellm/pull/10710)
-- **[Moderations API](../../docs/moderations)**: 
+- **[Moderations API](/docs/moderation)**:
     - Fixed bug to allow using LiteLLM UI credentials for /moderations API - [PR](https://github.com/BerriAI/litellm/pull/10723)  
 - **[Realtime API](../../docs/realtime)**: 
     - Fixed setting 'headers' in scope for websocket auth requests and infinite loop issues - [PR](https://github.com/BerriAI/litellm/pull/10679)

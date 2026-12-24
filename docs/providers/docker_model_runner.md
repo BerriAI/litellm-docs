@@ -1,3 +1,9 @@
+---
+title: "Docker Model Runner with LiteLLM: Local Models"
+sidebar_label: "Docker Model Runner"
+description: "Call local Docker Model Runner models through LiteLLM with the docker_model_runner/ prefix from the Python SDK or AI Gateway. Set the API base and engine."
+---
+
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
@@ -11,7 +17,7 @@ import TabItem from '@theme/TabItem';
 | Provider Route on LiteLLM | `docker_model_runner/` |
 | Link to Provider Doc | [Docker Model Runner ↗](https://docs.docker.com/ai/model-runner/) |
 | Base URL | `http://localhost:22088` |
-| Supported Operations | [`/chat/completions`](#sample-usage) |
+| Supported Operations | [`/chat/completions`](/docs/providers/docker_model_runner#usage---litellm-python-sdk) |
 
 <br />
 <br />

@@ -4,9 +4,9 @@ import Image from '@theme/IdealImage';
 
 # MCP from OpenAPI Specs
 
-LiteLLM can convert any OpenAPI/Swagger spec into an MCP server — no custom MCP server code required.
+LiteLLM can convert any OpenAPI/Swagger spec into an MCP server, with no custom MCP server code required.
 
-## Step 1 — Add the MCP Server
+## Step 1: Add the MCP Server
 
 Add your OpenAPI-based server in `config.yaml`:
 
@@ -44,7 +44,7 @@ Or from the UI: go to **MCP Servers → Add New MCP Server**, fill in the URL an
 | `allowed_tools` | No | Allowlist of specific tools |
 | `disallowed_tools` | No | Blocklist of specific tools |
 
-**Supported spec versions:** OpenAPI 3.0.x, 3.1.x, Swagger 2.0. Each operation's `operationId` becomes the tool name — make sure they're unique.
+**Supported spec versions:** OpenAPI 3.0.x, 3.1.x, Swagger 2.0. Each operation's `operationId` becomes the tool name, so make sure they're unique.
 
 ## Internal spec URLs (SSRF)
 
@@ -52,21 +52,22 @@ When `spec_path` is an `http://` or `https://` URL, the LiteLLM proxy fetches it
 
 Typical cases:
 
-- Spec URL uses `https://api.example.com/...` but DNS inside your network returns a private IP — add `api.example.com` to the allowlist (or `api.example.com:443` if you pin the port).
-- Spec URL is `http://127.0.0.1:8080/openapi.json` — add `127.0.0.1` or `127.0.0.1:8080`.
+- Spec URL uses `https://api.example.com/...` but DNS inside your network returns a private IP. Add `api.example.com` to the allowlist (or `api.example.com:443` if you pin the port).
+- Spec URL is `http://127.0.0.1:8080/openapi.json`. Add `127.0.0.1` or `127.0.0.1:8080`.
 
-Configure under **`litellm_settings`** in your proxy `config.yaml` (this is **not** read from `general_settings`):
+Add trusted hosts to `general_settings.user_url_allowed_hosts` in your proxy `config.yaml`. This list replaces the entire list in `litellm_settings`. If you move an existing list, copy every host you still need.
 
 ```yaml title="config.yaml" showLineNumbers
-litellm_settings:
-  user_url_validation: true # default; set false only if you fully trust URL sources
+general_settings:
   user_url_allowed_hosts:
     - "api.example.com"
     - "127.0.0.1"
     - "127.0.0.1:8080"
 ```
 
-For a full reference of these fields, see [config settings — `litellm_settings`](./proxy/config_settings.md#litellm_settings---reference).
+For details on host matching and precedence, see [config settings](./proxy/config_settings.md#litellm_settings---reference).
+
+<SinceVersion v="1.112.9" /> When `user_url_validation` is enabled, OpenAPI tool HTTP requests also validate destination URLs against the same SSRF rules and only follow redirects that stay on the starting origin.
 
 Once tools are loaded, you'll see them in the Tool Configuration section:
 
@@ -77,9 +78,9 @@ Once tools are loaded, you'll see them in the Tool Configuration section:
 
 <br/>
 
-## Step 2 — Optionally Override Tool Names and Descriptions
+## Step 2: Optionally Override Tool Names and Descriptions
 
-By default, tool names and descriptions come from the `operationId` and description fields in your spec. You can rename or rewrite them so MCP clients see something cleaner — without touching the upstream spec.
+By default, tool names and descriptions come from the `operationId` and description fields in your spec. You can rename or rewrite them so MCP clients see something cleaner, without touching the upstream spec.
 
 ### From the UI
 
@@ -93,7 +94,7 @@ Each tool card has a pencil icon. Click it to open the inline editor:
 <br/>
 
 - **Display Name** — overrides the name MCP clients see
-- **Description** — overrides the description MCP clients see
+- **Description** — overrides the description MCP clients see. It goes through the same [discovery guardrail scan](./mcp_guardrail#scanning-tool-descriptions-on-discovery) as the spec's text, so a guardrail can mask or hide it too
 - Leave a field blank to keep the original from the spec
 
 After setting overrides, a purple **Custom name** badge appears on the tool card:
@@ -114,7 +115,7 @@ curl -X POST http://localhost:4000/v1/mcp/server \
   -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "name": "petstore_mcp",
+    "server_name": "petstore_mcp",
     "url": "https://petstore.swagger.io/v2",
     "spec_path": "/path/to/openapi.json",
     "tool_name_to_display_name": {
@@ -129,10 +130,11 @@ curl -X POST http://localhost:4000/v1/mcp/server \
 ```
 
 ```bash title="Update overrides on an existing server" showLineNumbers
-curl -X PUT http://localhost:4000/v1/mcp/server/{server_id} \
+curl -X PUT http://localhost:4000/v1/mcp/server \
   -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
   -H "Content-Type: application/json" \
   -d '{
+    "server_id": "<server-id>",
     "tool_name_to_display_name": {
       "getPetById": "Get Pet"
     },
@@ -142,7 +144,7 @@ curl -X PUT http://localhost:4000/v1/mcp/server/{server_id} \
   }'
 ```
 
-The map key is the **original `operationId`** from the spec — not the prefixed tool name. LiteLLM strips the server prefix before doing the lookup.
+The map key is the **original `operationId`** from the spec, not the prefixed tool name. LiteLLM strips the server prefix before doing the lookup.
 
 For example, if your server is `petstore_mcp`, the tool is exposed as `petstore_mcp-getPetById`. The map key is still `getPetById`.
 
@@ -178,7 +180,7 @@ config = {
         "petstore": {
             "url": "http://localhost:4000/petstore_mcp/mcp",
             "headers": {
-                "x-litellm-api-key": "Bearer sk-1234"
+                "x-litellm-api-key": "Bearer sk-<your-litellm-api-key>"
             }
         }
     }
@@ -211,7 +213,7 @@ if __name__ == "__main__":
     "Petstore": {
       "url": "http://localhost:4000/petstore_mcp/mcp",
       "headers": {
-        "x-litellm-api-key": "Bearer $LITELLM_API_KEY"
+        "x-litellm-api-key": "Bearer sk-<your-litellm-api-key>"
       }
     }
   }
@@ -227,7 +229,7 @@ curl --location 'https://api.openai.com/v1/responses' \
 --header 'Content-Type: application/json' \
 --header "Authorization: Bearer $OPENAI_API_KEY" \
 --data '{
-    "model": "gpt-4o",
+    "model": "{{openai_large}}",
     "tools": [
         {
             "type": "mcp",

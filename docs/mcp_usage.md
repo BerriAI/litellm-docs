@@ -1,3 +1,7 @@
+---
+keywords: [mcp tool calls, use mcp tools, call mcp tools]
+---
+
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -5,13 +9,32 @@ import Image from '@theme/IdealImage';
 
 # Using your MCP
 
-This document covers how to use LiteLLM as an MCP Gateway. You can see how to use it with Responses API, Cursor IDE, and OpenAI SDK.
+This document covers how to use LiteLLM as an MCP Gateway. You can see how to use it with Responses API, Cursor IDE, and OpenAI SDK. For choosing between endpoints, transports, and auth patterns, see the [MCP Configuration Reference](./mcp_config_reference)
+
+### Connect once with `/mcp`
+
+You don't need one client entry per MCP server. Point any MCP client at `/mcp` with a LiteLLM key and it gets the tools from every server that key can access, each tool name prefixed with its server name (for example `github_mcp-search_issues`). If your client connects to one server and needs the original names, see [Remove the server name from tool names](./mcp_config_reference#remove-the-server-name-from-tool-names).
+
+```json title="One entry for every MCP server the key can access" showLineNumbers
+{
+  "mcpServers": {
+    "LiteLLM": {
+      "url": "http://localhost:4000/mcp",
+      "headers": {
+        "x-litellm-api-key": "Bearer sk-<your-litellm-api-key>"
+      }
+    }
+  }
+}
+```
+
+Which servers and tools the key sees is decided on the proxy by the key's, team's and organization's MCP permissions (see [MCP Permission Management](./mcp_control)). When you grant the key another server, or add a server to an access group the key already has, the client picks it up on its next tool listing with no client config change. A per-server URL such as `/github_mcp/mcp` or the `x-mcp-servers` header only narrows that set and never grants access the key doesn't already have.
 
 ### Use on LiteLLM UI 
 
 Follow this walkthrough to use your MCP on LiteLLM UI
 
-<iframe width="840" height="500" src="https://www.loom.com/embed/57e0763267254bc79dbe6658d0b8758c" frameborder="0" webkitallowfullscreen mozallowfullscreen allowfullscreen></iframe>
+<iframe width="840" height="500" src="https://www.loom.com/embed/57e0763267254bc79dbe6658d0b8758c" frameBorder="0" allowFullScreen></iframe>
 
 ### Use with Responses API
 
@@ -26,9 +49,9 @@ Demo Video Using Responses API with LiteLLM Proxy: [Demo video here](https://www
 ```bash title="cURL Example" showLineNumbers
 curl --location 'http://localhost:4000/v1/responses' \
 --header 'Content-Type: application/json' \
---header "Authorization: Bearer sk-1234" \
+--header "Authorization: Bearer $LITELLM_API_KEY" \
 --data '{
-    "model": "gpt-5",
+    "model": "{{openai_large}}",
     "input": [
     {
       "role": "user",
@@ -61,13 +84,13 @@ When using LiteLLM Proxy, you can use the same MCP tools across all your LLM pro
 import openai
 
 client = openai.OpenAI(
-    api_key="sk-1234", # paste your litellm proxy api key here
+    api_key="sk-<your-litellm-api-key>", # paste your litellm proxy api key here
     base_url="http://localhost:4000" # paste your litellm proxy base url here
 )
 print("Making API request to Responses API with MCP tools")
 
 response = client.responses.create(
-    model="gpt-5",
+    model="{{openai_large}}",
     input=[
         {
             "role": "user",
@@ -106,9 +129,9 @@ To get the list of allowed tools when using LiteLLM MCP Gateway, you can naigate
 ```bash title="cURL Example with allowed_tools" showLineNumbers
 curl --location 'http://localhost:4000/v1/responses' \
 --header 'Content-Type: application/json' \
---header "Authorization: Bearer sk-1234" \
+--header "Authorization: Bearer $LITELLM_API_KEY" \
 --data '{
-    "model": "gpt-5",
+    "model": "{{openai_large}}",
     "input": [
     {
       "role": "user",
@@ -120,7 +143,7 @@ curl --location 'http://localhost:4000/v1/responses' \
         {
             "type": "mcp",
             "server_label": "litellm",
-            "server_url": "litellm_proxy/mcp",
+            "server_url": "litellm_proxy",
             "require_approval": "never",
             "allowed_tools": ["GitMCP-fetch_litellm_documentation"]
         }
@@ -137,12 +160,12 @@ curl --location 'http://localhost:4000/v1/responses' \
 import openai
 
 client = openai.OpenAI(
-    api_key="sk-1234",
+    api_key="sk-<your-litellm-api-key>",
     base_url="http://localhost:4000"
 )
 
 response = client.responses.create(
-    model="gpt-5",
+    model="{{openai_large}}",
     input=[
         {
             "role": "user",
@@ -154,7 +177,7 @@ response = client.responses.create(
         {
             "type": "mcp",
             "server_label": "litellm",
-            "server_url": "litellm_proxy/mcp",
+            "server_url": "litellm_proxy",
             "require_approval": "never",
             "allowed_tools": ["GitMCP-fetch_litellm_documentation"]
         }
@@ -183,9 +206,9 @@ Use tools directly from Cursor IDE with LiteLLM MCP:
 {
   "mcpServers": {
     "LiteLLM": {
-      "url": "litellm_proxy",
+      "url": "http://localhost:4000/mcp",
       "headers": {
-        "x-litellm-api-key": "Bearer $LITELLM_API_KEY"
+        "x-litellm-api-key": "Bearer sk-<your-litellm-api-key>"
       }
     }
   }
@@ -203,6 +226,8 @@ When server_url="litellm_proxy", LiteLLM bridges non-MCP providers to your MCP t
 - Output: Complete response combining LLM reasoning with tool execution results
 
 This enables MCP tool usage with any LiteLLM-supported provider, regardless of native MCP support.
+
+If tool calls are missing from the response or fail, see [Responses and Chat Completions failures](./mcp_troubleshoot.md#responsescompletions-with-embedded-mcp-calls) in the troubleshooting runbook.
 
 #### Auto-execution for require_approval: "never"
 

@@ -35,7 +35,7 @@ When creating an agent in the LiteLLM Admin UI:
 4. Set **Max Iterations** to cap the number of LLM calls per session
 5. Set **Max Budget Per Session ($)** to cap spend per session
 
-The trace-id flags are stored on the agent's `litellm_params`. Budget controls (`max_iterations`, `max_budget_per_session`) are stored in the virtual key's metadata.
+The trace-id flags and budget controls (`max_iterations`, `max_budget_per_session`) are stored on the agent's `litellm_params`.
 
 ## Configuring via API
 
@@ -43,7 +43,7 @@ Set trace-id enforcement on the agent itself:
 
 ```bash
 curl -X POST 'http://localhost:4000/v1/agents' \
-  -H 'Authorization: Bearer sk-1234' \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
   -H 'Content-Type: application/json' \
   -d '{
     "agent_name": "my-research-agent",
@@ -64,7 +64,7 @@ Budget controls are set on the agent's `litellm_params` (not on individual keys)
 
 ```bash
 curl -X POST 'http://localhost:4000/v1/agents' \
-  -H 'Authorization: Bearer sk-1234' \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
   -H 'Content-Type: application/json' \
   -d '{
     "agent_name": "my-research-agent",
@@ -127,7 +127,7 @@ Create an agent with max 25 iterations and a $5 budget cap:
 ```bash
 # 1. Create the agent with trace-id enforcement
 curl -X POST 'http://localhost:4000/v1/agents' \
-  -H 'Authorization: Bearer sk-1234' \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
   -H 'Content-Type: application/json' \
   -d '{
     "agent_name": "my-research-agent",
@@ -144,7 +144,7 @@ curl -X POST 'http://localhost:4000/v1/agents' \
 
 # 2. Create a key for the agent
 curl -X POST 'http://localhost:4000/key/generate' \
-  -H 'Authorization: Bearer sk-1234' \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
   -H 'Content-Type: application/json' \
   -d '{
     "agent_id": "<agent_id_from_step_1>",
@@ -163,7 +163,7 @@ curl -X POST 'http://localhost:4000/chat/completions' \
   -H 'x-litellm-trace-id: session-abc-123' \
   -H 'Content-Type: application/json' \
   -d '{
-    "model": "gpt-4o",
+    "model": "{{openai_large}}",
     "messages": [{"role": "user", "content": "Hello"}]
   }'
 ```
@@ -174,7 +174,7 @@ After 25 calls or $5 spent within this session, subsequent requests will receive
 {
   "error": {
     "message": "Session budget exceeded for session session-abc-123. Current spend: $5.0032, max_budget_per_session: $5.00.",
-    "type": "budget_exceeded",
+    "type": "throttling_error",
     "code": 429
   }
 }

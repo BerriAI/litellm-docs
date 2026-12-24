@@ -1,3 +1,7 @@
+---
+keywords: [self service virtual keys, self service keys]
+---
+
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -25,8 +29,8 @@ curl -X POST '<PROXY_BASE_URL>/user/new' \
 -H 'Authorization: Bearer <PROXY_MASTER_KEY>' \
 -H 'Content-Type: application/json' \
 -D '{
-    "user_email": "krrishdholakia@gmail.com",
-    "user_role": "internal_user" # 👈 THIS ALLOWS USER TO CREATE/VIEW/DELETE THEIR OWN KEYS + SEE THEIR SPEND
+    "user_email": "alice@example.com",
+    "user_role": "internal_user" # THIS ALLOWS USER TO CREATE/VIEW/DELETE THEIR OWN KEYS + SEE THEIR SPEND
 }'
 ```
 
@@ -34,22 +38,14 @@ Expected Response
 
 ```bash
 {
-    "user_id": "e9d45c7c-b20b-4ff8-ae76-3f479a7b1d7d", 👈 USE IN STEP 2
+    "user_id": "e9d45c7c-b20b-4ff8-ae76-3f479a7b1d7d", USE IN STEP 2
     "user_email": "<YOUR_USERS_EMAIL>",
     "user_role": "internal_user",
     ...
 }
 ```
 
-Here's the available UI roles for a LiteLLM Internal User: 
-
-Admin Roles:
-  - `proxy_admin`: admin over the platform
-  - `proxy_admin_viewer`: can login, view all keys, view all spend. **Cannot** create/delete keys, add new users.
-
-Internal User Roles:
-  - `internal_user`: can login, view/create/delete their own keys, view their spend. **Cannot** add new users.
-  - `internal_user_viewer`: can login, view their own keys, view their own spend. **Cannot** create/delete keys, add new users.
+[Role-based access controls](./access_control.md#global-proxy-roles) lists what each role can do.
 
 </TabItem>
 </Tabs>
@@ -71,7 +67,7 @@ curl -X POST '<PROXY_BASE_URL>/invitation/new' \
 -H 'Authorization: Bearer <PROXY_MASTER_KEY>' \
 -H 'Content-Type: application/json' \
 -D '{
-    "user_id": "e9d45c7c-b20b..." # 👈 USER ID FROM STEP 1
+    "user_id": "e9d45c7c-b20b..." # USER ID FROM STEP 1
 }'
 ```
 
@@ -83,7 +79,7 @@ Expected Response
     "user_id": "e9d45c7c-b20b..",
     "is_accepted": false,
     "accepted_at": null,
-    "expires_at": "2024-06-13T00:02:16.454000Z", # 👈 VALID FOR 7d
+    "expires_at": "2024-06-13T00:02:16.454000Z", # VALID FOR 7d
     "created_at": "2024-06-06T00:02:16.454000Z",
     "created_by": "116544810872468347480",
     "updated_at": "2024-06-06T00:02:16.454000Z",
@@ -116,7 +112,7 @@ Use [Email Notifications](./email.md) to email users onboarding links
 
 :::info 
 
-LiteLLM Enterprise: Enable [SSO login](./ui.md#setup-ssoauth-for-ui)
+LiteLLM Enterprise: Enable [SSO login](./admin_ui_sso.md)
 
 :::
 
@@ -151,19 +147,8 @@ Set their role to `Admin Viewer` - this means they can only view usage, caching 
 
 
 ## Available Roles
-Here's the available UI roles for a LiteLLM Internal User: 
 
-**Admin Roles:**
-  - `proxy_admin`: admin over the platform
-  - `proxy_admin_viewer`: can login, view all keys, view all spend. **Cannot** create/delete keys, add new users.
-
-**Internal User Roles:**
-  - `internal_user`: can login, view/create/delete their own keys, view their spend. **Cannot** add new users.
-  - `internal_user_viewer`: can login, view their own keys, view their own spend. **Cannot** create/delete keys, add new users.
-
-**Team Roles:**
-  - `admin`: can add new members to the team, can control Team Permissions, can add team-only models (useful for onboarding a team's finetuned models).
-  - `user`: can login, view their own keys, view their own spend. **Cannot** create/delete keys (controllable via Team Permissions), add new users.
+[Role-based access controls](./access_control.md#user-roles) lists what each proxy role and team role can do, and [Identities and tenancy](./multi_tenant_architecture.md#identities) explains how users, teams and keys relate.
 
 
 ## Auto-add SSO users to teams
@@ -176,9 +161,9 @@ This walks through setting up sso auto-add for **Okta, Google SSO**
 
 ```yaml
 general_settings:
-  master_key: sk-1234
+  master_key: os.environ/LITELLM_MASTER_KEY
   litellm_jwtauth:
-    team_ids_jwt_field: "groups" # 👈 CAN BE ANY FIELD
+    team_ids_jwt_field: "groups" # CAN BE ANY FIELD
 ```
 
 This is assuming your SSO token looks like this. **If you need to inspect the JWT fields received from your SSO provider by LiteLLM, follow these instructions [here](#debugging-sso-jwt-fields)**
@@ -198,7 +183,7 @@ curl -X POST '<PROXY_BASE_URL>/team/new' \
 -H 'Content-Type: application/json' \
 -D '{
     "team_alias": "team_1",
-    "team_id": "team_id_1" # 👈 MUST BE THE SAME AS THE SSO GROUP ID
+    "team_id": "team_id_1" # MUST BE THE SAME AS THE SSO GROUP ID
 }'
 ```
 
@@ -229,25 +214,7 @@ export PROXY_LOGOUT_URL="https://www.google.com"
 
 ### Set default max budget for internal users 
 
-Automatically apply budget per internal user when they sign up. By default the table will be checked every 10 minutes, for users to reset. To modify this, [see this](./users.md#reset-budgets)
-
-```yaml
-litellm_settings:
-  max_internal_user_budget: 10
-  internal_user_budget_duration: "1mo" # reset every month
-```
-
-This sets a max budget of $10 USD for internal users when they sign up. 
-
-You can also manage these settings visually in the UI:
-
-<Image img={require('../../img/default_user_settings_admin_ui.png')}  style={{ width: '700px', height: 'auto' }} />
-
-This budget only applies to personal keys created by that user - seen under `Default Team` on the UI. 
-
-<Image img={require('../../img/max_budget_for_internal_users.png')}  style={{ width: '500px', height: 'auto' }} />
-
-This budget does not apply to keys created under non-default teams.
+Set `litellm_settings.max_internal_user_budget` and `internal_user_budget_duration` to give new internal users a personal budget, as described in [Default budgets](./default_budgets.md).
 
 
 ### Set max budget for teams
@@ -287,62 +254,11 @@ litellm_settings:
 
 ### Team Member Budgets
 
-Set a max budget for a team member. 
-
-You can do this when creating a new team, or by updating an existing team. 
-
-<Tabs>
-<TabItem value="ui" label="UI">
-
-<Image img={require('../../img/create_default_team.png')}  style={{ width: '600px', height: 'auto' }} />
-
-</TabItem>
-<TabItem value="api" label="API">
-
-```bash
-curl -X POST '<PROXY_BASE_URL>/team/new' \
--H 'Authorization: Bearer <PROXY_MASTER_KEY>' \
--H 'Content-Type: application/json' \
--D '{
-    "team_alias": "team_1",
-    "budget_duration": "10d",
-    "team_member_budget": 10
-}'
-```
-
-</TabItem>
-</Tabs>
+Set `team_member_budget` on a team to give each of its members the same default budget, as described in [Team member budgets](./team_member_budgets.md).
 
 ### Team Member Rate Limits
 
-Set a default tpm/rpm limit for an individual team member. 
-
-You can do this when creating a new team, or by updating an existing team. 
-
-
-<Tabs>
-<TabItem value="ui" label="UI">
-
-<Image img={require('../../img/create_team_member_rate_limits.png')}  style={{ width: '600px', height: 'auto' }} />
-
-</TabItem>
-<TabItem value="api" label="API">
-
-```bash
-curl -X POST '<PROXY_BASE_URL>/team/new' \
--H 'Authorization: Bearer <PROXY_MASTER_KEY>' \
--H 'Content-Type: application/json' \
--D '{
-    "team_alias": "team_1",
-    "team_member_rpm_limit": 100,
-    "team_member_tpm_limit": 1000
-}'
-```
-
-</TabItem>
-</Tabs>
-
-
+Set `team_member_rpm_limit` and `team_member_tpm_limit` on a team to give each of its members the same default rate limit, as described in [Rate limits](./rate_limits.md#set-rate-limits).
 
 ### Set default params for new teams
 
@@ -358,16 +274,25 @@ When you connect litellm to your SSO provider, litellm can auto-create teams. Us
 
 ```yaml showLineNumbers title="Default Params for new teams"
 litellm_settings:
-  default_team_params:             # Applied to all /team/new calls (including SSO auto-created teams) when the field is not explicitly set
+  default_team_params:             # Applied to all /team/new calls (including SSO auto-created teams) when the field is omitted or null; an explicit budget_duration: null is honored
     max_budget: 100                # Optional[float]: $100 budget for the team
     budget_duration: 30d           # Optional[str]: 30 days budget_duration for the team
-    models: ["gpt-3.5-turbo"]      # Optional[List[str]]: models for the team (only applied to SSO auto-created teams)
+    models: ["{{openai_small}}"]      # Optional[List[str]]: models for the team (only applied to SSO auto-created teams)
     tpm_limit: 100000              # Optional[int]: tokens per minute limit
     rpm_limit: 1000                # Optional[int]: requests per minute limit
     team_member_permissions:       # Optional[List[str]]: permissions granted to non-admin team members
       - "/team/daily/activity"     # Allow members to view team usage
       - "/key/generate"            # Allow members to generate API keys
+    access_group_ids: ["<access-group-id>"]  # Optional[List[str]]: access groups attached to teams created without access_group_ids
 ```
+
+:::info
+
+These defaults fill any field that is missing or `null` in the `/team/new` request. `budget_duration` is the one exception: sending an explicit `"budget_duration": null` (the "Never resets" option in the UI create form) creates a team whose budget never resets, skipping the configured default.
+
+`access_group_ids` lets you keep one central [access group](./access_groups.md) as the model list for every new team: teams created from the Admin UI, `/team/new`, or SSO group auto-creation without their own `access_group_ids` get the configured groups, and the group's `assigned_team_ids` stays in sync. A request that sends `"access_group_ids": []` keeps the empty list. `PATCH /update/default_team_settings` rejects an access group id that does not exist. `models` only applies to SSO auto-created teams.
+
+:::
 
 
 ### Restrict Users from creating personal keys 
@@ -376,7 +301,7 @@ This is useful if you only want users to create keys under a specific team.
 
 This will also prevent users from using their session tokens on the test keys chat pane. 
 
-👉 [**See this**](./virtual_keys.md#restricting-key-generation)
+[**See this**](./virtual_keys.md#restricting-key-generation)
 
 ## **All Settings for Self Serve / SSO Flow**
 
@@ -389,20 +314,21 @@ litellm_settings:
     user_role: "internal_user"     # one of "internal_user", "internal_user_viewer", "proxy_admin", "proxy_admin_viewer". New SSO users not in litellm will be created as this user
     max_budget: 100                # Optional[float], optional): $100 budget for a new SSO sign in user
     budget_duration: 30d           # Optional[str], optional): 30 days budget_duration for a new SSO sign in user
-    models: ["gpt-3.5-turbo"]      # Optional[List[str]], optional): models to be used by a new SSO sign in user
+    models: ["{{openai_small}}"]      # Optional[List[str]], optional): models to be used by a new SSO sign in user
     teams: # Optional[List[NewUserRequestTeam]], optional): teams to be used by the user
       - team_id: "team_id_1" # Required[str]: team_id to be used by the user
         max_budget_in_team: 100 # Optional[float], optional): $100 budget for the team. Defaults to None.
         user_role: "user" # Optional[str], optional): "user" or "admin". Defaults to "user"
   
-  default_team_params:             # Applied to all /team/new calls (including SSO auto-created teams) when the field is not explicitly set
+  default_team_params:             # Applied to all /team/new calls (including SSO auto-created teams) when the field is omitted or null; an explicit budget_duration: null is honored
     max_budget: 100                # Optional[float]: $100 budget for the team
     budget_duration: 30d           # Optional[str]: 30 days budget_duration for the team
-    models: ["gpt-3.5-turbo"]      # Optional[List[str]]: models for the team (only applied to SSO auto-created teams)
+    models: ["{{openai_small}}"]      # Optional[List[str]]: models for the team (only applied to SSO auto-created teams)
     tpm_limit: 100000              # Optional[int]: tokens per minute limit
     rpm_limit: 1000                # Optional[int]: requests per minute limit
     team_member_permissions:       # Optional[List[str]]: permissions granted to non-admin team members
       - "/team/daily/activity"
+    access_group_ids: ["<access-group-id>"]  # Optional[List[str]]: access groups attached to teams created without access_group_ids
 
 
   upperbound_key_generate_params:    # Upperbound for /key/generate requests when self-serve flow is on

@@ -1,7 +1,7 @@
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# Caching - In-Memory, Redis, s3, gcs, Redis Semantic Cache, Disk
+# Caching - In-Memory, Redis, s3, gcs, Redis Semantic Cache
 
 [**See Code**](https://github.com/BerriAI/litellm/blob/main/litellm/caching/caching.py)
 
@@ -14,7 +14,7 @@ import TabItem from '@theme/TabItem';
 
 :::
 
-## Initialize Cache - In Memory, Redis, s3 Bucket, gcs Bucket, Redis Semantic, Disk Cache, Qdrant Semantic
+## Initialize Cache - In Memory, Redis, s3 Bucket, gcs Bucket, Redis Semantic, Qdrant Semantic
 
 
 <Tabs>
@@ -35,15 +35,15 @@ import litellm
 from litellm import completion
 from litellm.caching.caching import Cache
 
-litellm.cache = Cache(type="redis", host=<host>, port=<port>, password=<password>)
+litellm.cache = Cache(type="redis", host="<host>", port="<port>", password="<password>")
 
 # Make completion calls
 response1 = completion(
-    model="gpt-3.5-turbo",
+    model="{{openai_small}}",
     messages=[{"role": "user", "content": "Tell me a joke."}]
 )
 response2 = completion(
-    model="gpt-3.5-turbo",
+    model="{{openai_small}}",
     messages=[{"role": "user", "content": "Tell me a joke."}]
 )
 
@@ -77,11 +77,11 @@ litellm.cache = RedisClusterCache(
 
 # Make completion calls
 response1 = completion(
-    model="gpt-3.5-turbo",
+    model="{{openai_small}}",
     messages=[{"role": "user", "content": "Tell me a joke."}]
 )
 response2 = completion(
-    model="gpt-3.5-turbo",
+    model="{{openai_small}}",
     messages=[{"role": "user", "content": "Tell me a joke."}]
 )
 
@@ -132,11 +132,11 @@ from litellm.caching.caching import Cache
 litellm.cache = Cache(type="gcs", gcs_bucket_name="my-cache-bucket", gcs_path_service_account="/path/to/service_account.json")
 
 response1 = completion(
-    model="gpt-3.5-turbo",
+    model="{{openai_small}}",
     messages=[{"role": "user", "content": "Tell me a joke."}]
 )
 response2 = completion(
-    model="gpt-3.5-turbo",
+    model="{{openai_small}}",
     messages=[{"role": "user", "content": "Tell me a joke."}]
 )
 
@@ -170,11 +170,11 @@ litellm.cache = Cache(type="s3", s3_bucket_name="cache-bucket-litellm", s3_regio
 
 # Make completion calls
 response1 = completion(
-    model="gpt-3.5-turbo", 
+    model="{{openai_small}}", 
     messages=[{"role": "user", "content": "Tell me a joke."}]
 )
 response2 = completion(
-    model="gpt-3.5-turbo", 
+    model="{{openai_small}}", 
     messages=[{"role": "user", "content": "Tell me a joke."}]
 )
 
@@ -201,11 +201,11 @@ litellm.cache = Cache(type="azure-blob", azure_account_url="https://example.blob
 
 # Make completion calls
 response1 = completion(
-    model="gpt-3.5-turbo",
+    model="{{openai_small}}",
     messages=[{"role": "user", "content": "Tell me a joke."}]
 )
 response2 = completion(
-    model="gpt-3.5-turbo",
+    model="{{openai_small}}",
     messages=[{"role": "user", "content": "Tell me a joke."}]
 )
 
@@ -219,7 +219,7 @@ response2 = completion(
 
 Install redisvl client
 ```shell
-uv add redisvl==0.4.1
+uv add 'redisvl>=0.26.0,<1.0'
 ```
 
 For the hosted version you can setup your own Redis DB here: https://redis.io/try-free/
@@ -244,7 +244,7 @@ litellm.cache = Cache(
     redis_semantic_cache_embedding_model="text-embedding-ada-002", # this model is passed to litellm.embedding(), any litellm.embedding() model is supported here
 )
 response1 = completion(
-    model="gpt-3.5-turbo",
+    model="{{openai_small}}",
     messages=[
         {
             "role": "user",
@@ -258,7 +258,7 @@ print(f"response1: {response1}")
 random_number = random.randint(1, 100000)
 
 response2 = completion(
-    model="gpt-3.5-turbo",
+    model="{{openai_small}}",
     messages=[
         {
             "role": "user",
@@ -301,7 +301,7 @@ litellm.cache = Cache(
 )
 
 response1 = completion(
-    model="gpt-3.5-turbo",
+    model="{{openai_small}}",
     messages=[
         {
             "role": "user",
@@ -315,7 +315,7 @@ print(f"response1: {response1}")
 random_number = random.randint(1, 100000)
 
 response2 = completion(
-    model="gpt-3.5-turbo",
+    model="{{openai_small}}",
     messages=[
         {
             "role": "user",
@@ -335,7 +335,7 @@ assert response1.id == response2.id
 
 Use this when your vector store is a Valkey instance running the [valkey-search](https://github.com/valkey-io/valkey-search) module, for example [AWS ElastiCache for Valkey](https://aws.amazon.com/elasticache/). RediSearch and RedisVL are not required; LiteLLM drives valkey-search directly over the Redis protocol.
 
-:::info Requirements
+:::info[Requirements]
 
 The `valkey-search` module must be loaded on the server (run `MODULE LIST` and look for `search`, or `FT._LIST`). On AWS ElastiCache, vector search is available on **node-based Valkey 8.2+ clusters**; a cluster-mode-disabled node group is supported and is the recommended target, and a primary with read replicas is fine since only horizontal sharding is unsupported. ElastiCache **Serverless does not support vector search**, so a serverless endpoint will not work here. Multi-shard (cluster-mode-enabled) endpoints are not supported by this backend, since the async client cannot route the `FT.*` search commands across shards; scale vertically instead.
 
@@ -368,7 +368,7 @@ litellm.cache = Cache(
     valkey_semantic_cache_index_name="litellm_semantic_cache_index", # optional, defaults to litellm_semantic_cache_index
 )
 response1 = completion(
-    model="gpt-3.5-turbo",
+    model="{{openai_small}}",
     messages=[
         {
             "role": "user",
@@ -382,7 +382,7 @@ print(f"response1: {response1}")
 random_number = random.randint(1, 100000)
 
 response2 = completion(
-    model="gpt-3.5-turbo",
+    model="{{openai_small}}",
     messages=[
         {
             "role": "user",
@@ -412,12 +412,12 @@ litellm.cache = Cache()
 
 # Make completion calls
 response1 = completion(
-    model="gpt-3.5-turbo", 
+    model="{{openai_small}}", 
     messages=[{"role": "user", "content": "Tell me a joke."}],
     caching=True
 )
 response2 = completion(
-    model="gpt-3.5-turbo", 
+    model="{{openai_small}}", 
     messages=[{"role": "user", "content": "Tell me a joke."}],
     caching=True
 )
@@ -425,44 +425,6 @@ response2 = completion(
 # response1 == response2, response 1 is cached
 
 ```
-
-</TabItem>
-
-<TabItem value="disk" label="disk cache">
-
-### Quick Start
-
-Install the disk caching extra:
-
-```shell
-uv add "litellm[caching]"
-```
-
-Then you can use the disk cache as follows.
-
-```python
-import litellm
-from litellm import completion
-from litellm.caching.caching import Cache
-litellm.cache = Cache(type="disk")
-
-# Make completion calls
-response1 = completion(
-    model="gpt-3.5-turbo", 
-    messages=[{"role": "user", "content": "Tell me a joke."}],
-    caching=True
-)
-response2 = completion(
-    model="gpt-3.5-turbo", 
-    messages=[{"role": "user", "content": "Tell me a joke."}],
-    caching=True
-)
-
-# response1 == response2, response 1 is cached
-
-```
-
-If you run the code two times, response1 will use the cache from the first run that was stored in a cache file.
 
 </TabItem>
 
@@ -485,7 +447,7 @@ Example usage `no-cache` - When `True`, Will not return a cached response
 
 ```python
 response = litellm.completion(
-        model="gpt-3.5-turbo",
+        model="{{openai_small}}",
         messages=[
             {
                 "role": "user",
@@ -504,7 +466,7 @@ Example usage `no-store` - When `True`, Will not cache the response.
 
 ```python
 response = litellm.completion(
-        model="gpt-3.5-turbo",
+        model="{{openai_small}}",
         messages=[
             {
                 "role": "user",
@@ -522,7 +484,7 @@ Example usage `ttl` - cache the response for 10 seconds
 
 ```python
 response = litellm.completion(
-        model="gpt-3.5-turbo",
+        model="{{openai_small}}",
         messages=[
             {
                 "role": "user",
@@ -540,7 +502,7 @@ Example usage `s-maxage` - Will only accept cached responses for 60 seconds
 
 ```python
 response = litellm.completion(
-        model="gpt-3.5-turbo",
+        model="{{openai_small}}",
         messages=[
             {
                 "role": "user",
@@ -569,16 +531,17 @@ litellm.enable_cache()
 Advanced Params
 
 ```python
-litellm.enable_cache(
-    type: Optional[Literal["local", "redis", "s3", "gcs", "disk"]] = "local",
+def enable_cache(
+    type: Optional[Literal["local", "redis", "s3", "gcs"]] = "local",
     host: Optional[str] = None,
     port: Optional[str] = None,
     password: Optional[str] = None,
     supported_call_types: Optional[
         List[Literal["completion", "acompletion", "embedding", "aembedding", "atranscription", "transcription"]]
     ] = ["completion", "acompletion", "embedding", "aembedding", "atranscription", "transcription"],
+    excluded_call_types: Optional[Sequence[CachingSupportedCallTypes]] = None,
     **kwargs,
-)
+) -> None: ...
 ```
 
 ### Disabling Cache
@@ -593,17 +556,40 @@ litellm.disable_cache()
 Update the Cache params
 
 ```python
-litellm.update_cache(
-    type: Optional[Literal["local", "redis", "s3", "gcs", "disk"]] = "local",
+def update_cache(
+    type: Optional[Literal["local", "redis", "s3", "gcs"]] = "local",
     host: Optional[str] = None,
     port: Optional[str] = None,
     password: Optional[str] = None,
     supported_call_types: Optional[
         List[Literal["completion", "acompletion", "embedding", "aembedding", "atranscription", "transcription"]]
     ] = ["completion", "acompletion", "embedding", "aembedding", "atranscription", "transcription"],
+    excluded_call_types: Optional[Sequence[CachingSupportedCallTypes]] = None,
     **kwargs,
+) -> None: ...
+```
+
+### Exclude call types from caching
+
+`excluded_call_types` is merged on LiteLLM `main` in [PR #52902](https://github.com/BerriAI/litellm/pull/52902) and is not in a tagged release yet.
+
+`excluded_call_types` removes call types from `supported_call_types`, or from the default list when `supported_call_types` is not set. `enable_cache`, `update_cache` and `Cache` all accept it. The signature type `CachingSupportedCallTypes` comes from `litellm.types.caching`. List both `embedding` and `aembedding` to stop caching sync and async embeddings while completions stay cached:
+
+```python
+import os
+
+import litellm
+
+litellm.enable_cache(
+    type="redis",
+    host=os.environ["REDIS_HOST"],
+    port=os.environ["REDIS_PORT"],
+    password=os.environ["REDIS_PASSWORD"],
+    excluded_call_types=["embedding", "aembedding"],
 )
 ```
+
+Excluded call types skip cache reads and writes, including entries cached before the exclusion. An unset or empty `excluded_call_types` changes nothing, and `supported_call_types=None` or `[]` still caches nothing. See [Keep embeddings from evicting rate limits and spend](../proxy/caching_redis.md#keep-embeddings-from-evicting-rate-limits-and-spend) for why batch embedding jobs can fill a shared Redis.
 
 ## Custom Cache Keys:
 Define function to return cache key
@@ -638,10 +624,10 @@ cache = Cache()
 ### 2. Define custom add/get cache functions 
 ```python
 def add_cache(self, result, *args, **kwargs):
-  your logic
+  ...
   
 def get_cache(self, *args, **kwargs):
-  your logic
+  ...
 ```
 
 ### 3. Point cache add/get functions to your add/get functions 
@@ -655,7 +641,7 @@ cache.get_cache = get_cache
 ```python
 def __init__(
     self,
-    type: Optional[Literal["local", "redis", "redis-semantic", "valkey-semantic", "s3", "gcs", "disk"]] = "local",
+    type: Optional[Literal["local", "redis", "redis-semantic", "valkey-semantic", "s3", "gcs"]] = "local",
     supported_call_types: Optional[
         List[Literal["completion", "acompletion", "embedding", "aembedding", "atranscription", "transcription"]]
     ] = ["completion", "acompletion", "embedding", "aembedding", "atranscription", "transcription"],
@@ -686,6 +672,9 @@ def __init__(
     valkey_semantic_cache_embedding_model: str = "text-embedding-ada-002",
     valkey_semantic_cache_index_name: Optional[str] = None,
 
+    # semantic cache tenant scope: "key" (key/team/org) or "end_user" (also per end user)
+    semantic_cache_scope: str = "key",
+
     # s3 Bucket, boto3 configuration
     s3_bucket_name: Optional[str] = None,
     s3_region_name: Optional[str] = None,
@@ -699,8 +688,6 @@ def __init__(
     s3_aws_session_token: Optional[str] = None,
     s3_config: Optional[Any] = None,
 
-    # disk cache params
-    disk_cache_dir=None,
 
     # qdrant cache params
     qdrant_api_base: Optional[str] = None,
@@ -710,8 +697,9 @@ def __init__(
     qdrant_semantic_cache_embedding_model="text-embedding-ada-002",
 
     qdrant_semantic_cache_vector_size: Optional[int] = None,
+    excluded_call_types: Optional[Sequence[CachingSupportedCallTypes]] = None,
     **kwargs
-):
+): ...
 ```
 
 ## Logging 
@@ -721,7 +709,7 @@ Cache hits are logged in success events as `kwarg["cache_hit"]`.
 Here's an example of accessing it: 
 
   ```python
-  import litellm
+import litellm
 from litellm.integrations.custom_logger import CustomLogger
 from litellm import completion, acompletion, Cache
 
@@ -729,7 +717,7 @@ from litellm import completion, acompletion, Cache
 class MyCustomHandler(CustomLogger):
     async def async_log_success_event(self, kwargs, response_obj, start_time, end_time): 
         print(f"On Success")
-        print(f"Value of Cache hit: {kwargs['cache_hit']"})
+        print(f"Value of Cache hit: {kwargs['cache_hit']}")
 
 async def test_async_completion_azure_caching():
     # set custom callback
@@ -742,7 +730,7 @@ async def test_async_completion_azure_caching():
     response1 = await litellm.acompletion(model="azure/chatgpt-v-2",
                             messages=[{
                                 "role": "user",
-                                "content": f"Hi 👋 - i'm async azure {unique_time}"
+                                "content": f"Hi - i'm async azure {unique_time}"
                             }],
                             caching=True)
     await asyncio.sleep(1)
@@ -750,7 +738,7 @@ async def test_async_completion_azure_caching():
     response2 = await litellm.acompletion(model="azure/chatgpt-v-2",
                             messages=[{
                                 "role": "user",
-                                "content": f"Hi 👋 - i'm async azure {unique_time}"
+                                "content": f"Hi - i'm async azure {unique_time}"
                             }],
                             caching=True)
     await asyncio.sleep(1) # success callbacks are done in parallel
