@@ -2,6 +2,10 @@
   "buildCommand": "npm run build",
   "rewrites": [
     {
+      "source": "/mcp{/}?",
+      "destination": "/api/mcp"
+    },
+    {
       "source": "/api/docs/upgrade-feedback",
       "destination": "/api/docs/upgrade-feedback"
     },
@@ -24,28 +28,6 @@
     {
       "source": "/api/docs/ask",
       "destination": "/api/docs/ask"
-    },
-    {
-      "source": "/",
-      "has": [
-        {
-          "type": "header",
-          "key": "accept",
-          "value": "(.*)text/markdown(.*)"
-        }
-      ],
-      "destination": "/index.md"
-    },
-    {
-      "source": "/:path((?:.*/)?[^./]+){/}?",
-      "has": [
-        {
-          "type": "header",
-          "key": "accept",
-          "value": "(.*)text/markdown(.*)"
-        }
-      ],
-      "destination": "/:path.md"
     }
   ],
   "headers": [
@@ -64,6 +46,10 @@
         {
           "key": "Content-Type",
           "value": "text/markdown; charset=utf-8"
+        },
+        {
+          "key": "Vary",
+          "value": "Accept"
         }
       ]
     },
@@ -73,11 +59,40 @@
         {
           "key": "Vary",
           "value": "Accept"
+        },
+        {
+          "key": "Link",
+          "value": "<https://docs.litellm.ai/llms.txt>; rel=\"llms-txt\""
         }
       ]
     }
   ],
   "redirects": [
+    {
+      "source": "/docs/liteagents",
+      "destination": "/docs/harness",
+      "permanent": true
+    },
+    {
+      "source": "/docs/liteagents.md",
+      "destination": "/docs/harness.md",
+      "permanent": true
+    },
+    {
+      "source": "/docs/assistants.md",
+      "destination": "/docs/response_api.md",
+      "permanent": true
+    },
+    {
+      "source": "/docs/proxy/fips_mode",
+      "destination": "/docs/proxy/fips_image",
+      "permanent": true
+    },
+    {
+      "source": "/docs/proxy/fips_mode.md",
+      "destination": "/docs/proxy/fips_image.md",
+      "permanent": true
+    },
     {
       "source": "/docs/proxy/lens/coding_agents",
       "destination": "/docs/proxy/lens/coding-agents",
@@ -85,6 +100,11 @@
     }
   ],
   "functions": {
+    "api/mcp.js": {
+      "includeFiles": "build/{search-runtime.bin,openapi.json,mcp-pages.json,mcp-nav.json,mcp-models.json,**/*.md}",
+      "maxDuration": 30,
+      "memory": 1024
+    },
     "api/docs/upgrade-feedback.js": {
       "includeFiles": "release_notes/**/index.md",
       "maxDuration": 15,

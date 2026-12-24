@@ -43,6 +43,7 @@ HCP_VAULT_TOKEN="hvs.CAESIG52gL6ljBSdmq*****"
 HCP_VAULT_REFRESH_INTERVAL="86400" # defaults to 86400, frequency of cache refresh for Hashicorp Vault
 HCP_VAULT_MOUNT_NAME="secret" # OPTIONAL. defaults to "secret", set this if your KV engine is mounted elsewhere
 HCP_VAULT_PATH_PREFIX="litellm" # OPTIONAL. defaults to None, set this if your secrets live under a custom prefix like secret/data/litellm/OPENAI_API_KEY
+HCP_VAULT_DATA_KEY="key" # OPTIONAL. defaults to "key", set this if your secrets hold the value under another field
 ```
 
 **Step 2.** Add to proxy config.yaml
@@ -157,6 +158,32 @@ HCP_VAULT_APPROLE_SECRET_ID="your-secret-id"
 
 With this configuration the login request is `POST https://vault.example.com:8200/v1/auth/approle/login` with the header `X-Vault-Namespace: admin`, and a read of `OPENAI_API_KEY` goes to `GET https://vault.example.com:8200/v1/admin/teams/team-a/secret/data/OPENAI_API_KEY` with only the `X-Vault-Token` header. Vault addresses the root namespace by omitting the header, so to log in at root while reading team secrets, leave `HCP_VAULT_LOGIN_NAMESPACE` and `HCP_VAULT_NAMESPACE` unset and set only `HCP_VAULT_SECRET_NAMESPACE`. Secret requests never carry a namespace header, so the URL is the single source of truth for which namespace a secret lives in. A per-team `namespace` override (see [Team-specific overrides](#team-specific-overrides)) replaces `HCP_VAULT_SECRET_NAMESPACE` for that team's keys and never affects login
 
+## Using K/V pairs in 1 Vault Secret
+
+You can read multiple keys from a single Vault secret using the `primary_secret_name` parameter:
+
+```yaml
+general_settings:
+  key_management_system: "hashicorp_vault"
+  key_management_settings:
+    hosted_keys: [
+      "OPENAI_API_KEY",
+      "ANTHROPIC_API_KEY",
+    ]
+    primary_secret_name: "litellm_secrets" # Read multiple keys from one Vault secret
+```
+
+The `primary_secret_name` allows you to read multiple keys from a single KV v2 secret, the same way it works on [AWS Secrets Manager](./aws_secret_manager.md#using-kv-pairs-in-1-aws-secret). For example, the "litellm_secrets" secret would contain:
+
+```json
+{
+  "OPENAI_API_KEY": "<OPENAI_API_KEY>",
+  "ANTHROPIC_API_KEY": "<ANTHROPIC_API_KEY>"
+}
+```
+
+A model with `api_key: os.environ/OPENAI_API_KEY` then gets the value of the `OPENAI_API_KEY` field. The field LiteLLM reads is always the name in the reference, so `HCP_VAULT_DATA_KEY` does not apply to these reads, and one secret can hold any number of keys. LiteLLM finds the secret with the global settings, so `HCP_VAULT_SECRET_NAMESPACE` (or `HCP_VAULT_NAMESPACE`), `HCP_VAULT_MOUNT_NAME`, and `HCP_VAULT_PATH_PREFIX` apply, and [Team-specific overrides](#team-specific-overrides) do not. A name that is missing from the secret falls back to the proxy's environment, the same as a missing secret. LiteLLM caches what it reads for `HCP_VAULT_REFRESH_INTERVAL`, the same as any other Vault read. Virtual keys that LiteLLM stores still go to their own secrets under `prefix_for_stored_virtual_keys`. This setting is only read from the proxy config.yaml, and the Admin UI has no field for it.
+
 ## How it works
 
 **Reading Secrets**
@@ -181,7 +208,7 @@ https://vault.example.com:8200/v1/admin/secret/data/litellm/AZURE_API_KEY
 
 ### Expected Secret Format
 
-LiteLLM expects all secrets to be stored as a JSON object with a `key` field containing the secret value.
+LiteLLM expects all secrets to be stored as a JSON object with a `key` field containing the secret value. If your secrets hold the value under another field, such as `api_key`, set `HCP_VAULT_DATA_KEY` to that field name, and LiteLLM reads and writes that field instead. Virtual keys that LiteLLM already stored stay under the old field, so regenerate them once after you change this setting.
 
 For example, for `AZURE_API_KEY`, the secret should be stored as:
 
@@ -228,6 +255,6 @@ Use the following structure for the JSON payload:
 - `namespace` – overrides the secret namespace (`HCP_VAULT_SECRET_NAMESPACE`, or `HCP_VAULT_NAMESPACE` when that is unset) in the secret URL. Login always uses the login namespace.
 - `mount` – which KV engine mount to use (defaults to `secret`).
 - `path_prefix` – additional path segments between the mount and the secret name.
-- `data` – the field name inside the KV payload (defaults to `key`).
+- `data` – the field name inside the KV payload (defaults to `HCP_VAULT_DATA_KEY`, or `key` when that is unset).
 
 Whenever LiteLLM stores or deletes virtual keys for that team, these overrides are applied so you can keep each team’s credentials in its own namespace, mount, or field layout without changing the global Vault configuration.

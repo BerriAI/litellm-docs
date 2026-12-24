@@ -72,7 +72,7 @@ Pick a supported agent such as Codex, Claude Agent SDK, or Hermes when you start
 
 <LogoWall title="Harnesses" items={HARNESSES} />
 
-Check the [agent and model compatibility table](/docs/self_hosted_coding_agents/moyai/setup#configure-litellm) when choosing a combination for your gateway.
+For the current setup, check the [model requirements for your gateway](/docs/self_hosted_coding_agents/moyai/setup#configure-litellm).
 
 ## Choose your models through LiteLLM {#any-model-any-provider}
 
@@ -84,7 +84,7 @@ LiteLLM supports 100+ providers. Your selected agent needs a model and gateway e
 
 ## One source of truth for model costs
 
-Moyai uses LiteLLM's reported charges for its per-user, session, and model breakdowns. You can see which teammates and tasks account for spend, then check a tracked request against the same gateway cost. See the [spend dashboard](/docs/self_hosted_coding_agents/moyai#see-agent-spend) and [cost accounting details](/docs/self_hosted_coding_agents/moyai/architecture#cost-accounting).
+Moyai uses LiteLLM's reported charges for its per-user, session, and model breakdowns. You can see which teammates and tasks account for spend, then check a tracked request against the same gateway cost. See the [spend dashboard instructions](/docs/self_hosted_coding_agents/moyai/setup#track-spend) and [cost accounting details](/docs/self_hosted_coding_agents/moyai/architecture#cost-accounting).
 
 ## Set up your first cloud task {#get-started}
 
