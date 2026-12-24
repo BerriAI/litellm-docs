@@ -22,7 +22,7 @@ Use Application Gateway v2 with a private-only frontend in its dedicated subnet.
 
 Use AGIC v1.7 or later. Set `appgw.ingress.kubernetes.io/use-private-ip: "true"` on the LiteLLM Ingress. AGIC ignores this annotation when the gateway has no private IP. It sends requests directly to pod private IPs. Set routes and health probes for your service layout. See [AGIC private IP configuration](https://learn.microsoft.com/en-us/azure/application-gateway/ingress-controller-private-ip).
 
-Set `ingress.controller: appgw` in the chart values. The default, `alb`, groups gateway paths behind placeholder backends that only the AWS Load Balancer Controller resolves, so AGIC drops those routes. With `appgw` the chart renders plain paths to the component Services, without the ALB annotations, and keeps one host under Azure's limit of 100 path rules per URL map.
+<SinceVersion v="1.117.0" /> Set `ingress.controller: appgw` in the chart values. The default, `alb`, groups gateway paths behind placeholder backends that only the AWS Load Balancer Controller resolves, so AGIC drops those routes. With `appgw` the chart renders plain paths to the component Services, without the ALB annotations, and keeps one host under Azure's limit of 100 path rules per URL map.
 
 ```yaml
 ingress:
