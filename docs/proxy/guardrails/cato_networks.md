@@ -1,3 +1,8 @@
+---
+title: "Cato Networks Guardrails on LiteLLM AI Gateway"
+sidebar_label: "Cato Networks"
+description: "Add Cato Networks AI Security guardrails to the LiteLLM AI Gateway: create a guard, choose detections, and set per-key policies by key alias."
+---
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -27,9 +32,9 @@ Create a Guard Policy rule that references this Engine Profile and your Guard, t
 Define your guardrails under the `guardrails` section
 ```yaml
 model_list:
-  - model_name: gpt-3.5-turbo
+  - model_name: {{openai_small}}
     litellm_params:
-      model: openai/gpt-3.5-turbo
+      model: openai/{{openai_small}}
       api_key: os.environ/OPENAI_API_KEY
 
 guardrails:
@@ -40,6 +45,7 @@ guardrails:
       api_key: os.environ/CATO_API_KEY
       api_base: os.environ/CATO_API_BASE
       ssl_verify: False # Optional, set to False to disable SSL verification or a string path to a custom CA bundle
+      inspect_embeddings: false # Optional, set to true to inspect /embeddings input
 ```
 
 Under the `api_key`, insert the API key you were issued. The key can be found in the guard's page.
@@ -70,22 +76,22 @@ When using LiteLLM with virtual keys, an `Authorization` header with the virtual
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-1234" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
   -d '{
-    "model": "gpt-3.5-turbo",
+    "model": "{{openai_small}}",
     "messages": [
-      {"role": "user", "content": "hi my email is ishaan@berri.ai"}
+      {"role": "user", "content": "hi my email is bob@example.com"}
     ],
     "guardrails": ["cato-protected-app"]
   }'
 ```
 
-If configured correctly, since `ishaan@berri.ai` would be detected by the Cato Networks AI Security Guard as PII, you'll receive a response similar to the following with a `400 Bad Request` status code:
+If configured correctly, since `bob@example.com` would be detected by the Cato Networks AI Security Guard as PII, you'll receive a response similar to the following with a `400 Bad Request` status code:
 
 ```json
 {
   "error": {
-    "message": "\"ishaan@berri.ai\" detected as email",
+    "message": "\"bob@example.com\" detected as email",
     "type": "None",
     "param": "None",
     "code": "400"
@@ -105,7 +111,7 @@ When using LiteLLM with virtual keys, an `Authorization` header with the virtual
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "gpt-3.5-turbo",
+    "model": "{{openai_small}}",
     "messages": [
       {"role": "user", "content": "hi what is the weather"}
     ],
@@ -117,7 +123,7 @@ The above request should not be blocked, and you should receive a regular LLM re
 
 ```json
 {
-  "model": "gpt-3.5-turbo-0125",
+  "model": "{{openai_small}}",
   "choices": [
     {
       "finish_reason": "stop",

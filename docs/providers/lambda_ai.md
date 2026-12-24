@@ -1,3 +1,9 @@
+---
+title: "Lambda AI API with LiteLLM: Python SDK and Gateway"
+sidebar_label: "Lambda AI"
+description: "Run Llama 3.1 and 4, DeepSeek R1, Hermes 3 and Qwen Coder on Lambda AI with streaming, Llama 3.2 vision input and function calling via LiteLLM."
+---
+
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
@@ -11,7 +17,7 @@ import TabItem from '@theme/TabItem';
 | Provider Route on LiteLLM | `lambda_ai/` |
 | Link to Provider Doc | [Lambda AI API Documentation ↗](https://docs.lambda.ai/api) |
 | Base URL | `https://api.lambda.ai/v1` |
-| Supported Operations | [`/chat/completions`](#sample-usage) |
+| Supported Operations | [`/chat/completions`](/docs/providers/lambda_ai#usage---litellm-python-sdk) |
 
 <br />
 <br />

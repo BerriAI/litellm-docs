@@ -1,3 +1,7 @@
+---
+sidebar_label: "Fine-tuned Models"
+---
+
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
@@ -6,14 +10,14 @@ import TabItem from '@theme/TabItem';
 
 ## OpenAI
 
+OpenAI turns off these base models on 14th January 2027 and each fine-tuned model will cease to work with its base model ([OpenAI deprecations](https://developers.openai.com/api/docs/deprecations)).
 
 | Model Name                | Function Call                                                          |
 |---------------------------|-----------------------------------------------------------------|
-| fine tuned `gpt-4-0613`    | `response = completion(model="ft:gpt-4-0613", messages=messages)`     |
-| fine tuned `gpt-4o-2024-05-13` | `response = completion(model="ft:gpt-4o-2024-05-13", messages=messages)` |
-| fine tuned `gpt-3.5-turbo-0125` | `response = completion(model="ft:gpt-3.5-turbo-0125", messages=messages)` |
-| fine tuned `gpt-3.5-turbo-1106` | `response = completion(model="ft:gpt-3.5-turbo-1106", messages=messages)` |
-| fine tuned `gpt-3.5-turbo-0613` | `response = completion(model="ft:gpt-3.5-turbo-0613", messages=messages)` |
+| fine tuned `gpt-4.1-2025-04-14` | `response = completion(model="ft:gpt-4.1-2025-04-14", messages=messages)` |
+| fine tuned `gpt-4.1-mini-2025-04-14` | `response = completion(model="ft:gpt-4.1-mini-2025-04-14", messages=messages)` |
+| fine tuned `gpt-4o-2024-08-06` | `response = completion(model="ft:gpt-4o-2024-08-06", messages=messages)` |
+| fine tuned `gpt-4o-mini-2024-07-18` | `response = completion(model="ft:gpt-4o-mini-2024-07-18", messages=messages)` |
 
 
 ## Vertex AI
@@ -34,7 +38,7 @@ os.environ["VERTEXAI_LOCATION"] = "us-central1"
 response = completion(
   model="vertex_ai/<your-finetuned-model>",  # e.g. vertex_ai/4965075652664360960
   messages=[{ "content": "Hello, how are you?","role": "user"}],
-  base_model="vertex_ai/gemini-1.5-pro" # the base model - used for routing
+  base_model="vertex_ai/{{gemini_pro}}" # the base model - used for routing
 )
 ```
 
@@ -56,7 +60,7 @@ response = completion(
     vertex_project: <PROJECT_ID>
     vertex_location: <LOCATION>
   model_info:
-    base_model: vertex_ai/gemini-1.5-pro # IMPORTANT
+    base_model: vertex_ai/{{gemini_pro}} # IMPORTANT
 ```
 
 3. Test it! 

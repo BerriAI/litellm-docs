@@ -1,3 +1,9 @@
+---
+title: "Poe API with LiteLLM: Python SDK and Gateway"
+sidebar_label: "Poe"
+description: "Reach the 100+ models on Quora's Poe, including GPT and Claude families, with streaming, tools and response_format from the LiteLLM Python SDK or AI Gateway."
+---
+
 # Poe
 
 ## Overview
@@ -8,13 +14,13 @@
 | Provider Route on LiteLLM | `poe/` |
 | Link to Provider Doc | [Poe Website ↗](https://poe.com) |
 | Base URL | `https://api.poe.com/v1` |
-| Supported Operations | [`/chat/completions`](#sample-usage) |
+| Supported Operations | [`/chat/completions`](/docs/providers/poe#usage---litellm-python-sdk) |
 
 <br />
 
 ## What is Poe?
 
-Poe is Quora's comprehensive AI platform that offers:
+Poe is Quora's AI platform that offers:
 - **100+ Models**: Access to a wide variety of AI models
 - **Multiple Modalities**: Text, image, video, and voice AI
 - **Popular Models**: Including OpenAI's GPT series and Anthropic's Claude

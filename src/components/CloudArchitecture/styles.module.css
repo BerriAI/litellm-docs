@@ -1,0 +1,697 @@
+/* Cloud deployment architecture diagrams.
+   Palette mirrors ControlPlaneArchitecture for visual consistency. */
+:root {
+  --ca-border: #64748b;
+  --ca-text: #1a1a2e;
+  --ca-text-secondary: #4b5563;
+  --ca-text-muted: #526071;
+  --ca-accent: #1d4ed8;
+  --ca-accent-light: #dbeafe;
+  --ca-green: #047857;
+  --ca-green-light: #d1fae5;
+  --ca-orange: #92400e;
+  --ca-orange-light: #fef3c7;
+  --ca-red: #b91c1c;
+  --ca-red-light: #fee2e2;
+  --ca-card-bg: #f9fafb;
+  --ca-region-bg: #f8fafc;
+  --ca-connector: #64748b;
+  --ca-canvas-bg: #ffffff;
+  --ca-chip-text: #ffffff;
+}
+
+[data-theme='dark'] {
+  --ca-border: #64748b;
+  --ca-text: #e5e7eb;
+  --ca-text-secondary: #b8c4d4;
+  --ca-text-muted: #9ca3af;
+  --ca-accent: #93c5fd;
+  --ca-accent-light: #1e3a5f;
+  --ca-green: #6ee7b7;
+  --ca-green-light: #064e3b;
+  --ca-orange: #fcd34d;
+  --ca-orange-light: #78350f;
+  --ca-red: #fca5a5;
+  --ca-red-light: #451a1a;
+  --ca-card-bg: #1f2937;
+  --ca-region-bg: #111827;
+  --ca-connector: #94a3b8;
+  --ca-canvas-bg: #111827;
+  --ca-chip-text: #111827;
+}
+
+.wrapper {
+  margin: 1.5rem 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Multi-region provider tabs */
+.tabs {
+  display: flex;
+  gap: 0;
+  margin-bottom: 1rem;
+  border-bottom: 2px solid var(--ca-border);
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.6rem 1.25rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ca-text-secondary);
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.tab:hover {
+  color: var(--ca-text);
+}
+
+.tabActive {
+  color: var(--ca-accent);
+  border-bottom-color: var(--ca-accent);
+}
+
+.tabIcon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.diagram {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Clients row */
+.clients {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.clientsIcon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--ca-accent-light);
+  border: 2px solid var(--ca-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.clientsIcon svg {
+  width: 20px;
+  height: 20px;
+  stroke: var(--ca-accent);
+}
+
+.clientsLabel {
+  font-size: 0.75rem;
+  color: var(--ca-text-secondary);
+  margin-top: 0.3rem;
+  font-weight: 500;
+}
+
+/* Connectors */
+.connectorDown {
+  width: 2px;
+  height: 26px;
+  background: var(--ca-connector);
+  position: relative;
+}
+
+.connectorDown::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 5px solid var(--ca-connector);
+}
+
+.connectorLabeled {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.connectorLabel {
+  font-size: 0.68rem;
+  color: var(--ca-text-muted);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* Generic node card */
+.node {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border: 2px solid var(--ca-border);
+  border-radius: 12px;
+  background: var(--ca-card-bg);
+  padding: 0.7rem 1.1rem;
+  min-width: 230px;
+}
+
+.nodeIcon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.nodeText {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.nodeTitle {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ca-text);
+  line-height: 1.3;
+}
+
+.nodeSubtitle {
+  font-size: 0.72rem;
+  color: var(--ca-text-secondary);
+  line-height: 1.35;
+}
+
+.nodeAccent {
+  border-color: var(--ca-accent);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+}
+
+.nodeGreen {
+  border-color: var(--ca-green);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12);
+}
+
+.nodeSmall {
+  min-width: 190px;
+  padding: 0.55rem 0.9rem;
+}
+
+.nodeSmall .nodeIcon {
+  width: 28px;
+  height: 28px;
+}
+
+/* Compute (proxy replicas) node */
+.replicaRow {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.45rem;
+  justify-content: center;
+}
+
+.replicaPill {
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: var(--ca-accent);
+  background: var(--ca-accent-light);
+  border-radius: 6px;
+  padding: 0.2rem 0.5rem;
+}
+
+.computeNode {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 2px solid var(--ca-accent);
+  border-radius: 12px;
+  background: var(--ca-card-bg);
+  padding: 0.8rem 1.4rem;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+}
+
+.computeHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.computeIcons {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Theme the diagram surface. Keep provider artwork on individual light tiles. */
+.cloudCanvas {
+  margin: 1rem 0;
+  padding: 1.25rem;
+  background: var(--ca-canvas-bg);
+  border: 1px solid var(--ca-border);
+  border-radius: 6px;
+}
+
+.cloudBoundary {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 1.25rem 0.75rem 0.75rem;
+  border: 1px solid var(--ca-border);
+}
+
+.cloudLabel {
+  position: absolute;
+  top: -0.65rem;
+  left: 0.75rem;
+  padding: 0 0.4rem;
+  background: var(--ca-canvas-bg);
+  color: var(--ca-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.cloudDiagram .node,
+.cloudDiagram .computeNode {
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.4rem;
+  flex-direction: column;
+  gap: 0.5rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.cloudDiagram .computeNode {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--ca-border);
+}
+
+.cloudDiagram .computeHeader {
+  flex-direction: column;
+}
+
+.cloudDiagram .nodeText {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.cloudDiagram .nodeIcon,
+.cloudDiagram .nodeSmall .nodeIcon {
+  width: 48px;
+  height: 48px;
+  border-radius: 0;
+  object-fit: contain;
+  padding: 4px;
+  background: #ffffff;
+  box-sizing: content-box;
+}
+
+.cloudDiagram .nodeSubtitle {
+  margin-top: 0.25rem;
+}
+
+.cloudDiagram .clientsIcon {
+  border: 0;
+  background: transparent;
+}
+
+.cloudDiagram .clientsIcon svg {
+  width: 30px;
+  height: 30px;
+  stroke: var(--ca-text);
+}
+
+.dependencyStem {
+  width: 2px;
+  height: 24px;
+  background: var(--ca-connector);
+}
+
+.dependencies {
+  display: grid;
+  grid-template-columns: repeat(var(--dependency-count), minmax(0, 1fr));
+  width: 100%;
+}
+
+.dependency {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+.dependency::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--ca-connector);
+}
+
+.dependency:first-child::before {
+  left: 50%;
+}
+
+.dependency:last-child::before {
+  right: 50%;
+}
+
+.regionalCanvas .regionsRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 1rem;
+}
+
+.regionalCanvas .region {
+  min-width: 0;
+  max-width: none;
+  padding: 0.75rem 0.25rem;
+  border: 1px solid var(--ca-border);
+  border-radius: 0;
+  background: var(--ca-card-bg);
+}
+
+.regionalCanvas .regionHeader {
+  flex-wrap: wrap;
+  margin-inline: 0.5rem;
+}
+
+.regionalCaption {
+  margin-top: 1rem;
+  color: var(--ca-text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.regionalCanvas .branch {
+  display: block;
+  max-width: none;
+}
+
+.tabs .tabIcon,
+.regionHeader .regionIcon {
+  padding: 2px;
+  background: #ffffff;
+  border-radius: 0;
+  box-sizing: content-box;
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--ca-accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+  .cloudCanvas {
+    padding: 1rem 0.5rem;
+  }
+
+  .cloudBoundary {
+    padding-inline: 0.25rem;
+  }
+
+  .cloudDiagram .nodeTitle {
+    font-size: 0.75rem;
+  }
+
+  .cloudDiagram .nodeSubtitle {
+    font-size: 0.68rem;
+  }
+
+  .tab {
+    padding-inline: 0.65rem;
+  }
+
+  .regionalCanvas .regionsRow {
+    grid-template-columns: 1fr;
+  }
+
+  .regionalCanvas .branch {
+    display: none;
+  }
+}
+
+/* Data stores row */
+.dataRow {
+  display: flex;
+  gap: 1.25rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 0;
+}
+
+.dataColumn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Branch connector: one stem, horizontal bar, N legs */
+.branch {
+  position: relative;
+  width: 100%;
+  max-width: 620px;
+  height: 34px;
+}
+
+.branchStem {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 2px;
+  height: 11px;
+  background: var(--ca-connector);
+  transform: translateX(-50%);
+}
+
+.branchBar {
+  position: absolute;
+  top: 11px;
+  left: 18%;
+  right: 18%;
+  height: 2px;
+  background: var(--ca-connector);
+}
+
+.branchLeg {
+  position: absolute;
+  top: 11px;
+  width: 2px;
+  height: 22px;
+  background: var(--ca-connector);
+}
+
+.branchLeg::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 5px solid var(--ca-connector);
+}
+
+/* Region container */
+.regionsRow {
+  display: flex;
+  gap: 1.5rem;
+  justify-content: center;
+  align-items: stretch;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.region {
+  border: 2px dashed var(--ca-border);
+  border-radius: 14px;
+  background: var(--ca-region-bg);
+  padding: 1rem 1.1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  min-width: 250px;
+  flex: 1;
+  max-width: 330px;
+}
+
+.regionPrimary {
+  border-color: var(--ca-accent);
+}
+
+.regionHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  align-self: flex-start;
+}
+
+.regionIcon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.regionName {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ca-text);
+}
+
+.badge {
+  display: inline-block;
+  font-size: 0.62rem;
+  font-weight: 600;
+  padding: 0.13rem 0.45rem;
+  border-radius: 9999px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.badgeBlue {
+  background: var(--ca-accent-light);
+  color: var(--ca-accent);
+}
+
+.badgeGreen {
+  background: var(--ca-green-light);
+  color: var(--ca-green);
+}
+
+.badgeOrange {
+  background: var(--ca-orange-light);
+  color: var(--ca-orange);
+}
+
+/* Shared database strip below regions */
+.sharedDbWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.mergeBranch {
+  position: relative;
+  width: 100%;
+  max-width: 620px;
+  height: 30px;
+}
+
+.mergeLegLeft,
+.mergeLegRight {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 15px;
+  background: var(--ca-connector);
+}
+
+.mergeLegLeft {
+  left: 25%;
+}
+
+.mergeLegRight {
+  right: 25%;
+}
+
+.mergeBar {
+  position: absolute;
+  top: 15px;
+  left: 25%;
+  right: 25%;
+  height: 2px;
+  background: var(--ca-connector);
+}
+
+.mergeStem {
+  position: absolute;
+  top: 15px;
+  left: 50%;
+  width: 2px;
+  height: 15px;
+  background: var(--ca-connector);
+  transform: translateX(-50%);
+}
+
+/* Callouts */
+.callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.7rem 1rem;
+  border-radius: 8px;
+  margin-top: 1rem;
+  font-size: 0.8rem;
+  color: var(--ca-text);
+  line-height: 1.5;
+  max-width: 640px;
+}
+
+.calloutSuccess {
+  background: var(--ca-green-light);
+  border: 1px solid var(--ca-green);
+}
+
+.calloutWarning {
+  background: var(--ca-orange-light);
+  border: 1px solid var(--ca-orange);
+}
+
+@media (max-width: 768px) {
+  .regionsRow {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .region {
+    width: 100%;
+    max-width: 320px;
+  }
+
+  .branch,
+  .mergeBranch {
+    display: none;
+  }
+
+  .dataRow {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+  }
+}
+
+.stepChip {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--ca-accent);
+  color: var(--ca-chip-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}

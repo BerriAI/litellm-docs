@@ -1,7 +1,8 @@
 ---
-title: "v1.84.1 - Gemini 3.5 Flash & Reliability Fixes"
+title: "LiteLLM v1.84.1 - Gemini 3.5 Flash & Reliability Fixes"
+description: "Adds day-0 Gemini 3.5 Flash support on Google AI Studio and Vertex AI. Fixes Vertex AI tool-call errors and cross-pod Redis spend seeding."
 slug: "v1-84-1"
-date: 2026-05-20T00:00:00
+date: 2026-05-21T02:07:59
 authors:
   - name: Krrish Dholakia
     title: CEO, LiteLLM
@@ -43,7 +44,7 @@ pip install litellm==1.84.1
 </TabItem>
 </Tabs>
 
-`v1.84.1` is a patch release on top of [`v1.84.0`](/release_notes/v1.84.0/v1-84-0). It adds day-0 support for Gemini 3.5 Flash and ships two reliability fixes — cross-pod spend accuracy and Vertex AI tool calling.
+`v1.84.1` is a patch release on top of [`v1.84.0`](/release_notes/v1.84.0/v1-84-0). It adds day-0 support for Gemini 3.5 Flash and ships two reliability fixes: cross-pod spend accuracy and Vertex AI tool calling.
 
 ## New Models / Updated Models
 

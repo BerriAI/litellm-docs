@@ -1,3 +1,9 @@
+---
+title: "Chutes API with LiteLLM: Python SDK and Gateway"
+sidebar_label: "Chutes"
+description: "Call LLMs deployed on Chutes, an OpenAI-compatible serving platform, from the Python SDK or AI Gateway, with streaming, temperature, top_p and max_tokens."
+---
+
 # Chutes
 
 ## Overview
@@ -8,7 +14,7 @@
 | Provider Route on LiteLLM | `chutes/` |
 | Link to Provider Doc | [Chutes Website ↗](https://chutes.ai) |
 | Base URL | `https://llm.chutes.ai/v1/` |
-| Supported Operations | [`/chat/completions`](#sample-usage), Embeddings |
+| Supported Operations | [`/chat/completions`](/docs/providers/chutes#usage---litellm-python-sdk), Embeddings |
 
 <br />
 

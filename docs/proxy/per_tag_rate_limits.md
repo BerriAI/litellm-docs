@@ -4,6 +4,8 @@ import TabItem from '@theme/TabItem';
 
 # Per-Tag Rate Limits
 
+<SinceVersion v="1.93.0" />
+
 Set independent RPM (requests per minute) limits for each request tag on a single API key. Each tag gets its own counter, so one tag hitting its limit does not affect other tags or untagged requests on the same key.
 
 This is useful when multiple teams, cells, or services share a single key but each needs its own rate budget.
@@ -25,7 +27,7 @@ Pass `tag_rpm_limit` when generating a key. Each entry maps a tag name to its RP
 
 ```shell
 curl -X POST 'http://0.0.0.0:4000/key/generate' \
-     -H 'Authorization: Bearer sk-1234' \
+     -H 'Authorization: Bearer sk-master-key' \
      -H 'Content-Type: application/json' \
      -d '{
             "tag_rpm_limit": {"cell-1": 5, "cell-2": 10}
@@ -36,7 +38,7 @@ You can also set a key-level `rpm_limit` alongside `tag_rpm_limit`. Tags without
 
 ```shell
 curl -X POST 'http://0.0.0.0:4000/key/generate' \
-     -H 'Authorization: Bearer sk-1234' \
+     -H 'Authorization: Bearer sk-master-key' \
      -H 'Content-Type: application/json' \
      -d '{
             "rpm_limit": 100,
@@ -56,7 +58,7 @@ Use `/key/update` to change tag rate limits on an existing key.
 
 ```shell
 curl -X POST 'http://0.0.0.0:4000/key/update' \
-     -H 'Authorization: Bearer sk-1234' \
+     -H 'Authorization: Bearer sk-master-key' \
      -H 'Content-Type: application/json' \
      -d '{
             "key": "sk-your-key-here",
@@ -77,7 +79,7 @@ curl -X POST 'http://0.0.0.0:4000/v1/chat/completions' \
      -H 'Content-Type: application/json' \
      -H 'x-litellm-tags: cell-1' \
      -d '{
-            "model": "gpt-4o-mini",
+            "model": "{{openai_small}}",
             "messages": [{"role": "user", "content": "Hello"}]
          }'
 ```
@@ -90,7 +92,7 @@ curl -X POST 'http://0.0.0.0:4000/v1/chat/completions' \
      -H 'Authorization: Bearer sk-your-key-here' \
      -H 'Content-Type: application/json' \
      -d '{
-            "model": "gpt-4o-mini",
+            "model": "{{openai_small}}",
             "messages": [{"role": "user", "content": "Hello"}],
             "metadata": {"tags": ["cell-1"]}
          }'

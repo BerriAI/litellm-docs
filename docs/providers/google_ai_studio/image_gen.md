@@ -1,17 +1,23 @@
+---
+title: "Google AI Studio Image Generation with LiteLLM"
+sidebar_label: "Google AI Studio Image Generation"
+description: "Generate images with Gemini image models from Google AI Studio via the Python SDK or AI Gateway, with Search grounding and imageConfig."
+---
+
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
 # Google AI Studio Image Generation
 
-Google AI Studio provides powerful image generation capabilities using Google's Imagen models to create high-quality images from text descriptions.
+Google AI Studio generates images from text using the Gemini image models. The Imagen models on the Gemini API were shut down on August 17th 2026 so LiteLLM no longer supports them via that route.
 
 ## Overview
 
 | Property | Details |
 |----------|---------|
-| Description | Google AI Studio Image Generation uses Google's Imagen models to generate high-quality images from text descriptions. |
+| Description | Google AI Studio Image Generation uses Gemini image models to generate images from text descriptions. |
 | Provider Route on LiteLLM | `gemini/` |
-| Provider Doc | [Google AI Studio Image Generation ↗](https://ai.google.dev/gemini-api/docs/imagen) |
+| Provider Doc | [Google AI Studio Image Generation ↗](https://ai.google.dev/gemini-api/docs/image-generation) |
 | Supported Operations | [`/images/generations`](#image-generation) |
 
 ## Setup
@@ -42,7 +48,7 @@ os.environ["GEMINI_API_KEY"] = "your-api-key-here"
 
 # Generate a single image
 response = litellm.image_generation(
-    model="gemini/imagen-4.0-generate-001",
+    model="gemini/gemini-3.1-flash-image",
     prompt="A cute baby sea otter swimming in crystal clear water"
 )
 
@@ -64,7 +70,7 @@ async def generate_image():
     
     # Generate image asynchronously
     response = await litellm.aimage_generation(
-        model="gemini/imagen-4.0-generate-001",
+        model="gemini/gemini-3.1-flash-image",
         prompt="A beautiful sunset over mountains with vibrant colors",
         n=1,
     )
@@ -89,12 +95,10 @@ os.environ["GEMINI_API_KEY"] = "your-api-key-here"
 
 # Generate image with additional parameters
 response = litellm.image_generation(
-    model="gemini/imagen-4.0-generate-001",
+    model="gemini/gemini-3.1-flash-image",
     prompt="A futuristic cityscape at night with neon lights",
     n=1,
-    size="1024x1024",
-    quality="standard",
-    response_format="url"
+    size="1024x1024"
 )
 
 for image in response.data:
@@ -110,15 +114,15 @@ for image in response.data:
 
 ```yaml showLineNumbers title="Google AI Studio Image Generation Configuration"
 model_list:
-  - model_name: google-imagen
+  - model_name: gemini-image
     litellm_params:
-      model: gemini/imagen-4.0-generate-001
+      model: gemini/gemini-3.1-flash-image
       api_key: os.environ/GEMINI_API_KEY
-  model_info:
-    mode: image_generation
+    model_info:
+      mode: image_generation
 
 general_settings:
-  master_key: sk-1234
+  master_key: os.environ/LITELLM_MASTER_KEY
 ```
 
 #### 2. Start LiteLLM Proxy Server
@@ -140,12 +144,12 @@ from openai import OpenAI
 # Initialize client with your proxy URL
 client = OpenAI(
     base_url="http://localhost:4000",  # Your proxy URL
-    api_key="sk-1234"                  # Your proxy API key
+    api_key="sk-<your-litellm-api-key>"                  # Your proxy API key
 )
 
 # Generate image
 response = client.images.generate(
-    model="google-imagen",
+    model="gemini-image",
     prompt="A majestic eagle soaring over snow-capped mountains",
     n=1,
     size="1024x1024"
@@ -163,10 +167,10 @@ import litellm
 
 # Configure LiteLLM to use your proxy
 response = litellm.image_generation(
-    model="litellm_proxy/google-imagen",
+    model="litellm_proxy/gemini-image",
     prompt="A serene Japanese garden with cherry blossoms",
     api_base="http://localhost:4000",
-    api_key="sk-1234"
+    api_key="sk-<your-litellm-api-key>"
 )
 
 print(response.data[0].url)
@@ -179,9 +183,9 @@ print(response.data[0].url)
 ```bash showLineNumbers title="Google AI Studio Image Generation via Proxy - cURL"
 curl --location 'http://localhost:4000/v1/images/generations' \
 --header 'Content-Type: application/json' \
---header 'Authorization: Bearer sk-1234' \
+--header "Authorization: Bearer $LITELLM_API_KEY" \
 --data '{
-    "model": "google-imagen",
+    "model": "gemini-image",
     "prompt": "A cozy coffee shop interior with warm lighting",
     "n": 1,
     "size": "1024x1024"
@@ -213,7 +217,7 @@ print(response.data[0].b64_json)
 ```bash showLineNumbers title="Proxy request with web_search_options"
 curl --location 'http://localhost:4000/v1/images/generations' \
 --header 'Content-Type: application/json' \
---header 'Authorization: Bearer sk-1234' \
+--header "Authorization: Bearer $LITELLM_API_KEY" \
 --data '{
     "model": "gemini-3.1-flash-image-preview",
     "prompt": "Generate an image of the latest iPhone design",
@@ -221,7 +225,53 @@ curl --location 'http://localhost:4000/v1/images/generations' \
 }'
 ```
 
-You can also pass `tools=[{"type": "web_search"}]` or native `tools=[{"googleSearch": {}}]`.
+You can also pass `tools=[{"type": "web_search"}]` or the native `tools=[{"googleSearch": {}}]`.
+
+### Passing imageConfig
+
+Gemini image models take a full `imageConfig` object. All the fields map directly onto the corresponding fields on the `generationConfig.imageConfig` in the underlying `generateContent` request.
+
+```python showLineNumbers title="imageConfig with all fields"
+import litellm
+import os
+
+os.environ["GEMINI_API_KEY"] = "your-api-key-here"
+
+response = litellm.image_generation(
+    model="gemini/gemini-3.1-flash-image-preview",
+    prompt="A nano banana on a desk",
+    imageConfig={
+        "aspectRatio": "16:9",
+        "imageSize": "2K",
+        "personGeneration": "DONT_ALLOW",
+        "imageOutputOptions": {
+            "mimeType": "image/jpeg",
+            "compressionQuality": 85,
+        },
+    },
+)
+
+print(response.data[0].b64_json)
+```
+
+```bash showLineNumbers title="imageConfig via Proxy"
+curl --location 'http://localhost:4000/v1/images/generations' \
+--header 'Content-Type: application/json' \
+--header "Authorization: Bearer $LITELLM_API_KEY" \
+--data '{
+    "model": "gemini-3.1-flash-image-preview",
+    "prompt": "A nano banana on a desk",
+    "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "2K",
+        "personGeneration": "DONT_ALLOW",
+        "imageOutputOptions": {
+            "mimeType": "image/jpeg",
+            "compressionQuality": 85
+        }
+    }
+}'
+```
 
 ## Supported Parameters
 
@@ -230,11 +280,12 @@ Google AI Studio Image Generation supports the following OpenAI-compatible param
 | Parameter | Type | Description | Default | Example |
 |-----------|------|-------------|---------|---------|
 | `prompt` | string | Text description of the image to generate | Required | `"A sunset over the ocean"` |
-| `model` | string | The model to use for generation | Required | `"gemini/imagen-4.0-generate-001"` |
+| `model` | string | The model to use for generation | Required | `"gemini/gemini-3.1-flash-image"` |
 | `n` | integer | Number of images to generate (1-4) | `1` | `2` |
 | `size` | string | Image dimensions | `"1024x1024"` | `"512x512"`, `"1024x1024"` |
-| `web_search_options` | object | Enable Google Search grounding (Gemini image models only) | - | `{}` |
-| `tools` | array | Pass `{"type": "web_search"}` or `{"googleSearch": {}}` (Gemini image models only) | - | `[{"type": "web_search"}]` |
+| `web_search_options` | object | Enable Google Search grounding | - | `{}` |
+| `tools` | array | Pass `{"type": "web_search"}` or `{"googleSearch": {}}` | - | `[{"type": "web_search"}]` |
+| `imageConfig` | object | Full [ImageConfig](https://cloud.google.com/vertex-ai/docs/reference/rpc/google.cloud.aiplatform.v1#imageconfig) object. Fields: `aspectRatio`, `imageSize`, `personGeneration`, `imageOutputOptions` | - | `{"aspectRatio": "16:9", "imageSize": "2K"}` |
 
 1. Create an account at [Google AI Studio](https://aistudio.google.com/)
 2. Generate an API key from [API Keys section](https://aistudio.google.com/app/apikey)
@@ -244,5 +295,5 @@ Google AI Studio Image Generation supports the following OpenAI-compatible param
 ## Additional Resources
 
 - [Google AI Studio Documentation](https://ai.google.dev/gemini-api/docs)
-- [Imagen Model Overview](https://ai.google.dev/gemini-api/docs/imagen)
-- [LiteLLM Image Generation Guide](../../completion/image_generation)
+- [Gemini Image Generation Overview](https://ai.google.dev/gemini-api/docs/image-generation)
+- [LiteLLM Image Generation Guide](/docs/image_generation)

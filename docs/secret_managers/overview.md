@@ -2,15 +2,7 @@ import Image from '@theme/IdealImage';
 
 # Secret Managers Overview
 
-:::info
-
-✨ **This is an Enterprise Feature**
-
-[Enterprise Pricing](https://www.litellm.ai/#pricing)
-
-[Contact us here to get a free trial](https://enterprise.litellm.ai/demo)
-
-:::
+<EnterpriseFeature />
 
 LiteLLM supports **reading secrets (eg. `OPENAI_API_KEY`)** and **writing secrets (eg. Virtual Keys)** from Azure Key Vault, Google Secret Manager, Hashicorp Vault, CyberArk Conjur, and AWS Secret Manager.
 
@@ -43,8 +35,8 @@ general_settings:
     # Hosted Keys Settings
     hosted_keys: ["litellm_master_key"] # OPTIONAL. Specify which env keys you stored on AWS
 
-    # K/V pairs in 1 AWS Secret Settings
-    primary_secret_name: "litellm_secrets" # OPTIONAL. Read multiple keys from one JSON secret on AWS Secret Manager
+    # K/V pairs in 1 Secret Settings
+    primary_secret_name: "litellm_secrets" # OPTIONAL. Read multiple keys from one secret on AWS Secret Manager or Hashicorp Vault
 ```
 
 ## Team-Level Secret Manager Settings
