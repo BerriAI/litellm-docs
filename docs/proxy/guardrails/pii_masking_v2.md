@@ -1,4 +1,5 @@
 ---
+keywords: [mask personally identifiable information, pii masking]
 title: "PII and PHI Masking with Presidio on LiteLLM"
 sidebar_label: "PII, PHI Masking - Presidio"
 description: "Mask PII and PHI in LLM requests and responses with Microsoft Presidio on the LiteLLM AI Gateway, with entity types and confidence thresholds."
@@ -287,6 +288,10 @@ guardrails:
 - `presidio_score_thresholds.ALL`: apply this confidence threshold to every detection
 - `presidio_score_thresholds.<ENTITY>`: apply only to that entity
 - If both `ALL` and an entity override exist, `ALL` applies globally and the entity override takes precedence for that entity
+
+### Tool call arguments
+
+On a request, Presidio masks or blocks the arguments of earlier tool calls, such as a `function_call` or an `mcp_call` the client sends back on `/v1/responses`, only when `pii_entities_config` is set. Without it, Presidio still scans message text and tool results, and tool call arguments reach the model as the client sent them.
 
 ### Large content chunking
 

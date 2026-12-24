@@ -36,7 +36,7 @@ Open **Submissions** to compare a proposal with the published skill, then choose
 
 ![The submission review dialog compares the current skill with the proposed update and offers Reject and Approve and publish buttons.](./review-submission.png)
 
-With a [scanner configured](/docs/skills_gateway#optional-security-scans), an admin can select **Scan for threats** and review the findings before approving a skill. The scan is optional and advisory; the admin decides whether to publish.
+With a [scanner configured](/docs/skills_gateway/api#optional-security-scans), an admin can select **Scan for threats** and review the findings before approving a skill. The scan is optional and advisory; the admin decides whether to publish.
 
 ![A completed security scan reports two findings and a risk score of 42 out of 100, including an Instruction Override finding.](./security-scan.png)
 

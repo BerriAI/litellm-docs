@@ -1,3 +1,7 @@
+---
+keywords: [gateway health endpoints, health checks]
+---
+
 import Image from '@theme/IdealImage';
 
 # Health Checks

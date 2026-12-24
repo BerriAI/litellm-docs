@@ -47,11 +47,12 @@ data: {"jsonrpc":"2.0","id":1,"result":{"_meta":{"litellm.ai/server_outcomes":{"
 | `405` `Method Not Allowed` | Client -> LiteLLM | `curl -sS -D - -X PUT ...` reproduces it | `allow: GET, POST, DELETE` header plus JSON-RPC error body | Use POST for JSON-RPC calls; the endpoint speaks streamable HTTP, not SSE-only or WebSocket | Method + transport client config |
 | `406` `Not Acceptable` | Client -> LiteLLM | Diagnostic curl without the `Accept` header | `Client must accept both application/json and text/event-stream` | Send `Accept: application/json, text/event-stream` | Client HTTP config |
 | `400` on UI OAuth Connect: `{"detail":"invalid_request"}` | LiteLLM auth/routing | See [OAuth redirect_uri rejected](#mcp-oauth-invalid-request) | Log line `MCP OAuth: rejecting redirect_uri ...` | Set `PROXY_BASE_URL` or trust `X-Forwarded-*` | `.well-known` issuer output |
+| `400` on `/authorize` ("larger than the 4096-byte cookie") or `414` on `/callback` | LiteLLM auth/routing | Search proxy logs for `mcp oauth state:` or `mcp oauth callback:` | Log line `narrowed requested scopes`, `refusing to authorize server`, or `redirect URL is ... exceeding 8192 bytes` | Configure Redis for `redis_usage_cache` or raise reverse proxy header limits; see [Large OAuth Grants and Redis State](./mcp_oauth#large-oauth-grants-and-redis) | Proxy log lines + Redis config |
 | OAuth flow sends LiteLLM key upstream | LiteLLM auth/routing | Diagnostic curl, read `x-mcp-debug-oauth2-token` | `SAME_AS_LITELLM_KEY` in the header | Move the LiteLLM key to `x-litellm-api-key` so `Authorization` stays free for the upstream token, see [Debugging OAuth](./mcp_oauth#debugging-oauth) | Debug headers |
 | Client cannot register (DCR) or discovery fails | LiteLLM auth/routing | `curl -sS http://localhost:4000/.well-known/oauth-authorization-server` | JSON with `authorization_endpoint` and `token_endpoint` | Verify metadata is reachable from the client; check [OAuth docs](./mcp_oauth) for supported grants | Metadata JSON, client error verbatim |
 | `200` but `"status": "unreachable"`, empty tools | LiteLLM -> MCP Server | Diagnostic curl + proxy log grep for the alias | Log: `httpx.ConnectError: All connection attempts failed` (network) or `CERTIFICATE_VERIFY_FAILED` (TLS) | Fix the upstream URL, network path, firewall, or the server's certificate | Proxy log lines + MCP-server logs |
 | `200` but tool list empty on aggregate `/mcp` | LiteLLM -> MCP Server | Read `litellm.ai/server_outcomes` in the body | Per-server `status` shows which upstream failed and which returned tools | Fix the failing server; aggregate absorbs per-server failures instead of failing the whole list | `server_outcomes` object |
-| Tool call fails: `Tool '<name>' not found` | Client -> LiteLLM | `tools/call` with the exact name from `tools/list` | `{"content":[{"type":"text","text":"Error: Tool 'nonexistent_tool' not found"}],"isError":true}` | Use the prefixed name (`deepwiki-ask_question`) on aggregate and named endpoints alike | `tools/list` output |
+| Tool call fails: `Tool '<name>' not found` | Client -> LiteLLM | `tools/call` with the exact name from `tools/list` | `{"content":[{"type":"text","text":"Error: Tool 'nonexistent_tool' not found"}],"isError":true}` | Use the prefixed name (`deepwiki-ask_question`) on aggregate and named endpoints alike. If [`mcp_remove_single_server_prefix`](./mcp_config_reference#remove-the-server-name-from-tool-names) is on, use `ask_question` on named endpoints | `tools/list` output |
 | `/v1/responses` or `/v1/chat/completions` ignores MCP tools | LiteLLM auth/routing | Compare `server_label` to your config alias | Success shows `mcp_tools_fetched` and `tool_execution_results` output items; a wrong label produces a plain answer with no tool items | Set `server_label` to the exact alias and `server_url` to `litellm_proxy` | Full request body (redacted) + response |
 | Timeouts mid-request | LiteLLM -> MCP Server | Time the diagnostic curl; check MCP-server logs | Curl hangs then errors; proxy log shows the timeout | Raise client timeout, check upstream latency and network path | Timestamps both sides, topology |
 
@@ -219,7 +220,7 @@ On the aggregate `/mcp` endpoint, one broken server does not fail the request. H
 data: {"jsonrpc":"2.0","id":1,"result":{"_meta":{"litellm.ai/server_outcomes":{"deepwiki":{"status":"ok","tool_count":3},"brokenserver":{"status":"unreachable"}}},"tools":[{"name":"deepwiki-ask_question",...}]}}
 ```
 
-If the whole list is empty, check `server_outcomes` for the failing status per server rather than guessing. Tool names are prefixed with the server alias, so call `deepwiki-ask_question`, not `ask_question`. Calling an unprefixed or wrong name fails inside the tool result, not at the HTTP layer:
+If the whole list is empty, check `server_outcomes` for the failing status per server rather than guessing. Tool names are prefixed with the server alias, so call `deepwiki-ask_question`, not `ask_question`. The exception is a named endpoint when [`mcp_remove_single_server_prefix`](./mcp_config_reference#remove-the-server-name-from-tool-names) is on. Calling an unprefixed or wrong name fails inside the tool result, not at the HTTP layer:
 
 ```text
 HTTP/1.1 200 OK
@@ -251,11 +252,11 @@ Add `x-litellm-mcp-debug: true` to any MCP request to get masked diagnostic resp
 x-mcp-debug-inbound-auth: x-litellm-api-key=Bearer****1234
 x-mcp-debug-oauth2-token: (none)
 x-mcp-debug-auth-resolution: no-auth
-x-mcp-debug-outbound-url: https://mcp.deepwiki.com/mcp
+x-mcp-debug-outbound-url: https://mcp.deepwiki.com
 x-mcp-debug-server-auth-type: (none)
 ```
 
-`x-mcp-debug-auth-resolution` tells you how LiteLLM resolved outbound auth: `oauth2-passthrough`, `m2m-client-credentials`, `per-request-header`, `static-token`, or `no-auth`. `x-mcp-debug-outbound-url` confirms which upstream the proxy actually called. Values are masked, so the headers are safe to include in a support bundle
+`x-mcp-debug-auth-resolution` tells you how LiteLLM resolved outbound auth: `oauth2-passthrough`, `m2m-client-credentials`, `per-request-header`, `static-token`, or `no-auth`. `x-mcp-debug-outbound-url` confirms which upstream host the proxy called. It shows the origin (scheme, host, port) only, not the path or query. Values are masked, so the headers are safe to include in a support bundle
 
 For Claude Code, add the debug header to your MCP config:
 

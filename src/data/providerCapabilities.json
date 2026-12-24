@@ -424,6 +424,12 @@
       "chat"
     ]
   },
+  "providers/coreweave": {
+    "prefix": "coreweave",
+    "capabilities": [
+      "chat"
+    ]
+  },
   "providers/crusoe": {
     "prefix": "crusoe",
     "capabilities": [
@@ -602,6 +608,13 @@
   },
   "providers/llamagate": {
     "prefix": "llamagate",
+    "capabilities": [
+      "chat",
+      "embeddings"
+    ]
+  },
+  "providers/lyceum": {
+    "prefix": "lyceum",
     "capabilities": [
       "chat",
       "embeddings"

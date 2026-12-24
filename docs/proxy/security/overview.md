@@ -22,10 +22,10 @@ Start with [Security Best Practices](../security_best_practices.md) for the prod
 | [SSL & HTTP Proxies](../../guides/security_settings.md) | Configure certificate verification, custom CA bundles, and outbound HTTP proxies. |
 | [Outbound Requests and Offline Mode](../outbound_requests.md) | The external services LiteLLM contacts and which requests you can disable. |
 | [OWASP LLM Top 10 mapping](../security_owasp_llm_top10.md) | Which LLM risks LiteLLM controls address and which your application must handle. |
-| [FIPS Mode](../fips_mode.md) | Check current support and limits. FIPS mode remains in development. |
+| [FIPS Image](../fips_image.md) | Run LiteLLM's cryptography in FIPS 140-3 validated modules with the FIPS image, and check the known limitations. |
 | [Secret Managers](../../secret_managers/overview.md) | Read and store secrets with supported secret managers. These integrations require an Enterprise license. |
 | [Docker Image Security](../docker_image_security.md) | Verify image signatures and review image security options. |
 
 ## Identity and access
 
-[Authentication](../authentication.md) identifies callers and people who sign in to the Admin UI. [Access Management](../access_management/overview.md) controls which models, MCP servers, and agents they can use and manage.
+[Authentication](../authentication.md) identifies callers and people who sign in to the Admin UI. [Access Management](../access_management/inheritance.md) controls which models, MCP servers, and agents they can use and manage.

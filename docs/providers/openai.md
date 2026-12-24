@@ -16,6 +16,8 @@ LiteLLM supports OpenAI Chat + Embedding calls.
 
 For Fast mode on supported OpenAI models and Ultrafast on GPT-6 Astra, see [Fast & Ultrafast mode](./openai/ultrafast.md) for Admin UI setup, gateway configuration, and request examples.
 
+For common OpenAI troubleshooting and failover configs, see [429 RateLimitError](/docs/errors/openai/rate-limit-error), [context_length_exceeded](/docs/errors/openai/context-length-exceeded), [401 invalid_api_key](/docs/errors/openai/invalid-api-key), [content_policy_violation](/docs/errors/openai/content-policy-violation), and [500 & 503 Server Errors](/docs/errors/openai/server-error).
+
 ### Required API Keys
 
 ```python
@@ -292,7 +294,7 @@ OpenAI has two ways to use web search, depending on the endpoint:
 
 | Approach | Endpoint | Models | How to enable |
 |----------|----------|--------|---------------|
-| **Search Models** | `/chat/completions` | `gpt-5-search-api`, `gpt-4o-search-preview`, `gpt-4o-mini-search-preview` | Pass `web_search_options` parameter |
+| **Search Models** | `/chat/completions` | `gpt-5-search-api` | Pass `web_search_options` parameter |
 | **Web Search Tool** | `/responses` | `{{openai_large}}`, `{{openai_small}}`, and other regular models | Pass `web_search_preview` tool |
 
 <Tabs>
@@ -489,13 +491,14 @@ curl -X POST 'http://0.0.0.0:4000/chat/completions' \
 
 ## OpenAI Fine Tuned Models
 
+OpenAI shuts these base models down on 14th January 2027 and each fine-tuned model ceases to work with its base model ([OpenAI deprecations](https://developers.openai.com/api/docs/deprecations)).
+
 | Model Name                | Function Call                                                          |
 |---------------------------|-----------------------------------------------------------------|
-| fine tuned `gpt-4-0613`    | `response = completion(model="ft:gpt-4-0613", messages=messages)`     |
-| fine tuned `gpt-4o-2024-05-13` | `response = completion(model="ft:gpt-4o-2024-05-13", messages=messages)` |
-| fine tuned `gpt-3.5-turbo-0125` | `response = completion(model="ft:gpt-3.5-turbo-0125", messages=messages)` |
-| fine tuned `gpt-3.5-turbo-1106` | `response = completion(model="ft:gpt-3.5-turbo-1106", messages=messages)` |
-| fine tuned `gpt-3.5-turbo-0613` | `response = completion(model="ft:gpt-3.5-turbo-0613", messages=messages)` |
+| fine tuned `gpt-4.1-2025-04-14` | `response = completion(model="ft:gpt-4.1-2025-04-14", messages=messages)` |
+| fine tuned `gpt-4.1-mini-2025-04-14` | `response = completion(model="ft:gpt-4.1-mini-2025-04-14", messages=messages)` |
+| fine tuned `gpt-4o-2024-08-06` | `response = completion(model="ft:gpt-4o-2024-08-06", messages=messages)` |
+| fine tuned `gpt-4o-mini-2024-07-18` | `response = completion(model="ft:gpt-4o-mini-2024-07-18", messages=messages)` |
 
 ## [BETA] Route all .completions requests to Responses API (better quality)
  When enabled, LiteLLM sends OpenAI traffic from `litellm.completion()` and the proxy `/chat/completions` endpoint through the [Responses API](https://platform.openai.com/docs/api-reference/responses) instead of Chat Completions. That path generally matches OpenAI’s latest model behavior and quality (for example, reasoning output on GPT‑5 class models).
