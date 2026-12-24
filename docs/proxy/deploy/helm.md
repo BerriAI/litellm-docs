@@ -178,7 +178,7 @@ See the [complete values.yaml](https://github.com/BerriAI/litellm/blob/main/lite
 | --- | --- | --- |
 | `ingress.enabled` | `false` | Creates the Ingress. Install its controller separately. |
 | `ingress.className` | `""` | Kubernetes ingress class. Set this for your installed controller. |
-| `ingress.controller` | `alb` | Selects `alb` or `nginx` path syntax. |
+| `ingress.controller` | `alb` | Selects `alb`, `appgw` or `nginx` path syntax. <SinceVersion v="1.117.0" /> Set `appgw` for the Azure Application Gateway Ingress Controller. |
 | `ingress.host` | `""` | Shared hostname for path routing. Empty creates a rule without a host. |
 | `ingress.annotations` | `{}` | Controller settings such as an internal frontend, certificate, and listener ports. |
 | `ingress.tls` | `[]` | Kubernetes ingress TLS entries for controllers that use them. |
