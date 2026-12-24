@@ -490,6 +490,7 @@ const sidebars = {
                 { type: "doc", id: "proxy/deploy/sizing", label: "Overview" },
                 "proxy/deploy/autoscaling",
                 "proxy/redis_requirements",
+                "proxy/coordination_redis",
                 "proxy/db_sizing",
                 "proxy/redis_sizing",
                 "proxy/server_tuning",
