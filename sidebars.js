@@ -2265,6 +2265,7 @@ const providersSidebar = {
     "providers/aiml",
     "providers/aleph_alpha",
     "providers/amazon_nova",
+    "providers/antirefusal",
     "providers/anyscale",
     "providers/apertis",
     "providers/aws_sagemaker",
