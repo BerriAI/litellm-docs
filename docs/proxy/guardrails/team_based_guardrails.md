@@ -1,3 +1,8 @@
+---
+title: "Team Bring-Your-Own Guardrails on LiteLLM"
+sidebar_label: "Team Bring-Your-Own Guardrails"
+description: "Let developers register a Generic Guardrail API guardrail for their team on the LiteLLM AI Gateway, then approve or reject it in the Admin UI."
+---
 import Image from '@theme/IdealImage';
 
 # Team Bring-Your-Own Guardrails
@@ -103,7 +108,7 @@ The table shows:
 
 Summary cards show counts for **Total**, **Pending Review**, **Active**, and **Rejected**.
 
-<!-- Optional: screenshot of the Team Guardrails table and summary -->
+{/* Optional: screenshot of the Team Guardrails table and summary */}
 
 ### 4. Approve or reject
 
@@ -112,7 +117,13 @@ Summary cards show counts for **Total**, **Pending Review**, **Active**, and **R
 
 Approval triggers the same initialization as adding a guardrail via config or the admin guardrail API; rejection only updates the status and does not load the guardrail.
 
-<!-- Optional: screenshot of Approve/Reject actions or confirmation dialog -->
+### Security and scoping defaults
+
+<SinceVersion v="1.114.0" />
+
+Team-submitted guardrails are isolated from the rest of the proxy by default. An approved guardrail runs only on requests whose key belongs to the submitting team; set `general_settings.team_guardrails_apply_to_all_teams: true` in `config.yaml` to run team-submitted guardrails on every team's requests (changes apply to loaded guardrails on the next database sync). Any `os.environ/` references in `api_key` or `api_base` stay literal as submitted unless `general_settings.team_guardrails_resolve_os_environ: true` is set. The `api_base` URL is also checked against `user_url_validation` at registration and on every callback request without following redirects; add trusted internal hosts to `user_url_allowed_hosts` if the guardrail runs on a private network.
+
+{/* Optional: screenshot of Approve/Reject actions or confirmation dialog */}
 
 ### API equivalent (admin only)
 

@@ -1,4 +1,5 @@
 ---
+keywords: [litellm overview, litellm documentation, getting started with litellm]
 id: index
 title: Getting Started
 sidebar_label: Quickstart
@@ -7,19 +8,41 @@ sidebar_label: Quickstart
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import NavigationCards from '@site/src/components/NavigationCards';
-import Image from '@theme/IdealImage';
+import LiteLLMFlow from '@site/src/components/LiteLLMFlow';
+import QuickStartBox from '@site/src/components/QuickStartBox';
+import ThemedVideo from '@site/src/components/ThemedVideo';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
-<Image style={{padding: '10px', margin: '0 0 2.5rem'}} img={require('../img/hero.png')} />
+<LiteLLMFlow copyCommand={false} agentPrompt={false} />
 
-**LiteLLM** is an open-source library that gives you a single, unified interface to call 100+ LLMs — OpenAI, Anthropic, Vertex AI, Bedrock, and more — using the OpenAI format.
+<QuickStartBox source="docs-index" />
 
-- Call any provider using the same `completion()` interface — no re-learning the API for each one
+**LiteLLM** is an open-source library that gives you a single, unified interface to call 100+ LLMs (OpenAI, Anthropic, Vertex AI, Bedrock, and more) using the OpenAI format.
+
+- Call any provider using the same `completion()` interface, with no API to re-learn for each one
 - Consistent output format regardless of which provider or model you use
 - Built-in retry / fallback logic across multiple deployments via the [Router](./routing.md)
-- Self-hosted [LLM Gateway (Proxy)](./simple_proxy) with virtual keys, cost tracking, and an admin UI
+- Self-hosted [LLM Gateway (Proxy)](/docs/simple_proxy) with virtual keys, cost tracking, and an admin UI
 
 [![PyPI](https://img.shields.io/pypi/v/litellm.svg)](https://pypi.org/project/litellm/)
 [![GitHub Stars](https://img.shields.io/github/stars/BerriAI/litellm?style=social)](https://github.com/BerriAI/litellm)
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'LiteLLM on GitHub',
+      path: 'BerriAI/litellm',
+      description: 'Browse the Python SDK and AI Gateway source code, releases, and issue tracker.',
+      href: 'https://github.com/BerriAI/litellm',
+    },
+    {
+      title: 'Gateway Docker Compose',
+      path: 'docker-compose.quickstart.yml',
+      description: 'Inspect the self-hosted quickstart compose stack with Postgres and the Admin UI.',
+      href: 'https://github.com/BerriAI/litellm/blob/main/litellm/deploy/docker/docker-compose.quickstart.yml',
+    },
+  ]}
+/>
 
 ---
 
@@ -29,11 +52,23 @@ import Image from '@theme/IdealImage';
 uv add litellm
 ```
 
-To run the full Proxy Server (LLM Gateway):
+### A leaner SDK installation
+
+For applications that use the Python SDK directly, `litellm-core` provides the shared SDK with fewer mandatory dependencies and without the bundled dashboard or gateway CLI entry points. Python imports remain unchanged: continue using `litellm`
+
+Install `litellm-core` in a fresh environment instead of installing `litellm`. Add AWS and Python Hugging Face tokenizer packages when your application needs them. The two distributions cannot be installed together because they share the same Python files
+
+See [LiteLLM Core](https://docs.litellm.ai/docs/litellm_core) for installation, package selection, and optional dependencies. Existing `litellm` installations retain their current dependency defaults
+
+To deploy the full AI Gateway (Proxy) with the Admin UI, follow the [Quickstart](./proxy/docker_quick_start.md); it runs as a container and needs no Python setup. To run it from the CLI instead, see the [CLI Quickstart](./proxy/quick_start.md).
+
+To have Claude Code set up the Gateway for you, install the LiteLLM setup skill and then type `/litellm-setup` in Claude Code:
 
 ```shell
-uv tool install 'litellm[proxy]'
+npx skills add BerriAI/litellm -g
 ```
+
+The skill asks which providers and models you want, installs the Gateway with uv or Docker, writes the config and keys, starts it, and finishes with a test chat completion.
 
 ---
 
@@ -51,7 +86,7 @@ import os
 os.environ["OPENAI_API_KEY"] = "your-api-key"
 
 response = completion(
-  model="openai/gpt-4o",
+  model="openai/{{openai_large}}",
   messages=[{"role": "user", "content": "Hello, how are you?"}]
 )
 print(response.choices[0].message.content)
@@ -67,7 +102,7 @@ import os
 os.environ["ANTHROPIC_API_KEY"] = "your-api-key"
 
 response = completion(
-  model="anthropic/claude-3-5-sonnet-20241022",
+  model="anthropic/{{anthropic}}",
   messages=[{"role": "user", "content": "Hello, how are you?"}]
 )
 print(response.choices[0].message.content)
@@ -85,7 +120,7 @@ os.environ["VERTEXAI_PROJECT"] = "your-project-id"
 os.environ["VERTEXAI_LOCATION"] = "us-central1"
 
 response = completion(
-  model="vertex_ai/gemini-1.5-pro",
+  model="vertex_ai/{{gemini_pro}}",
   messages=[{"role": "user", "content": "Hello, how are you?"}]
 )
 print(response.choices[0].message.content)
@@ -103,7 +138,7 @@ os.environ["AWS_SECRET_ACCESS_KEY"] = "your-secret"
 os.environ["AWS_REGION_NAME"] = "us-east-1"
 
 response = completion(
-  model="bedrock/anthropic.claude-haiku-4-5-20251001:0",
+  model="bedrock/us.anthropic.{{anthropic}}",
   messages=[{"role": "user", "content": "Hello, how are you?"}]
 )
 print(response.choices[0].message.content)
@@ -155,7 +190,7 @@ Non-streaming responses return a `ModelResponse` object:
   "id": "chatcmpl-abc123",
   "object": "chat.completion",
   "created": 1677858242,
-  "model": "gpt-4o",
+  "model": "{{openai_large}}",
   "choices": [
     {
       "index": 0,
@@ -181,7 +216,7 @@ Streaming responses (`stream=True`) yield `ModelResponseStream` chunks:
   "id": "chatcmpl-abc123",
   "object": "chat.completion.chunk",
   "created": 1677858242,
-  "model": "gpt-4o",
+  "model": "{{openai_large}}",
   "choices": [
     {
       "index": 0,
@@ -195,10 +230,10 @@ Streaming responses (`stream=True`) yield `ModelResponseStream` chunks:
 }
 ```
 
-📖 [Full output format reference →](./completion/output)
+[Full output format reference →](/docs/completion/output)
 
-:::tip Open in Colab
-<a target="_blank" href="https://colab.research.google.com/github/BerriAI/litellm/blob/main/cookbook/liteLLM_Getting_Started.ipynb">
+:::tip[Open in Colab]
+<a target="_blank" href="https://colab.research.google.com/github/BerriAI/litellm/blob/89a6b5fbb26b632ef0faf633b0d3cf317d73deaa/cookbook/liteLLM_Getting_Started.ipynb">
 <img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"/>
 </a>
 :::
@@ -207,7 +242,7 @@ Streaming responses (`stream=True`) yield `ModelResponseStream` chunks:
 
 ## New to LiteLLM?
 
-**Want to get started fast?** Head to [Tutorials](/docs/tutorials) for step-by-step walkthroughs — AI coding tools, agent SDKs, proxy setup, and more.
+**Want to get started fast?** Head to [Tutorials](/docs/tutorials) for step-by-step walkthroughs of AI coding tools, agent SDKs, proxy setup, and more.
 
 **Need to understand a specific feature?** Check [Guides](/docs/guides) for streaming, function calling, prompt caching, and other how-tos.
 
@@ -219,7 +254,6 @@ Streaming responses (`stream=True`) yield `ModelResponseStream` chunks:
 columns={2}
 items={[
 {
-icon: "🐍",
 title: "Python SDK",
 description: "Integrate LiteLLM directly into your Python application. Drop-in replacement for the OpenAI client.",
 listDescription: [
@@ -231,7 +265,6 @@ listDescription: [
 to: "#litellm-python-sdk",
 },
 {
-icon: "🖥️",
 title: "Proxy Server (LLM Gateway)",
 description: "Self-hosted gateway for platform teams managing LLM access across an organization.",
 listDescription: [
@@ -260,7 +293,7 @@ import os
 os.environ["OPENAI_API_KEY"] = "your-api-key"
 
 for chunk in completion(
-  model="openai/gpt-4o",
+  model="openai/{{openai_large}}",
   messages=[{"role": "user", "content": "Write a short poem"}],
   stream=True,
 ):
@@ -269,14 +302,14 @@ for chunk in completion(
 
 ### Exception Handling
 
-LiteLLM maps every provider's errors to the OpenAI exception types — your existing error handling works out of the box:
+LiteLLM maps every provider's errors to the OpenAI exception types, so your existing error handling keeps working:
 
 ```python
 import litellm
 
 try:
     litellm.completion(
-      model="anthropic/claude-instant-1",
+      model="anthropic/{{anthropic}}",
       messages=[{"role": "user", "content": "Hey!"}]
     )
 except litellm.AuthenticationError as e:
@@ -297,12 +330,12 @@ import litellm
 litellm.success_callback = ["langfuse", "mlflow", "helicone"]
 
 response = litellm.completion(
-  model="gpt-4o",
+  model="{{openai_large}}",
   messages=[{"role": "user", "content": "Hi!"}]
 )
 ```
 
-📖 [See all observability integrations →](/docs/observability/agentops_integration)
+[See all observability integrations →](/docs/observability/opentelemetry_v2)
 
 ### Track Costs & Usage
 
@@ -317,23 +350,29 @@ def track_cost(kwargs, completion_response, start_time, end_time):
 litellm.success_callback = [track_cost]
 
 litellm.completion(
-  model="gpt-4o",
+  model="{{openai_large}}",
   messages=[{"role": "user", "content": "Hello!"}],
   stream=True
 )
 ```
 
-📖 [Custom callback docs →](./observability/custom_callback)
+[Custom callback docs →](/docs/observability/custom_callback)
 
 ---
 
 ## LiteLLM Proxy Server (LLM Gateway)
 
-The proxy is a self-hosted OpenAI-compatible gateway. Any client that works with OpenAI works with the proxy — no code changes needed.
+The proxy is a self-hosted OpenAI-compatible gateway. Any client that works with OpenAI works with the proxy, with no code changes.
 
-![LiteLLM Proxy Dashboard](https://github.com/BerriAI/litellm/assets/29436595/47c97d5e-b9be-4839-b28c-43d7f4f10033)
+<ThemedVideo
+  src={require('../img/gateway_dashboard_loop.mp4')}
+  dark={require('../img/gateway_dashboard_loop_dark.mp4')}
+  poster={require('../img/gateway_dashboard_loop_poster.png')}
+  darkPoster={require('../img/gateway_dashboard_loop_poster_dark.png')}
+  title="LiteLLM Admin UI: virtual keys with budgets, daily spend by model, and request logs with cost"
+/>
 
-#### Step 1 — Start the proxy
+#### Step 1: Start the proxy
 
 <Tabs>
 <TabItem value="cli" label="LiteLLM CLI">
@@ -348,7 +387,7 @@ litellm --model huggingface/bigcode/starcoder
 
 ```yaml title="litellm_config.yaml"
 model_list:
-  - model_name: gpt-3.5-turbo
+  - model_name: {{openai_small}}
     litellm_params:
       model: azure/your-deployment
       api_base: os.environ/AZURE_API_BASE
@@ -369,7 +408,7 @@ docker run \
 </TabItem>
 </Tabs>
 
-#### Step 2 — Call it with the OpenAI client
+#### Step 2: Call it with the OpenAI client
 
 ```python
 import openai
@@ -377,45 +416,42 @@ import openai
 client = openai.OpenAI(api_key="anything", base_url="http://0.0.0.0:4000")
 
 response = client.chat.completions.create(
-  model="gpt-3.5-turbo",
+  model="{{openai_small}}",
   messages=[{"role": "user", "content": "Write a short poem"}]
 )
 print(response.choices[0].message.content)
 ```
 
-👉 [Full proxy quickstart with Docker →](./proxy/docker_quick_start)
+[Full proxy quickstart →](/docs/proxy/docker_quick_start)
 
-:::tip Debugging tool
-Use [**`/utils/transform_request`**](./utils/transform_request) to inspect exactly what LiteLLM sends to any provider — useful for debugging prompt formatting, header issues, and provider-specific parameters.
+:::tip[Debugging tool]
+Use **`/utils/transform_request`** to inspect exactly what LiteLLM sends to any provider. It helps when debugging prompt formatting, header issues, and provider-specific parameters.
 :::
 
-🔗 [Interactive API explorer (Swagger) →](https://litellm-api.up.railway.app/)
+[API reference →](https://docs.litellm.ai/api-reference/)
 
 ---
 
 ## Agent & MCP Gateway
 
-LiteLLM is a unified gateway for **LLMs, agents, and MCP** — you don't need a separate agent or MCP gateway. One endpoint for 100+ models, A2A agents, and MCP tools.
+LiteLLM is a unified gateway for **LLMs, agents, and MCP**, so you don't need a separate agent or MCP gateway. One endpoint for 100+ models, A2A agents, and MCP tools.
 
 <NavigationCards
 columns={3}
 items={[
 {
-icon: "🔗",
 title: "A2A Agents",
 description: "Add and invoke A2A agents via the LiteLLM gateway.",
 to: "/docs/a2a",
 },
 {
-icon: "🛠️",
 title: "MCP Gateway",
 description: "Central MCP endpoint with per-key access control.",
 to: "/docs/mcp",
 },
 {
-icon: "✨",
-title: "✨ Enterprise Quickstart",
-description: "Quickstart guide for trial customers — LLM, MCP, and Agent gateway.",
+title: "Enterprise Quickstart",
+      description: "Quickstart guide for trial customers: LLM, MCP, and Agent gateway.",
 to: "/docs/learn/enterprise_quickstart",
 },
 ]}
@@ -429,37 +465,31 @@ to: "/docs/learn/enterprise_quickstart",
 columns={3}
 items={[
 {
-icon: "🔀",
 title: "Routing & Load Balancing",
 description: "Load balance across deployments and set automatic fallbacks.",
-to: "/docs/routing-load-balancing",
+to: "/docs/proxy/load_balancing",
 },
 {
-icon: "🔑",
 title: "Virtual Keys",
 description: "Manage access, budgets, and rate limits per team or user.",
 to: "/docs/proxy/virtual_keys",
 },
 {
-icon: "📊",
 title: "Spend Tracking",
 description: "Track costs per key, team, and user across all providers.",
 to: "/docs/proxy/cost_tracking",
 },
 {
-icon: "🛡️",
 title: "Guardrails",
 description: "Add content filtering, PII masking, and safety checks.",
 to: "/docs/proxy/guardrails/quick_start",
 },
 {
-icon: "📡",
 title: "Observability",
 description: "Integrate with Langfuse, MLflow, Helicone, and more.",
-to: "/docs/observability/agentops_integration",
+to: "/docs/observability/opentelemetry_v2",
 },
 {
-icon: "🏭",
 title: "Enterprise",
 description: "SSO/SAML, audit logs, and advanced security for production.",
 to: "/docs/enterprise",

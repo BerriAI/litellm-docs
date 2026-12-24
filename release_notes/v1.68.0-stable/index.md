@@ -1,5 +1,6 @@
 ---
-title: v1.68.0-stable
+title: "LiteLLM v1.68.0-stable"
+description: "Adds Bedrock Knowledge Base vector stores, accurate multi-instance rate limiting and the Meta Llama API and LlamaFile providers."
 slug: v1.68.0-stable
 date: 2025-05-03T10:00:00
 authors:
@@ -84,7 +85,7 @@ This is currently behind a feature flag, and we plan to have this be the default
 export LITELLM_RATE_LIMIT_ACCURACY=true
 ```
 
-[Read more here](../../docs/proxy/users#beta-multi-instance-rate-limiting) 
+[Read more here](/docs/proxy/rate_limits#multi-instance-rate-limiting)
 
 
 
@@ -92,7 +93,7 @@ export LITELLM_RATE_LIMIT_ACCURACY=true
 - **Gemini ([VertexAI](https://docs.litellm.ai/docs/providers/vertex#usage-with-litellm-proxy-server) + [Google AI Studio](https://docs.litellm.ai/docs/providers/gemini))**
     - Handle more json schema - openapi schema conversion edge cases [PR](https://github.com/BerriAI/litellm/pull/10351)
     - Tool calls - return ‘finish_reason=“tool_calls”’ on gemini tool calling response [PR](https://github.com/BerriAI/litellm/pull/10485)
-- **[VertexAI](../../docs/providers/vertex#metallama-api)**
+- **[VertexAI](/docs/providers/vertex)**
     - Meta/llama-4 model support [PR](https://github.com/BerriAI/litellm/pull/10492)
     - Meta/llama3 - handle tool call result in content [PR](https://github.com/BerriAI/litellm/pull/10492)
     - Meta/* - return ‘finish_reason=“tool_calls”’ on tool calling response [PR](https://github.com/BerriAI/litellm/pull/10492)
@@ -133,8 +134,8 @@ export LITELLM_RATE_LIMIT_ACCURACY=true
     - [computer-use-preview](../../docs/providers/openai/responses_api#computer-use) cost tracking / pricing [PR](https://github.com/BerriAI/litellm/pull/10422)
     - [gpt-4o-mini-tts](../../docs/providers/openai/text_to_speech) input cost tracking - [PR](https://github.com/BerriAI/litellm/pull/10462)
 - **[Fireworks AI](../../docs/providers/fireworks_ai)** - pricing updates - new `0-4b` model pricing tier + llama4 model pricing
-- **[Budgets](../../docs/proxy/users#set-budgets)**
-    - [Budget resets](../../docs/proxy/users#reset-budgets) now happen as start of day/week/month - [PR](https://github.com/BerriAI/litellm/pull/10333)
+- **[Budgets](../../docs/proxy/budgets)**
+    - [Budget resets](../../docs/proxy/budget_reset_and_tz#reset-budgets) now happen as start of day/week/month - [PR](https://github.com/BerriAI/litellm/pull/10333)
     - Trigger [Soft Budget Alerts](../../docs/proxy/alerting#soft-budget-alerts-for-virtual-keys) When Key Crosses Threshold - [PR](https://github.com/BerriAI/litellm/pull/10491)
 - **[Token Counting](../../docs/completion/token_usage#3-token_counter)**
     - Rewrite of token_counter() function to handle to prevent undercounting tokens - [PR](https://github.com/BerriAI/litellm/pull/10409)
@@ -163,15 +164,15 @@ export LITELLM_RATE_LIMIT_ACCURACY=true
 ## Performance / Loadbalancing / Reliability improvements
 - **[Redis](../../docs/proxy/caching)**
     - Ensure all redis queues are periodically flushed, this fixes an issue where redis queue size was growing indefinitely when request tags were used - [PR](https://github.com/BerriAI/litellm/pull/10393)
-- **[Rate Limits](../../docs/proxy/users#set-rate-limit)**
-    - [Multi-instance rate limiting](../../docs/proxy/users#beta-multi-instance-rate-limiting) support across keys/teams/users/customers - [PR](https://github.com/BerriAI/litellm/pull/10458), [PR](https://github.com/BerriAI/litellm/pull/10497), [PR](https://github.com/BerriAI/litellm/pull/10500)
+- **[Rate Limits](/docs/proxy/rate_limits)**
+    - [Multi-instance rate limiting](/docs/proxy/rate_limits#multi-instance-rate-limiting) support across keys/teams/users/customers - [PR](https://github.com/BerriAI/litellm/pull/10458), [PR](https://github.com/BerriAI/litellm/pull/10497), [PR](https://github.com/BerriAI/litellm/pull/10500)
 - **[Azure OpenAI OIDC](../../docs/providers/azure#entra-id---use-azure_ad_token)**
     - allow using litellm defined params for [OIDC Auth](../../docs/providers/azure#entra-id---use-azure_ad_token) - [PR](https://github.com/BerriAI/litellm/pull/10394)
 
 
 ## General Proxy Improvements
 - **Security**
-    - Allow [blocking web crawlers](../../docs/proxy/enterprise#blocking-web-crawlers) - [PR](https://github.com/BerriAI/litellm/pull/10420)
+    - Allow [blocking web crawlers](/docs/proxy/public_routes) - [PR](https://github.com/BerriAI/litellm/pull/10420)
 - **Auth**
     - Support [`x-litellm-api-key` header param by default](../../docs/pass_through/vertex_ai#use-with-virtual-keys), this fixes an issue from the prior release where `x-litellm-api-key` was not being used on vertex ai passthrough requests - [PR](https://github.com/BerriAI/litellm/pull/10392)
     - Allow key at max budget to call non-llm api endpoints - [PR](https://github.com/BerriAI/litellm/pull/10392)

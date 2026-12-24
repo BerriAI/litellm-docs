@@ -1,3 +1,7 @@
+---
+sidebar_label: "SSL & HTTP Proxies"
+---
+
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
@@ -13,7 +17,7 @@ LiteLLM uses HTTPX for network requests, unless otherwise specified.
 
 ## 1. Custom CA Bundle
 
-You can set a custom CA bundle file path using the `SSL_CERT_FILE` environmental variable or passing a string to the the ssl_verify setting.
+You can set a custom CA bundle file path using the `SSL_CERT_FILE` environment variable or by passing a file path to the `ssl_verify` setting.
 
 <Tabs>
 <TabItem value="sdk" label="SDK">
@@ -36,6 +40,73 @@ litellm_settings:
 ```bash
 export SSL_CERT_FILE="client.pem"
 ```
+</TabItem>
+</Tabs>
+
+### Trusting both public and internal CAs
+
+Setting `SSL_CERT_FILE` or `ssl_verify` to a file path replaces the default `certifi` CA bundle instead of appending to it. If your bundle only contains an internal CA, outbound HTTPS calls to public endpoints (such as LLM providers and startup model cost map fetches) will fail with `CERTIFICATE_VERIFY_FAILED`. To trust both public and internal CAs, build one combined PEM file by appending your internal CA certificates to the public CA bundle:
+
+```bash
+docker run --rm --entrypoint python docker.litellm.ai/berriai/litellm:main-latest \
+  -c "import certifi; print(open(certifi.where()).read())" > combined-ca-bundle.pem
+cat internal-issuing-ca.pem internal-root-ca.pem >> combined-ca-bundle.pem
+```
+
+### Mounting the bundle in Docker or Kubernetes
+
+Mount the combined PEM file read-only into the container and point `SSL_CERT_FILE` at that path.
+
+<Tabs>
+<TabItem value="docker" label="Docker">
+
+Add these flags to your `docker run` command:
+
+```bash
+-v "$PWD/combined-ca-bundle.pem:/etc/litellm/certs/ca-bundle.pem:ro" \
+-e SSL_CERT_FILE=/etc/litellm/certs/ca-bundle.pem
+```
+
+</TabItem>
+<TabItem value="helm" label="Kubernetes (Helm)">
+
+Create a ConfigMap in your LiteLLM namespace:
+
+```bash
+kubectl create configmap litellm-ca-bundle -n <namespace> \
+  --from-file=ca-bundle.pem=combined-ca-bundle.pem
+```
+
+Add the volume, mount, and `SSL_CERT_FILE` environment variable under both `gateway:` and `backend:` in your `values.yaml` (or only under `gateway:` when `monolith.enabled: true`). See the [Helm deployment guide](../proxy/deploy/helm.md) for the full values reference.
+
+```yaml
+gateway:
+  volumes:
+    - name: ca-bundle
+      configMap:
+        name: litellm-ca-bundle
+  volumeMounts:
+    - name: ca-bundle
+      mountPath: /etc/litellm/certs
+      readOnly: true
+  extraEnv:
+    - name: SSL_CERT_FILE
+      value: /etc/litellm/certs/ca-bundle.pem
+
+backend:
+  volumes:
+    - name: ca-bundle
+      configMap:
+        name: litellm-ca-bundle
+  volumeMounts:
+    - name: ca-bundle
+      mountPath: /etc/litellm/certs
+      readOnly: true
+  extraEnv:
+    - name: SSL_CERT_FILE
+      value: /etc/litellm/certs/ca-bundle.pem
+```
+
 </TabItem>
 </Tabs>
 
@@ -164,18 +235,14 @@ export SSL_ECDH_CURVE="X25519"
 
 ## 6. Use HTTP_PROXY environment variable
 
-Both httpx and aiohttp libraries use `urllib.request.getproxies` from environment variables. Before client initialization, you may set proxy (and optional SSL_CERT_FILE) by setting the environment variables:
+LiteLLM resolves `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY` from the environment for every LLM request on both the default aiohttp transport and the httpx transport (`DISABLE_AIOHTTP_TRANSPORT=True`), with or without `force_ipv4`. No extra flag is needed; set the variables before the proxy or SDK starts:
 
 <Tabs>
 <TabItem value="sdk" label="SDK">
 
-```python
-import litellm
-litellm.aiohttp_trust_env = True
-```
-
 ```bash
 export HTTPS_PROXY='http://username:password@proxy_uri:port'
+export NO_PROXY='localhost,127.0.0.1'
 ```
 </TabItem>
 
@@ -183,10 +250,12 @@ export HTTPS_PROXY='http://username:password@proxy_uri:port'
 
 ```bash
 export HTTPS_PROXY='http://username:password@proxy_uri:port'
-export AIOHTTP_TRUST_ENV='True'
+export NO_PROXY='localhost,127.0.0.1'
 ```
 </TabItem>
 </Tabs>
+
+Set `DISABLE_AIOHTTP_TRUST_ENV=True` (or `litellm.disable_aiohttp_trust_env = True`) to make the aiohttp transport ignore these variables. `AIOHTTP_TRUST_ENV` (or `litellm.aiohttp_trust_env`) is unrelated to proxy selection: it passes `trust_env=True` to the aiohttp session so aiohttp itself also reads `~/.netrc` and `SSL_CERT_FILE` / `SSL_CERT_DIR`.
 ## 7. Per-Service SSL Verification
 
 LiteLLM allows you to override SSL verification settings for specific services or provider calls. This is useful when different services (e.g., an internal guardrail vs. a public LLM provider) require different CA certificates.
@@ -198,7 +267,7 @@ You can pass `ssl_verify` directly in the `completion` call.
 import litellm
 
 response = litellm.completion(
-    model="bedrock/anthropic.claude-3-sonnet-20240229-v1:0",
+    model="bedrock/us.anthropic.{{anthropic}}",
     messages=[{"role": "user", "content": "hi"}],
     ssl_verify="path/to/bedrock_cert.pem" # Or False to disable
 )

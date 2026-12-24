@@ -1,7 +1,7 @@
 
 # StandardLoggingPayload Specification
 
-Found under `kwargs["standard_logging_object"]`. This is a standard payload, logged for every successful and failed response.
+Terminal success and failure callback events include `kwargs["standard_logging_object"]` when LiteLLM finishes building the standard payload. Custom logging callbacks should read request identity from `kwargs["standard_logging_object"]["metadata"]`, rather than raw `litellm_params` metadata. Optional identity fields are `null` when unavailable. Intermediate streaming events and callbacks where payload construction fails can omit `standard_logging_object`.
 
 ## StandardLoggingPayload
 
@@ -9,10 +9,12 @@ Found under `kwargs["standard_logging_object"]`. This is a standard payload, log
 |-------|------|-------------|
 | `id` | `str` | Unique identifier |
 | `trace_id` | `str` | Trace multiple LLM calls belonging to same overall request |
+| `session_id` | `str` | End-user/conversation session id, from `litellm_session_id`. Independent of `trace_id`; only populated when `litellm_settings.request_correlation_in_logs` is enabled. [Further docs](./debugging#request-correlation-ids) |
 | `call_type` | `str` | Type of call |
 | `response_cost` | `float` | Cost of the response in USD ($) |
 | `cost_breakdown` | `Optional[CostBreakdown]` | Detailed cost breakdown object |
 | `response_cost_failure_debug_info` | `StandardLoggingModelCostFailureDebugInformation` | Debug information if cost tracking fails |
+| `zero_cost_diagnostic` | `Optional[StandardLoggingZeroCostDiagnostic]` | Why a billable request priced to $0. `None` when the cost is non-zero, the model is free or unmapped, or the request carried no usage. [Further docs](./cost_tracking#requests-that-price-to-0) |
 | `status` | `StandardLoggingPayloadStatus` | Status of the payload |
 | `status_fields` | `StandardLoggingPayloadStatusFields` | Typed status fields for easy filtering and analytics |
 | `total_tokens` | `int` | Total number of tokens |
@@ -40,6 +42,7 @@ Found under `kwargs["standard_logging_object"]`. This is a standard payload, log
 | `error_information` | `Optional[StandardLoggingPayloadErrorInformation]` | Optional error information |
 | `model_parameters` | `dict` | Model parameters |
 | `hidden_params` | `StandardLoggingHiddenParams` | Hidden parameters |
+| `guardrail_information` | `Optional[list[StandardLoggingGuardrailInformation]]` | One entry per guardrail that ran on the request |
 
 ## Cost Breakdown
 
@@ -49,6 +52,9 @@ The `cost_breakdown` field provides detailed cost breakdown for completion reque
 - **`output_cost`**: Cost of output/completion tokens (including reasoning tokens if applicable)
 - **`tool_usage_cost`**: Cost of built-in tools usage (e.g., web search, code interpreter)
 - **`total_cost`**: Total cost of input + output + tool usage
+- **`reasoning_cost`**: Cost of reasoning tokens, reported as a subset of `output_cost` (populated when the model returns reasoning tokens, e.g. `{{gemini_flash}}`, `o3`)
+- **`cache_read_cost`**: Cost of cache-read tokens, reported as a subset of `input_cost` (populated when cached tokens are present in the response)
+- **`cache_creation_cost`**: Cost of cache-creation tokens, reported as a subset of `input_cost` (populated when prompt caching is used, e.g. Anthropic models)
 
 **Note**: This field is populated for all call types. For non-completion calls, `input_cost` and `output_cost` may be 0.
 
@@ -58,22 +64,49 @@ The total cost relationship is: `response_cost = cost_breakdown.total_cost`
 
 ```python
 class CostBreakdown(TypedDict, total=False):
-    input_cost: float        # Cost of input/prompt tokens in USD
-    output_cost: float       # Cost of output/completion tokens in USD (includes reasoning)
-    tool_usage_cost: float   # Cost of built-in tools usage in USD
-    total_cost: float        # Total cost in USD
+    input_cost: float           # Cost of input/prompt tokens in USD
+    output_cost: float          # Cost of output/completion tokens in USD (includes reasoning)
+    tool_usage_cost: float      # Cost of built-in tools usage in USD
+    total_cost: float           # Total cost in USD
+    reasoning_cost: float       # Cost of reasoning tokens in USD; subset of output_cost
+    cache_read_cost: float      # Cost of cache-read tokens in USD; subset of input_cost
+    cache_creation_cost: float  # Cost of cache-creation tokens in USD; subset of input_cost
 ```
 
 ## StandardLoggingUserAPIKeyMetadata
+
+These fields describe the virtual key that authenticated the request and the entities it belongs to. The proxy copies them from the key's auth object, so spend and budget values are the ones the proxy checked before this request ran and do not include its cost. A field is `null` when the key has no such entity or the entity has no value for it.
 
 | Field | Type | Description |
 |-------|------|-------------|
 | `user_api_key_hash` | `Optional[str]` | Hash of the litellm virtual key |
 | `user_api_key_alias` | `Optional[str]` | Alias of the API key |
+| `user_api_key_spend` | `Optional[float]` | Spend of the key in USD |
+| `user_api_key_max_budget` | `Optional[float]` | Max budget of the key in USD |
+| `user_api_key_budget_reset_at` | `Optional[str]` | ISO 8601 time when the key's budget resets next |
+| `user_api_key_user_spend` | `Optional[float]` | Spend of the user who owns the key, in USD |
+| `user_api_key_user_max_budget` | `Optional[float]` | Max budget of the user who owns the key, in USD |
+| `user_api_key_team_spend` | `Optional[float]` | Spend of the key's team in USD |
+| `user_api_key_team_max_budget` | `Optional[float]` | Max budget of the key's team in USD |
 | `user_api_key_org_id` | `Optional[str]` | Organization ID associated with the key |
+| `user_api_key_org_alias` | `Optional[str]` | Organization alias associated with the key |
 | `user_api_key_team_id` | `Optional[str]` | Team ID associated with the key |
+| `user_api_key_project_id` | `Optional[str]` | [Project](./project_management) ID associated with the key |
+| `user_api_key_project_alias` | `Optional[str]` | Project alias associated with the key |
 | `user_api_key_user_id` | `Optional[str]` | User ID associated with the key |
+| `user_api_key_user_email` | `Optional[str]` | Email of the user who owns the key, copied from that user's row. `null` when the key has no `user_id` or the user has no email. Callbacks already receive it on older releases such as v1.106.6, but SpendLogs (the `/spend/logs` API and the UI request log drawer) only stores it from v1.109.0 |
 | `user_api_key_team_alias` | `Optional[str]` | Team alias associated with the key |
+| `user_api_key_end_user_id` | `Optional[str]` | End-user ID associated with the key |
+| `user_api_key_customer_member_id` | `Optional[str]` | Customer member the request was charged to, when it runs under a [customer hierarchy](./customer_management/track-customer-spend) |
+| `user_api_key_customer_team_id` | `Optional[str]` | Customer team the request was charged to |
+| `user_api_key_customer_org_id` | `Optional[str]` | Customer organization the request was charged to |
+| `user_api_key_customer_org_alias` | `Optional[str]` | Alias of the customer organization. Can be absent when the request has no customer hierarchy |
+| `user_api_key_customer_team_alias` | `Optional[str]` | Alias of the customer team. Can be absent when the request has no customer hierarchy |
+| `user_api_key_customer_member_alias` | `Optional[str]` | Alias of the customer member. Can be absent when the request has no customer hierarchy |
+| `user_api_key_customer_budget_scopes` | `Optional[str]` | JSON string listing each customer level the request is charged to, with its `key`, `entity_id` and `budget_limits`. Can be absent when the request has no customer hierarchy |
+| `user_api_key_customer_hierarchy` | `Optional[dict]` | Full customer hierarchy the request ran under, including each level's spend and limits. Can be absent when the request has no customer hierarchy |
+| `user_api_key_request_route` | `Optional[str]` | Proxy route the request called, with path IDs replaced by placeholders, for example `/v1/responses/{response_id}` |
+| `user_api_key_auth_metadata` | `Optional[dict]` | The key's `metadata`, without the slots that hold callback credentials |
 
 ## StandardLoggingMetadata
 
@@ -90,8 +123,7 @@ Inherits from `StandardLoggingUserAPIKeyMetadata` and adds:
 | `mcp_tool_call_metadata` | `Optional[StandardLoggingMCPToolCall]` | MCP (Model Context Protocol) tool call information and cost tracking |
 | `applied_guardrails` | `Optional[List[str]]` | List of applied guardrail names |
 | `usage_object` | `Optional[dict]` | Raw usage object from the LLM provider |
-| `cold_storage_object_key` | `Optional[str]` | S3/GCS object key for cold storage retrieval |
-| `guardrail_information` | `Optional[list[StandardLoggingGuardrailInformation]]` | Guardrail information |
+| `cold_storage_object_key` | `Optional[str]` | Object key (S3) or file path (Azure Blob Storage) used for cold storage retrieval |
 
 
 ## StandardLoggingVectorStoreRequest
@@ -147,6 +179,14 @@ Inherits from `StandardLoggingUserAPIKeyMetadata` and adds:
 | `call_type` | `str` | Call type |
 | `custom_pricing` | `Optional[bool]` | Whether custom pricing was used |
 
+## StandardLoggingZeroCostDiagnostic
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `reason` | `Literal["missing_pricing_key", "pricing_not_applied", "cost_calculation_error"]` | Why the request priced to $0, the same value as the `reason` label on `litellm_zero_cost_requests_total` |
+| `pricing_model` | `str` | The pricing entry the request was judged against, a deployment id or a model cost map key |
+| `missing_pricing_keys` | `Tuple[str, ...]` | The rate keys the usage needed that the entry does not declare, empty unless `reason` is `missing_pricing_key` |
+
 ## StandardLoggingPayloadErrorInformation
 
 | Field | Type | Description |
@@ -154,6 +194,7 @@ Inherits from `StandardLoggingUserAPIKeyMetadata` and adds:
 | `error_code` | `Optional[str]` | Optional error code (eg. "429") |
 | `error_class` | `Optional[str]` | Optional error class (eg. "RateLimitError") |
 | `llm_provider` | `Optional[str]` | LLM provider that returned the error (eg. "openai")` |
+| `error_cooldown_deployments` | `Optional[Tuple[CooldownDeploymentInfo, ...]]` | Set when the router refused the request because every deployment it could route to was in cooldown. Each entry has the deployment's `model_id` and configured `api_base`, with any `key=` value masked. Deployments the request's team, tags or allowed region rule out are left out. `None` for every other error |
 
 ## StandardLoggingPayloadStatus
 
@@ -170,7 +211,7 @@ A literal type with two possible values:
 | `guardrail_mode`      | `Optional[Union[GuardrailEventHooks, List[GuardrailEventHooks]]]` | Guardrail mode                                                                                                                                                            |
 | `guardrail_request`   | `Optional[dict]` | Guardrail request                                                                                                                                                         |
 | `guardrail_response`  | `Optional[Union[dict, str, List[dict]]]` | Guardrail response                                                                                                                                                        |
-| `guardrail_status`    | `Literal["success", "guardrail_intervened", "guardrail_failed_to_respond"]` | Guardrail execution status: `success` = no violations detected, `blocked` = content blocked/modified due to policy violations, `failure` = technical error or API failure |
+| `guardrail_status`    | `GuardrailStatus` | Guardrail execution status, one of the [GuardrailStatus](#guardrailstatus) values |
 | `start_time`          | `Optional[float]` | Start time of the guardrail                                                                                                                                               |
 | `end_time`            | `Optional[float]` | End time of the guardrail                                                                                                                                                 |
 | `duration`            | `Optional[float]` | Duration of the guardrail in seconds                                                                                                                                      |
@@ -193,8 +234,9 @@ A literal type with two possible values:
 
 ### GuardrailStatus
 
-A literal type with four possible values:
+A literal type with five possible values:
 - `"success"` - Guardrail ran and allowed content through (no violations detected)
+- `"guardrail_flagged"` - Guardrail allowed content through but recorded a non-blocking violation
 - `"guardrail_intervened"` - Guardrail blocked or modified content due to policy violations
 - `"guardrail_failed_to_respond"` - Guardrail had a technical failure or API error
 - `"not_run"` - No guardrail was executed for this request

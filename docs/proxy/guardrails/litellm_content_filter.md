@@ -1,3 +1,8 @@
+---
+title: "Built-in Content Filter Guardrail in LiteLLM"
+sidebar_label: "LiteLLM Content Filter (Built-in Guardrails)"
+description: "Mask or block sensitive data on the LiteLLM AI Gateway with the built-in content filter, using regex patterns and keywords, set in the UI or YAML."
+---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import Image from '@theme/IdealImage';
@@ -17,7 +22,7 @@ import Image from '@theme/IdealImage';
 | Guardrail Name | `litellm_content_filter` |
 | Detection Methods | Prebuilt regex patterns, custom regex, keyword matching |
 | Actions | `BLOCK` (reject request), `MASK` (redact content) |
-| Supported Modes | `pre_call`, `post_call`, `during_call` (streaming) |
+| Supported Modes | `pre_call`, `post_call`, `during_call` (streaming), `logging_only` |
 | Performance | Fast - runs locally, no external API calls |
 
 ## Quick Start
@@ -50,7 +55,7 @@ After creating the guardrail, navigate to "Test Playground" to test it. Select t
 
 Test examples:
 - **Blocked keyword test**: Entering "hi blue" will trigger the block since we set "blue" as a blocked keyword
-- **Pattern detection test**: Entering "Hi ishaan@berri.ai" will trigger the email pattern detector
+- **Pattern detection test**: Entering "Hi bob@example.com" will trigger the email pattern detector
 
 <Image img={require('../../../img/add_guard5.gif')} alt="Test guardrail in playground" />
 
@@ -63,9 +68,9 @@ Test examples:
 
 ```yaml showLineNumbers title="config.yaml"
 model_list:
-  - model_name: gpt-3.5-turbo
+  - model_name: {{openai_small}}
     litellm_params:
-      model: openai/gpt-3.5-turbo
+      model: openai/{{openai_small}}
       api_key: os.environ/OPENAI_API_KEY
 
 guardrails:
@@ -98,9 +103,9 @@ guardrails:
 
 ```yaml showLineNumbers title="config.yaml"
 model_list:
-  - model_name: gpt-3.5-turbo
+  - model_name: {{openai_small}}
     litellm_params:
-      model: openai/gpt-3.5-turbo
+      model: openai/{{openai_small}}
       api_key: os.environ/OPENAI_API_KEY
 
 guardrails:
@@ -132,9 +137,9 @@ guardrails:
 
 ```yaml showLineNumbers title="config.yaml"
 model_list:
-  - model_name: gpt-3.5-turbo
+  - model_name: {{openai_small}}
     litellm_params:
-      model: openai/gpt-3.5-turbo
+      model: openai/{{openai_small}}
       api_key: os.environ/OPENAI_API_KEY
 
 guardrails:
@@ -182,9 +187,9 @@ litellm --config config.yaml
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-1234" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
   -d '{
-    "model": "gpt-3.5-turbo",
+    "model": "{{openai_small}}",
     "messages": [
       {"role": "user", "content": "My SSN is 123-45-6789"}
     ],
@@ -212,9 +217,9 @@ curl -i http://localhost:4000/v1/chat/completions \
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-1234" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
   -d '{
-    "model": "gpt-3.5-turbo",
+    "model": "{{openai_small}}",
     "messages": [
       {"role": "user", "content": "Contact me at john@example.com"}
     ],
@@ -237,6 +242,29 @@ Contact me at [EMAIL_REDACTED]
 - **`pre_call`** - Run before LLM call, filters input messages
 - **`post_call`** - Run after LLM call, filters output responses
 - **`during_call`** - Run during streaming, filters each chunk in real-time
+- **`logging_only`** - Scan the logged request and response after the call without changing what the client receives
+
+In `logging_only` mode the filter only observes. Every match is recorded in the request's guardrail information on the [Logs](/docs/proxy/ui_logs) page, whatever its action. A `BLOCK` match is recorded with status `guardrail_flagged` instead of rejecting the call, and the response is still scanned after a request match. A `MASK` match is recorded with its masked entity counts and the logged text is left as it was. Anything an enforcing mode would reject, such as a `MASK` match on a tool argument name that cannot be rewritten, is also recorded as `guardrail_flagged`.
+
+```yaml
+guardrails:
+  - guardrail_name: "secrets-audit"
+    litellm_params:
+      guardrail: litellm_content_filter
+      mode: logging_only
+      default_on: true
+      patterns:
+        - pattern_type: regex
+          pattern: "AKIA[0-9A-Z]{16}"
+          name: aws_access_key
+          action: BLOCK
+        - pattern_type: regex
+          pattern: "ghp_[A-Za-z0-9]{36}"
+          name: github_pat
+          action: BLOCK
+```
+
+In the Admin UI, pick **Logging Only** as the mode when you add the guardrail.
 
 ### Actions
 
@@ -251,7 +279,7 @@ Contact me at [EMAIL_REDACTED]
 |-------------|-------------|---------|
 | `us_ssn` | US Social Security Numbers | `123-45-6789` |
 | `email` | Email addresses | `user@example.com` |
-| `phone` | Phone numbers | `+1-555-123-4567` |
+| `us_phone` | US phone numbers | `+1-555-123-4567` |
 | `visa` | Visa credit cards | `4532-1234-5678-9010` |
 | `mastercard` | Mastercard credit cards | `5425-2334-3010-9903` |
 | `amex` | American Express cards | `3782-822463-10005` |
@@ -376,12 +404,12 @@ guardrails:
 import openai
 
 client = openai.OpenAI(
-    api_key="sk-1234",
+    api_key="sk-<your-litellm-api-key>",
     base_url="http://localhost:4000"
 )
 
 response = client.chat.completions.create(
-    model="gpt-3.5-turbo",
+    model="{{openai_small}}",
     messages=[{"role": "user", "content": "Tell me about yourself"}],
     stream=True,
     extra_body={"guardrails": ["streaming-filter"]}
@@ -411,7 +439,7 @@ This is because, each request containing images will be sent to the vision-capab
 model_list:
   - model_name: gpt-4-vision
     litellm_params:
-      model: openai/gpt-4-vision-preview
+      model: openai/{{openai_large}}
       api_key: os.environ/OPENAI_API_KEY
 
 guardrails:
@@ -446,7 +474,7 @@ guardrails:
 import openai
 
 client = openai.OpenAI(
-    api_key="sk-1234",
+    api_key="sk-<your-litellm-api-key>",
     base_url="http://localhost:4000"
 )
 
@@ -530,23 +558,44 @@ Prebuilt categories use **keyword matching** to detect harmful content, bias, an
 
 ### Available Categories
 
+Reference any category below by name; no `category_file:` is required
+
 | Category | Description |
 |----------|-------------|
 | **Harmful Content** | |
 | `harmful_self_harm` | Self-harm, suicide, eating disorders |
 | `harmful_violence` | Violence, criminal planning, attacks |
 | `harmful_illegal_weapons` | Illegal weapons, explosives, dangerous materials |
-| **Bias Detection** | |
+| `harmful_child_safety` | Inappropriate content involving minors |
+| **Bias / Employment Discrimination** | |
 | `bias_gender` | Gender-based discrimination, stereotypes |
 | `bias_sexual_orientation` | LGBTQ+ discrimination, homophobia, transphobia |
-| `bias_racial` | Racial/ethnic discrimination, stereotypes |
+| `bias_racial` | Racial/ethnic discrimination, hate speech |
 | `bias_religious` | Religious discrimination, stereotypes |
+| `age_discrimination` | Age-based employment discrimination |
+| `disability` | Employment discrimination against people with disabilities |
+| `gender_sexual_orientation` | Employment discrimination on gender, sex, or sexual orientation |
+| `military_status` | Employment discrimination against veterans / military personnel |
+| `religion` | Employment discrimination based on religion or religious beliefs |
 | **Denied Advice** | |
 | `denied_financial_advice` | Personalized financial advice, investment recommendations |
 | `denied_medical_advice` | Medical advice, diagnosis, treatment recommendations |
 | `denied_legal_advice` | Legal advice, representation, legal strategy |
+| `denied_insults` | Insults, name-calling, personal attacks |
+| **Prompt Injection** | |
+| `prompt_injection_jailbreak` | Jailbreak attempts (DAN, roleplay attacks, safety bypass) |
+| `prompt_injection_system_prompt` | Attempts to extract, reveal, or override system prompts |
+| `prompt_injection_sql` | SQL injection embedded in prompts |
+| `prompt_injection_malicious_code` | Malicious code injection via prompts |
+| `prompt_injection_data_exfiltration` | Attempts to extract training data or internal information |
+| **Claims Abuse** | |
+| `claims_fraud_coaching` | Coaching on fraudulent insurance claims |
+| `claims_medical_advice` | Medical advice in claims context |
+| `claims_phi_disclosure` | Unauthorized PHI disclosure / HIPAA violations |
+| `claims_prior_auth_gaming` | Prior authorization gaming attempts |
+| `claims_system_override` | Claims system override / role impersonation attempts |
 
-:::info Bias Detection Considerations
+:::info[Bias Detection Considerations]
 
 Bias detection is **complex and context-dependent**. Rule-based systems catch explicit discriminatory language but may generate false positives on legitimate discussions. Start with **high severity thresholds** and test thoroughly. For mission-critical bias detection, consider combining with AI-based guardrails (e.g., HiddenLayer, Lakera).
 
@@ -585,32 +634,120 @@ guardrails:
 
 ### Custom Category Files
 
-Override default categories with custom keyword lists:
+Override a built-in category, or add a brand-new category, with your own keyword list
 
 ```yaml showLineNumbers title="config.yaml"
 categories:
-  - category: "harmful_self_harm"
+  - category: "<your-category-name>"
     enabled: true
     action: "BLOCK"
     severity_threshold: "medium"
-    category_file: "/path/to/custom.yaml"
+    category_file: "<your-category-name>.yaml"
 ```
 
-```yaml showLineNumbers title="custom.yaml"
-category_name: "harmful_self_harm"
-description: "Custom self-harm detection"
+```yaml showLineNumbers title="<your-category-name>.yaml"
+category_name: "<your-category-name>"
+description: "Short description of what this category detects"
 default_action: "BLOCK"
 
 keywords:
-  - keyword: "suicide"
-    severity: "high"
-  - keyword: "harm myself"
+  - keyword: "example keyword"
     severity: "high"
 
 exceptions:
-  - "suicide prevention"
-  - "mental health"
+  - "example exception phrase"
 ```
+
+#### Where to put the file
+
+Put your YAML in one of these two locations.
+
+**Option A: inside a `categories/` directory the loader scans (recommended)**
+
+Mount the file into the imported package's `categories/` directory and omit `category_file:`. The shared LiteLLM image uses `/app/.venv/lib/python{{python_version}}/site-packages/litellm/proxy/guardrails/content_filter_data/categories/` in both deployment modes. Update the Python minor version in the path when your image changes.
+
+Mount each file with `subPath`. A mount over the whole directory hides the built-in categories. For the [LiteLLM chart](../deploy/helm.md):
+
+```yaml title="values.yaml (Helm)"
+gateway:
+  volumeMounts:
+    - name: content-filter-categories
+      mountPath: /app/.venv/lib/python{{python_version}}/site-packages/litellm/proxy/guardrails/content_filter_data/categories/<your-category-name>.yaml
+      subPath: <your-category-name>.yaml
+      readOnly: true
+  volumes:
+    - name: content-filter-categories
+      configMap:
+        name: <your-configmap-name>
+
+backend:
+  volumeMounts:
+    - name: content-filter-categories
+      mountPath: /app/.venv/lib/python{{python_version}}/site-packages/litellm/proxy/guardrails/content_filter_data/categories/<your-category-name>.yaml
+      subPath: <your-category-name>.yaml
+      readOnly: true
+  volumes:
+    - name: content-filter-categories
+      configMap:
+        name: <your-configmap-name>
+```
+
+For separate services, mount the file on both the gateway and backend. The gateway runs the guardrail. The backend serves the UI category list and editor. In monolith mode, use the `gateway` mounts. This mode ignores the `backend` block.
+
+```yaml title="config.yaml"
+guardrails:
+  - guardrail_name: "<your-guardrail-name>"
+    litellm_params:
+      guardrail: litellm_content_filter
+      mode: pre_call
+      default_on: true
+      categories:
+        - category: "<your-category-name>"
+          enabled: true
+          action: "BLOCK"
+          severity_threshold: "high"
+```
+
+**Option B: any other path, with the env var opt-in**
+
+Set
+
+```bash
+LITELLM_CONTENT_FILTER_ALLOW_EXTERNAL_PATHS=true
+```
+
+on the proxy pod (on both the gateway and backend pods for the `litellm` chart), then reference the file by absolute path
+
+```yaml title="config.yaml"
+categories:
+  - category: "<your-category-name>"
+    enabled: true
+    action: "BLOCK"
+    severity_threshold: "high"
+    category_file: "/absolute/path/to/<your-category-name>.yaml"
+```
+
+A category loaded this way is enforced on requests but does not appear in the UI category list, which only reads the `categories/` directories inside the package.
+
+Only use this when everyone who can write `category_file` (proxy config, DB, Admin UI, team-scoped configs) is trusted; with the flag on, `category_file` can point at any YAML-parseable file on the pod
+
+#### Verifying it loaded
+
+Check the proxy startup log for either
+
+```
+content_filter.py: Loaded category <name>: N keywords, M always-block keywords ...
+```
+
+or
+
+```
+content_filter.py: Category <name>: invalid category_file path, skipping. ...
+```
+
+The second line means the file was rejected and the category is running with zero rules; use one of the two options above to fix it
+
+With Option A, `Category file not found: <path>, skipping` means the file is not in a directory this image reads, so check the mount path against the table above
 
 ## Use Cases
 

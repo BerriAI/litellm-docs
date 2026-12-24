@@ -1,7 +1,8 @@
 ---
-title: "v1.81.0-stable - Claude Code - Web Search Across All Providers"
+title: "LiteLLM v1.81.0-stable - Claude Code - Web Search Across All Providers"
+description: "Adds web search for Claude Code across Bedrock, Vertex AI and all providers. Limits image URL downloads to 50MB and cuts CPU usage by 25%."
 slug: "v1-81-0"
-date: 2026-01-18T10:00:00
+date: 2026-01-24T19:46:15
 authors:
   - name: Krrish Dholakia
     title: CEO, LiteLLM
@@ -77,7 +78,7 @@ Requests with image URLs exceeding 50MB will receive a helpful error message:
 ```bash
 curl -X POST 'https://your-litellm-proxy.com/chat/completions' \
   -H 'Content-Type: application/json' \
-  -H 'Authorization: Bearer sk-1234' \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
   -d '{
     "model": "gpt-4o",
     "messages": [
@@ -140,7 +141,7 @@ docker run \
 
 ```yaml
 general_settings:
-  master_key: sk-1234
+  master_key: os.environ/LITELLM_MASTER_KEY
   
 # Set via environment variable
 environment_variables:
@@ -166,7 +167,7 @@ LiteLLM now reduces CPU usage by removing premature `model.dump()` calls from th
 
 <Image img={require('../../img/ui_deleted_keys_table.png')} />
 
-LiteLLM now provides a comprehensive audit table for deleted API keys and teams directly in the UI. This feature allows you to easily track the spend of deleted keys, view their associated team information, and maintain accurate financial records for auditing and compliance purposes. The table displays key details including key aliases, team associations, and spend information captured at the time of deletion. For more information on how to use this feature, see the [Deleted Keys & Teams documentation](../../docs/proxy/deleted_keys_teams).
+LiteLLM now provides an audit table for deleted API keys and teams directly in the UI. This feature allows you to easily track the spend of deleted keys, view their associated team information, and maintain accurate financial records for auditing and compliance purposes. The table displays key details including key aliases, team associations, and spend information captured at the time of deletion. For more information on how to use this feature, see the [Deleted Keys & Teams documentation](../../docs/proxy/deleted_keys_teams).
 
 ---
 
@@ -208,7 +209,7 @@ LiteLLM now provides a comprehensive audit table for deleted API keys and teams 
 - **[Ollama](../../docs/providers/ollama)**
   - Set finish_reason to tool_calls and remove broken capability check - [PR #18924](https://github.com/BerriAI/litellm/pull/18924)
 
-- **[Watsonx](../../docs/providers/watsonx/index)**
+- **[Watsonx](/docs/providers/watsonx)**
   - Allow passing scope ID for Watsonx inferencing - [PR #18959](https://github.com/BerriAI/litellm/pull/18959)
 
 - **[Replicate](../../docs/providers/replicate)**
@@ -356,7 +357,7 @@ LiteLLM now provides a comprehensive audit table for deleted API keys and teams 
 - **[Langfuse](../../docs/proxy/logging#langfuse)**
   - Include Langfuse logger in JSON logging when Langfuse callback is used - [PR #19162](https://github.com/BerriAI/litellm/pull/19162)
 
-- **[Logfire](../../docs/observability/logfire)**
+- **[Logfire](/docs/observability/logfire_integration)**
   - Add ability to customize Logfire base URL through env var - [PR #19148](https://github.com/BerriAI/litellm/pull/19148)
 
 - **General Logging**

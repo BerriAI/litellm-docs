@@ -1,82 +1,193 @@
+---
+keywords: [gateway health endpoints, health checks]
+---
+
+import Image from '@theme/IdealImage';
+
 # Health Checks
-Use this to health check all LLMs defined in your config.yaml
 
-## When to Use Each Endpoint
+Two things consume the proxy's health state. Your orchestrator (Kubernetes, a load balancer, an uptime monitor) polls lightweight probe endpoints to decide whether the process is up and ready for traffic. You, the operator, check whether each configured LLM can actually serve requests. This page covers both.
 
-| Endpoint | Use Case | Purpose |
-|----------|----------|---------|
-| `/health/liveliness` | **Container liveness probes** | Basic alive check - use for container restart decisions |
-| `/health/readiness` | **Load balancer health checks** | Ready to accept traffic - includes DB connection status |
-| `/health` | **Model health monitoring** | Comprehensive LLM model health - makes actual API calls |
-| `/health/services` | **Service debugging** | Check specific integrations (datadog, langfuse, etc.) |
-| `/health/shared-status` | **Multi-pod coordination** | Monitor shared health check state across pods |
+## Probe endpoints
 
-## Summary 
+These endpoints answer "is the gateway process up and able to serve traffic?" without making any LLM calls. They are the canonical liveness and readiness contract for the proxy.
 
-The proxy exposes: 
-* a /health endpoint which returns the health of the LLM APIs  
-* a /health/readiness endpoint for returning if the proxy is ready to accept requests 
-* a /health/liveliness endpoint for returning if the proxy is alive
-* a /health/shared-status endpoint for monitoring shared health check coordination across pods
+| Endpoint | Auth | Returns | Meaning |
+|----------|------|---------|---------|
+| `GET /health/liveliness` | none | `"I'm alive!"` (200), or `{"status": "shutting_down"}` (503) during graceful shutdown | The process is up. No dependencies are checked. `GET /health/liveness` is an alias with the Kubernetes spelling; both are real routes |
+| `GET /health/readiness` | none | `{"status": "healthy", "db": ...}` (200) when ready; 503 when a configured database is unreachable, except when `allow_requests_on_db_unavailable: true` is configured | The worker is ready to accept traffic. The `db` field is `"connected"`, `"disconnected"`, or `"Not connected"` when no database is configured |
 
-## Shared Health Check State
+The `db` value lets an orchestrator distinguish a healthy worker from one that booted but cannot reach its database. When the database is configured and unreachable, readiness returns 503 so the pod is pulled from rotation, except when `allow_requests_on_db_unavailable: true` is configured.
 
-When running multiple LiteLLM proxy pods, you can enable shared health check state to coordinate health checks across pods and avoid duplicate API calls. This is especially beneficial for expensive models like Gemini 2.5-pro.
+The default readiness payload is deliberately low-detail so it is safe to expose to unauthenticated probes. For full diagnostics (callbacks, cache, version), either set `general_settings.allow_public_health_readiness_details: true` to expand `/health/readiness` itself, or call the authenticated `GET /health/readiness/details` endpoint.
 
-**Key Benefits:**
-- Reduces duplicate health checks across pods
-- Saves costs on expensive model API calls
-- Reduces monitoring noise and logging
-- Improves resource efficiency
+A minimal Kubernetes probe pair on the proxy's port 4000:
 
-**Requirements:**
-- Redis for shared state coordination
-- Background health checks enabled
-- Multiple proxy pods
+```yaml
+livenessProbe:
+  httpGet:
+    path: /health/liveliness
+    port: 4000
+readinessProbe:
+  httpGet:
+    path: /health/readiness
+    port: 4000
+```
 
-For detailed configuration and usage, see [Shared Health Check State](./shared_health_check.md). 
+For full deployment manifests, see the [Production Deployment guide](./deploy.md) and the [production checklist](./prod.md).
 
-## `/health`
-#### Request
-Make a GET Request to `/health` on the proxy 
+## Model health in the Admin UI
 
-:::info
-**This endpoint makes an LLM API call to each model to check if it is healthy.**
-:::
+The primary way to check whether your models are serving is the Admin UI. Go to Models + Endpoints, open the Health Status tab, and click Run All Checks. Each model shows a status, error details when it fails, and the last check and last success times.
+
+<Image img={require('../../img/ui_health_status.png')} alt="Model Health Status tab showing a healthy model after Run All Checks" />
+
+The API equivalent is [`GET /health`](#model-health-from-the-api).
+
+## Model health from the API
+
+`GET /health` reports each deployment the calling key may see as healthy or unhealthy. Unless [background health checks](#background-health-checks) are on, every call sends a real test request to each of those deployments, so it costs a few tokens per deployment. A targeted check of an [auto router](./auto_routing.md) deployment also sends a test request to each model it routes to.
 
 ```shell
-curl --location 'http://0.0.0.0:4000/health' -H "Authorization: Bearer sk-1234"
+curl 'http://0.0.0.0:4000/health' -H "Authorization: Bearer $LITELLM_API_KEY"
 ```
 
-You can also run `litellm -health` it makes a `get` request to `http://0.0.0.0:4000/health` for you
-```
-litellm --health
-```
-#### Response
-```shell
+```json
 {
     "healthy_endpoints": [
-        {
-            "model": "azure/gpt-35-turbo",
-            "api_base": "https://my-endpoint-canada-berri992.openai.azure.com/"
-        },
-        {
-            "model": "azure/gpt-35-turbo",
-            "api_base": "https://my-endpoint-europe-berri-992.openai.azure.com/"
-        }
+        {"model": "openai/{{openai_small}}", "model_id": "openai-small-1", "x-ratelimit-remaining-requests": "29999"}
     ],
     "unhealthy_endpoints": [
-        {
-            "model": "azure/gpt-35-turbo",
-            "api_base": "https://openai-france-1234.openai.azure.com/"
-        }
-    ]
+        {"model": "anthropic/{{anthropic}}", "model_id": "anthropic-1", "error": "litellm.AuthenticationError: ...", "exception_status": 401}
+    ],
+    "healthy_count": 1,
+    "unhealthy_count": 1
 }
 ```
 
-### Embedding Models 
+The endpoint scopes its result to the calling key, answers a targeted check with a status code a monitor can act on, and returns only a fixed set of diagnostic fields. The sections below describe that contract as of v1.102.0, and which deployments a key sees as of v1.109.0.
 
-To run embedding health checks, specify the mode as "embedding" in your config for the relevant model.
+Releases from v1.84.0 up to v1.102.0 already scope the result to the key's `models` list and answer 503 for a targeted call with no healthy deployment, but they differ in a few ways. Access groups in the key's list are not expanded, so a key that lists only a group gets empty lists, and a non-admin key also sees other teams' deployments. A `?model_id=` outside the key's scope is ignored, and the call answers with the key's own deployments instead of 403. Entries also carry other `litellm_params` values, such as `max_tokens` and `cache`, instead of only the fields listed below. Only `api_base` and `api_version` are removed for a non-admin key, so `aws_bedrock_runtime_endpoint` still shows, and the header reads `api_base and api_version are admin-only on this endpoint`. On v1.84.0 a `?model=` the key cannot call answers 401 instead of 403.
+
+### Which deployments a key sees
+
+<SinceVersion v="1.109.0" />
+
+A proxy admin, meaning the master key or a key whose user has the `proxy_admin` or `proxy_admin_viewer` role, sees every deployment, unless the admin's key has its own `models` list, which then decides what it sees. Every other key sees only deployments that no other team owns, and within those only the deployments a chat request with that key could reach. The proxy runs the same model access checks as a chat request, so a `models` limit on the key, its team, its project, or its user (for a key with no team) narrows the result, and the call never sends a test request to a deployment the key cannot call. A key with none of those limits, or with `all-proxy-models` in its list, sees every deployment that no other team owns. The same scope applies with background health checks on.
+
+A name in those limits counts the way a chat request reads it. Access group names and `all-team-models` expand to their models, and when only some deployments of a model name are in an access group the key holds, the key sees only those deployments. A wildcard entry such as `openai/*` covers every deployment the key can call through it, which includes the `openai/*` deployment itself, a deployment named `openai/{{openai_small}}`, and a deployment with any other `model_name` whose `litellm_params.model` matches `openai/*`. An alias counts as the model group it routes to, so a key whose list holds only a `model_group_alias` name sees the deployments behind that alias. A `models` list on the key's organization does not narrow the result, since a chat request does not check it either.
+
+Releases before v1.109.0 narrow the result by the key's own `models` list alone. A `models` limit on the key's team, user, organization, or project does not narrow the untargeted result or a `model_id` check there, so without background health checks such a key's untargeted call sends a test request to deployments it cannot call. A wildcard entry on those releases matches only a deployment whose `model_name` is literally `openai/*`, and a key whose access group holds one of two deployments that share a model name sees both. To scope what a key sees on those releases, give it its own `models` list, or `all-team-models` for a team key.
+
+### Check one model
+
+Pass `?model=<model_name>` to check every deployment behind that public model name. When no deployment carries that name, the proxy matches it against each deployment's `litellm_params.model` instead, so an admin can pass `?model=openai/{{openai_small}}`. Pass `?model_id=<id>` to check the single deployment with that `model_info.id`, which `GET /v1/model/info` lists. When a request has both, `model_id` picks the deployment, though `model` must still pass the key's model access check. An alias in `model`, such as a `model_group_alias` name, checks the deployments of the model group it routes to whenever a chat request from the key through that alias would succeed, even when the key's list holds only the target name. A name that only a wildcard route serves, such as `anthropic/{{anthropic}}` behind an `anthropic/*` deployment, checks that wildcard deployment for any key other than an admin key with no `models` list. Such an admin key matches no deployment for the name and gets 503 with empty lists, so it checks the route with `?model_id=` or with the wildcard name itself, `?model=anthropic/*`. Releases before v1.109.0 answer 403 to a non-admin key for an alias whose target alone is in its list and for a name only a wildcard route serves, so on those releases check the target name, the `model_id`, or the wildcard name instead.
+
+### Status codes
+
+| Status | When |
+|--------|------|
+| 200 | Any untargeted call, even with every deployment unhealthy |
+| 200 | A targeted call with at least one healthy deployment |
+| 503 | A targeted call with no healthy deployment |
+| 403 | The target is outside the key's scope |
+| 404 | No deployment has the `model_id` |
+| 401 | The key is not valid |
+
+A 503 carries the normal response body, so a monitor can alert on the status code and still read each unhealthy entry.
+
+The 403 and 404 bodies come in two shapes. A `model` the key cannot call is refused by the same model access check as a chat request, so the body is the standard error object, `{"error": {"type": "key_model_access_denied", ...}}`, or the matching type for the limit that refused it, such as `team_model_access_denied`, `user_model_access_denied`, or `project_model_access_denied`. A `model_id` outside the key's scope answers `{"detail": {"error": "key not allowed to health-check model_id <id>"}}`, and a `model` that passes the access check but matches no deployment in scope answers `{"detail": {"error": "key not allowed to health-check model <name>"}}`. An unknown `model_id` answers 404 with `{"detail": {"error": "Model with ID <id> not found"}}` before any scope check. An admin key with no `models` list that passes a `model` no deployment serves gets 503 with empty lists.
+
+### Response fields
+
+Every entry carries `model_id`, the deployment's `model_info.id`, and `model`, the model the probe called. `model` is usually the deployment's `litellm_params.model`, but a `health_check_model` or a provider route, such as a Bedrock region in the model string, can change it, so match entries to deployments on `model_id`. Any other field in an entry comes from this list, and only when the deployment or its probe sets it: `custom_llm_provider`, `mode`, `base_model`, `aws_region_name`, `region_name`, `watsonx_region_name`, `vertex_project`, `vertex_location`, `tpm`, `rpm`, `error`, `raw_request_typed_dict`, `x-ratelimit-remaining-requests`, `x-ratelimit-remaining-tokens`, and `x-ms-region`. An unhealthy entry usually also carries `exception_status`, the HTTP status of the failed probe, which is 500 when the error has none. An entry never has an `api_key` field or any other credential field from `litellm_params`, and the only other `litellm_params` values it can carry are the admin-only fields below. Later releases can add fields to this list, so a client should ignore fields it does not know.
+
+`api_base`, `api_version`, and `aws_bedrock_runtime_endpoint` are removed from each entry for a non-admin key. Later releases add server-side auth settings to that list, such as `anthropic_identity_source` from v1.106.0 and `token_exchange_endpoint` and `github_copilot_host` from v1.107.0. Every 200 or 503 response to a non-admin key has a `Litellm-Health-Field-Notice` header that lists every admin-only field, whether or not an entry in that response had one:
+
+```text
+Litellm-Health-Field-Notice: api_base, api_version, aws_bedrock_runtime_endpoint, ... are admin-only on this endpoint
+```
+
+Read that header instead of a hardcoded list, because the set of admin-only fields can grow.
+
+On an unhealthy entry, `error` holds the failed probe's full error text and `raw_request_typed_dict` describes the request the probe sent, including the URL it called, which starts with the deployment's `api_base` or Bedrock runtime endpoint. Both go to every key that can see the deployment, so removing the admin-only fields does not hide a deployment's address from a non-admin key. Set `health_check_details: false` when non-admin keys should see only each deployment's status.
+
+With `general_settings.health_check_details: false`, each entry carries only `model`, `model_id`, and `exception_status` on an unhealthy entry, with no `error`. The one exception is an [auto router](./auto_routing.md) deployment that cannot reach one of the models it routes to, which keeps an `error` that names that model. The admin-only fields are left out for proxy admins too.
+
+## Background health checks
+
+By default `/health` probes every model on each call. To avoid querying models too frequently, run the checks in the background and have `/health` serve the last cached result. Configure this in `general_settings`:
+
+```yaml
+general_settings:
+  background_health_checks: true      # run checks in the background
+  health_check_interval: 300          # seconds between runs (default 300)
+  health_check_details: true          # false trims each entry to model, model_id, and status fields (default true)
+```
+
+Set `health_check_details: false` to return only [the minimal entry](#response-fields) when the proxy is exposed to a broad audience.
+
+The cached result follows the same rules as a live check. Each key sees only its own deployments, a targeted call answers 503 when no targeted deployment is healthy in the cache, and non-admin keys get the admin-only fields removed. Until the first background run finishes the cache is empty, so an untargeted call answers 200 with empty lists, or `{}` for an admin key with no `models` list, and every targeted call answers 503 with empty lists. Each proxy worker, and each pod, runs its own background loop and keeps its own cache. Right after the proxy starts, or after a worker restarts, a worker whose first run has not finished answers from an empty cache while another worker already has results, so the same call can answer 503 and then 200 a moment later. A deployment the background loop skips, through `disable_background_health_check`, `background_health_check_model_groups` or `health_check_skip_blocked_background_models` below, is never in the cache, so it never shows up and a targeted check of it always answers 503 with empty lists.
+
+To exclude a model from the background loop, set `disable_background_health_check: true` in its `model_info`. While background checks are on, `/health` only reads the cache, so that deployment drops out of its result as described above. Set `general_settings.health_check_skip_disabled_background_models: true` to also leave those deployments out of on-demand checks, which run when background checks are off, and out of shared health checks.
+
+```yaml
+model_list:
+  - model_name: openai/{{openai_large}}
+    litellm_params:
+      model: openai/{{openai_large}}
+      api_key: os.environ/OPENAI_API_KEY
+    model_info:
+      disable_background_health_check: true
+```
+
+To scope the background loop to specific model groups instead of excluding models one by one, set `general_settings.background_health_check_model_groups` to the list of model group names to probe. Only deployments in the listed groups are checked, so `/health` reports only those groups, and [health check routing](./health_check_routing.md) applies only to them; unlisted groups keep their configured routing behavior. Model groups added later are not probed until you add them to the list, and a value that is not a list of strings fails at startup
+
+```yaml
+general_settings:
+  background_health_checks: true
+  background_health_check_model_groups: ["prod-openai"]
+```
+
+For coordinating checks across multiple pods so expensive models are not probed once per pod, see [Shared Health Check State](./shared_health_check.md).
+
+### Skip paused models
+
+<SinceVersion v="1.113.0" />
+
+To stop probing a model while it is paused, set `general_settings.health_check_skip_blocked_background_models: true`. The background loop then skips every deployment with `model_info.blocked: true`, which `POST /model/block` and the Pause toggle on the Models + Endpoints page set, and every public model that only a paused wildcard serves. The setting is off by default, and it changes nothing when background checks are off, so an on-demand `/health` call still probes paused deployments then.
+
+```yaml
+general_settings:
+  background_health_checks: true
+  health_check_skip_blocked_background_models: true
+```
+
+A paused deployment is skipped like any other, so it drops out of `/health` and a targeted check of it answers 503 with empty lists. On the Health Status tab its row keeps the last result from before the pause until someone re-checks it, and a re-check marks it unhealthy because of that 503. Each worker picks up a pause or a resume when it next reloads its models, so one more background run can probe a deployment right after you pause it, and probes start again on the next run after you resume it. With [health check routing](health_check_routing) on, a model paused for longer than `health_check_staleness_threshold` counts as healthy right after you resume it, like a newly added model, until the next run probes it. Test Connection still sends a real request to a paused deployment.
+
+## Model modes
+
+The health check picks the operation to test from the model's `model_info.mode`. Set it so the probe uses the right API surface; if you leave it unset, LiteLLM auto-detects from the model's capabilities and falls back to a chat completion.
+
+| `mode` | Health check calls |
+|--------|--------------------|
+| `chat` (default) | `/chat/completions` |
+| `completion` | `/completions` |
+| `embedding` | `/embeddings` |
+| `image_generation` | image generation |
+| `audio_transcription` | audio transcription |
+| `audio_speech` | text to speech (requires `health_check_voice`) |
+| `rerank` | rerank |
+| `batch` | batch (Azure only) |
+| `realtime` | realtime session |
+| `ocr` | OCR |
+| `video_generation` | video generation |
+| `image_edit` | image edit |
+| `anthropic_messages` | `/v1/messages` |
+
+Bedrock Mantle serves Claude models only on the Anthropic Messages API, so a `bedrock_mantle/anthropic.claude-*` deployment with `mode` unset is probed with `anthropic_messages` instead of a chat completion. An explicit `mode` still wins
+
+For a wildcard route (`*` in `litellm_params.model`), set `health_check_model` to the concrete model the probe should call. With `mode` unset on a wildcard route, `max_tokens` is left unset on the probe request.
 
 ```yaml
 model_list:
@@ -87,442 +198,54 @@ model_list:
       api_key: os.environ/AZURE_API_KEY
       api_version: "2023-07-01-preview"
     model_info:
-      mode: embedding # 👈 ADD THIS
+      mode: embedding
 ```
 
-### Image Generation Models 
+### Audio output chat models
 
-To run image generation health checks, specify the mode as "image_generation" in your config for the relevant model.
+<SinceVersion v="1.109.0" />
+
+OpenAI and Azure chat models that output audio, such as `gpt-audio-1.5` and `gpt-audio-mini`, reject a request with no audio in its input or output. The chat probe asks these models for text plus audio output, a `wav` clip in the [`health_check_voice`](#health-check-tuning-reference) voice, so they pass the default probe with no `model_info.health_check_params` override. Values you set in `health_check_params` still win, and a `modalities` list there without `"audio"` keeps the probe text only.
+
+LiteLLM picks these models by `base_model`, read from `model_info` and then `litellm_params`, or else by the deployment's model name. So a custom-named Azure deployment gets the audio probe only when `base_model` names its model, as for [cost tracking](./custom_pricing.md#set-base_model-for-cost-tracking-eg-azure-deployments).
 
 ```yaml
 model_list:
-  - model_name: dall-e-3
+  - model_name: gpt-audio
     litellm_params:
-      model: azure/dall-e-3
+      model: azure/my-gpt-audio-deployment
       api_base: os.environ/AZURE_API_BASE
       api_key: os.environ/AZURE_API_KEY
-      api_version: "2023-07-01-preview"
     model_info:
-      mode: image_generation # 👈 ADD THIS
+      base_model: azure/gpt-audio-1.5
 ```
 
-#### Custom Health Check Prompt
-
-By default, health checks use the prompt `"test from litellm"`. You can customize this prompt globally by setting an environment variable, or per-model via config:
-
-```bash
-DEFAULT_HEALTH_CHECK_PROMPT="this is a test prompt"
-```
-
-### Text Completion Models 
-
-
-To run `/completions` health checks, specify the mode as "completion" in your config for the relevant model.
-
-```yaml
-model_list:
-  - model_name: azure-text-completion
-    litellm_params:
-      model: azure/text-davinci-003
-      api_base: os.environ/AZURE_API_BASE
-      api_key: os.environ/AZURE_API_KEY
-      api_version: "2023-07-01-preview"
-    model_info:
-      mode: completion # 👈 ADD THIS
-```
-
-### Speech to Text Models 
-
-```yaml
-model_list:
-  - model_name: whisper
-    litellm_params:
-      model: whisper-1
-      api_key: os.environ/OPENAI_API_KEY
-    model_info:
-      mode: audio_transcription
-```
-
-
-### Text to Speech Models 
-
-```yaml
-# OpenAI Text to Speech Models
-  - model_name: tts
-    litellm_params:
-      model: openai/tts-1
-      api_key: "os.environ/OPENAI_API_KEY"
-    model_info:
-      mode: audio_speech
-      health_check_voice: alloy
-```
-
-You can specify a `health_check_voice` if you need to use a voice other than "alloy".
-
-### Rerank Models 
-
-To run rerank health checks, specify the mode as "rerank" in your config for the relevant model.
-
-```yaml
-model_list:
-  - model_name: rerank-english-v3.0
-    litellm_params:
-      model: cohere/rerank-english-v3.0
-      api_key: os.environ/COHERE_API_KEY
-    model_info:
-      mode: rerank
-```
-
-### Batch Models (Azure Only)
-
-For Azure models deployed as 'batch' models, set `mode: batch`. 
-
-```yaml
-model_list:
-  - model_name: "batch-gpt-4o-mini"
-    litellm_params:
-      model: "azure/batch-gpt-4o-mini"
-      api_key: os.environ/AZURE_API_KEY
-      api_base: os.environ/AZURE_API_BASE
-    model_info:
-      mode: batch
-```
-
-Expected Response 
-
-
-```bash
-{
-    "healthy_endpoints": [
-        {
-            "api_base": "https://...",
-            "model": "azure/gpt-4o-mini",
-            "x-ms-region": "East US"
-        }
-    ],
-    "unhealthy_endpoints": [],
-    "healthy_count": 1,
-    "unhealthy_count": 0
-}
-```
-
-### Realtime Models 
-
-To run realtime health checks, specify the mode as "realtime" in your config for the relevant model.
-
-```yaml
-model_list:
-  - model_name: openai/gpt-4o-realtime-audio
-    litellm_params:
-      model: openai/gpt-4o-realtime-audio
-      api_key: os.environ/OPENAI_API_KEY
-    model_info:
-      mode: realtime
-```
-
-### OCR Models 
-
-To run OCR health checks, specify the mode as "ocr" in your config for the relevant model.
-
-```yaml
-model_list:
-  - model_name: mistral/mistral-ocr-latest
-    litellm_params:
-      model: mistral/mistral-ocr-latest
-      api_key: os.environ/MISTRAL_API_KEY
-    model_info:
-      mode: ocr
-```
-
-### Wildcard Routes
-
-For wildcard routes, you can specify a `health_check_model` in your config.yaml. This model will be used for health checks for that wildcard route.
-
-In this example, when running a health check for `openai/*`, the health check will make a `/chat/completions` request to `openai/gpt-4o-mini`.
-
-```yaml
-model_list:
-  - model_name: openai/*
-    litellm_params:
-      model:  openai/*
-      api_key: os.environ/OPENAI_API_KEY
-    model_info:
-      health_check_model: openai/gpt-4o-mini
-  - model_name: anthropic/*
-    litellm_params:
-      model: anthropic/*
-      api_key: os.environ/ANTHROPIC_API_KEY
-    model_info:
-      health_check_model: anthropic/claude-3-5-sonnet-20240620
-```
-
-## Background Health Checks 
-
-You can enable model health checks being run in the background, to prevent each model from being queried too frequently via `/health`. 
-
-:::info
-
-**This makes an LLM API call to each model to check if it is healthy.**
-
-:::
-
-Here's how to use it: 
-1. in the config.yaml add:
-```
-general_settings: 
-  background_health_checks: True # enable background health checks
- health_check_interval: 300 # frequency of background health checks
-```
-
-2. Start server 
-```
-$ litellm /path/to/config.yaml
-```
-
-3. Query health endpoint: 
-```
- curl --location 'http://0.0.0.0:4000/health'
-```
-
-### Disable Background Health Checks For Specific Models
-
-Use this if you want to disable background health checks for specific models.
-
-If `background_health_checks` is enabled you can skip individual models by
-setting `disable_background_health_check: true` in the model's `model_info`.
-
-```yaml
-model_list:
-  - model_name: openai/gpt-4o
-    litellm_params:
-      model: openai/gpt-4o
-      api_key: os.environ/OPENAI_API_KEY
-    model_info:
-      disable_background_health_check: true
-```
-
-### Skip the same models on `GET /health`
-
-By default, `disable_background_health_check: true` only skips those deployments in the **background** health loop. On-demand `GET /health` still probes them unless you enable this global flag:
-
-```yaml
-general_settings:
-  health_check_skip_disabled_background_models: true
-```
-
-When `true`, deployments with `model_info.disable_background_health_check: true` are omitted from on-demand `GET /health` (including `?model=` / `?model_id=`) and from health-check runs that honor `general_settings` (including Redis-backed shared health checks).
-
-### Hide details
-
-The health check response contains details like endpoint URLs, error messages,
-and other LiteLLM params. While this is useful for debugging, it can be
-problematic when exposing the proxy server to a broad audience.
-
-You can hide these details by setting the `health_check_details` setting to `False`.
-
-```yaml
-general_settings: 
-  health_check_details: False
-```
-
-## Health Check Driven Routing
-
-Route traffic away from unhealthy deployments proactively — before user requests hit them. Supports per-error-type failure thresholds, transient error suppression, and automatic safety nets.
-
-See the full guide: [Health Check Driven Routing](./health_check_routing.md)
-
-## Health Check Timeout
-
-The health check timeout is set in `litellm/constants.py` and defaults to 60 seconds.
-
-This can be overridden in the config.yaml by setting `health_check_timeout` in the model_info section.
-
-```yaml
-model_list:
-  - model_name: openai/gpt-4o
-    litellm_params:
-      model: openai/gpt-4o
-      api_key: os.environ/OPENAI_API_KEY
-    model_info:
-      health_check_timeout: 10 # 👈 OVERRIDE HEALTH CHECK TIMEOUT
-```
-
-## Health Check Max Tokens
-
-By default, health checks use `max_tokens=5` to balance reliability with low cost and latency. For wildcard models, the default is `max_tokens=10`.
-
-You can override this per-model by setting `health_check_max_tokens` in the `model_info` section of your config.yaml.
-
-```yaml
-model_list:
-  - model_name: openai/gpt-4o
-    litellm_params:
-      model: openai/gpt-4o
-      api_key: os.environ/OPENAI_API_KEY
-    model_info:
-      health_check_max_tokens: 5 # 👈 OVERRIDE HEALTH CHECK MAX TOKENS
-```
-
-### Reasoning vs non-reasoning defaults
-
-Reasoning models (per `supports_reasoning` in the model map) often need a higher health-check `max_tokens` because providers count reasoning tokens toward the completion budget. You can set **separate** limits without listing every model:
-
-**Per deployment (`model_info`)** — used when `health_check_max_tokens` is not set. Ignored for wildcard routes (`*` in `litellm_params.model`, i.e. the deployment model string; not `health_check_model`).
-
-```yaml
-model_list:
-  - model_name: openai-stack
-    litellm_params:
-      model: openai/gpt-5-nano
-      api_key: os.environ/OPENAI_API_KEY
-    model_info:
-      health_check_max_tokens_reasoning: 128
-      health_check_max_tokens_non_reasoning: 1
-```
-
-**Global (environment)**:
-
-- `BACKGROUND_HEALTH_CHECK_MAX_TOKENS_REASONING` — for non-wildcard reasoning models, this value takes precedence when set
-- `BACKGROUND_HEALTH_CHECK_MAX_TOKENS` — global fallback for all models (including wildcard routes)
-
-If neither is set, non-wildcard models default to `5` and wildcard routes omit `max_tokens`.
-
-## Health check reasoning effort
-
-For reasoning models (e.g. GPT-5, o-series), you can set **only for the health-check request** how much reasoning to use via `health_check_reasoning_effort` in `model_info`. This is forwarded as `reasoning_effort` on the underlying completion call so you can use a minimal level (for example `none` or `minimal`) to reduce latency and cost during probes.
-
-Applies when `mode` is unset (chat), or explicitly `chat`, `completion`, `batch`, or `responses`. It is not applied for `embedding`, `audio_*`, `rerank`, etc.
-
-```yaml
-model_list:
-  - model_name: openai/gpt-5-nano
-    litellm_params:
-      model: openai/gpt-5-nano
-      api_key: os.environ/OPENAI_API_KEY
-    model_info:
-      health_check_reasoning_effort: none # options depend on provider/model map
-```
-
-### Checking which `reasoning_effort` values your model supports
-
-LiteLLM reads per-model flags from [`model_prices_and_context_window.json`](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json). For reasoning effort, entries may include `supports_none_reasoning_effort`, `supports_minimal_reasoning_effort`, `supports_low_reasoning_effort`, `supports_xhigh_reasoning_effort`, `supports_max_reasoning_effort`, and similar keys. When a key is **`true`**, LiteLLM treats that level as supported for that model.
-
-Call **`litellm.get_model_info()`** with the **same model string** you use under `litellm_params.model` (including a provider prefix such as `azure/` when you use one), then inspect the returned `supports_*_reasoning_effort` fields:
-
-```python
-import litellm
-
-info = litellm.get_model_info("azure/gpt-5.4-mini")
-for name in sorted(dir(info)):
-    if "reasoning_effort" in name and not name.startswith("_"):
-        print(name, getattr(info, name))
-```
-
-If the model is not present in the LiteLLM model map, `get_model_info` may raise. In that case add or fix the entry in the JSON, or confirm allowed values from your provider’s API documentation (Azure OpenAI, OpenAI, Anthropic, etc.)—provider docs are the final authority when the map has not caught up to a new SKU.
-
-## `/health/readiness`
-
-Unprotected endpoint for checking if proxy is ready to accept requests
-
-Example Request: 
-
-```bash
-curl http://0.0.0.0:4000/health/readiness
-```
-
-Example Response:  
-
-```json
-{
-  "status": "connected",
-  "db": "connected",
-  "cache": null,
-  "litellm_version": "1.40.21",
-  "success_callbacks": [
-    "langfuse",
-    "_PROXY_track_cost_callback",
-    "response_taking_too_long_callback",
-    "_PROXY_MaxParallelRequestsHandler",
-    "_PROXY_MaxBudgetLimiter",
-    "_PROXY_CacheControlCheck",
-    "ServiceLogging"
-  ],
-  "last_updated": "2024-07-10T18:59:10.616968"
-}
-```
-
-If the proxy is not connected to a database, then the `"db"` field will be `"Not
-connected"` instead of `"connected"` and the `"last_updated"` field will not be present.
-
-## `/health/liveliness`
-
-Unprotected endpoint for checking if proxy is alive
-
-
-Example Request: 
-
-```
-curl -X 'GET' \
-  'http://0.0.0.0:4000/health/liveliness' \
-  -H 'accept: application/json'
-```
-
-Example Response: 
-
-```json
-"I'm alive!"
-```
-
-## `/health/services`
-
-Use this admin-only endpoint to check if a connected service (datadog/slack/langfuse/etc.) is healthy.
-
-```bash
-curl -L -X GET 'http://0.0.0.0:4000/health/services?service=datadog'     -H 'Authorization: Bearer sk-1234'
-```
-
-[**API Reference**](https://litellm-api.up.railway.app/#/health/health_services_endpoint_health_services_get)
-
-
-## Advanced - Call specific models 
-
-To check health of specific models, here's how to call them: 
-
-### 1. Get model id via `/model/info` 
-
-```bash
-curl -X GET 'http://0.0.0.0:4000/v1/model/info' \
---header 'Authorization: Bearer sk-1234' \
-```
-
-**Expected Response**
-
-```bash
-{
-    "model_name": "bedrock-anthropic-claude-3",
-    "litellm_params": {
-        "model": "anthropic.claude-3-sonnet-20240229-v1:0"
-    },
-    "model_info": {
-        "id": "634b87c444..", # 👈 UNIQUE MODEL ID
-}
-```
-
-### 2. Call specific model via `/chat/completions` 
-
-```bash
-curl -X POST 'http://localhost:4000/chat/completions' \
--H 'Content-Type: application/json' \
--H 'Authorization: Bearer sk-1234' \
--D '{
-  "model": "634b87c444.." # 👈 UNIQUE MODEL ID
-  "messages": [
-    {
-      "role": "user",
-      "content": "ping"
-    }
-  ],
-}
-'
-```
-
+## Health check tuning reference
+
+Set these under a model's `model_info` unless noted otherwise. They control how the probe request is shaped.
+
+| Key | Default | Purpose |
+|-----|---------|---------|
+| `health_check_timeout` | 60s | Per-model timeout for the probe |
+| `health_check_max_tokens` | 16 (unset for wildcard routes) | `max_tokens` on the probe request |
+| `health_check_max_tokens_reasoning` | unset | `max_tokens` for reasoning models when `health_check_max_tokens` is not set |
+| `health_check_max_tokens_non_reasoning` | unset | `max_tokens` for non-reasoning models when `health_check_max_tokens` is not set |
+| `health_check_reasoning_effort` | unset | `reasoning_effort` on the probe (chat, completion, batch, responses modes only) |
+| `health_check_voice` | `alloy` | Voice for `audio_speech` probes, and for chat probes of [OpenAI and Azure models that output audio](#audio-output-chat-models) <SinceVersion v="1.109.0" />. Gemini TTS deployments map `alloy` and the other OpenAI voice names to a Gemini prebuilt voice (`alloy` becomes `Kore`, see [the mapping](../providers/gemini#voice-names)) from v1.107.0, so the default passes. Set a Gemini name like `Kore` to pick one directly, which earlier releases need |
+| `health_check_model` | unset | Concrete model a wildcard route probes |
+| `disable_background_health_check` | false | Skip this model in the background loop |
+
+Reasoning models often need a higher probe `max_tokens` because providers count reasoning tokens toward the completion budget; the separate reasoning and non-reasoning keys let you raise it without listing every model. Three environment variables set global defaults: `DEFAULT_HEALTH_CHECK_PROMPT` overrides the default probe prompt (`"test from litellm"`), `BACKGROUND_HEALTH_CHECK_MAX_TOKENS` is the global `max_tokens` fallback, and `BACKGROUND_HEALTH_CHECK_MAX_TOKENS_REASONING` takes precedence for non-wildcard reasoning models.
+
+To route traffic away from deployments that fail health checks, see [Health Check Driven Routing](./health_check_routing.md).
+
+## Other health endpoints
+
+All of these require a valid key unless noted.
+
+- `GET /health/services?service=<name>` tests a configured alerting or logging service (datadog, slack, langfuse, and so on); accepts any valid key
+- `GET /health/readiness/details` returns the authenticated readiness diagnostics (db, cache, callbacks, version)
+- `GET /health/history` returns past health check results
+- `GET /health/latest` returns the most recent health check result
+- `GET /health/backlog` returns the number of in-flight requests on the worker
+- `GET /health/drain` starts a graceful drain for Kubernetes `preStop` hooks; disabled by default (404) unless `general_settings.enable_drain_endpoint: true`, and gated by the `X-Drain-Token` header when `DRAIN_ENDPOINT_TOKEN` is set
