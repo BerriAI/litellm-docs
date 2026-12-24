@@ -2373,6 +2373,7 @@ const providersSidebar = {
     "providers/topaz",
     "providers/v0",
     "providers/volcano",
+    "providers/vora",
     "providers/voyage",
     "providers/wally",
     { type: "category", label: "WatsonX", className: "sidebar-provider", link: { type: "doc", id: "providers/watsonx/index" }, items: [

@@ -930,6 +930,12 @@
       "video"
     ]
   },
+  "providers/vora": {
+    "prefix": "vora",
+    "capabilities": [
+      "chat"
+    ]
+  },
   "providers/voyage": {
     "prefix": "voyage",
     "capabilities": [
