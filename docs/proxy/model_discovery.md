@@ -174,6 +174,8 @@ litellm_settings:
 
 A deployment that signs with a Bedrock API key lists only through the regional host, so with `aws_bedrock_control_plane_regional_fallback: false` and an endpoint set it lists nothing. Without an endpoint, the setting changes nothing.
 
+The setting covers model listing for the deployment that sets it. Chat through that deployment still goes to `bedrock-runtime.<region>.amazonaws.com` unless `aws_bedrock_runtime_endpoint` points it at your FIPS or VPC runtime endpoint too, and a key or team allowed `bedrock/*` that matches no deployment of that name lists through the regional host with the proxy's own AWS credentials.
+
 Add the setting only once every proxy serving the deployment runs a release that has it. An older proxy does not know the key and sends it to Bedrock, which rejects that deployment's requests with a 400.
 
 ## OpenRouter
