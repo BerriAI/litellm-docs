@@ -861,6 +861,12 @@
       "chat"
     ]
   },
+  "providers/sidehop": {
+    "prefix": "sidehop",
+    "capabilities": [
+      "chat"
+    ]
+  },
   "providers/snowflake": {
     "prefix": "snowflake",
     "capabilities": [
