@@ -6,6 +6,8 @@ description: "Use OpenCode Console pay as you go models through LiteLLM with one
 
 # OpenCode Console
 
+<SinceVersion v="1.116.0" />
+
 Use OpenCode Console's pay as you go models through LiteLLM with the `opencode/` model prefix. Console bills each request against your account balance. For the prepaid Go and Go Plus subscription, use the `opencode_go/` prefix described in [OpenCode Go](./opencode_go.md). Both services accept the same API key.
 
 ## Connect your account
