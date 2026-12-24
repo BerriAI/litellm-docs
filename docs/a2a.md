@@ -89,6 +89,22 @@ The `agents` key is read correctly <SinceVersion v="1.96.0" />. On earlier versi
 
 :::
 
+#### Database agents with multiple replicas
+
+Agents created in the Admin UI or with `POST /v1/agents` are stored in the database, and each proxy process keeps its own copy in memory. When `general_settings.store_model_in_db` is `true`, every process loads the stored agents at startup and again on the [periodic config reload](./proxy/prod.md#tune-config-reload-across-pods), which runs every 30 seconds by default. A new, edited or deleted agent reaches the other replicas by their next reload. <SinceVersion v="1.99.0" /> A replica that receives a call for an agent it has not loaded also checks the database for it, so clients can call a new agent before that reload.
+
+If you set [`supported_db_objects`](./proxy/config_settings.md#general_settings---reference), include `"agents"` in the list:
+
+```yaml title="config.yaml"
+general_settings:
+  store_model_in_db: true
+  supported_db_objects: ["models", "mcp", "agents"]
+```
+
+An explicit list loads only the types it names. With `["models", "mcp"]`, the proxy skips both the agent reload and the database check. A new agent then works only on the process that handled the create request, and `/a2a/{agent_id}` calls that land on other replicas fail with a 404 and `Agent '<agent_id>' not found`. Edits and deletes do not reach the other replicas either, and no process loads the agent after a restart, although its row is still in the database.
+
+To fix this, add `"agents"` to the list in `config.yaml`, or remove `supported_db_objects` to load every object type, then restart all replicas. Agents already in the database load at startup, so you don't need to create them again. This setting does not affect agents declared in `config.yaml`.
+
 ### Add Azure AI Foundry Agents
 
 Follow [this guide, to add your azure ai foundry agent to LiteLLM Agent Gateway](./providers/azure_ai_agents#litellm-a2a-gateway)
