@@ -2049,10 +2049,7 @@ LiteLLM supports OpenAI's `detail` parameter for specifying the image resolution
 - `"medium"` - Maps to `MEDIA_RESOLUTION_MEDIUM`
 - `"high"` - Maps to `MEDIA_RESOLUTION_HIGH` (1120 tokens for images)
 - `"ultra_high"` - Maps to `MEDIA_RESOLUTION_ULTRA_HIGH`
-- `"original"` - Maps to `MEDIA_RESOLUTION_ULTRA_HIGH` on images sent to Gemini 3+. Codex and other OpenAI clients send this to request full resolution. Gemini 2.x and videos will just use the default resolution
 - `"auto"` or `None` - Model decides optimal resolution (no `media_resolution` set)
-
-Gemini image generation models which take no per-image resolution (e.g. `gemini/gemini-3-pro-image-preview`) will answer `400` to a `detail` which sets the resolution. `detail` can be removed or `drop_params: true` set to send the image at the default. `"original"` is sent at the default on those models.
 
 **Usage Examples:**
 
