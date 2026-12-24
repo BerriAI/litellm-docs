@@ -55,10 +55,9 @@ Model IDs have no vendor prefix, so a LiteLLM model name has one slash, for exam
 
 All of these models support tool calls and reasoning, and all of them except `minimax-m3` accept `reasoning_effort`.
 
-The prices in LiteLLM are APIMart's standard rates. Your bill can be lower:
+LiteLLM tracks costs for `apimart/deepseek-v4-pro` and `apimart/deepseek-v4.1-flash` using [APIMart's daily pricing schedule](https://apimart.ai/model/llm/deepseek). Requests that finish from 00:00 to 14:00 UTC use the standard rates. From 14:00 UTC until midnight, LiteLLM automatically applies half the standard rates for input, cached input, and output.
 
-- Higher APIMart membership tiers get a larger discount. To track spend at your own rates, set `input_cost_per_token`, `output_cost_per_token` and `cache_read_input_token_cost` on the deployment.
-- DeepSeek models are billed at the standard rate from 00:00 to 14:00 UTC and at half that rate the rest of the day. LiteLLM uses the standard rate at all times, so its cost for these models is an upper bound.
+If your APIMart membership gives you different rates, set `input_cost_per_token`, `cache_read_input_token_cost`, and `output_cost_per_token` in the deployment's `model_info`. For these two DeepSeek models, also set the three discounted rates and `hours_utc: "14:00-00:00"` in [`model_info.off_peak_pricing`](../proxy/off_peak_pricing).
 
 ## LiteLLM Python SDK
 
