@@ -1,6 +1,111 @@
-# Usage telemetry
+# Telemetry
 
-The LiteLLM proxy can count how requests to it go, which providers it calls, and which Admin UI pages people open, then hand those counts to an HTTP endpoint you set or keep them in its own database. Every group is **off unless you turn it on**, nothing is recorded until you also pick a destination, and nothing leaves your deployment unless that destination is `http`. There is no default endpoint, so reports only ever go to the URL you set in `LITELLM_TELEMETRY_ENDPOINT`.
+LiteLLM has two separate telemetry systems. Starting in v1.115.0, LiteLLM added anonymous open-source telemetry for open-source Gateway and CLI deployments (`lite` and `litellm-proxy`), which sends coarse deployment, configuration, and activity signals only after a proxy administrator submits the one-time consent prompt on the Admin UI login screen or sets `LITELLM_TELEMETRY=true`. The existing Usage Telemetry system (`LITELLM_TELEMETRY_GROUPS`) remains strictly opt-in and records detailed request, token, and latency aggregates only to your own database or HTTP endpoint.
+
+## Open-source telemetry
+
+<SinceVersion v="1.115.0" />
+
+Open-source telemetry never sends data silently on startup or upgrades for headless, programmatic, Docker, Helm, Kubernetes, CLI, or existing deployments. No outbound telemetry requests are made until a proxy administrator either submits the one-time pre-checked consent checkbox on the Admin UI login screen (`/ui/login`) or explicitly sets `LITELLM_TELEMETRY=true`. Importing or using the `litellm` Python SDK never sends open-source telemetry.
+
+### Consent and controls
+
+On open-source deployments backed by Postgres, the Admin UI password login screen displays a pre-checked anonymous telemetry consent checkbox when no choice has been recorded yet in `LiteLLM_Config` (`oss_telemetry_consent`). When a `proxy_admin` submits the login form, their choice (`true` or `false`) is persisted once in Postgres, takes effect immediately without a restart, and the login checkbox is never shown again. Non-admin logins cannot modify the cluster-wide setting, and administrators can toggle anonymous OSS telemetry anytime later from **Settings > Telemetry** (`/ui/telemetry`) or via `PUT /telemetry/oss`.
+
+Headless and CLI deployments remain off unless you explicitly opt in with `LITELLM_TELEMETRY=true`. Open-source telemetry is hard-disabled and the login checkbox is never shown whenever an Enterprise license is active (`LITELLM_LICENSE` or Enterprise builds), when air-gapped or offline mode is enabled (`LITELLM_AIRGAPPED=true` or `LITELLM_OFFLINE_MODE=true`), or in CI environments (`CI`, `GITHUB_ACTIONS`, `GITLAB_CI`, `BUILDKITE`, `CIRCLECI`, `JENKINS_URL`, `TF_BUILD`). To guarantee telemetry stays off and hide the login prompt in any environment, set any of these environment variables:
+
+```bash
+export DO_NOT_TRACK=1
+# or
+export LITELLM_TELEMETRY=false
+# or
+export LITELLM_TELEMETRY_DISABLED=true
+```
+
+When enabled, open-source Gateway and CLI deployments send anonymous events to `https://telemetry.litellm.ai/v1/events`.
+
+### What is collected
+
+The Gateway sends a `deployment_heartbeat` event on startup, once after a 15-minute warm-up window, every 6 hours after that, and once on graceful shutdown if any requests were served since the last heartbeat, plus low-frequency `feature_milestone` (such as `first_request_served`) and `setting_toggled` events. The CLI sends a `cli_command` event containing only the top-level command and subcommand name (never arguments or flags). Every outbound request runs asynchronously with a short timeout (3 seconds on the Gateway, 1.5 seconds on the CLI) and fails silently without blocking startup or user traffic.
+
+| Event | Surface | Fields |
+|---|---|---|
+| `deployment_heartbeat` | `gateway` | `schema_version`, `distinct_id`, `litellm_version`, `python_version`, `os`, `arch`, `is_ci`, `is_docker`, `is_k8s`, `ephemeral`, `has_db`, `has_redis`, `rust_router_enabled`, `store_model_in_db`, `routing_strategy`, `cache_backend`, `configured_providers`, `configured_models`, `guardrail_types`, `callback_types`, `mcp_server_count`, `mcp_transports`, `has_a2a_agents`, `has_virtual_keys`, `has_teams`, `has_budgets`, `has_jwt_auth`, `has_sso`, `window_seconds`, `volume_bucket`, `endpoint_volume_buckets`, `used_in_last_24h` |
+| `feature_milestone` | `gateway` | `schema_version`, `distinct_id`, `milestone` (for example `first_request_served`) |
+| `setting_toggled` | `gateway` | `schema_version`, `distinct_id`, `setting`, `enabled` |
+| `cli_command` | `cli` | `schema_version`, `distinct_id`, `command`, `subcommand`, `litellm_version`, `python_version`, `os`, `arch`, `is_ci`, `ephemeral` |
+
+`window_seconds` records the elapsed seconds covered by that heartbeat window (`0` on the startup heartbeat, ~900 on the warm-up heartbeat, ~21600 on steady-state 6-hour heartbeats, or the partial window on graceful shutdown). `volume_bucket` reports only a coarse order-of-magnitude range for the window: `0`, `1-100`, `100-10k`, `10k-1M`, or `1M+`. `endpoint_volume_buckets` maps canonical matched route templates (such as `/chat/completions`, `/responses`, `/messages`, `/embeddings`, or `/mcp`, never raw request paths or query strings) to those same coarse buckets. `used_in_last_24h` contains booleans (`requests`, `rust`, `cache`, `mcp`) and bounded lists (`endpoints`, `providers`, `models`, `guardrails`, `callbacks`) showing which features saw activity during the window. Any model name, provider prefix, guardrail, or callback not in LiteLLM's built-in public allowlists is replaced with `"custom"` before leaving the process.
+
+Example `deployment_heartbeat` payload:
+
+```json
+{
+  "schema_version": 1,
+  "event": "deployment_heartbeat",
+  "surface": "gateway",
+  "distinct_id": "9f2c8b7e-4b1a-4d3a-9c5e-1a2b3c4d5e6f",
+  "properties": {
+    "litellm_version": "1.115.0",
+    "python_version": "3.12",
+    "os": "linux",
+    "arch": "x86_64",
+    "is_ci": false,
+    "is_docker": true,
+    "is_k8s": true,
+    "ephemeral": false,
+    "has_db": true,
+    "has_redis": true,
+    "rust_router_enabled": false,
+    "store_model_in_db": true,
+    "routing_strategy": "simple-shuffle",
+    "cache_backend": "redis",
+    "configured_providers": ["openai", "anthropic", "custom"],
+    "configured_models": ["openai/gpt-4o", "anthropic/claude-3-5-sonnet", "custom"],
+    "guardrail_types": ["presidio", "custom"],
+    "callback_types": ["otel_v2", "prometheus"],
+    "mcp_server_count": 2,
+    "mcp_transports": ["http"],
+    "has_a2a_agents": false,
+    "has_virtual_keys": true,
+    "has_teams": true,
+    "has_budgets": true,
+    "has_jwt_auth": false,
+    "has_sso": false,
+    "window_seconds": 21600,
+    "volume_bucket": "100-10k",
+    "endpoint_volume_buckets": {
+      "/chat/completions": "100-10k",
+      "/mcp": "1-100"
+    },
+    "used_in_last_24h": {
+      "requests": true,
+      "rust": false,
+      "cache": true,
+      "mcp": true,
+      "endpoints": ["/chat/completions", "/mcp"],
+      "providers": ["openai", "anthropic"],
+      "models": ["openai/gpt-4o", "anthropic/claude-3-5-sonnet", "custom"],
+      "guardrails": ["presidio"],
+      "callbacks": ["otel_v2", "prometheus"]
+    }
+  }
+}
+```
+
+Open-source telemetry never collects prompts, completions, API keys, user IDs, team IDs, hostnames, IP addresses, exact request counts, token counts, dollar spend, per-request events, MCP server URLs, or raw custom model and guardrail names. Every outgoing event is validated before serialization against the strict `extra="forbid"` Pydantic schema in [`litellm/telemetry/oss_schema.py`](https://github.com/BerriAI/litellm/blob/main/litellm/telemetry/oss_schema.py), which is CODEOWNERS-protected so undeclared fields cannot be exported.
+
+### Anonymous deployment ID and database load
+
+When the Gateway has a database, it reuses the random `telemetry_instance_id` stored in `LiteLLM_Config` so all workers and replicas in one deployment share a single anonymous identifier. Activity flags and coarse volume buckets are kept strictly in memory and flushed on the 15-minute warm-up, every 6 hours, and on graceful shutdown, so open-source telemetry adds zero per-request database reads or writes and only a single primary-key lookup on startup. Abrupt process termination (such as `SIGKILL` or an OOMKill) discards any unflushed in-memory window.
+
+Without a database, both the Gateway and the CLI store a random UUID in `~/.config/litellm/telemetry_id` (respecting `XDG_CONFIG_HOME`). When the filesystem is read-only, the process falls back to an in-memory UUID tagged with `ephemeral: true`. The ingestion endpoint at `https://telemetry.litellm.ai/v1/events` validates every payload against a strict property allowlist, strips unknown fields, discards client IP addresses, and disables GeoIP enrichment.
+
+---
+
+## Opt-in usage telemetry
+
+The LiteLLM proxy can also count how requests to it go, which providers it calls, and which Admin UI pages people open, then hand those counts to an HTTP endpoint you set or keep them in its own database. Every group is **off unless you turn it on**, nothing is recorded until you also pick a destination, and nothing leaves your deployment unless that destination is `http`. There is no default endpoint, so reports only ever go to the URL you set in `LITELLM_TELEMETRY_ENDPOINT`.
 
 <SinceVersion v="1.107.0" />
 
