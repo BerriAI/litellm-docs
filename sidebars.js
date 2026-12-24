@@ -2284,6 +2284,7 @@ const providersSidebar = {
     "providers/coreweave",
     "providers/wandb_inference",
     "providers/crusoe",
+    "providers/cysuo",
     "providers/dashscope",
     "providers/databricks",
     "providers/datarobot",
