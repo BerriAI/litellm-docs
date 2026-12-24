@@ -14,6 +14,12 @@ Roles apply to the organizations, teams, internal users and keys described in [I
 
 ---
 
+:::tip
+
+To let someone manage MCP servers or guardrails without making them a proxy admin, use [roles for MCP servers and guardrails](./access_management/roles.md).
+
+:::
+
 ## User Roles
 
 LiteLLM has two types of roles:
