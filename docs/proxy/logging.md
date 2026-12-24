@@ -173,6 +173,10 @@ litellm_settings:
   redact_user_api_key_info: true
 ```
 
+### MCP tool calls
+
+<SinceVersion v="1.117.0" /> Message redaction also covers [MCP tool calls](../mcp). LiteLLM leaves the tool's arguments and result out of the logged tool call and logs `The MCP tool returned an error` in place of the text a failed tool returned. The tool name, server, status, timing, and cost are still logged, and the MCP server and the client get the same data as before. A custom callback that reads `arguments` from `mcp_tool_call_metadata` must handle the key being absent.
+
 ### Disable Message Redaction
 
 If you have `litellm.turn_off_message_logging` turned on, you can override it for specific requests by
