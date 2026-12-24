@@ -1,7 +1,7 @@
 ---
 title: "Oathbreaker API with LiteLLM: Python SDK and Gateway"
 sidebar_label: "Oathbreaker"
-description: "Call Oathbreaker's abliterated GLM-5.3, DeepSeek V4.1 Flash, Kimi K3.1 Pro and Qwen4 35B-A3B models from the LiteLLM Python SDK or AI Gateway, with streaming and tool calls."
+description: "Call Oathbreaker's abliterated GLM-5.4, GLM-5.3, DeepSeek V4.1 Flash, Kimi K3.1 Pro, and Qwen4 35B-A3B models from the LiteLLM Python SDK or AI Gateway, with streaming and tool calls."
 ---
 
 # Oathbreaker
@@ -10,7 +10,7 @@ description: "Call Oathbreaker's abliterated GLM-5.3, DeepSeek V4.1 Flash, Kimi 
 
 Use [Oathbreaker AI](https://oathbreaker.ai) through LiteLLM with the `oathbreaker/` model prefix. LiteLLM reads `OATHBREAKER_API_KEY` and sends Chat Completions, Responses, and Anthropic Messages requests to `https://oathbreaker.ai/v1`.
 
-Oathbreaker serves abliterated variants of Z.ai GLM-5.3, GLM-5.3 Flash, DeepSeek V4.1 Flash (1214 and Fast 1017), Moonshot AI Kimi K3.1 Pro and Qwen4-35B-A3B. It provides the gateway and account experience. See the [GLM-5.3](https://oathbreaker.ai/models/glm-5-3-abliterated), [Flash](https://oathbreaker.ai/models/glm-5-3-flash-abliterated), [DeepSeek 1214](https://oathbreaker.ai/models/deepseek-v4-1-flash-1214-abliterated), [DeepSeek](https://oathbreaker.ai/models/deepseek-v4-1-flash-abliterated), [Kimi](https://oathbreaker.ai/models/kimi-k3-1-pro-abliterated) and [Qwen4](https://oathbreaker.ai/models/qwen4-35b-a3b-abliterated) details for model provenance.
+Oathbreaker serves abliterated variants of Z.ai GLM-5.4, GLM-5.3, GLM-5.3 Flash, DeepSeek V4.1 Flash (1214 and Fast 1017), Moonshot AI Kimi K3.1 Pro and Qwen4-35B-A3B. It provides the gateway and account experience. See the [GLM-5.4](https://oathbreaker.ai/models/glm-5-4-abliterated), [GLM-5.3](https://oathbreaker.ai/models/glm-5-3-abliterated), [Flash](https://oathbreaker.ai/models/glm-5-3-flash-abliterated), [DeepSeek 1214](https://oathbreaker.ai/models/deepseek-v4-1-flash-1214-abliterated), [DeepSeek](https://oathbreaker.ai/models/deepseek-v4-1-flash-abliterated), [Kimi](https://oathbreaker.ai/models/kimi-k3-1-pro-abliterated) and [Qwen4](https://oathbreaker.ai/models/qwen4-35b-a3b-abliterated) details for model provenance.
 
 ## Get started
 
@@ -39,10 +39,11 @@ A successful request returns an assistant reply and token usage. You do not need
 
 ## Models and pricing
 
-The [provider documentation](https://oathbreaker.ai/docs) and [pricing](https://oathbreaker.ai/pricing) publish these limits and USD prices per million tokens, checked December 21, 2026. The context window is the `context_length` that `GET https://oathbreaker.ai/v1/models` reports, and it is the `max_input_tokens` LiteLLM records.
+The [provider documentation](https://oathbreaker.ai/docs) and [pricing](https://oathbreaker.ai/pricing) publish these limits and USD prices per million tokens, checked December 24, 2026. The context window is the `context_length` that `GET https://oathbreaker.ai/v1/models` reports, and it is the `max_input_tokens` LiteLLM records.
 
 | Model ID | Context window | Max output | Input | Cached input | Output |
 | --- | ---: | ---: | ---: | ---: | ---: |
+| `oathbreaker-glm-5.4` | 1,048,576 | 32,768 | $3.00 | $0.30 | $4.00 |
 | `oathbreaker-glm-5.3` | 1,048,576 | 32,768 | $3.00 | $0.30 | $4.00 |
 | `oathbreaker-glm-5.3-flash` | 1,048,576 | 32,768 | $0.40 | $0.05 | $1.20 |
 | `oathbreaker-deepseek-v4.1-flash-1214` | 524,288 | 32,768 | $0.40 | $0.05 | $1.20 |
@@ -51,7 +52,7 @@ The [provider documentation](https://oathbreaker.ai/docs) and [pricing](https://
 | `oathbreaker-kimi-k3.1-pro` | 524,288 | 24,576 | $4.50 | $0.45 | $7.00 |
 | `oathbreaker-qwen4-35b-a3b` | 524,288 | 24,576 | $0.16 | $0.02 | $0.48 |
 
-Use the model ID with the `oathbreaker/` prefix, such as `oathbreaker/oathbreaker-deepseek-v4.1-flash-1214`, in the SDK or gateway configuration. All seven models use the same API key and base URL. `oathbreaker-deepseek-v4.1-flash-1214` is pinned to the December 2026 1214 checkpoint (`oathbreaker-deepseek-v4.1-flash` also serves 1214 on its primary route, while DeepSeek V4.1 Flash Fast stays on the 1017 checkpoint). Qwen4 35B-A3B is the lowest-priced model, suited to background and bulk agent work. Kimi K3.1 Pro and Qwen4 35B-A3B use 8,192 output tokens when a request sets no output budget.
+Use the model ID with the `oathbreaker/` prefix, such as `oathbreaker/oathbreaker-deepseek-v4.1-flash-1214`, in the SDK or gateway configuration. All eight models use the same API key and base URL. `oathbreaker-deepseek-v4.1-flash-1214` is pinned to the December 2026 1214 checkpoint (`oathbreaker-deepseek-v4.1-flash` also serves 1214 on its primary route, while DeepSeek V4.1 Flash Fast stays on the 1017 checkpoint). Qwen4 35B-A3B is the lowest-priced model, suited to background and bulk agent work. GLM-5.4, Kimi K3.1 Pro, and Qwen4 35B-A3B use 8,192 output tokens when a request sets no output budget.
 
 For the DeepSeek, Kimi and Qwen4 models the provider admits a request by a larger budget that also covers framing and the requested output (`context_window` in the model list): 1,048,576 estimated tokens for each of them. A request body can be at most 6 MiB on every model.
 
@@ -127,7 +128,7 @@ The service includes final usage in the stream. LiteLLM calculates cached-input 
 
 Chat Completions supports `tools`, `tool_choice`, and `parallel_tool_calls`. Your application validates arguments and executes tools. Return a tool result for every requested call, preserving the assistant's `reasoning_content` when present. See [function calling](../completion/function_call.md).
 
-Use `reasoning_effort="low"`, `"high"`, or `"max"`. When a request omits it, GLM-5.3 and Kimi K3.1 Pro use `high` without tools and `low` on agent requests (tools, `tool_choice`, or tool results), and the other models use their own default. Both `max_tokens` and `max_completion_tokens` are accepted, but use only one per request. Reasoning and final text share that output budget.
+Use `reasoning_effort="low"`, `"high"`, or `"max"`. When a request omits it, GLM-5.4, GLM-5.3, and Kimi K3.1 Pro use `high` without tools and `low` on agent requests (tools, `tool_choice`, or tool results), and the other models use their own default. Both `max_tokens` and `max_completion_tokens` are accepted, but use only one per request. Reasoning and final text share that output budget.
 
 The endpoint accepts `response_format` for JSON objects and schemas, but does not guarantee strict schema enforcement. Validate the returned data in your application. LiteLLM marks these models as accepting `json_schema` response formats.
 
