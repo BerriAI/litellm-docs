@@ -91,7 +91,7 @@ for chunk in response:
 
 ### Responses API
 
-Cysuo serves `/v1/responses` natively, so LiteLLM sends `litellm.responses` calls straight to it. Some Cysuo models do not keep past responses, so a request with `previous_response_id` can return a 400, as it does on `cysuo/glm-5.1`. Send the whole conversation in `input` to work on every model.
+Cysuo serves `/v1/responses` natively, so LiteLLM sends `litellm.responses` calls straight to it. Cysuo does not reliably keep past responses. Depending on the model, a request with `previous_response_id` can return a 400 or answer without the earlier turns, even when it goes straight to Cysuo. Send the whole conversation in `input` instead.
 
 ```python showLineNumbers title="Cysuo Responses API"
 import os
