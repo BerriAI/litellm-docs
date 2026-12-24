@@ -176,7 +176,7 @@ When you go and change which LiteLLM models your key can use, Codex can take aro
 
 Codex prior to 0.166.0-alpha.1 drops the entire model catalog when it is over 1 MiB, so the proxy just lists the models that it can fit and logs a warning about how many it's had to exclude. The newer Codex versions have the full catalog <SinceVersion v="1.111.0" />, and an older proxy will trim it for each Codex version.
 
-To choose which LiteLLM models Codex lists first, set `model_info.codex_priority` on their deployments. It only affects the catalog LiteLLM serves to Codex, and `/v1/models` keeps its order.
+To determine which of the LiteLLM models Codex lists first, set `model_info.codex_priority` on their deployments <SinceVersion v="1.117.0" />. That only affects the order of the models in the catalog that LiteLLM presents to Codex. All other clients of `/v1/models` will see the same order as before.
 
 ```yaml title="config.yaml"
 model_list:
@@ -188,7 +188,7 @@ model_list:
       codex_priority: 1
 ```
 
-Models are listed lowest `codex_priority` first, ties stay in `model_list` order, and models without one come after in `model_list` order. A model name with several deployments uses the smallest value any of them sets. The value must be a whole number, and LiteLLM logs a warning and ignores anything else. When the catalog has to be cut to fit an older Codex, models with a `codex_priority` are kept first.
+Models are listed lowest `codex_priority` first, ties remain in the order they appear in `/v1/models` and models without a `codex_priority` come after in that same order. A model name with multiple deployments will use the smallest value of any of those deployments. The value must be an integer and LiteLLM will log a warning and simply ignore anything else. When the catalog has to be trimmed down to fit an older Codex the models with a `codex_priority` are kept first.
 
 ### Restrict a key with an access group
 
