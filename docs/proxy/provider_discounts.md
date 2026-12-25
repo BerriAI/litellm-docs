@@ -1,6 +1,6 @@
 # Provider Discounts
 
-Apply percentage-based discounts to specific providers. This is useful for negotiated enterprise pricing with providers.
+Apply percentage-based discounts to specific providers or models. This is useful for negotiated enterprise pricing with providers.
 
 ## Usage with LiteLLM Proxy Server
 
@@ -37,6 +37,25 @@ The discount will be automatically applied to all cost calculations for the conf
   - `x-litellm-response-cost-discount-amount` - Discount amount in USD
 
 <SinceVersion v="1.113.2" /> Fireworks AI router calls that return `usage.cost` (such as [FireRouter](../providers/fireworks_ai.md#cost-tracking)) record Fireworks' reported cost as is and skip `cost_discount_config`, so those responses omit `x-litellm-response-cost-discount-amount`. Direct Fireworks model calls still apply configured discounts.
+
+## Discount one model
+
+<SinceVersion v="1.107.0" /> A key can also name one model as `<provider>/<model>`, or a group of models with a glob such as `vertex_ai/claude-*`. LiteLLM uses an exact model key first, then the matching glob with the most literal characters, then the bare provider key, so a model key overrides the provider's discount for that model.
+
+```yaml
+litellm_settings:
+  cost_discount_config:
+    openai: 0.05               # 5% off every other OpenAI model
+    openai/gpt-6.2-astra: 0.5  # 50% off gpt-6.2-astra
+```
+
+### Account promos with an end date
+
+A provider sometimes gives some accounts a discount on one model for a few weeks. OpenAI's 50% off `gpt-6.2-astra` offer, which runs until January 15, 2027, is one. A model key like the one above makes LiteLLM's spend logs and budgets match your bill while the promo runs.
+
+Before you add one, compare a day of LiteLLM spend for that model with the provider's usage dashboard or invoice. LiteLLM prices the `usage` each response returns, so a discount the provider already took out of `usage` would be counted twice. OpenAI's `gpt-6.2-astra` offer leaves `usage` at the full token counts and bills half of them, so the key is needed there.
+
+The key covers every call to that model on that provider, whatever its `service_tier`. OpenAI's offer covers only standard-tier requests, so while the key is set, priority requests are recorded at half of what OpenAI bills for them. The key also has no end date. Remove it when the promo ends, or LiteLLM keeps recording half the real cost.
 
 ## Supported Providers
 
