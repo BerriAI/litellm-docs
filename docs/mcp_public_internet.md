@@ -294,6 +294,8 @@ Earlier versions only checked the first address. After upgrading, internal calle
 
 To fix it, add the proxy's address to `mcp_trusted_proxy_ranges`, or set `mcp_xff_num_trusted_hops`. You can do either before you upgrade.
 
+If a proxy writes its addresses with a port, like `10.0.1.5:4433`, they can't match a range, so set `mcp_xff_num_trusted_hops` instead.
+
 :::
 
 ---
