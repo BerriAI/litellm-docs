@@ -41,7 +41,7 @@ Azure Anthropic supports two authentication methods:
 1. **API Key**: Use the `api-key` header
 2. **Azure AD Token**: Use `Authorization: Bearer <token>` header (Microsoft Entra ID)
 
-With no API key, LiteLLM can also get the token itself from a workload identity, a managed identity, or a service principal, for Claude and for every other model on the resource. [Keyless auth with Microsoft Entra ID](../azure_ai.md#keyless-auth-with-microsoft-entra-id) has the config, the credentials LiteLLM accepts, which one wins over `AZURE_AI_API_KEY`, and the role each route needs.
+With no API key, LiteLLM can also get the token itself from a workload identity, a managed identity, or a service principal, for Claude and for every other model on the resource. [Keyless auth with Microsoft Entra ID](../azure_ai.md#keyless-auth-with-microsoft-entra-id) has the config, the credentials LiteLLM accepts, which one wins over a key in the environment, and the role each route needs.
 
 ## API Keys and Configuration
 
