@@ -177,6 +177,16 @@ Specify the endpoint params you want the user to be able to configure:
 
 Without this opt-in, or `general_settings.allow_client_side_credentials: true` proxy-wide, a request body that sets `api_base` or `base_url` is rejected with `Rejected Request: api_base is not allowed in request body`
 
+With either opt-in, a caller's `api_base` or `base_url`, whether it sits at the top of the body, in `user_config`, or in a fallback, must pass the same URL check as other caller-supplied URLs <SinceVersion v="1.117.0" />. One that resolves to a private, loopback, link-local, or cloud metadata address is rejected with `Rejected Request: api_base='http://10.0.0.9:8000/v1' is rejected by the SSRF guard`, unless its host is listed in `general_settings.user_url_allowed_hosts`, every deployment the request can reach pins it with an `api_base` regex, or `user_url_validation` is `false`. Earlier versions send it on, so list the private hosts your users call before you upgrade
+
+```yaml
+general_settings:
+  allow_client_side_credentials: true
+  user_url_allowed_hosts: ["vllm.internal:8000"]
+```
+
+With this config, a request with `"api_base": "http://vllm.internal:8000/v1"` is sent to that host, and one with `"api_base": "http://10.0.0.9:8000/v1"` gets a 401
+
 `api_key` does not need to be listed. A request-body `api_key` is accepted on any deployment, wildcard or not, and replaces the deployment's configured key for that request only. A JSON object passed as `api_key` in the request body or a forwarded `x-api-key` header (such as a credential document) is rejected unless `general_settings.allow_client_side_credentials: true` is set <SinceVersion v="1.114.0" />. To send the user's key as a provider header instead, such as `x-api-key` for Anthropic, see [Forward LLM Provider Authentication Headers](./forward_client_headers.md#forward-llm-provider-authentication-headers)
 
 (check [provider docs](../providers/) for provider-specific auth params - e.g. `vertex_project`)
