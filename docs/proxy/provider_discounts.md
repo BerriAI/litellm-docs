@@ -40,7 +40,7 @@ The discount will be automatically applied to all cost calculations for the conf
 
 ## Discount one model
 
-<SinceVersion v="1.107.0" /> A key can also name one model as `<provider>/<model>`, or a group of models with a glob such as `vertex_ai/claude-*`. LiteLLM uses an exact model key first, then the matching glob with the most literal characters, then the bare provider key, so a model key overrides the provider's discount for that model.
+<SinceVersion v="1.108.0" /> A key can also name one model as `<provider>/<model>`, or a group of models with a glob such as `vertex_ai/claude-*` (first in `v1.107.0-rc.1`). LiteLLM uses an exact model key first, then the matching glob with the most literal characters, then the bare provider key, so a model key overrides the provider's discount for that model.
 
 ```yaml
 litellm_settings:
@@ -49,11 +49,19 @@ litellm_settings:
     openai/gpt-6.2-astra: 0.5  # 50% off gpt-6.2-astra
 ```
 
+LiteLLM prices batch jobs without `cost_discount_config`, so neither kind of key changes what a batch costs in LiteLLM.
+
 ### Account promos with an end date
 
-A provider sometimes gives some accounts a discount on one model for a few weeks. OpenAI's 50% off `gpt-6.2-astra` offer, which runs until January 15, 2027, is one. A model key like the one above makes LiteLLM's spend logs and budgets match your bill while the promo runs.
+A provider sometimes gives some accounts a discount on one model for a few weeks. OpenAI's 50% off `gpt-6.2-astra` offer, which runs until 10:00 PT on January 15, 2027, is one. A model key on its own makes LiteLLM's spend logs and budgets match your bill while the promo runs.
 
-Before you add one, compare a day of LiteLLM spend for that model with the provider's usage dashboard or invoice. LiteLLM prices the `usage` each response returns, so a discount the provider already took out of `usage` would be counted twice. OpenAI's `gpt-6.2-astra` offer leaves `usage` at the full token counts and bills half of them, so the key is needed there.
+```yaml
+litellm_settings:
+  cost_discount_config:
+    openai/gpt-6.2-astra: 0.5
+```
+
+Before you add one, compare a day of LiteLLM spend for that model with the provider's usage dashboard or invoice. LiteLLM prices the `usage` each response returns, so a discount the provider already took out of `usage` would be counted twice. When we checked OpenAI's `gpt-6.2-astra` offer in December 2026, responses still reported the full token counts in `usage` and OpenAI billed half of them, so the key was needed there.
 
 The key covers every call to that model on that provider, whatever its `service_tier`. OpenAI's offer covers only standard-tier requests, so while the key is set, priority requests are recorded at half of what OpenAI bills for them. The key also has no end date. Remove it when the promo ends, or LiteLLM keeps recording half the real cost.
 
