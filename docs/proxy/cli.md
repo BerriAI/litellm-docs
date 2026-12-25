@@ -527,10 +527,19 @@ A read replica takes the same key under `database.reader`, and it requires the w
 
 ### --test
    - **Type:** `bool` (Flag)
-   - Sends a test chat completion request to the local proxy (using `--host` and `--port`, with `LITELLM_MASTER_KEY` if set).
+   - Sends test requests to a proxy that is already running at `http://<--host>:<--port>`, which defaults to `http://0.0.0.0:4000`, so pass the same `--port` your proxy listens on.
+   - Sends `Authorization: Bearer $LITELLM_MASTER_KEY` only when `--host` is local, meaning `localhost`, a loopback address such as `127.0.0.1`, or `0.0.0.0`. Any other host gets a placeholder key instead, so a proxy with a master key answers 401, as it does when `LITELLM_MASTER_KEY` is unset.
+   - Without `--model`, it calls `GET /v1/models?return_wildcard_routes=true` and picks the first chat model the proxy lists by name before any wildcard route, preferring one that is not past its deprecation date in LiteLLM's model cost map. When the proxy lists no chat model by name, as with a wildcard-only config such as `model_name: openai/*`, it exits with `lists no chat model by name, pass one with --model`. With `--model <name>`, it skips that call and uses the model you pass.
+   - It then sends that model a chat completion (`POST /chat/completions`), a streaming chat completion (the same route with `stream: true`), and a text completion (`POST /completions`), and prints each response.
    - **Usage:** 
      ```shell
-     litellm --test
+     export LITELLM_MASTER_KEY=sk-your-key
+     litellm --test --port 4000
+     ```
+   - **Usage with a wildcard-only proxy:**
+     ```shell
+     export LITELLM_MASTER_KEY=sk-your-key
+     litellm --test --port 4000 --model openai/{{openai_small}}
      ```
 
 ### --test_async
@@ -553,10 +562,11 @@ A read replica takes the same key under `database.reader`, and it requires the w
 
 ### --health
    - **Type:** `bool` (Flag)
-   - Runs a health check on all models in config.yaml.
+   - Calls `GET /health` on a proxy that is already running at `http://<--host>:<--port>`, with the same defaults and key rule as `--test`, and prints the JSON response with `healthy_endpoints`, `unhealthy_endpoints`, `healthy_count`, and `unhealthy_count`. It reports on the models the running proxy serves and does not read config.yaml itself. [Model health from the API](./health.md#model-health-from-the-api) says when that check sends a real request to each model.
    - **Usage:** 
      ```shell
-     litellm --health
+     export LITELLM_MASTER_KEY=sk-your-key
+     litellm --health --port 4000
      ```
 
 ## Other Options
