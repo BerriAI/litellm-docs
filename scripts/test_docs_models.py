@@ -131,7 +131,7 @@ class ModelDefaultsTests(unittest.TestCase):
         for role in ("anthropic", "anthropic_large"):
             for line in ("temperature=0.7,", '"temperature": 0', "temperature: 0.2", "--temperature 0.9",
                          '"top_p": 0.9', "top_p=1", "presence_penalty=0.5", "frequency_penalty: -0.5",
-                         '"temperature": "0.7"', "temperature=.7"):
+                         '"temperature": "0.7"', "temperature=.7", '"topP": 0.9'):
                 with self.subTest(role=role, line=line):
                     errors = self.errors(f'```text\nmodel = "bedrock/us.anthropic.{{{{{role}}}}}"\n{line}\n```\n')
                     self.assertEqual([(e[0], e[2]) for e in errors], [("sampling-param", 3)])

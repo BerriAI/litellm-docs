@@ -18,7 +18,7 @@ Every check here is deterministic and fails the build:
   model-literal       a fenced block hardcodes a current/historical default or a chatgpt/ model instead of its {{role}} placeholder
   python-literal      a Python version is written out (python3.12, python:3.12-slim, python=3.12, Python 3.12+) instead of {{python_version}} or {{python_min_version}}
   model-role-unknown  a {{placeholder}} that looks like a docs-models.json role but is not one, which the build would print literally
-  sampling-param      a fenced block with an OpenAI, ChatGPT or Anthropic placeholder sets temperature other than 1, top_p, presence_penalty or frequency_penalty (or, on an OpenAI or ChatGPT one, logit_bias, stop or prediction), or imports the legacy LangChain ChatOpenAI that sends temperature 0.7 by default, which those roles' models answer with a 400
+  sampling-param      a fenced block with an OpenAI, ChatGPT or Anthropic placeholder sets temperature other than 1, top_p (topP in Converse and Gemini bodies), presence_penalty or frequency_penalty (or, on an OpenAI or ChatGPT one, logit_bias, stop or prediction), or imports the legacy LangChain ChatOpenAI that sends temperature 0.7 by default, which those roles' models answer with a 400
   version-note        a hand-written "available in v1.85.0" note instead of the <SinceVersion /> badge
   version-missing     with --base, a docs page or docs/proxy/config_settings.md row added since that ref without the badge
   card-missing        a blog post tagged `day 0 support` without card_title or card_summary frontmatter (the Admin UI Home cards read them from the RSS feed)
@@ -678,7 +678,7 @@ MODEL_LITERAL_RE = re.compile(
     LITERAL_START + "(?:" + CHATGPT_LITERAL + "|" + "|".join(re.escape(i) for i in sorted(MODEL_ROLES, key=len, reverse=True)) + ")" + LITERAL_END
 ) if MODEL_ROLES else re.compile(r"(?!x)x")
 SAMPLING_PARAM_RE = re.compile(
-    r"""(?<![A-Za-z0-9_])["']?(temperature|top_p|presence_penalty|frequency_penalty)["']?\s*[:= ]\s*["']?(-?(?:\d+(?:\.\d+)?|\.\d+))(?![\d.])"""
+    r"""(?<![A-Za-z0-9_])["']?(temperature|top_p|topP|presence_penalty|frequency_penalty)["']?\s*[:= ]\s*["']?(-?(?:\d+(?:\.\d+)?|\.\d+))(?![\d.])"""
 )
 UNSUPPORTED_PARAM_RE = re.compile(r"""(?<![A-Za-z0-9_])["']?(logit_bias|stop|prediction)["']?\s*[:=]\s*[\[{"']""")
 # (placeholder regex, provider, its roles, what they render as, the params beyond SAMPLING_PARAM_RE they also reject)
@@ -695,8 +695,8 @@ SAMPLING_FREE_ROLES = (
         re.compile(r"\{\{\s*(?:anthropic|anthropic_large)\s*\}\}"),
         "Anthropic",
         "{{anthropic}} and {{anthropic_large}}",
-        "Claude models that answer 400 to a temperature other than 1 and to top_p, presence_penalty or "
-        "frequency_penalty",
+        "Claude models that answer 400 to a temperature other than 1 and to top_p, and LiteLLM rejects "
+        "presence_penalty and frequency_penalty on every Claude model",
         re.compile(r"(?!x)x"),
     ),
 )
