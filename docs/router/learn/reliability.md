@@ -39,8 +39,9 @@ walk](../img/reliability-2.svg)
 
 A failure is not worth retrying in these cases.
 
-- a context window error, unless `enable_pre_call_checks` is on and no
-  `context_window_fallbacks` chain matches the group. The retry then goes only
+- a context window error, unless `enable_pre_call_checks` is on, no
+  `context_window_fallbacks` chain matches the group, and the call does not
+  name one deployment id. The retry then goes only
   to deployments of another model, or of the same model with a larger
   `max_input_tokens`, since the rest would refuse the same prompt. See [Retry
   the group before falling
