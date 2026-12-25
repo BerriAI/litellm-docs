@@ -545,11 +545,33 @@ curl -X POST http://localhost:4000/v1/ocr \
 
 The response's `analyzeResult.documents[0].fields` holds `Title` and `Authors`.
 
+In the SDK, `req_format="native"` still returns an `OCRResponse`, so read Azure's raw body with `response.get_provider_native_response()`.
+
+```python showLineNumbers title="Languages - SDK"
+import litellm
+
+response = litellm.ocr(
+    model="azure_ai/doc-intelligence/prebuilt-layout",
+    document={
+        "type": "document_url",
+        "document_url": "https://arxiv.org/pdf/2201.04234"
+    },
+    req_format="native",
+    extra_body={
+        "pages": [1],
+        "features": ["languages"],
+    },
+)
+
+native = response.get_provider_native_response()
+print(native["analyzeResult"]["languages"])
+```
+
 ### Other options
 
 `locale` takes one tag such as `en-US`. A list or a comma-separated string gets a 400 that names the field, such as `extra_body.locale`.
 
-`stringIndexType` takes `textElements`, `unicodeCodePoint`, or `utf16CodeUnit` and sets the unit of the span offsets in the response. LiteLLM's default response format then carries that unit in a `stringIndexType` field, except for Azure's default `textElements`. LiteLLM needs `unicodeCodePoint` or `utf16CodeUnit` to split `prebuilt-layout` Markdown into pages in the default format, so `textElements` gets a 400 there.
+`stringIndexType` takes `textElements`, `unicodeCodePoint`, or `utf16CodeUnit` and sets the unit of the span offsets in the response. LiteLLM's default response format then carries that unit in a `stringIndexType` field, except for Azure's default `textElements`. LiteLLM needs `unicodeCodePoint` or `utf16CodeUnit` to split `prebuilt-layout` Markdown into pages in the default format, so `textElements` gets a 400 there. With `drop_params` set, LiteLLM drops it instead and asks for `unicodeCodePoint`.
 
 ```bash showLineNumbers title="Locale and offset unit - cURL Request"
 curl -X POST http://localhost:4000/v1/ocr \
@@ -575,7 +597,7 @@ The response carries `"stringIndexType": "utf16CodeUnit"`.
 
 ### Invalid values and `drop_params`
 
-LiteLLM checks the shape of each value before it calls Azure, such as a page range or a single locale tag, and a value that fails the check gets a 400. With `drop_params` set in the request, on the deployment's `litellm_params`, or as `litellm.drop_params = True`, LiteLLM drops such an `extra_body` value instead and uses the top-level value for that option, or leaves the option out when there is none. It also drops an invalid top-level `outputContentFormat`, `locale`, `queryFields`, or `stringIndexType`, and `output` at either level.
+LiteLLM checks the shape of each value before it calls Azure, such as a page range or a single locale tag, and a value that fails the check gets a 400. With `drop_params` set in the request, on the deployment's `litellm_params`, or as `litellm.drop_params = True`, LiteLLM drops such an `extra_body` value instead and uses the top-level value for that option, or leaves the option out when there is none. It also drops an invalid top-level `outputContentFormat`, `locale`, `queryFields`, or `stringIndexType`, and `output` at either level. An invalid top-level `pages` or `features` still gets a 400 with `drop_params` set, even when `extra_body` sets a valid value for it.
 
 A value with the right shape that Azure itself rejects, such as an unknown feature name or locale, still gets Azure's own 400 with `drop_params` set.
 
