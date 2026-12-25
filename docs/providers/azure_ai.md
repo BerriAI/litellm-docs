@@ -135,7 +135,7 @@ response = completion(
 | `https://<resource>.services.ai.azure.com/openai/v1` | `/openai/v1/chat/completions` |
 | `https://<resource>.services.ai.azure.com/api/projects/<project>` | `/api/projects/<project>/openai/v1/chat/completions` |
 
-On a project endpoint LiteLLM sends no `api-version`, because that route rejects every value. It sends the key as `Authorization: Bearer`, so `api_key` can hold an API key or a Microsoft Entra token. With no `api_key`, every route in the table gets an Entra token on its own, as [Keyless auth with Microsoft Entra ID](#keyless-auth-with-microsoft-entra-id) describes. A service principal gets a token for `https://ai.azure.com/.default` unless `azure_scope` or `AZURE_SCOPE` sets another scope. A gateway in front of a project works too, as long as its path ends at `/api/projects/<project>` or goes on with `/openai`, `/models`, or `/v1`. LiteLLM keeps the gateway's query parameters, such as `subscription-key`, and drops only `api-version`.
+On a project endpoint LiteLLM sends no `api-version`, because that route rejects every value. It sends the key as `Authorization: Bearer`, so `api_key` can hold an API key or a Microsoft Entra token. With no `api_key`, every route in the table uses an Entra token from the credentials [Keyless auth with Microsoft Entra ID](#keyless-auth-with-microsoft-entra-id) lists. A service principal gets a token for `https://ai.azure.com/.default` unless `azure_scope` or `AZURE_SCOPE` sets another scope. A gateway in front of a project works too, as long as its path ends at `/api/projects/<project>` or goes on with `/openai`, `/models`, or `/v1`. LiteLLM keeps the gateway's query parameters, such as `subscription-key`, and drops only `api-version`.
 
 On a resource `/openai/v1` endpoint LiteLLM sends the key in the `api-key` header and passes through any `api_version` you set, such as `preview`.
 
@@ -165,7 +165,7 @@ LiteLLM sends the request to `https://my-resource.services.ai.azure.com/api/proj
 
 When an entry has no `api_key` and the proxy's environment holds no Azure key (`AZURE_AI_API_KEY`, `AZURE_API_KEY`, or `AZURE_OPENAI_API_KEY`), LiteLLM signs `azure_ai/` chat completions, Responses, and Claude requests with a Microsoft Entra ID token. This works for OpenAI and other models the same way it does for [Claude on Foundry](./azure/azure_anthropic.md), so a proxy on AKS or an Azure VM can call Foundry with its workload identity or managed identity and no Foundry key.
 
-The smallest config turns on `enable_azure_ad_token_refresh`, which picks the credential from the environment. A workload identity is used when `AZURE_FEDERATED_TOKEN_FILE` is set, as AKS sets it, and a user-assigned managed identity when only `AZURE_CLIENT_ID` is set. Otherwise LiteLLM uses `DefaultAzureCredential`, which finds a system-assigned managed identity or an `az login` session. Set `AZURE_CREDENTIAL` to `DefaultAzureCredential`, `ManagedIdentityCredential`, or `ClientSecretCredential` to force one.
+The smallest config turns on `enable_azure_ad_token_refresh`, which picks the credential from the environment. A workload identity is used when `AZURE_FEDERATED_TOKEN_FILE` is set, as AKS sets it, and a user-assigned managed identity when only `AZURE_CLIENT_ID` is set. Otherwise LiteLLM uses `DefaultAzureCredential`, which finds a system-assigned managed identity or an `az login` session. Set `AZURE_CREDENTIAL` to force one, such as `DefaultAzureCredential`. `ManagedIdentityCredential` there needs `AZURE_CLIENT_ID`, and `ClientSecretCredential` needs all three service principal variables.
 
 ```yaml
 model_list:
@@ -195,6 +195,9 @@ model_list:
     litellm_params:
       model: azure_ai/<deployment>
       api_base: https://<resource>.services.ai.azure.com/openai/v1
+
+litellm_settings:
+  enable_azure_ad_token_refresh: true
 ```
 
 Use this `api_base` when chat on the resource root answers `400 Unknown model` (`code: unknown_model`) for a deployment, or when the identity holds only Cognitive Services OpenAI User, as the role table below shows.
@@ -205,13 +208,13 @@ Use this `api_base` when chat on the resource root answers `400 Unknown model` (
 |---|---|---|---|
 | Workload identity, managed identity, or `az login` | Nothing | What the identity sets, such as `AZURE_CLIENT_ID` and `AZURE_FEDERATED_TOKEN_FILE` on AKS | Yes |
 | Service principal | `tenant_id`, `client_id`, `client_secret` | `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` | No |
-| A token you fetched yourself | `azure_ad_token` | `AZURE_AD_TOKEN` | No |
+| A token you fetched yourself | `azure_ad_token` | `AZURE_AD_TOKEN` | No, and the flag overrides it |
 
-LiteLLM cannot refresh a token you pass in, so requests fail once it expires. Before v1.110.0 (v1.108.16 on the 1.108 LTS line), an `azure_ad_token` on the entry also answers 400 on chat, so use a service principal there on older versions. The [Azure OpenAI page](./azure/azure.md#entra-id---use-tenant_id-client_id-client_secret) covers the other forms, an OIDC federated token and a username with a password.
+LiteLLM cannot refresh a token you pass in, so requests fail once it expires. Before v1.110.0 (v1.108.16 on the 1.108 LTS line), an `azure_ad_token` on the entry also answers 400 on chat, so use a service principal there on older versions. [Workload identity credentials](../proxy/model_management.md#workload-identity-credentials) covers an OIDC federated token in `azure_ad_token`, and the [Azure OpenAI page](./azure/azure.md#entra-id---use-client_id-username-password) covers a username with a password.
 
 ### Which credential wins
 
-An `api_key` on the entry always wins. From v1.115.0, Entra credentials on the entry itself, `azure_ad_token` or all three of `tenant_id`, `client_id`, and `client_secret`, come next and win over every key in the environment. Otherwise a key in the proxy's environment wins over `DefaultAzureCredential`, `AZURE_AD_TOKEN`, and a service principal set only in the environment. `AZURE_AI_API_KEY` wins that way on chat completions and Responses, and `AZURE_API_KEY` and `AZURE_OPENAI_API_KEY`, the [Azure OpenAI](./azure/azure.md) provider's keys, win on chat completions and Claude. So leave all three unset on a keyless proxy, and give any `azure/` entries on the same proxy their key with `api_key: os.environ/<your variable>`.
+An `api_key` on the entry always wins. From v1.115.0, Entra credentials on the entry itself, `azure_ad_token` or all three of `tenant_id`, `client_id`, and `client_secret`, come next and win over every key in the environment. While `enable_azure_ad_token_refresh` is on, though, LiteLLM drops an entry's `azure_ad_token` and uses the machine's identity instead, so on a proxy that turns the flag on give such an entry a service principal. Otherwise a key in the proxy's environment wins over `DefaultAzureCredential`, `AZURE_AD_TOKEN`, and a service principal set only in the environment. `AZURE_AI_API_KEY` wins that way on chat completions and Responses, and `AZURE_API_KEY` and `AZURE_OPENAI_API_KEY`, the [Azure OpenAI](./azure/azure.md) provider's keys, win on chat completions and Claude. So leave all three unset on a keyless proxy, and give any `azure/` entries on the same proxy their key with `api_key: os.environ/<your variable>`.
 
 ### Role the identity needs
 
