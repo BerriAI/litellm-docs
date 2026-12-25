@@ -268,6 +268,7 @@ Configure which search provider to use. LiteLLM supports multiple search provide
 | **SearchAPI.io** | `searchapi` | `SEARCHAPI_API_KEY` |
 | **Microsoft Web IQ** | `webiq` | `WEBIQ_API_KEY` |
 | **Seltz** | `seltz` | `SELTZ_API_KEY` |
+| **TinyFish** | `tinyfish` | `TINYFISH_API_KEY` |
 
 See [Search Providers Documentation](../search/index.md) for full setup instructions.
 
