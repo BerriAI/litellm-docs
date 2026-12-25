@@ -341,7 +341,7 @@ Otherwise they are dropped with no error, so the request is answered as if it se
 
 A `cache_params` setting with `"enabled": true` in the metadata of the key, its user, or its team
 (the team's Response cache setting in the Admin UI) turns caching on without `use-cache`, even on a
-`default_off` proxy. On such a proxy with an exact cache, a key with `no-cache` or
+`default_off` proxy. <SinceVersion v="1.113.0" /> On such a proxy with an exact cache, a key with `no-cache` or
 `"use-cache": false` still stays out. With a semantic cache the setting wins over the key's
 `"use-cache": false`, and a key with only `no-cache` still writes its responses. On a `default_on`
 proxy the setting changes nothing for those keys. A key with both `no-cache` and `no-store` stays out
