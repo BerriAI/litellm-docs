@@ -1241,7 +1241,7 @@ This is useful when you have multiple regional copies of the same model (e.g. Az
 - Exclusions accumulate across hops: each retry adds the previous failure to the exclusion set, so a deployment that just failed is never picked again in the same request chain.
 - Capped by `max_fallbacks` (default `5`).
 - Not triggered for `ContextWindowExceededError` or `ContentPolicyViolationError`, which keep their dedicated fallback paths.
-- Sync calls fail over too for chat completions (streaming included), text completions, embeddings, image generation, and responses, so `router.completion()` behaves the same way as `router.acompletion()`. The sync OCR, search, video, container, and vector store calls make a single attempt, so they never fail over.
+- Sync calls fail over the same way as async ones for chat completions (streaming included), embeddings and image generation <SinceVersion v="1.110.0" />, responses and Google GenAI `generate_content` and `generate_content_stream` <SinceVersion v="1.111.0" />, and text completions <SinceVersion v="1.116.0" />. The other sync calls (OCR, search, video, container, vector store, decisions, extraction, and systemone) never fail over.
 - Cooldowns still apply: a deployment that crosses `allowed_fails` is cooled down independently of weighted failover.
 
 **Order vs. weight**
