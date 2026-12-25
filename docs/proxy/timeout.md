@@ -121,6 +121,12 @@ $ litellm --config /path/to/config.yaml
 </TabItem>
 </Tabs>
 
+:::note
+
+A file upload or batch create that times out is not sent again <SinceVersion v="1.113.0" />, whatever `num_retries` or `max_retries` say, since the provider may already have it. See [File and batch creates that time out are sent once](./reliability.md#file-and-batch-creates-that-time-out-are-sent-once).
+
+:::
+
 ### Per Service Tier Timeouts
 
 A deployment can give requests that are asking for a specific `service_tier` their own timeout. OpenAI's `flex` tier is slower than the default tier so a `timeout` sized for standard traffic will cut flex requests off too early. Set `timeout_by_service_tier` and `stream_timeout_by_service_tier` under `litellm_params`, keyed by tier name:
