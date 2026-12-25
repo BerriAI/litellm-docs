@@ -39,10 +39,16 @@ walk](../img/reliability-2.svg)
 
 A failure is not worth retrying in these cases.
 
-- a context window error when `context_window_fallbacks` is set, or a content
-  policy error when `content_policy_fallbacks` is set, because a fallback will
-  do better than another deployment of the same model
-- a 4xx status other than 401, 403, 408, 409 and 429
+- a context window error, unless `enable_pre_call_checks` is on and no
+  `context_window_fallbacks` chain matches the group. The retry then goes only
+  to deployments of another model, or of the same model with a larger
+  `max_input_tokens`, since the rest would refuse the same prompt. See [Retry
+  the group before falling
+  back](../../proxy/reliability.md#retry-the-group-before-falling-back)
+- a content policy error when `content_policy_fallbacks` is set, because a
+  fallback will do better than another deployment of the same model
+- a 4xx status other than 401, 403, 408, 409 and 429, apart from the context
+  window retry above
 - a not found error
 - a rate limit when no healthy deployment is left and fallbacks exist
 - an auth or permission error in a group with a single deployment
@@ -69,7 +75,12 @@ Router(
 ```
 
 A policy's count for the failure's kind wins over `num_retries`, unless the
-request itself turned retries off with `num_retries=0`.
+request itself turned retries off with `num_retries=0`. A context window error
+reads `BadRequestErrorRetries`, else `DefaultRetries`. A policy that sets either
+one decides that error's retries in place of the context window rule above, so a
+retry can land on another deployment of the model that refused, and
+`BadRequestErrorRetries: 0` turns them off. A policy that sets neither leaves the
+context window rule as it is.
 
 ## Fallbacks
 
@@ -108,7 +119,7 @@ fallback checks allow group B, and B answers with a
 With `fallbacks=[{"A": ["B"]}]`, `context_window_fallbacks=[{"A": ["A-long"]}]`
 and `num_retries=2`, a 503 from A is retried twice in A, then the request goes
 to B with two retries of its own. A context window error from A is not retried
-at all, since a context window fallback exists. The request goes straight to
+at all, since A has a context window chain. The request goes straight to
 A-long.
 
 ### Order fallbacks
@@ -118,8 +129,9 @@ walks down the orders inside the same group before it leaves the group. With
 `order: 1` PTU deployments and an `order: 2` pay-as-you-go deployment, a 429 on
 the PTU tier sends the request to pay-as-you-go in the same group, and only then
 to the group's configured fallbacks. Each order level gets its own retry loop. A
-context window or content policy error skips the order walk, since a lower
-priority deployment of the same model would fail in the same way.
+context window or content policy error walks the orders too, unless a
+`context_window_fallbacks` or `content_policy_fallbacks` chain matches the group.
+A matching chain takes the error straight to its targets.
 
 ### Weighted failover
 
@@ -128,7 +140,7 @@ excluded and the router picks again among the group's remaining deployments that
 are not cooling down, before any configured fallback runs. This spreads a
 failing deployment's traffic over its healthy siblings, by their weights,
 instead of sending it to another group. Context window and content policy errors
-skip weighted failover for the same reason as above.
+skip weighted failover.
 
 ## Streams
 
