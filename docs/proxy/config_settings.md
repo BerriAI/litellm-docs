@@ -1357,7 +1357,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | HIDDENLAYER_CLIENT_SECRET | Client secret for HiddenLayer SaaS authentication
 | HUGGINGFACE_API_BASE | Base URL for Hugging Face API
 | HUGGINGFACE_API_KEY | API key for Hugging Face API
-| HUGGINGFACE_TOKENIZER_LOAD_RETRY_SECONDS | Seconds a failed load of a built-in Hugging Face tokenizer (such as the Llama tokenizer download) is remembered before token counting tries it again. Counts use tiktoken until then. From 1 to 86400, and a value outside that range falls back to the default. Default is 60
+| HUGGINGFACE_TOKENIZER_LOAD_RETRY_SECONDS | <SinceVersion v="1.109.0" /> Seconds a failed load of a built-in Hugging Face tokenizer (such as the Llama tokenizer download) is remembered before token counting tries it again. Counts use tiktoken until then. From 1 to 86400, and a value outside that range falls back to the default. Default is 60
 | HUMANLOOP_PROMPT_CACHE_TTL_SECONDS | Time-to-live in seconds for cached prompts in Humanloop. Default is 60
 | IAM_TOKEN_DB_AUTH | Set to `True` to authenticate PostgreSQL on Amazon RDS or Amazon Aurora with a short-lived IAM token. LiteLLM generates and refreshes the token with boto3. This option does not support Google Cloud SQL; use the Cloud SQL Auth Proxy with `--auto-iam-authn` instead. Cannot be combined with `AZURE_POSTGRESQL_AUTH`. Requires `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_USER`, and `DATABASE_NAME`. For ECS task-role setup and restart behavior, see [`--iam_token_db_auth`](./cli#--iam_token_db_auth). |
 | IBM_GUARDRAILS_API_BASE | Base URL for IBM Guardrails API
