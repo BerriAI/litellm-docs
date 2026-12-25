@@ -11,7 +11,7 @@ import TabItem from '@theme/TabItem';
 LiteLLM supports OpenAI Chat + Embedding calls.
 
 :::tip
-**We recommend using `litellm.responses()` / Responses API** for the latest OpenAI models (GPT-6, GPT-5.6, GPT-5.5 Pro, etc.)
+**We recommend using `litellm.responses()` / Responses API** for the latest OpenAI models (GPT-6, GPT-5.6, GPT-5.5 Pro etc.)
 :::
 
 For Fast mode on supported OpenAI models and Ultrafast on GPT-6 Astra, see [Fast & Ultrafast mode](./openai/ultrafast.md) for Admin UI setup, gateway configuration, and request examples.
@@ -231,7 +231,7 @@ Only proxy admins can set these fields on a deployment or a credential, since th
 
 ### OpenAI Chat Completion Models
 
-OpenAI shuts down `gpt-4o`, `gpt-4o-2024-08-06`, `gpt-4o-mini`, `gpt-4o-mini-2024-07-18`, `gpt-4.1`, and `gpt-4.1-mini` on 2027-01-14, and `gpt-5.1` on 2027-04-01. OpenAI's [deprecations page](https://developers.openai.com/api/docs/deprecations) lists the replacement for each.
+OpenAI turns off `gpt-4o`, `gpt-4o-2024-08-06`, `gpt-4o-mini`, `gpt-4o-mini-2024-07-18`, `gpt-4.1`, and `gpt-4.1-mini` on 2027-01-14 and `gpt-5.1` on 2027-04-01. OpenAI's [deprecations page](https://developers.openai.com/api/docs/deprecations) lists the replacement for each.
 
 | Model Name            | Function Call                                                   |
 |-----------------------|-----------------------------------------------------------------|
