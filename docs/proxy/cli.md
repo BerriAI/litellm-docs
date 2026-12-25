@@ -546,7 +546,7 @@ A read replica takes the same key under `database.reader`, and it requires the w
 ### --test_async
    - **Default:** `False`
    - **Type:** `bool` (Flag)
-   - Calls async endpoints `/queue/requests` and `/queue/response`.
+   - No-op flag kept for backwards compatibility. The CLI ignores it, so `litellm --test_async` starts a proxy like a plain `litellm`.
    - **Usage:** 
      ```shell
      litellm --test_async
@@ -555,7 +555,7 @@ A read replica takes the same key under `database.reader`, and it requires the w
 ### --num_requests
    - **Default:** `10`
    - **Type:** `int`
-   - Number of requests to hit async endpoint with (used with `--test_async`).
+   - No-op option kept for backwards compatibility. The CLI ignores it.
    - **Usage:** 
      ```shell
      litellm --test_async --num_requests 100
