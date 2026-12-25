@@ -1,6 +1,17 @@
 [
   {
     "folders": [
+      "v1.114.3"
+    ],
+    "title": "LiteLLM v1.114.3 fixes Claude tool calls and the pip Admin UI",
+    "points": [
+      "Multi-step Claude tool calls stop returning 400 `Invalid signature in thinking block` on Anthropic and AWS Bedrock.",
+      "`/ui` works again on pip installs, which returned 404 since v1.114.0.",
+      "Before you upgrade with both the spend-log collector sidecar and built-in PgBouncer on, make sure `DATABASE_URL` has a password."
+    ]
+  },
+  {
+    "folders": [
       "v1.108.35"
     ],
     "title": "LiteLLM v1.108.35 (LTS) fixes guardrails and updates PgBouncer to 1.26.2",
@@ -220,17 +231,6 @@
       "Scheduled catalog prices now apply at their effective time without a restart, and invalid scheduled or custom prices fall back to a valid rate.",
       "Codex can hide MCP tool schemas behind `tool_search` on Claude routes, and on Gemini routes that set `supports_search_tool`.",
       "Failed Vertex batches report the job's error instead of `errors: null`, and Bedrock Invoke works for Qwen3 and the new Mistral models."
-    ]
-  },
-  {
-    "folders": [
-      "v1.112.3"
-    ],
-    "title": "LiteLLM v1.112.3 fixes verify-ca database connections and spend writes",
-    "points": [
-      "Keyed requests no longer return 503 `no_db_connection` when the database URL uses `sslmode=verify-ca`, broken since v1.112.0.",
-      "`sslmode=verify-ca` keeps checking only the certificate chain after an IAM or Entra token refresh.",
-      "Proxy fleets sharing one Postgres no longer run out of connections while writing spend, broken since v1.111.0."
     ]
   }
 ]
