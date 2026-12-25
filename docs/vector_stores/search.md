@@ -395,15 +395,15 @@ A structured data store returns each record under `attributes.structData`.
 
 <SinceVersion v="1.111.0" />
 
-Send `query_image` in place of `query` to search a store with an image. Only Bedrock Knowledge Bases support it, and only a knowledge base built on a multimodal embedding model such as Amazon Nova Multimodal Embeddings. On the 1.108.x LTS line, the v1.108.7 patch and later carry it, while v1.109 and v1.110 do not. {/* keep-version-note */}
+Send `query_image` in place of `query` to search a store with an image, first in `v1.111.0-rc.1`. Only Bedrock Knowledge Bases support it, and only one built on Amazon Nova Multimodal Embeddings, the one embedding model AWS supports for image queries. On the 1.108.x LTS line, the v1.108.7 patch and later carry it, while v1.109 and v1.110 do not. {/* keep-version-note */}
 
 `query_image` is a base64 image with three fields.
 
 | Field | Value |
 |-------|-------|
 | `type` | `"base64"` |
-| `media_type` | `"image/jpeg"`, `"image/png"`, `"image/gif"`, or `"image/webp"` |
-| `data` | The base64-encoded image, with no `data:image/...;base64,` prefix |
+| `media_type` | `"image/jpeg"`, `"image/png"`, `"image/gif"`, or `"image/webp"`, matching the image bytes, since LiteLLM sends it to Bedrock as the image format |
+| `data` | The base64-encoded image, with no `data:image/...;base64,` prefix. Bedrock takes at most 5,242,880 characters, about a 3.9 MB image |
 
 Leave `query` out or send it as an empty string. A request with text in `query` and a `query_image` answers 400, since Bedrock searches with either a text or an image, never both.
 
@@ -421,18 +421,19 @@ vector_store_registry:
       aws_region_name: us-east-1
 ```
 
-Then search it with a JPEG.
+Then search it with a JPEG. The request body goes in a file, since a photo's base64 is too long to pass on curl's command line.
 
 ```bash showLineNumbers title="Search by image via curl"
-IMAGE_B64=$(base64 < red-circle.jpg | tr -d '\n')
+{
+  printf '{"query_image": {"type": "base64", "media_type": "image/jpeg", "data": "'
+  base64 < red-circle.jpg | tr -d '\n'
+  printf '"}, "max_num_results": 2}'
+} > search.json
 
 curl -L -X POST 'http://0.0.0.0:4000/v1/vector_stores/YOUR_KNOWLEDGE_BASE_ID/search' \
 -H 'Content-Type: application/json' \
 -H "Authorization: Bearer $LITELLM_API_KEY" \
--d '{
-  "query_image": {"type": "base64", "media_type": "image/jpeg", "data": "'"$IMAGE_B64"'"},
-  "max_num_results": 2
-}'
+-d @search.json
 ```
 
 </TabItem>
@@ -529,6 +530,8 @@ An image search returns each image it matches as an `image` content item, with `
 }
 ```
 
+Each hit's `file_id` and `filename` name its source file <SinceVersion v="1.114.0" />. Earlier releases, and LTS releases before v1.108.22, can name every hit `bedrock-kb-document-<data source id>` instead, as they do for this knowledge base, so the examples above print the same name for every image there. {/* keep-version-note */}
+
 A text search on the same knowledge base returns only `text` items. Bedrock still ranks the images against the text, and LiteLLM leaves them out, so a text search can return fewer hits than `max_num_results`.
 
 ### Errors and `drop_params`
@@ -541,8 +544,12 @@ A text search on the same knowledge base returns only `text` items. Bedrock stil
 | A raw Bedrock `retrievalQuery` or `retrieval_query`, at the top level or in `extra_body` | 400 `bedrock vector stores do not take retrievalQuery` | LiteLLM drops it and searches with `query` or `query_image` |
 | `query_image` on a store that is not a Bedrock Knowledge Base | 400 `<provider> vector stores do not support query_image` | LiteLLM drops the image and runs a text search with `query`. With no `query` it answers 400 |
 | A `media_type` outside the four above, or `data` that is not base64 | 400 `Invalid query_image` | The same 400 |
+| A `media_type` that does not match the image bytes | Bedrock's 400 `Invalid input or configuration provided` | The same 400 |
+| `data` longer than 5,242,880 characters | Bedrock's 400 `Member must have length less than or equal to 5242880` | The same 400 |
 | `query_image` on a knowledge base with a text-only embedding model | Bedrock's 400 `Image input is only supported for multimodal embedding models` | The same 400 |
 | Neither `query` nor `query_image` | 400 | The same 400 |
+
+A knowledge base registered with [`fallbacks`](#fallbacks) skips the `retrievalQuery` check. LiteLLM ignores a raw `retrievalQuery` or `retrieval_query` there and searches with `query` or `query_image` as if it were not sent, and a `retrievalQuery` inside `extra_body` answers 400 `'extra_body' is owned by the vector store registration`, with or without `drop_params`.
 
 ## Fallbacks
 
