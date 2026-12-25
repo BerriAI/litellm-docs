@@ -168,6 +168,8 @@ curl --fail-with-body -sS -X POST "$LITELLM_API_BASE/key/delete" \
   --data-binary @-
 ```
 
+The response's `deleted_keys` lists only the keys that were found and deleted. If you send several keys and one does not exist, the call still returns HTTP 200 and leaves that key out of `deleted_keys`, so compare the list with what you sent. If none of the keys exist, the call returns HTTP 404. The same applies when you delete by `key_aliases`.
+
 Repeat the completion request from step 4. It must now fail authentication. If you run multiple replicas, test that each rejects the key. The team and model remain available to other applications.
 
 ## When YAML and API changes meet
