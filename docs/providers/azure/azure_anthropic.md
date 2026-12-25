@@ -68,6 +68,7 @@ os.environ["AZURE_SCOPE"] = "https://cognitiveservices.azure.com/.default"
 ### Basic Completion
 
 ```python
+import os
 from litellm import completion
 
 # Set environment variables

@@ -695,7 +695,7 @@ SAMPLING_FREE_ROLES = (
         re.compile(r"\{\{\s*(?:anthropic|anthropic_large)\s*\}\}"),
         "Anthropic",
         "{{anthropic}} and {{anthropic_large}}",
-        "Claude models that answer 400 to a temperature other than 1 and to top_p, top_k, presence_penalty or "
+        "Claude models that answer 400 to a temperature other than 1 and to top_p, presence_penalty or "
         "frequency_penalty",
         re.compile(r"(?!x)x"),
     ),

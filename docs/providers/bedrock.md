@@ -123,7 +123,7 @@ Here's how to call Bedrock with the LiteLLM Proxy Server
 
 ```yaml
 model_list:
-  - model_name: bedrock-claude-sonnet-4-5
+  - model_name: bedrock-claude-v1
     litellm_params:
       model: bedrock/us.anthropic.{{anthropic}}
       aws_access_key_id: os.environ/AWS_ACCESS_KEY_ID
@@ -1663,6 +1663,7 @@ LiteLLM supports Bedrock [cross-region inferencing](https://docs.aws.amazon.com/
 <TabItem value="sdk" label="SDK">
 
 ```python
+import litellm
 from litellm import completion 
 import os 
 
@@ -1676,7 +1677,7 @@ litellm.set_verbose = True # SEE RAW REQUEST
 
 response = completion(
     model="bedrock/us.anthropic.{{anthropic}}",
-    messages=messages,
+    messages=[{"role": "user", "content": "Hello, how are you?"}],
     max_tokens=10,
 )
 
