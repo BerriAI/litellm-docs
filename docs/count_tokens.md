@@ -352,20 +352,20 @@ The proxy loads the cost map from GitHub at startup and on `/reload/model_cost_m
 
 ### Tokenizer for a custom-named deployment
 
-A local count uses the tokenizer of the model that the deployment serves. If the name in `litellm_params.model` doesn't map to a local tokenizer (e.g. an Azure AI Foundry deployment called `azure_ai/my-flash`), the proxy reads `base_model` from `model_info`, then from `litellm_params`, and counts with the tokenizer of that model. Prior to v1.112.0 only an OpenAI `base_model` changed the tokenizer, so a deployment like that counted with tiktoken. <SinceVersion v="1.112.0" /> This applies to every local count on `/utils/token_counter`, `/v1/messages/count_tokens`, `/v1/responses/input_tokens` and Google `:countTokens`.
+A local count uses the tokenizer of the model that the deployment serves. If the name in `litellm_params.model` doesn't map to a local tokenizer (e.g. an Azure AI Foundry deployment called `azure_ai/my-flash`), the proxy reads `base_model` from `model_info`, then from `litellm_params`, and counts with the tokenizer of that model. Prior to v1.112.0 only an OpenAI or Kimi K3 `base_model` changed the tokenizer, so a deployment like that counted with tiktoken. <SinceVersion v="1.112.0" /> This applies to every local count on `/utils/token_counter`, `/v1/messages/count_tokens`, `/v1/responses/input_tokens` and Google `:countTokens`.
 
 The proxy drops everything before the first `/` of `base_model` and matches the rest of the name:
 
 | Rest of the name | Example `base_model` | Tokenizer | Download |
 |------------------|----------------------|-----------|----------|
-| Contains `deepseek-v3` or `deepseek-v4`, or is `deepseek-chat` or `deepseek-reasoner` | `azure_ai/deepseek-v4-flash` | DeepSeek | None, it ships with LiteLLM |
+| Contains `deepseek-v3` or `deepseek-v4` (with `.` or `_` also accepted in place of the `-`), or is `deepseek-chat`, `deepseek-reasoner` or `deepseek-flash` | `azure_ai/deepseek-v4-flash` | DeepSeek | None, it ships with LiteLLM |
 | A Claude 4 or newer name from the Anthropic API | `anthropic/claude-sonnet-4-5` | Anthropic | None, it ships with LiteLLM |
 | Contains `llama-2` or `llama-3` | `hosted_vllm/meta-llama/Llama-3.3-70B-Instruct` | Llama | From `huggingface.co` |
 | An OpenAI or Azure OpenAI model | `azure/gpt-4o` | The tiktoken encoding of that model | None |
 
-Any other name keeps the deployment on tiktoken. That includes Bedrock and Vertex AI Claude ids (e.g. `bedrock/us.anthropic.claude-sonnet-4-5-20250929-v1:0`), Claude 3.x, Bedrock Llama ids (e.g. `bedrock/meta.llama3-3-70b-instruct-v1:0`), DeepSeek R1 and Cohere models. Write `base_model` with its provider prefix anyway, since the built-in framing values come from the cost map entry of the full name. A Bedrock Kimi K3 `base_model` (e.g. `bedrock/us.moonshotai.kimi-k3`) also counts with the Kimi K3 tokenizer, which comes from its cost map entry and downloads from `huggingface.co`.
+Any other name keeps the deployment on tiktoken. That includes Bedrock and Vertex AI Claude ids (e.g. `bedrock/us.anthropic.claude-sonnet-4-5-20250929-v1:0`), Claude 3.x, Bedrock Llama ids (e.g. `bedrock/meta.llama3-3-70b-instruct-v1:0`), DeepSeek R1 and Cohere models. Write `base_model` with its provider prefix anyway, since the built-in framing values come from the cost map entry of the full name. A Bedrock Kimi K3 `base_model` (e.g. `bedrock/us.moonshotai.kimi-k3`) has counted with the Kimi K3 tokenizer since v1.107.0, through its cost map entry, and that tokenizer also downloads from `huggingface.co`.
 
-If the deployment's own model already maps to a tokenizer in the table, the proxy keeps it and reads `base_model` only when that names an OpenAI model. A `custom_tokenizer` in `model_info` wins over both names.
+If the deployment's own model is a DeepSeek, Claude or Llama name from the table, the proxy keeps that tokenizer and reads `base_model` only when it names an OpenAI model. A deployment named after an OpenAI model (e.g. `openai/gpt-4o`) still takes a DeepSeek, Claude or Llama `base_model`. A `custom_tokenizer` in `model_info` wins over both names.
 
 ```yaml
 model_list:
@@ -391,9 +391,9 @@ curl -X POST "http://localhost:4000/v1/messages/count_tokens" \
 
 A deployment named `azure_ai/deepseek-v4-flash` gives the same count. Without `base_model` the same request comes in at 29 tokens as the proxy counts it with tiktoken.
 
-A Llama `base_model` makes the first count on each worker download the tokenizer from `huggingface.co`. That count waits at most 5 seconds. If the download hasn't finished by then, the count uses tiktoken as it did before v1.112.0, and the download carries on in the background for the later counts. Deployments whose `base_model` maps to the same tokenizer share one download. If the download fails, counts use tiktoken and the proxy tries the download again after 60 seconds (`HUGGINGFACE_TOKENIZER_LOAD_RETRY_SECONDS`).
+A Llama `base_model` makes the first count on each worker download the tokenizer from `huggingface.co`. That count waits at most 5 seconds. If the download hasn't finished by then, the count uses tiktoken as it did before v1.112.0, and the download carries on in the background for the later counts. Deployments whose `base_model` maps to the same tokenizer share one download. If the download fails, counts use tiktoken and the proxy tries the download again after 60 seconds, which you can change with `HUGGINGFACE_TOKENIZER_LOAD_RETRY_SECONDS`.
 
-A Llama `base_model` therefore adds a request to `huggingface.co` that the proxy didn't make before v1.112.0, so plan for it on a locked-down network. With any of these settings a Llama `base_model` counts with tiktoken and downloads nothing. `HF_HUB_OFFLINE=1` in the environment of the proxy stops only the Hugging Face downloads and keeps the DeepSeek and Claude tokenizers. `litellm_settings.disable_hf_tokenizer_download: true` also moves the DeepSeek and Claude tokenizers to tiktoken. `LITELLM_OFFLINE_MODE=true` keeps the DeepSeek and Claude tokenizers but also freezes the cost map and stops the other requests in [Outbound requests](./proxy/outbound_requests.md).
+A Llama `base_model` therefore adds a request to `huggingface.co` that the proxy didn't make before v1.112.0, so plan for it on a locked-down network. With any of these settings a Llama `base_model` counts with tiktoken and downloads nothing. `HF_HUB_OFFLINE=1` in the environment of the proxy stops only the Hugging Face downloads and keeps the DeepSeek and Claude tokenizers, but a deployment whose `custom_tokenizer` isn't already in the Hugging Face cache then returns a 500 on every count. `litellm_settings.disable_hf_tokenizer_download: true` also moves the DeepSeek and Claude tokenizers to tiktoken. `LITELLM_OFFLINE_MODE=true` keeps the DeepSeek and Claude tokenizers but also freezes the cost map and stops the other requests in [Outbound requests](./proxy/outbound_requests.md).
 
 ### xAI grok models
 
