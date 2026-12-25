@@ -15,13 +15,13 @@ request with a `cache` object in the body, per virtual key with key metadata, an
 
 ## Dynamic Cache Controls
 
-| Parameter   | Type             | Description                                                                       |
-| ----------- | ---------------- | --------------------------------------------------------------------------------- |
-| `ttl`       | _Optional(int)_  | Will cache the response for the user-defined amount of time (in seconds)          |
-| `s-maxage`  | _Optional(int)_  | Will only accept cached responses that are within user-defined range (in seconds) |
-| `no-cache`  | _Optional(bool)_ | When true, bypasses the cache lookup and fetches a fresh response.                |
-| `no-store`  | _Optional(bool)_ | Will not cache the response                                                       |
-| `namespace` | _Optional(str)_  | Will cache the response under a user-defined namespace                            |
+| Parameter   | Type             | Description                                                                                                 |
+| ----------- | ---------------- | ----------------------------------------------------------------------------------------------------------- |
+| `ttl`       | _Optional(int)_  | Will cache the response for the user-defined amount of time (in seconds)                                    |
+| `s-maxage`  | _Optional(int)_  | Will only accept cached responses that are within user-defined range (in seconds)                           |
+| `no-cache`  | _Optional(bool)_ | When true, skips the cache lookup and fetches a fresh response. The response is still written to the cache. |
+| `no-store`  | _Optional(bool)_ | When true, the response is not written to the cache                                                         |
+| `namespace` | _Optional(str)_  | Will cache the response under a user-defined namespace                                                      |
 
 Each cache parameter can be controlled on a per-request basis. Here are examples for each parameter:
 
@@ -119,7 +119,7 @@ curl http://localhost:4000/v1/chat/completions \
 
 ### `no-cache`
 
-Force a fresh response, bypassing the cache.
+Skip the cache lookup and get a fresh response. The fresh response is still written to the cache, so set `no-store` as well to keep the request out of the cache entirely.
 
 <Tabs>
 <TabItem value="openai" label="OpenAI Python SDK">
@@ -305,18 +305,27 @@ Some HTTP clients send `Cache-Control: no-cache` on every request by default (Po
 
 Set the `cache` field in a virtual key's metadata and the proxy applies it to every request made
 with that key, so clients need no changes. This is the usual way to keep one class of traffic out of
-the cache while leaving it on everywhere else.
+the cache while leaving it on everywhere else. Set both `no-cache` and `no-store` for that, since
+`no-cache` alone only skips cache reads and the key's responses are still written to the cache.
 
 ```shell
 curl http://localhost:4000/key/generate \
   -H "Authorization: Bearer $LITELLM_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "metadata": {"cache": {"no-cache": true}}
+    "metadata": {"cache": {"no-cache": true, "no-store": true}}
   }'
 ```
 
 Supported key-level cache controls: `ttl`, `s-maxage`, `no-cache`, `no-store`.
+
+When a key sets `cache`, the request's own cache controls, from the body's `cache` field or the
+`Cache-Control` header, count only when the request opts in with `"use-cache": true`. <SinceVersion v="1.111.0" />
+The key's controls are then added on top and win when both set the same control. A request that
+does not send `"use-cache": true` has its cache controls dropped, and only the key's apply. A key
+with `"no-cache": true` or `"use-cache": false` drops the request's controls and its `use-cache`
+too, so on a [`default_off`](#set-caching-default-off-opt-in-only) proxy that key's requests are
+never cached.
 
 ## Per-model cache controls
 
@@ -381,7 +390,7 @@ This differs from `allowed_cache_controls` on a virtual key, which rejects a con
 
 ### Order of precedence
 
-Proxy-wide settings in `litellm_settings` decide whether caching is on at all and give the default `ttl`. A model's `cache` overrides those defaults for its deployment. The request's controls come next and are resolved in this order: the virtual key's metadata, then the body's `cache` field, then the `Cache-Control` header. The result overrides the model's value for each control the model allows, so a model's `allowed_response_cache_overrides` also applies to controls that come from a virtual key. No request or key setting turns caching on when it is off for the whole proxy.
+Proxy-wide settings in `litellm_settings` decide whether caching is on at all and give the default `ttl`. A model's `cache` overrides those defaults for its deployment. The request's controls come next and are resolved in this order: the virtual key's metadata, then the body's `cache` field, then the `Cache-Control` header. On a key with `cache` metadata, the body and header controls count only when the request sends `"use-cache": true`, as [per-key cache controls](#per-key-cache-controls) describes. The result overrides the model's value for each control the model allows, so a model's `allowed_response_cache_overrides` also applies to controls that come from a virtual key. No request or key setting turns caching on when it is off for the whole proxy.
 
 ## Set caching default off (opt in only)
 
@@ -438,7 +447,7 @@ curl http://localhost:4000/v1/chat/completions \
   -H "Authorization: Bearer $LITELLM_API_KEY" \
   -d '{
     "model": "{{openai_small}}",
-    "cache": {"use-cache": True}
+    "cache": {"use-cache": true},
     "messages": [
       {"role": "user", "content": "Say this is a test"}
     ]

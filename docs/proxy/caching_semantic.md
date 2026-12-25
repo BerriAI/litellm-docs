@@ -192,8 +192,10 @@ Semantic caches (`redis-semantic`, `qdrant-semantic`, `valkey-semantic`) embed t
 This works well for single-shot prompts, but it is a poor fit for multi-turn or agentic workloads (coding agents, tool-calling loops, any client that resends the whole conversation each turn). Each new turn is the previous request plus a small appended delta, so consecutive turns are nearly identical text and their embeddings are ~0.99 similar. At any practical threshold, every turn matches the previous turn's cached entry and the client replays a stale response, which typically shows up as an agent repeating the same tool call over and over. Raising `similarity_threshold` does not reliably fix this. Assistant `tool_calls` are also not part of the embedded text, which makes consecutive agent turns even harder to tell apart.
 
 The recommendation is to keep semantic caching for single-shot traffic and exclude agentic traffic.
-The cheapest way is to set `"cache": {"no-cache": true}` in the metadata of the virtual keys your
-agents use, which the proxy applies to every request on that key with no client-side change; see
+The cheapest way is to set `"cache": {"no-cache": true, "no-store": true}` in the metadata of the
+virtual keys your agents use, which the proxy applies to every request on that key with no
+client-side change. `no-cache` keeps those keys from being served cached responses, and `no-store`
+keeps their turns from being written to the cache. See
 [per-key cache controls](./caching_controls.md#per-key-cache-controls). You can also make caching
 opt-in for everyone with
 [`mode: default_off`](./caching_controls.md#set-caching-default-off-opt-in-only), or have the client
