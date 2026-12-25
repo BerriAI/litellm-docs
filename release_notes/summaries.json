@@ -1,6 +1,17 @@
 [
   {
     "folders": [
+      "v1.115.1"
+    ],
+    "title": "LiteLLM v1.115.1 fixes Claude tool calls and the pip Admin UI",
+    "points": [
+      "Multi-step Claude tool calls stop returning 400 `Invalid signature in thinking block` on Anthropic and AWS Bedrock.",
+      "`/ui` works again on pip installs, which returned 404 since v1.114.0.",
+      "Before you upgrade with both the spend-log collector sidecar and built-in PgBouncer on, make sure `DATABASE_URL` has a password."
+    ]
+  },
+  {
+    "folders": [
       "v1.114.3"
     ],
     "title": "LiteLLM v1.114.3 fixes Claude tool calls and the pip Admin UI",
@@ -220,17 +231,6 @@
       "Bedrock Mistral streams on `bedrock/invoke` return text, finish reason and usage, and Bedrock pass-through reaches the right model id.",
       "Bedrock Mantle multi-turn tool calls stop failing with 400 `Invalid 'input'`, and Gemini thought signatures survive tuned Vertex endpoints.",
       "Perplexity, Cohere v2 and Infinity calls stop failing or ignoring settings, and blocked `/v1/messages` streams are billed with their tokens."
-    ]
-  },
-  {
-    "folders": [
-      "v1.108.27"
-    ],
-    "title": "LiteLLM v1.108.27 (LTS) adds scheduled pricing and fixes Vertex batch errors",
-    "points": [
-      "Scheduled catalog prices now apply at their effective time without a restart, and invalid scheduled or custom prices fall back to a valid rate.",
-      "Codex can hide MCP tool schemas behind `tool_search` on Claude routes, and on Gemini routes that set `supports_search_tool`.",
-      "Failed Vertex batches report the job's error instead of `errors: null`, and Bedrock Invoke works for Qwen3 and the new Mistral models."
     ]
   }
 ]
