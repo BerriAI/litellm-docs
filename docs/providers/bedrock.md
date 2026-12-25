@@ -196,18 +196,13 @@ print(response)
 <TabItem value="langchain" label="Langchain">
 
 ```python
-from langchain.chat_models import ChatOpenAI
-from langchain.prompts.chat import (
-    ChatPromptTemplate,
-    HumanMessagePromptTemplate,
-    SystemMessagePromptTemplate,
-)
-from langchain.schema import HumanMessage, SystemMessage
+from langchain_openai import ChatOpenAI
+from langchain_core.messages import HumanMessage, SystemMessage
 
 chat = ChatOpenAI(
     openai_api_base="http://0.0.0.0:4000", # set openai_api_base to the LiteLLM Proxy
+    api_key="anything",
     model = "bedrock-claude-v1",
-    temperature=0.1
 )
 
 messages = [
@@ -218,7 +213,7 @@ messages = [
         content="test from litellm. tell me why it's amazing in 1 sentence"
     ),
 ]
-response = chat(messages)
+response = chat.invoke(messages)
 
 print(response)
 ```
@@ -226,6 +221,8 @@ print(response)
 </Tabs>
 
 ## Set temperature, top p, etc.
+
+The Claude models the other examples on this page use accept only `temperature=1` and no `top_p` or `top_k`, so these examples use Amazon Nova 2 Lite, which takes all three.
 
 <Tabs>
 <TabItem value="sdk" label="SDK">
@@ -239,7 +236,7 @@ os.environ["AWS_SECRET_ACCESS_KEY"] = ""
 os.environ["AWS_REGION_NAME"] = ""
 
 response = completion(
-  model="bedrock/us.anthropic.{{anthropic}}",
+  model="bedrock/us.amazon.nova-2-lite-v1:0",
   messages=[{ "content": "Hello, how are you?","role": "user"}],
   temperature=0.7,
   top_p=1
@@ -252,9 +249,9 @@ response = completion(
 
 ```yaml
 model_list:
-  - model_name: bedrock-claude-v1
+  - model_name: bedrock-nova
     litellm_params:
-      model: bedrock/us.anthropic.{{anthropic}}
+      model: bedrock/us.amazon.nova-2-lite-v1:0
       temperature: <your-temp>
       top_p: <your-top-p>
 ```
@@ -270,7 +267,7 @@ client = openai.OpenAI(
 )
 
 # request sent to model set on litellm proxy, `litellm --model`
-response = client.chat.completions.create(model="bedrock-claude-v1", messages = [
+response = client.chat.completions.create(model="bedrock-nova", messages = [
     {
         "role": "user",
         "content": "this is a test request, write a short poem"
@@ -289,7 +286,7 @@ print(response)
 
 ## Pass provider-specific params 
 
-If you pass a non-openai param to litellm, we'll assume it's provider-specific and send it as a kwarg in the request body. [See more](../completion/input.md#litellm-specific-params)
+If you pass a non-openai param to litellm, we'll assume it's provider-specific and send it as a kwarg in the request body. [See more](../completion/input.md#litellm-specific-params) This example uses Amazon Nova 2 Lite for the same reason as the one above.
 
 <Tabs>
 <TabItem value="sdk" label="SDK">
@@ -303,7 +300,7 @@ os.environ["AWS_SECRET_ACCESS_KEY"] = ""
 os.environ["AWS_REGION_NAME"] = ""
 
 response = completion(
-  model="bedrock/us.anthropic.{{anthropic}}",
+  model="bedrock/us.amazon.nova-2-lite-v1:0",
   messages=[{ "content": "Hello, how are you?","role": "user"}],
   top_k=1 # PROVIDER-SPECIFIC PARAM
 )
@@ -315,9 +312,9 @@ response = completion(
 
 ```yaml
 model_list:
-  - model_name: bedrock-claude-v1
+  - model_name: bedrock-nova
     litellm_params:
-      model: bedrock/us.anthropic.{{anthropic}}
+      model: bedrock/us.amazon.nova-2-lite-v1:0
       top_k: 1 # PROVIDER-SPECIFIC PARAM
 ```
 
@@ -332,7 +329,7 @@ client = openai.OpenAI(
 )
 
 # request sent to model set on litellm proxy, `litellm --model`
-response = client.chat.completions.create(model="bedrock-claude-v1", messages = [
+response = client.chat.completions.create(model="bedrock-nova", messages = [
     {
         "role": "user",
         "content": "this is a test request, write a short poem"
@@ -1478,7 +1475,6 @@ response = client.chat.completions.create(model="us.anthropic.{{anthropic}}", me
         "content": "this is a test request, write a short poem"
     }
 ],
-temperature=0.7,
 extra_body={
     "guardrailConfig": {
         "guardrailIdentifier": "ff6ujrregl1q", # The identifier (ID) for the guardrail.
@@ -1533,8 +1529,7 @@ response = client.chat.completions.create(model="bedrock-claude-v1", messages = 
         "role": "user",
         "content": "this is a test request, write a short poem"
     }
-],
-temperature=0.7
+]
 )
 
 # For adding selective guardrail usage with guarded_text
@@ -1546,8 +1541,7 @@ response_guard = client.chat.completions.create(model="bedrock-claude-v1", messa
                 {"type": "guarded_text", "text": "This document contains sensitive legal information that should be moderated by guardrails."}
             ]
   }
-],
-temperature=0.7
+]
 ) 
 
 print(response_guard)
@@ -1684,7 +1678,6 @@ response = completion(
     model="bedrock/us.anthropic.{{anthropic}}",
     messages=messages,
     max_tokens=10,
-    temperature=0.1,
 )
 
 print("Final Response: {}".format(response))
@@ -1757,18 +1750,13 @@ print(response)
 <TabItem value="langchain" label="Langchain">
 
 ```python
-from langchain.chat_models import ChatOpenAI
-from langchain.prompts.chat import (
-    ChatPromptTemplate,
-    HumanMessagePromptTemplate,
-    SystemMessagePromptTemplate,
-)
-from langchain.schema import HumanMessage, SystemMessage
+from langchain_openai import ChatOpenAI
+from langchain_core.messages import HumanMessage, SystemMessage
 
 chat = ChatOpenAI(
     openai_api_base="http://0.0.0.0:4000", # set openai_api_base to the LiteLLM Proxy
+    api_key="anything",
     model = "bedrock-claude-sonnet",
-    temperature=0.1
 )
 
 messages = [
@@ -1779,7 +1767,7 @@ messages = [
         content="test from litellm. tell me why it's amazing in 1 sentence"
     ),
 ]
-response = chat(messages)
+response = chat.invoke(messages)
 
 print(response)
 ```
@@ -2935,7 +2923,6 @@ response = completion(
             model="bedrock/us.anthropic.{{anthropic}}",
             messages=messages,
             max_tokens=10,
-            temperature=0.1,
             aws_role_name=aws_role_name,
             aws_session_name="my-test-session",
         )
@@ -2950,7 +2937,6 @@ response = completion(
             model="bedrock/us.anthropic.{{anthropic}}",
             messages=messages,
             max_tokens=10,
-            temperature=0.1,
             aws_region_name=aws_region_name,
             aws_access_key_id=aws_access_key_id,
             aws_secret_access_key=aws_secret_access_key,

@@ -127,6 +127,33 @@ class ModelDefaultsTests(unittest.TestCase):
             with self.subTest(block=block):
                 self.assertEqual(self.errors(block), [])
 
+    def test_sampling_params_on_anthropic_placeholders_are_rejected(self):
+        for role in ("anthropic", "anthropic_large"):
+            for line in ("temperature=0.7,", '"temperature": 0', "temperature: 0.2", "--temperature 0.9",
+                         '"top_p": 0.9', "top_p=1", "presence_penalty=0.5", "frequency_penalty: -0.5",
+                         '"temperature": "0.7"', "temperature=.7"):
+                with self.subTest(role=role, line=line):
+                    errors = self.errors(f'```text\nmodel = "bedrock/us.anthropic.{{{{{role}}}}}"\n{line}\n```\n')
+                    self.assertEqual([(e[0], e[2]) for e in errors], [("sampling-param", 3)])
+
+    def test_params_claude_models_accept_pass_on_anthropic_placeholders(self):
+        for block in (
+            '```python\nchat = ChatLiteLLM(model="{{anthropic}}", temperature=1)\n```\n',
+            '```python\nmodel = "{{anthropic}}"\nresult = {"temperature": 15, "condition": "sunny"}\n```\n',
+            '```python\nmodel = "{{anthropic_large}}"\nstop=["\\n"],\n```\n',
+            '```json\n{"model": "bedrock/us.anthropic.{{anthropic}}", "retrieval_config": {"top_k": 5}}\n```\n',
+            '```yaml keep-model-ids\n- model: {{anthropic}}\n- model: claude-haiku-4-5\n  temperature: 0.2\n```\n',
+        ):
+            with self.subTest(block=block):
+                self.assertEqual(self.errors(block), [])
+
+    def test_legacy_langchain_chat_openai_on_anthropic_placeholders_is_rejected(self):
+        errors = self.errors(
+            '```python\nfrom langchain.chat_models import ChatOpenAI\n'
+            'chat = ChatOpenAI(model="anthropic/{{anthropic}}")\n```\n'
+        )
+        self.assertEqual([(e[0], e[2]) for e in errors], [("sampling-param", 2)])
+
     def test_legacy_langchain_chat_openai_on_openai_placeholders_is_rejected(self):
         for imp in ("from langchain.chat_models import ChatOpenAI",
                     "from langchain_community.chat_models import ChatOpenAI",

@@ -400,7 +400,6 @@ response = completion(
     model="azure_ai/{{anthropic_large}}",
     messages=[{"role": "user", "content": "Explain how Azure Anthropic hosts Claude Opus differently from the public Anthropic API."}],
     max_tokens=1200,
-    temperature=0.7,
     stream=True,
 )
 

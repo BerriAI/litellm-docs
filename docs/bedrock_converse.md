@@ -136,7 +136,6 @@ response = bedrock_runtime.converse(
         }
     ],
     inferenceConfig={
-        "temperature": 0.5,
         "maxTokens": 100
     }
 )

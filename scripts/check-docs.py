@@ -18,7 +18,7 @@ Every check here is deterministic and fails the build:
   model-literal       a fenced block hardcodes a current/historical default or a chatgpt/ model instead of its {{role}} placeholder
   python-literal      a Python version is written out (python3.12, python:3.12-slim, python=3.12, Python 3.12+) instead of {{python_version}} or {{python_min_version}}
   model-role-unknown  a {{placeholder}} that looks like a docs-models.json role but is not one, which the build would print literally
-  sampling-param      a fenced block with an OpenAI or ChatGPT placeholder sets temperature other than 1, top_p, presence_penalty, frequency_penalty, logit_bias, stop or prediction, or imports the legacy LangChain ChatOpenAI that sends temperature 0.7 by default, which those roles' reasoning models answer with a 400
+  sampling-param      a fenced block with an OpenAI, ChatGPT or Anthropic placeholder sets temperature other than 1, top_p, presence_penalty or frequency_penalty (or, on an OpenAI or ChatGPT one, logit_bias, stop or prediction), or imports the legacy LangChain ChatOpenAI that sends temperature 0.7 by default, which those roles' models answer with a 400
   version-note        a hand-written "available in v1.85.0" note instead of the <SinceVersion /> badge
   version-missing     with --base, a docs page or docs/proxy/config_settings.md row added since that ref without the badge
   card-missing        a blog post tagged `day 0 support` without card_title or card_summary frontmatter (the Admin UI Home cards read them from the RSS feed)
@@ -512,15 +512,17 @@ def check_page(page, site, page_cache):
                         continue
                     seen_ids.add(m.group(0))
                     err("model-literal", start + offset + 1, model_literal_message(m.group(0)))
-        if "keep-model-ids" not in meta_tokens and any(OPENAI_ROLE_RE.search(l) for l in buf):
+        for role_re, provider, roles, rendered_as, unsupported_re in SAMPLING_FREE_ROLES:
+            if "keep-model-ids" in meta_tokens or not any(role_re.search(l) for l in buf):
+                continue
             for offset, l in enumerate(buf):
                 if LEGACY_CHAT_OPENAI_RE.search(l):
-                    err("sampling-param", start + offset + 1, LEGACY_CHAT_OPENAI_MESSAGE)
+                    err("sampling-param", start + offset + 1, legacy_chat_openai_message(roles))
                 for m in SAMPLING_PARAM_RE.finditer(l):
-                    if rejected_by_reasoning_models(m.group(1), float(m.group(2))):
-                        err("sampling-param", start + offset + 1, sampling_param_message(m.group(0)))
-                for m in UNSUPPORTED_PARAM_RE.finditer(l):
-                    err("sampling-param", start + offset + 1, sampling_param_message(m.group(1)))
+                    if rejected_by_sampling_free_models(m.group(1), float(m.group(2))):
+                        err("sampling-param", start + offset + 1, sampling_param_message(m.group(0), provider, roles, rendered_as))
+                for m in unsupported_re.finditer(l):
+                    err("sampling-param", start + offset + 1, sampling_param_message(m.group(1), provider, roles, rendered_as))
         if "keep-python-version" not in meta_tokens:
             for offset, l in enumerate(buf):
                 m = PYTHON_LITERAL_RE.search(l)
@@ -675,16 +677,30 @@ CHATGPT_LITERAL_RE = re.compile(LITERAL_START + CHATGPT_LITERAL + LITERAL_END)
 MODEL_LITERAL_RE = re.compile(
     LITERAL_START + "(?:" + CHATGPT_LITERAL + "|" + "|".join(re.escape(i) for i in sorted(MODEL_ROLES, key=len, reverse=True)) + ")" + LITERAL_END
 ) if MODEL_ROLES else re.compile(r"(?!x)x")
-OPENAI_ROLE_RE = re.compile(r"\{\{\s*(?:openai_small|openai_large|chatgpt|chatgpt_small)\s*\}\}")
 SAMPLING_PARAM_RE = re.compile(
     r"""(?<![A-Za-z0-9_])["']?(temperature|top_p|presence_penalty|frequency_penalty)["']?\s*[:= ]\s*["']?(-?(?:\d+(?:\.\d+)?|\.\d+))(?![\d.])"""
 )
 UNSUPPORTED_PARAM_RE = re.compile(r"""(?<![A-Za-z0-9_])["']?(logit_bias|stop|prediction)["']?\s*[:=]\s*[\[{"']""")
-LEGACY_CHAT_OPENAI_RE = re.compile(r"from langchain(?:_community)?\.chat_models(?:\.openai)? import .*\bChatOpenAI\b")
-LEGACY_CHAT_OPENAI_MESSAGE = (
-    "the legacy LangChain ChatOpenAI sends temperature 0.7 by default, which {{openai_small}} and {{openai_large}} "
-    "answer with a 400; import ChatOpenAI from langchain_openai instead"
+# (placeholder regex, provider, its roles, what they render as, the params beyond SAMPLING_PARAM_RE they also reject)
+SAMPLING_FREE_ROLES = (
+    (
+        re.compile(r"\{\{\s*(?:openai_small|openai_large|chatgpt|chatgpt_small)\s*\}\}"),
+        "OpenAI",
+        "{{openai_small}} and {{openai_large}}",
+        "reasoning models that answer 400 to a temperature other than 1 and to top_p, presence_penalty, "
+        "frequency_penalty, logit_bias, stop or prediction",
+        UNSUPPORTED_PARAM_RE,
+    ),
+    (
+        re.compile(r"\{\{\s*(?:anthropic|anthropic_large)\s*\}\}"),
+        "Anthropic",
+        "{{anthropic}} and {{anthropic_large}}",
+        "Claude models that answer 400 to a temperature other than 1 and to top_p, top_k, presence_penalty or "
+        "frequency_penalty",
+        re.compile(r"(?!x)x"),
+    ),
 )
+LEGACY_CHAT_OPENAI_RE = re.compile(r"from langchain(?:_community)?\.chat_models(?:\.openai)? import .*\bChatOpenAI\b")
 # python3.12, python-3.12, python:3.12-slim, python=3.12 (conda), python@3.12 (homebrew) and Python 3.12+;
 # `python3 -m venv` and wheel tags such as cp312 are not versions.
 PYTHON_LITERAL_RE = re.compile(r"(?<![A-Za-z0-9.])[Pp]ython[-:=@_ ]?3\.\d{1,2}(?![0-9])")
@@ -698,17 +714,22 @@ def model_literal_message(model_id):
     )
 
 
-def rejected_by_reasoning_models(param, value):
+def rejected_by_sampling_free_models(param, value):
     in_sampling_range = abs(value) <= 2
     return in_sampling_range and not (param == "temperature" and value == 1)
 
 
-def sampling_param_message(literal):
+def sampling_param_message(literal, provider, roles, rendered_as):
     return (
-        f"`{literal}` goes to an OpenAI placeholder, and {{{{openai_small}}}} and {{{{openai_large}}}} render as reasoning "
-        "models that answer 400 to a temperature other than 1 and to top_p, presence_penalty, frequency_penalty, logit_bias, "
-        "stop or prediction; "
+        f"`{literal}` goes to an {provider} placeholder, and {roles} render as {rendered_as}; "
         "drop it, or pin a model that accepts it and add keep-model-ids"
+    )
+
+
+def legacy_chat_openai_message(roles):
+    return (
+        f"the legacy LangChain ChatOpenAI sends temperature 0.7 by default, which {roles} answer with a 400; "
+        "import ChatOpenAI from langchain_openai instead"
     )
 
 
