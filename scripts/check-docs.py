@@ -18,7 +18,7 @@ Every check here is deterministic and fails the build:
   model-literal       a fenced block hardcodes a current/historical default or a chatgpt/ model instead of its {{role}} placeholder
   python-literal      a Python version is written out (python3.12, python:3.12-slim, python=3.12, Python 3.12+) instead of {{python_version}} or {{python_min_version}}
   model-role-unknown  a {{placeholder}} that looks like a docs-models.json role but is not one, which the build would print literally
-  sampling-param      a fenced block with an OpenAI, ChatGPT or Anthropic placeholder or a model_name another block on the page points at one, sets temperature other than 1, top_p, presence_penalty or frequency_penalty (plus logit_bias, stop or prediction on an OpenAI or ChatGPT one, and top_k, topK or topP outside a RAG retrieval_config on an Anthropic one), or imports the legacy LangChain ChatOpenAI that sends temperature 0.7 by default, which those roles' models answer with a 400
+  sampling-param      a fenced block or inline code span that calls an OpenAI, ChatGPT or Anthropic placeholder, directly or through a model_name another block on the page points at one, and sets temperature other than 1, top_p, presence_penalty or frequency_penalty, logit_bias, stop or prediction (OpenAI and ChatGPT), or top_k, topK or topP (Anthropic, with top_k and topK allowed beside a RAG retrieval_config), or imports the legacy LangChain ChatOpenAI that sends temperature 0.7 by default, which those roles' models answer with a 400. OpenRouter's and AI/ML API's Claude routes take these params and are not checked
   version-note        a hand-written "available in v1.85.0" note instead of the <SinceVersion /> badge
   version-missing     with --base, a docs page or docs/proxy/config_settings.md row added since that ref without the badge
   card-missing        a blog post tagged `day 0 support` without card_title or card_summary frontmatter (the Admin UI Home cards read them from the RSS feed)
@@ -565,6 +565,9 @@ def check_page(page, site, page_cache):
         if "keep-model-ids" not in raw:
             for m in CHATGPT_LITERAL_RE.finditer(raw):
                 err("model-literal", line_no, model_literal_message(m.group(0)))
+            for span in INLINE_CODE_RE.findall(raw):
+                for _, message in sampling_param_errors([span.strip("`")], aliases):
+                    err("sampling-param", line_no, message)
         for match in SINCE_VERSION_TAG_RE.finditer(strip_inline_code(raw)):
             if not SINCE_VERSION_PROP_RE.search(match.group(1)):
                 err("version-note", line_no, "<SinceVersion> without a release version in its `v` prop shows no real version; write `<SinceVersion v=\"X.Y.Z\" />` with X.Y.Z set to the first release that carries the feature")
@@ -678,6 +681,7 @@ CLAUDE_UNSUPPORTED_PARAM_RE = re.compile(r"""(?<![A-Za-z0-9_])["']?(topP)["']?\s
 TOP_K_PARAM_RE = re.compile(r"""(?<![A-Za-z0-9_])["']?(top_k|topK)["']?\s*[:= ]\s*["']?-?\.?\d""")
 NEVER_RE = re.compile(r"(?!x)x")
 RAG_RETRIEVAL_CONFIG_RE = re.compile(r"retrieval_config")
+CLAUDE_ROUTES_TAKING_SAMPLING_PARAMS = ("openrouter/anthropic/", "aiml/anthropic/")
 SamplingFreeRoles = collections.namedtuple(
     "SamplingFreeRoles", "role_re provider roles rendered_as unsupported_re top_k_re"
 )
@@ -692,16 +696,19 @@ SAMPLING_FREE_ROLES = (
         top_k_re=NEVER_RE,
     ),
     SamplingFreeRoles(
-        role_re=re.compile(r"\{\{\s*(?:anthropic|anthropic_large)\s*\}\}"),
+        role_re=re.compile(
+            "".join(f"(?<!{re.escape(route)})" for route in CLAUDE_ROUTES_TAKING_SAMPLING_PARAMS) + r"\{\{\s*(?:anthropic|anthropic_large)\s*\}\}"
+        ),
         provider="Anthropic",
         roles="{{anthropic}} and {{anthropic_large}}",
         rendered_as="Claude models that answer 400 to a temperature other than 1 and to top_p and top_k, and LiteLLM "
-        "rejects presence_penalty and frequency_penalty on every Claude model",
+        "rejects presence_penalty and frequency_penalty on Claude outside gateways such as OpenRouter",
         unsupported_re=CLAUDE_UNSUPPORTED_PARAM_RE,
         top_k_re=TOP_K_PARAM_RE,
     ),
 )
-ALIAS_DEFINITION_RE = re.compile(r"""model_name["']?\s*:\s*["']?([A-Za-z0-9_.:/@-]+)""")
+ALIAS_DEFINITION_RE = re.compile(r"""model_name["']?\s*:\s*["']?([^\s"',#]+)""")
+LIST_ITEM_RE = re.compile(r"^\s*-\s")
 MODEL_KEY_RE = re.compile(r"""(?<![A-Za-z0-9_])["']?model["']?\s*:""")
 LEGACY_CHAT_OPENAI_RE = re.compile(r"from langchain(?:_community)?\.chat_models(?:\.openai)? import .*\bChatOpenAI\b")
 # python3.12, python-3.12, python:3.12-slim, python=3.12 (conda), python@3.12 (homebrew) and Python 3.12+;
@@ -728,7 +735,7 @@ def sampling_free_aliases(blocks):
         alias = None
         for line in buf:
             m = ALIAS_DEFINITION_RE.search(line)
-            alias = m.group(1) if m else alias
+            alias = m.group(1) if m else None if LIST_ITEM_RE.match(line) else alias
             if alias and "*" not in alias and MODEL_KEY_RE.search(line):
                 aliases[alias].update(f for f in SAMPLING_FREE_ROLES if f.role_re.search(line))
     return {alias: families for alias, families in aliases.items() if families}

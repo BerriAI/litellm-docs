@@ -171,6 +171,22 @@ class ModelDefaultsTests(unittest.TestCase):
                  ' "retrieval_config": {"top_k": 5}}\n```\n')
         self.assertEqual([(e[0], e[2]) for e in self.errors(block)], [("sampling-param", 2)])
 
+    def test_inline_code_in_prose_is_checked(self):
+        errors = self.errors('Try `completion(model="anthropic/{{anthropic}}", temperature=0.7)` first.\n')
+        self.assertEqual([(e[0], e[2]) for e in errors], [("sampling-param", 1)])
+
+    def test_a_model_name_written_as_a_placeholder_ends_the_entry_above_it(self):
+        config = ('```yaml\nmodel_list:\n  - model_name: grok\n    litellm_params:\n      model: xai/grok-3\n'
+                  '  - model_name: {{anthropic}}\n    litellm_params:\n      model: anthropic/{{anthropic}}\n```\n')
+        errors = self.errors(config + '\n```python\nclient.chat.completions.create(model="grok", temperature=0.7)\n```\n')
+        self.assertEqual(errors, [])
+
+    def test_gateway_routes_that_take_sampling_params_on_claude_pass(self):
+        for route in ("openrouter/anthropic/", "aiml/anthropic/"):
+            with self.subTest(route=route):
+                block = f'```python\ncompletion(model="{route}{{{{anthropic}}}}", temperature=0.7, top_p=0.9)\n```\n'
+                self.assertEqual(self.errors(block), [])
+
     def test_a_param_in_a_block_with_both_placeholder_families_is_reported_once(self):
         block = '```yaml\n- model: openai/{{openai_small}}\n- model: anthropic/{{anthropic}}\n  temperature: 0.2\n```\n'
         errors = self.errors(block)
