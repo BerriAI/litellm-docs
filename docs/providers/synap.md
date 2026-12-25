@@ -6,7 +6,7 @@ description: Call Synap402 and Linkrra AI open models through LiteLLM with the P
 
 # Synap402
 
-<SinceVersion v="1.115.0" />
+<SinceVersion v="1.116.0" />
 
 [Synap402](https://synap402.com) is an OpenAI-compatible inference API for open models. [Linkrra AI](https://linkrra.ai) is the same platform from the same operator, with its own endpoint, and one account and API key work on both. Use the `synap/` prefix with a model ID from the model list.
 
@@ -43,12 +43,10 @@ Some model IDs keep their vendor prefix, so a LiteLLM model name can have two sl
 | `synap/meta/muse-glimmer-30b` | 128K | reasoning |
 | `synap/qwen/qwen3-30b-a3b-instruct-2507` | 128K | |
 | `synap/qwen/qwen4-35b-a3b` | 32K | reasoning |
-| `synap/huihui-ai/qwen3.8-27b-abliterated` | 64K | reasoning |
+| `synap/huihui-ai/qwen3.8-27b-abliterated` | 64K | reasoning, images in |
 | `synap/qwen/qwen3-vl-30b-a3b-instruct` | 64K | images in |
 | `synap/deepseek/deepseek-v4-pro` | 1M | reasoning |
-| `synap/deepseek/deepseek-v4-flash` | 1M | reasoning |
-| `synap/deepseek/deepseek-v4-flash-0731` | 1M | reasoning |
-| `synap/deepseek/deepseek-v4.1-flash-1017` | 1M | reasoning |
+| `synap/deepseek/deepseek-v4.1-flash-1214` | 1M | reasoning |
 | `synap/minimax/minimax-m3.1-flash` | 1M | reasoning |
 | `synap/z-ai/glm-5.3` | 1M | reasoning |
 | `synap/z-ai/glm-5.3-flash` | 1M | reasoning, images in |
