@@ -204,7 +204,7 @@ model_list:
 
 <SinceVersion v="1.111.0" />
 
-Azure rejects any `api-version` on a Microsoft Foundry project's `/openai/v1` path with `api-version query parameter is not allowed when using /v1 path`. When `api_base` is a project base such as `https://<resource>.services.ai.azure.com/api/projects/<project>/openai/v1`, LiteLLM sends `azure/` Responses and chat completions calls there with no `api-version`, even if the deployment sets `api_version`, so no config change is needed.
+Azure rejects any `api-version` on a Microsoft Foundry project's `/openai/v1` path with `api-version query parameter is not allowed when using /v1 path`. When `api_base` is a project base such as `https://<resource>.services.ai.azure.com/api/projects/<project>/openai/v1`, LiteLLM sends `azure/` Responses and chat completions calls there with no `api-version`, even if the deployment sets `api_version`, so no config change is needed. Responses calls send the key in the `api-key` header, and chat completions send it only as `Authorization: Bearer <key>`.
 
 ```yaml showLineNumbers title="config.yaml"
 model_list:
@@ -215,11 +215,13 @@ model_list:
       api_key: os.environ/AZURE_API_KEY
 ```
 
+Foundry project paths serve no embeddings, so Azure answers 404 for embeddings there. Point embeddings deployments at the resource instead, as on the [Azure embeddings page](/docs/providers/azure/azure_embedding).
+
 #### Send no `api-version` with `api_version: none`
 
 <SinceVersion v="1.111.0" />
 
-A gateway in front of Foundry, such as Azure API Management, can serve a project from a URL that hides the `/api/projects/<project>` path. LiteLLM then cannot tell it is a project base and adds an `api-version` to Responses calls, which Azure rejects. Set `api_version: none` on that deployment to send no `api-version`. It works on any `api_base` and is not case sensitive. In the Python SDK, pass it as the string `api_version="none"`.
+A gateway in front of Foundry, such as Azure API Management, can serve a project from a URL that hides the `/api/projects/<project>` path. LiteLLM then cannot tell it is a project base, so it adds an `api-version` to Responses calls, and to chat completions when `api_base` does not end in `/openai/v1`, and Azure rejects them. Set `api_version: none` on that deployment to send no `api-version`. It works on any `api_base` and is not case sensitive. In the Python SDK, pass it as the string `api_version="none"`, since Python's `None` leaves the setting unset.
 
 ```yaml showLineNumbers title="config.yaml"
 model_list:
@@ -240,9 +242,11 @@ curl http://0.0.0.0:4000/v1/responses \
 
 LiteLLM sends the request to `https://<gateway-host>/<path-that-hides-the-project>/openai/v1/responses` with no `api-version`, and the response's output text is `Four`. An `api_base` that already ends in `/openai/v1` gets no second `/openai/v1`.
 
-With `none` set, Responses calls, including retrieve, delete, and input items, go to `<api_base>/openai/v1/responses`. A `responses_api_version` on the same deployment still wins for Responses calls, which then go to `/openai/responses?api-version=<that version>`. Chat completions and embeddings go to `<api_base>/openai/v1/chat/completions` and `<api_base>/openai/v1/embeddings`. Those two send the key only as `Authorization: Bearer <key>`, with no `api-key` header, so a gateway that reads only `api-key` rejects them. Responses calls still send `api-key`.
+With `none` set, Responses calls, including retrieve, delete, and input items, go to `<api_base>/openai/v1/responses`. Chat completions and embeddings go to `<api_base>/openai/v1/chat/completions` and `<api_base>/openai/v1/embeddings`. Those two send the key only as `Authorization: Bearer <key>`, with no `api-key` header, so a gateway that reads only `api-key` rejects them. Responses calls still send `api-key`.
 
-Image generation, speech, and text completion calls don't read `none` yet and send it as `api-version=none`. Audio transcription sends LiteLLM's default `api-version`. Give those deployments a dated `api_version`.
+A `responses_api_version` on the same deployment still wins over `none` for Responses calls and is sent as their `api-version`. When `api_base` ends in `/openai/v1`, it goes on that `/openai/v1` path, which a Foundry project rejects, so leave it unset there.
+
+Image generation, image edits, speech, and `azure_text/` text completion calls don't read `none` yet. They send it as `api-version=none`, and Azure answers 404 `Resource not found`. Audio transcription sends LiteLLM's default `api-version`. Give those deployments a dated `api_version`.
 
 ## Azure OpenAI Chat Completion Models
 
