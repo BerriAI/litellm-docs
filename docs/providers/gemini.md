@@ -2565,12 +2565,11 @@ You can now specify a custom Time-To-Live (TTL) for your cached content using th
 ```
 
 **TTL Format Requirements:**
-- Must be a string ending with 's' for seconds
-- Must contain a positive number (can be decimal)
-- Examples: `"3600s"` (1 hour), `"7200s"` (2 hours), `"1800s"` (30 minutes), `"1.5s"` (1.5 seconds)
+- Must be a positive number (can be decimal) followed by `s` for seconds, `m` for minutes, or `h` for hours
+- Examples: `"3600s"` (1 hour), `"7200s"` (2 hours), `"30m"` (30 minutes), `"12h"` (12 hours), `"1.5s"` (1.5 seconds)
 
 **TTL Behavior:**
-- If multiple cached messages have different TTLs, the first valid TTL encountered will be used
+- If multiple cached messages have different TTLs, the longest valid TTL is used, since one Gemini cache holds every marked message
 - Invalid TTL formats are ignored and the cache will use Google's default expiration time
 - If no TTL is specified, Google's default cache expiration (approximately 1 hour) applies
 
@@ -2675,7 +2674,7 @@ resp = completion(
                     "text": "What are the key terms and conditions in this agreement?",
                     "cache_control": {
                         "type": "ephemeral",
-                        "ttl": "3600s"  # This TTL will be ignored (first one is used)
+                        "ttl": "3600s"  # Shorter than 7200s, so the cache keeps the longest TTL
                     },
                 }
             ],
