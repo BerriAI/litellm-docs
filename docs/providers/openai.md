@@ -231,6 +231,8 @@ Only proxy admins can set these fields on a deployment or a credential, since th
 
 ### OpenAI Chat Completion Models
 
+OpenAI shuts down `gpt-4o`, `gpt-4o-mini`, `gpt-4.1`, `gpt-4.1-mini`, and their dated snapshots on 2027-01-14, and `gpt-5.1` on 2027-04-01. OpenAI's [deprecations page](https://developers.openai.com/api/docs/deprecations) lists the replacement for each.
+
 | Model Name            | Function Call                                                   |
 |-----------------------|-----------------------------------------------------------------|
 | gpt-5.2 | `response = completion(model="gpt-5.2", messages=messages)` |
@@ -337,7 +339,7 @@ For full details, see the [Web Search guide](../completion/web_search.md).
 ## OpenAI Vision Models
 | Model Name            | Function Call                                                   |
 |-----------------------|-----------------------------------------------------------------|
-| gpt-6.1-sol | `response = completion(model="gpt-6.1-sol", messages=messages)` |
+| `{{openai_large}}` | `response = completion(model="{{openai_large}}", messages=messages)` |
 | gpt-4o   | `response = completion(model="gpt-4o", messages=messages)` |
 
 #### Usage
@@ -834,7 +836,6 @@ Each model has a `mode` property defined in [`model_prices_and_context_window.js
 
 **Models with `mode: responses`** (automatic Responses API):
 - `gpt-5.5-pro`, `gpt-5.4-pro`, `gpt-5.2-pro`
-- `gpt-5.3-codex`
 
 **Models with `mode: chat`** (require `openai/responses/` prefix for built-in tools):
 - `gpt-4o`, `gpt-4o-mini`, `gpt-4.1`, `gpt-4.1-mini`
