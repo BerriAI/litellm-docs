@@ -357,7 +357,7 @@ litellm_settings:
   fallbacks: [{"zephyr-beta": ["{{openai_small}}"]}] 
 ```
 
-**Covers all errors (429, 500, etc.)**, except a create the provider may already have, such as a file upload or batch create. See [File and batch creates that time out are sent once](#file-and-batch-creates-that-time-out-are-sent-once).
+**Covers all errors (429, 500, etc.)**, except a create the provider may already have, such as a file, batch, video, or container create. See [Creates that time out are sent once](#creates-that-time-out-are-sent-once).
 
 **Set via config**
 ```yaml
@@ -393,15 +393,17 @@ router_settings:
   cooldown_time: 30 # (in seconds) how long a deployment stays in cooldown
 ```
 
-### File and batch creates that time out are sent once
+### Creates that time out are sent once
 
 <SinceVersion v="1.113.0" />
 
-Sending a chat completion twice costs a second answer, but sending a file upload or batch create twice can leave two billed copies at the provider. So when `POST /v1/files` or `POST /v1/batches` fails in a way that means the provider may already have the file or batch, LiteLLM sends it once. It skips `num_retries`, `retry_policy`, the [order-based fallback](./load_balancing.md#how-order-based-fallback-works) to the next `order`, [weighted failover](../routing.md#weighted-failover), and `fallbacks` for that create.
+Sending a chat completion twice costs a second answer, but sending a create twice can leave two billed copies at the provider. So when a create fails in a way that means the provider may already have it, LiteLLM sends it once. That covers `POST /v1/files` and `POST /v1/batches`, plus video creates on `POST /v1/videos` and its remix, edit, extension, and character routes, and `POST /v1/containers` <SinceVersion v="1.116.0" />. For that create LiteLLM skips `num_retries`, `retry_policy`, the [order-based fallback](./load_balancing.md#how-order-based-fallback-works) to the next `order`, [weighted failover](../routing.md#weighted-failover), and `fallbacks`.
 
-The provider may already have the create when LiteLLM timed out waiting for its answer, when the connection dropped after the request went out, or when the provider answered 504, or answered 408 or a 5xx with an `x-should-retry: false` header. LiteLLM still retries and falls back as before when the failure does not suggest the provider made the create, such as a refused connection, a connect timeout, or an answer of 429, 500, 502, or 503. On OpenAI and Azure, the deployment's `max_retries` also resends a create only when the resend cannot make a second copy.
+The provider may already have the create when LiteLLM timed out waiting for its answer, when the connection dropped after the request went out, or when the provider answered 504, or answered 408 or a 5xx with an `x-should-retry: false` header. LiteLLM still retries and falls back as before when the failure does not suggest the provider made the create, such as a refused connection, a connect timeout, or an answer of 429, 500, 502, or 503. On OpenAI and Azure, the deployment's `max_retries` also resends a file or batch create only when the resend cannot make a second copy.
 
-The proxy returns the error it got with an `x-should-retry: false` header, which the OpenAI SDKs read as "do not retry", and adds a sentence to `error.message` saying the provider may already have created the file or batch. LiteLLM never got the new object's id, so check whether the first create went through before you send it again. [Creates that may already exist](./error_reference.md#creates-that-may-already-exist) lists each sentence and where to look.
+With `enable_loadbalancing_on_batch_endpoints` on, a batch file whose rows name a model group is uploaded to every deployment in that group. Once any of them has made the file, LiteLLM does not send the upload again, even when another deployment answered 429.
+
+The proxy returns the error with an `x-should-retry: false` header, which the OpenAI SDKs read as "do not retry", and adds a note to `error.message` saying the provider may already have created it. LiteLLM never got the new object's id, so check whether the first create went through before you send it again. [Creates that may already exist](./error_reference.md#creates-that-may-already-exist) lists each note and where to look.
 
 ### Fallback to Specific Model ID
 
