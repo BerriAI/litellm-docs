@@ -150,6 +150,7 @@ The headers on a failed response carry the diagnostic context that the JSON body
 | `reset_at` | Gateway rate limits | UTC timestamp at which the exceeded window resets |
 | `x-litellm-key-rpm-limit`, `x-litellm-key-max-budget`, `x-litellm-key-spend` | Most failures after authentication | The calling key's configured ceilings and current spend, so you can confirm whether the key itself is the constraint |
 | `x-litellm-timeout` | Failures on a request that reached a deployment | The timeout that was in force for the call, in seconds |
+| `x-should-retry` | A file, batch, video, character, or container create the provider may already have | Always `false`. The OpenAI SDKs skip their automatic retries when they see it. See [Creates that may already exist](#creates-that-may-already-exist) |
 
 Three families of header appear on successful responses only, so do not build failure handling around them: `llm_provider-*` (the upstream's own response headers, forwarded verbatim with a prefix), `x-ratelimit-*` (the upstream's rate-limit counters), and `x-litellm-attempted-retries` / `x-litellm-attempted-fallbacks` (how many retries and fallback hops it took to succeed)
 
@@ -319,6 +320,50 @@ Three details follow from this design
 The fallback detail is appended by `litellm.expose_router_debug_in_errors`, which is on by default. Set it to `False` to strip the routing detail, including configured fallback target names, from messages returned to callers. Retry counts are appended separately and read `LiteLLM Retried: 2 times, LiteLLM Max Retries: 2`
 
 A fallback that *succeeds* is invisible in the response body, which is a normal 200. Detect it from the `x-litellm-attempted-fallbacks` header, and read `x-litellm-model-group` for the group that actually served the request. Those headers exist only on success, so a failed chain must be reconstructed from `error.message` or the gateway logs
+
+### Creates that may already exist
+
+<SinceVersion v="1.113.0" />
+
+A create the provider may already have is not retried and does not fall back. That is a create that timed out waiting for the provider's answer, lost its connection after it went out, or got a 504 without `x-should-retry: true` or a 408 or 5xx with `x-should-retry: false`. It is also a file upload to a model group that another deployment in the group already made, a video/character/container create whose answer LiteLLM could not read, which answers 502, and a managed batch the provider made that LiteLLM could neither record nor cancel <SinceVersion v="1.117.0" />. [Creates that time out are sent once](/docs/proxy/reliability#creates-that-time-out-are-sent-once) covers which failures are still retried. The gateway answers with the status the error would have had anyway. For a timeout that status is 500 on a file or batch create to OpenAI or Azure and 408 on other providers (Mistral etc.) and on video and container creates, so match on the `x-should-retry: false` header rather than the status. It adds the header and a note at the end of `error.message`. A file upload whose rows name a model group under `enable_loadbalancing_on_batch_endpoints` and a video or container create sent to a model group also get `LiteLLM: model group '<name>' failed with the error above. No fallback was attempted.` just before the note. A batch create and an upload that names its group with a `model` field do not. This is a file upload to OpenAI that timed out on a proxy without a database:
+
+```json
+{
+  "error": {
+    "message": "Request timed out.\n\nThe provider may already have created this file, so check your newest files before you send it again",
+    "type": "internal_server_error",
+    "param": null,
+    "code": "500"
+  }
+}
+```
+
+On a proxy with no database, list your latest files or batches on the provider that you sent them to and use the one you actually intended to create before you re-send it. A plain `GET /v1/files` or `GET /v1/batches` will list the OpenAI account. To list an Azure upload you'd use `GET /azure/v1/files` or `GET /v1/files?custom_llm_provider=azure`. The list routes won't read `files_settings`. They'll list the account of one deployment of that provider that the caller's team or key can use, or else the provider's environment variables such as `AZURE_API_KEY` and `OPENAI_API_KEY`. Two keys can therefore list different accounts. If `files_settings` or a model group upload is sending the create to another account then you need to go to that account via the provider's own API. If `enable_loadbalancing_on_batch_endpoints` is routing an upload to a model group via its rows then the file will reach the provider as `modified_file.jsonl`. So you need to look for that name and the upload time.
+
+On a proxy with a database the caller's file and batch lists will show what LiteLLM has recorded and a create that times out will have no record. The note for a file or batch will therefore vary depending on who is calling <SinceVersion v="1.117.0" />. The older versions will have the no-database note on every proxy. A proxy admin (`proxy_admin` or `proxy_admin_viewer`) is told to check the provider's own file or batch list. Any other caller is told that the file won't appear in their list and to either resend it to get a file id that they can use or, in the case of a batch, to ask their LiteLLM admin to go and look for it at the provider (as a second send may run it twice). Only a `proxy_admin` will see the container that a timed-out create leaves in `GET /v1/containers` so any other caller who gets the container note should ask their LiteLLM admin to go and look for it.
+
+Video, character, and container creates each add their own note on every proxy <SinceVersion v="1.116.0" /> (first in `v1.116.0-rc.1`). These are the notes so you can match on them in your logs:
+
+```text
+# file, no database
+The provider may already have created this file, so check your newest files before you send it again
+# batch, no database
+The provider may already have created this batch, so check your newest batches before you send it again
+# file, database, not an admin
+The provider may already have created this file, but LiteLLM has no record of it, so it will not show in your file list. Send it again to get a file id you can use
+# batch, database, not an admin
+The provider may already have created this batch, but LiteLLM has no record of it, so it will not show in your batch list and you cannot cancel it here. Ask your LiteLLM admin to look for it at the provider before you send it again, since a second send may run it twice
+# file, database, admin
+The provider may already have created this file, but LiteLLM has no record of it, so your file list here may not show it. Check the provider's own file list before you send it again
+# batch, database, admin
+The provider may already have created this batch, but LiteLLM has no record of it, so it will not show in your batch list. Look for it at the provider before you send it again, since a second send may run it twice
+# video
+The provider may already have created this video, so check with the provider before you send it again
+# character
+The provider may already have created this character, so check with the provider before you send it again
+# container
+The provider may already have created this container, so check your newest containers before you send it again
+```
 
 ## Streaming errors
 

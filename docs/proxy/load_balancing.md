@@ -366,7 +366,7 @@ model_list:
 
 ### How order-based fallback works
 
-When a request to an `order=1` deployment fails (connection error, 404, 429, etc.), the router automatically tries `order=2` deployments, then `order=3`, and so on. Each order level gets its own set of retries before escalating to the next.
+If a request to an `order=1` deployment fails (connection error, 404, 429 etc.) the router will automatically attempt `order=2` deployments, then `order=3`, etc. Each order level has its own number of retries before it escalates to the next. A file, batch, video, character, or container create the provider may already have (e.g. one which timed out) is neither retried nor sent to the next level, see [Creates that time out are sent once](./reliability.md#creates-that-time-out-are-sent-once).
 
 If all order levels are exhausted, the router falls through to any configured [model-level fallbacks](./reliability.md).
 

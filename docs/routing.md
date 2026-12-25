@@ -1243,6 +1243,7 @@ This is useful when you have multiple regional copies of the same model (e.g. Az
 - Not triggered for `ContextWindowExceededError` or `ContentPolicyViolationError`, which keep their dedicated fallback paths.
 - Async-only: honored by `router.acompletion()` and other async entrypoints. The sync `router.completion()` path falls through to regular fallbacks.
 - Cooldowns still apply: a deployment that crosses `allowed_fails` is cooled down independently of weighted failover.
+- Not triggered for a file, batch, video, character, or container create the provider may already have (e.g. one that timed out), which is [sent once](./proxy/reliability.md#creates-that-time-out-are-sent-once).
 
 **Order vs. weight**
 
@@ -1648,6 +1649,8 @@ stops a deployment `num_retries: N` from being applied twice and turning one req
 A Gemini image request on `/images/generations` or `/images/edits` (whether it's called via Gemini or Vertex AI) that is refused comes back as a 400 `ContentPolicyViolationError` and one that comes back with no image comes back as a 422 `UnprocessableEntityError` <SinceVersion v="1.113.0" />. Neither of those errors is retried under `num_retries` and a `RetryPolicy` no longer retries them either (regardless of what count it sets) <SinceVersion v="1.115.0" /> as each retry is another call that the provider will normally bill for. In a group with no `order` levels, no weighted failover and no fallbacks the request will make one call per image it asks for and return the error. On the 1.108.x LTS line the same two errors are raised in the releases from `v1.108.19` but a `RetryPolicy` will still retry them.
 
 Other routing will of course carry on with the request and each stage is another upstream call. An answer with no image will skip the other deployments at its [`order`](#deployment-ordering-priority) level and proceed to the next level, then to `fallbacks`. With [weighted failover](#weighted-failover) on, in a group without `order` levels it will go up to `max_fallbacks` of the other deployments in the group (even though `num_retries` and `RetryPolicy` won't retry it). With `order` levels, weighted failover only comes into play at the very end as that section makes clear. A refusal will bypass weighted failover and simply go to [`content_policy_fallbacks`](./proxy/reliability.md#content-policy-violation-fallback) if the group has them, otherwise to the next `order` level and then `fallbacks`. Through `/chat/completions` a Gemini image model which returns only text will return a normal response.
+
+A file/batch/video/character/container create that the provider may already have (e.g. one that timed out) will never be retried, whatever `num_retries` or `RetryPolicy` says. See [Creates that time out are sent once](./proxy/reliability.md#creates-that-time-out-are-sent-once).
 
 [**See All Exception Types**](https://github.com/BerriAI/litellm/blob/ccda616f2f881375d4e8586c76fe4662909a7d22/litellm/types/router.py#L436)
 
