@@ -1240,13 +1240,18 @@ This is useful when you have multiple regional copies of the same model (e.g. Az
 - On a failed provider call, the failing deployment ID is excluded and a new deployment is picked from the remaining peers in the same model group, respecting `weight` / `rpm` / `tpm`.
 - Exclusions accumulate across hops: each retry adds the previous failure to the exclusion set, so a deployment that just failed is never picked again in the same request chain.
 - Capped by `max_fallbacks` (default `5`).
-- Not triggered for `ContextWindowExceededError` or `ContentPolicyViolationError`, which keep their dedicated fallback paths, nor for a guardrail block, a request that sets `disable_fallbacks`, or a provider 400, 413, or 422 when `fallback_on_unsupported_params` is off.
-- Sync calls fail over too. Sync chat completions, streaming included, have since the setting was added. Sync embeddings and image generation do from <SinceVersion v="1.110.0" />, sync responses and Google GenAI `generate_content` and `generate_content_stream` calls from <SinceVersion v="1.111.0" />, and sync text completions from <SinceVersion v="1.116.0" />. Every other sync call, such as `ocr()`, `search()`, and the video, container, vector store, and agent calls, never fails over, and neither do async `amoderation()`, `asearch()`, `acreate_file()`, `acreate_batch()`, `acancel_batch()`, and `avector_store_create()`.
+- Not triggered for `ContextWindowExceededError` or `ContentPolicyViolationError`, which keep their dedicated fallback paths, nor for other failures such as a guardrail block, a request that sets `disable_fallbacks`, a bad request when `fallback_on_unsupported_params` is off, a request a full `dynamic_queue` turns away, or a video or container create that timed out.
+- Which calls fail over:
+  - Chat completions, sync and async with streaming included, as they have since the setting was added, and async responses calls.
+  - Sync and async embedding and image generation calls, and async text completion, speech, transcription, and rerank calls <SinceVersion v="1.110.0" />.
+  - Sync responses, Google GenAI `generate_content`, and `generate_content_stream` calls <SinceVersion v="1.111.0" />.
+  - Sync text completions <SinceVersion v="1.116.0" />.
+  - Other async calls fail over too, except the agent calls, `amoderation()`, `asearch()`, `acreate_file()`, `acreate_batch()`, `acancel_batch()`, and `avector_store_create()`. Every other sync call, such as `ocr()`, `search()`, and the video, container, vector store, and agent calls, never fails over.
 - Cooldowns still apply: a deployment that crosses `allowed_fails` is cooled down independently of weighted failover.
 
 **Order vs. weight**
 
-If the same group also uses `order`, a failed request goes straight to the next order level, and the other deployments at its own level are not tried. Weighted failover runs only once no later order level and no `fallbacks` are left, and then it picks from the lowest order level, so a deployment that already failed there can be called again.
+If the same group also uses `order`, a failed request goes straight to the next order level, and the other deployments at its own level are not tried. Weighted failover runs only when the group has no `fallbacks` and no later order level is left, and then it picks from the lowest order level, so a deployment that already failed there can be called again.
 
 **Config**
 
