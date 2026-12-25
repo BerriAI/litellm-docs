@@ -297,9 +297,9 @@ curl http://localhost:4000/v1/chat/completions \
 </TabItem>
 </Tabs>
 
-Only `no-cache` and `no-store` are read from the header, and other directives such as `max-age` and `s-maxage` are ignored. A value in the body's `cache` field wins over the header. When a virtual key sets `allowed_cache_controls`, a header directive outside that list is ignored instead of rejected. Cache controls in a key's metadata, described below, take precedence over the header the same way they do over the body.
+Only `no-cache` and `no-store` are read from the header, and other directives such as `max-age` and `s-maxage` are ignored. A value in the body's `cache` field wins over the header. When a virtual key sets `allowed_cache_controls`, a header directive outside that list is ignored instead of rejected. Cache controls in a key's metadata, described below, take precedence over the header the same way they do over the body. On a key with `cache` metadata the header counts only when the body also sends `"use-cache": true`, so a client that can set only the header has it ignored on such a key.
 
-Some HTTP clients send `Cache-Control: no-cache` on every request by default (Postman does), so their requests skip the cache.
+Some HTTP clients send `Cache-Control: no-cache` on every request by default (Postman does), so they never get a cached response.
 
 ## Per-key cache controls
 
@@ -319,7 +319,12 @@ curl http://localhost:4000/key/generate \
 
 Supported key-level cache controls: `ttl`, `s-maxage`, `no-cache`, `no-store`. A key can also set
 `"use-cache": false`, which is not applied to requests but opts the key out, as described below. On
-a `default_on` proxy that key's requests are still cached.
+a `default_on` proxy that key's requests are still cached. A key's own `"use-cache": true` is
+ignored, so on a `default_off` proxy each request still has to send it.
+
+If the key also sets `allowed_cache_controls`, put every control its `cache` sets in that list, here
+`no-cache` and `no-store`, or leave the list empty. The key's own controls are checked against that
+list, and one missing from it makes every request on the key fail with a 403.
 
 When a key sets `cache`, the request's own cache controls count only when the request opts in with
 `"use-cache": true`. <SinceVersion v="1.111.0" /> The key's controls are then added on top and win
@@ -329,7 +334,9 @@ controls dropped, and only the key's apply. Controls from the `Cache-Control` he
 rule as the body's `cache` field. A key with
 `"no-cache": true` or `"use-cache": false` drops the request's controls and its `use-cache` too, so
 on a [`default_off`](#set-caching-default-off-opt-in-only) proxy that key's requests are never
-cached.
+cached. When the key also sets `allowed_cache_controls`, the request's controls count only when
+every one of them, `use-cache` included, is in that list. Otherwise they are dropped with no error,
+so the request is answered as if it sent no `cache` field.
 
 ## Per-model cache controls
 
@@ -362,7 +369,7 @@ The setting is per deployment. When several deployments share one `model_name`, 
 
 A model that sets `allowed_response_cache_overrides` also decides caching for its fallbacks. When a request for that model is served by a fallback model with no `allowed_response_cache_overrides` of its own, the requested model's `cache` controls apply over the fallback's, and the fallback keeps any control the requested model does not set. When the fallback has its own `allowed_response_cache_overrides`, the stricter value of each control holds: `no-cache` or `no-store` set on either model stays on, and the shorter lifetime wins. A request control is honored only if both models allow it. A model without `allowed_response_cache_overrides` leaves each fallback on the fallback's own settings.
 
-A virtual key's own `cache` controls still apply on a model with `allowed_response_cache_overrides` when they are at least as strict as the model's: a key set to `no-store` or `no-cache` stays uncached on a model whose list leaves those out, and a key's `ttl` or `s-maxage` holds when the model sets the same control to an equal or longer lifetime. A key control that would relax the model's rule is ignored and named in the response header like any other.
+A virtual key's own `cache` controls still apply on a model with `allowed_response_cache_overrides` when they are at least as strict as the model's: a key's `no-cache` or `no-store` still applies on a model whose list leaves those out, and a key's `ttl` or `s-maxage` holds when the model sets the same control to an equal or longer lifetime. A key control that would relax the model's rule is ignored and named in the response header like any other.
 
 ### Choose which controls a client may override
 
@@ -390,7 +397,7 @@ curl -i http://localhost:4000/v1/chat/completions   -H "Authorization: Bearer $L
 # x-litellm-ignored-cache-controls: ttl,no-store
 ```
 
-This differs from `allowed_cache_controls` on a virtual key, which rejects a control outside its list with a 403. It is also unrelated to a provider's prompt caching, such as Anthropic's `cache_control` on a message block, which this setting does not touch.
+This differs from `allowed_cache_controls` on a virtual key, which rejects a control outside its list with a 403, except on a key with `cache` metadata, where it drops the request's controls as [per-key cache controls](#per-key-cache-controls) describes. It is also unrelated to a provider's prompt caching, such as Anthropic's `cache_control` on a message block, which this setting does not touch.
 
 ### Order of precedence
 
