@@ -867,8 +867,8 @@ Size for the total number of waiting requests across deployments and workers. Te
 | CLI_SSO_CLAIM_MAP | Comma-separated allowlist mapping OIDC claim paths to LiteLLM user `metadata` keys for CLI SSO (e.g. `employment_type->acme_employment_type,org_info.department->department`). Scalar values are also returned in `/sso/cli/poll` as `attribution_metadata`. Alias: `LITELLM_CLI_SSO_CLAIM_MAP`
 | CLICKHOUSE_BATCH_SIZE | Rows per insert for the `clickhouse` callback. A full batch is sent before the flush interval. Default `10000`. See [ClickHouse](../observability/clickhouse) <SinceVersion v="1.105.0" />
 | CLICKHOUSE_DATABASE | ClickHouse database that holds the `spend_logs` table the `clickhouse` callback writes to. Default `litellm`. See [ClickHouse](../observability/clickhouse)
-| CLICKHOUSE_FLUSH_INTERVAL_SECONDS | Seconds between inserts of the rows the `clickhouse` callback buffers. Default `1.0`
-| CLICKHOUSE_MAX_RETRIES | Consecutive failed inserts of a batch before the `clickhouse` callback drops it. Default `3` <SinceVersion v="1.105.0" />
+| CLICKHOUSE_FLUSH_INTERVAL_SECONDS | Seconds between flushes of the rows the `clickhouse` callback buffers. Default `1.0`
+| CLICKHOUSE_MAX_RETRIES | Consecutive failed inserts before the `clickhouse` callback drops the batch it is retrying. Default `3` <SinceVersion v="1.105.0" />
 | CLICKHOUSE_URL | ClickHouse HTTP endpoint the `clickhouse` callback writes spend logs to, for example `https://<user>:<password>@<host>:8443`. Required for the callback. See [ClickHouse](../observability/clickhouse)
 | CLOUDFLARE_API_BASE | Base URL for Cloudflare Workers AI
 | CLOUDZERO_API_KEY | CloudZero API key for authentication

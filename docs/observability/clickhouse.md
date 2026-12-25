@@ -6,7 +6,7 @@ description: "Write one spend log row per LiteLLM request to your own ClickHouse
 
 # ClickHouse
 
-The `clickhouse` callback writes one row per proxy request to a `spend_logs` table in a ClickHouse server you run <SinceVersion v="1.107.0" />. It logs successes and failures, with the same spend, tokens, key, team, and model as the Postgres spend logs, so you can query a large request volume in ClickHouse while Postgres keeps serving keys, teams, and budgets. The proxy's `litellm_` metrics can land in the same ClickHouse through an OpenTelemetry Collector, which is covered in [Metrics](#metrics).
+The `clickhouse` callback writes one row per proxy request to a `spend_logs` table in a ClickHouse server you run <SinceVersion v="1.108.0" />. It logs successes and failures, with the same spend, tokens, key, team, and model as the Postgres spend logs, so you can query a large request volume in ClickHouse while Postgres keeps serving keys, teams, and budgets. The proxy's `litellm_` metrics can land in the same ClickHouse through an OpenTelemetry Collector, which is covered in [Metrics](#metrics).
 
 This callback is separate from [LiteLLM Lens](../proxy/lens/index.md), which runs its own ClickHouse.
 
@@ -90,16 +90,16 @@ CLICKHOUSE_DATABASE="litellm"
 | `CLICKHOUSE_URL` | none, required | ClickHouse HTTP endpoint, such as `https://<user>:<password>@<host>:8443` |
 | `CLICKHOUSE_DATABASE` | `litellm` | Database that holds `spend_logs`. Letters, digits, and `_` only |
 | `CLICKHOUSE_BATCH_SIZE` | `10000` | Rows per insert. A full batch is sent before the flush interval |
-| `CLICKHOUSE_FLUSH_INTERVAL_SECONDS` | `1.0` | Seconds between inserts |
-| `CLICKHOUSE_MAX_RETRIES` | `3` | Consecutive failed inserts of a batch before it is dropped |
+| `CLICKHOUSE_FLUSH_INTERVAL_SECONDS` | `1.0` | Seconds between flushes of the buffered rows |
+| `CLICKHOUSE_MAX_RETRIES` | `3` | Consecutive failed inserts before the batch being retried is dropped |
 
-A batch that fails `CLICKHOUSE_MAX_RETRIES` times in a row is dropped and logged as `ClickHouse: dropped <n> rows for spend_logs`. Watch the proxy logs for that line, since the drop does not count in `litellm_callback_logging_failures_metric`. A request never fails because of a ClickHouse error.
+After `CLICKHOUSE_MAX_RETRIES` failed inserts in a row, the batch being retried is dropped and logged as `ClickHouse: dropped <n> rows for spend_logs after <attempts> attempts: <error>`. Watch the proxy logs for that line, since the drop does not count in `litellm_callback_logging_failures_metric`. A request never fails because of a ClickHouse error.
 
 ### What a row holds
 
 `request_id`, `call_type`, `model_group`, `status`, `spend`, and the token counts match the Postgres spend log row of the same request, and `key_alias`, `team_id`, and `team_alias` name the key and team that made it. `spend` is `NULL` when the cost of a successful call is unknown. `error_str` holds the error of a failed call, `cache_hit` is `true` for an answer served from the proxy cache, and `request_tags` holds the request's tags. `metadata` is the request's logging metadata as a JSON string.
 
-`messages` and `response` hold the request messages and the model's answer as JSON strings, even though the Postgres spend log leaves them empty unless `store_prompts_in_spend_logs` is on. To keep prompts and answers out of ClickHouse, set `litellm_settings.turn_off_message_logging: true`, which leaves both empty and keeps the spend and token counts. [Redact Messages, Response Content](../proxy/logging#redact-messages-response-content) covers the per-request settings.
+`messages` and `response` hold the request messages and the model's answer as JSON strings, even though the Postgres spend log leaves them empty unless `store_prompts_in_spend_logs` is on. To keep prompts and answers out of ClickHouse, set `litellm_settings.turn_off_message_logging: true`, which leaves both empty and keeps the spend and token counts.
 
 ### Keep spend logs out of Postgres
 
