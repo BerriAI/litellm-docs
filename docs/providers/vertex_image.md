@@ -114,6 +114,8 @@ Gemini image generation models support the full [`ImageConfig`](https://cloud.go
 | `personGeneration` | string | `"DONT_ALLOW"`, `"ALLOW_ADULT"`, `"ALLOW_ALL"` |
 | `imageOutputOptions` | object | `{"mimeType": "image/jpeg"\|"image/png"\|"image/webp", "compressionQuality": 0–100}` |
 
+When you pass the OpenAI `size` param instead, LiteLLM turns it into the closest `aspectRatio` and `imageSize` tier. A `size` above the model's largest tier is sent as asked, so `8192x8192` on a model that tops out at `4K` goes out as `8K` and Vertex AI answers with a 400 that lists the sizes the model takes. Set `drop_params: true` to cap the size to the model's largest tier instead.
+
 ```python showLineNumbers title="Passing imageConfig via Python SDK"
 import litellm
 
