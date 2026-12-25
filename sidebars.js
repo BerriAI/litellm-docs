@@ -265,6 +265,7 @@ const sidebars = {
           label: "Infrastructure backends",
           items: [
             "observability/azure_sentinel",
+            "observability/clickhouse",
             "observability/datadog",
             "observability/hex",
             { type: "doc", id: "observability/gcs_bucket_integration", className: "sidebar-enterprise" },
