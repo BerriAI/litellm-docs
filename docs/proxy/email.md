@@ -70,6 +70,7 @@ set the following env variables
 ```shell showLineNumbers
 SENDGRID_API_KEY="SG.1234"
 SENDGRID_SENDER_EMAIL="notifications@your-domain.com"
+SENDGRID_REPLY_TO_EMAIL="support@example.com" # optional: where replies go; defaults to the sender address
 ```
 
 ```yaml showLineNumbers title="proxy_config.yaml"

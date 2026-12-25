@@ -1765,6 +1765,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | SENDGRID_API_KEY | API key for SendGrid email service
 | RESEND_API_KEY | API key for Resend email service
 | SENDGRID_SENDER_EMAIL | Email address used as the sender in SendGrid email transactions 
+| SENDGRID_REPLY_TO_EMAIL | <SinceVersion v="1.117.0" /> Optional Reply-To address for SendGrid emails. When unset, replies go to the sender address
 | SPEND_LOGS_URL | URL for retrieving spend logs
 | SPEND_LOG_CLEANUP_BATCH_SIZE | Number of logs deleted per batch during cleanup. Default is 1000
 | SPEND_LOG_SIZE_CHECK_INTERVAL | Default for `maximum_spend_logs_size_check_interval`, how often the spend-log size rule runs when `maximum_spend_logs_size` is set. Default is `1d`. See [spend log deletion](spend_logs_deletion)
