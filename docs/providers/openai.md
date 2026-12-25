@@ -337,6 +337,9 @@ For full details, see the [Web Search guide](../completion/web_search.md).
 | `openai/gpt-mini-latest` | GPT Mini |
 
 ## OpenAI Vision Models
+
+OpenAI shuts down `gpt-4o` on 2027-01-14.
+
 | Model Name            | Function Call                                                   |
 |-----------------------|-----------------------------------------------------------------|
 | `{{openai_large}}` | `response = completion(model="{{openai_large}}", messages=messages)` |
@@ -835,7 +838,7 @@ Each model has a `mode` property defined in [`model_prices_and_context_window.js
 - **`mode: chat`** - Model defaults to the Chat Completions API
 
 **Models with `mode: responses`** (automatic Responses API):
-- `gpt-5.5-pro`, `gpt-5.4-pro`, `gpt-5.2-pro`
+- `gpt-5.5-pro`, `gpt-5.4-pro`
 
 **Models with `mode: chat`** (require `openai/responses/` prefix for built-in tools):
 - `gpt-4o`, `gpt-4o-mini`, `gpt-4.1`, `gpt-4.1-mini`
