@@ -222,7 +222,7 @@ print(response)
 
 ## Set temperature, top p, etc.
 
-`{{anthropic}}`, the Claude model most examples on this page use, takes only `temperature=1` and no `top_p` or `top_k`, so these examples use Amazon Nova 2 Lite, which takes all three.
+`{{anthropic}}` (the Claude model that most of the examples on this page use) only takes `temperature=1` and takes neither `top_p` nor `top_k`, so these examples use Amazon Nova 2 Lite, which will take all three.
 
 <Tabs>
 <TabItem value="sdk" label="SDK">
@@ -286,7 +286,7 @@ print(response)
 
 ## Pass provider-specific params 
 
-If you pass a non-openai param to litellm, we'll assume it's provider-specific and send it as a kwarg in the request body. [See more](../completion/input.md#litellm-specific-params). This example uses Amazon Nova 2 Lite for the same reason as the section above.
+If you pass a non-openai param to litellm we'll assume it's provider-specific and send it as a kwarg in the request body. [See more](../completion/input.md#litellm-specific-params). This example uses Amazon Nova 2 Lite for the exact same reason as in the section above.
 
 <Tabs>
 <TabItem value="sdk" label="SDK">
