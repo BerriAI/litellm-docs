@@ -101,5 +101,7 @@ text { font-family: Geist, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Se
 <path class="edge" d="M326,296 V338" marker-end="url(#arrow)"/>
 <text class="edge-label" x="334" y="322">then</text>
 <path class="edge" d="M378,404 V446" marker-end="url(#arrow)"/>
+<path class="edge warn" d="M256,392 H85 V178" marker-end="url(#arrow-warn)"/>
+<text class="edge-label center" x="170" y="384">no entry</text>
 <path class="edge" d="M840,158 H850 V468 H502" marker-end="url(#arrow)"/>
 </svg>

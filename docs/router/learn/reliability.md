@@ -94,9 +94,9 @@ is.
 When the retry loop gives up, the router chooses where to go next.
 
 ![Where the router goes once retries are exhausted: raise on disable_fallbacks
-or a guardrail, else a context window or content policy error's own fallback
+or a guardrail, else the matching context window or content policy fallback
 entry for the group, else the next orders in the group or weighted failover,
-then the generic fallbacks](../img/reliability-3.svg)
+then the generic fallbacks, raising when the group has none](../img/reliability-3.svg)
 
 Each fallback list is a list of single-key dicts, each mapping a model group to
 an ordered list of model groups to try, for example
