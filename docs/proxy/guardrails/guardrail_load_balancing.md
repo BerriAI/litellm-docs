@@ -340,12 +340,12 @@ Enable detailed debug logging to verify load balancing is working:
 litellm --config config.yaml --detailed_debug
 ```
 
-You should see logs indicating which guardrail instance is selected:
+Each check logs the guardrail type, the shared `guardrail_name`, and the `guardrail_id` of the copy it picked. Set `guardrail_id` next to `guardrail_name` on each copy, like `guard-us-east`, to read which copy ran. A copy without one gets an id LiteLLM generates.
 
 ```
-Selected guardrail deployment: bedrock/guardrail/bedrock-content-filter (<guardrail_id of the us-east copy>)
-Selected guardrail deployment: bedrock/guardrail/bedrock-content-filter (<guardrail_id of the us-west copy>)
-Selected guardrail deployment: bedrock/guardrail/bedrock-content-filter (<guardrail_id of the eu-west copy>)
+Selected guardrail deployment: bedrock/bedrock-content-filter (guard-us-east)
+Selected guardrail deployment: bedrock/bedrock-content-filter (guard-us-west)
+Selected guardrail deployment: bedrock/bedrock-content-filter (guard-eu-west)
 ...
 ```
 
