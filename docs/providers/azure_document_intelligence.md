@@ -375,7 +375,7 @@ Markdown comes from Azure's `prebuilt-layout` model. Azure ignores the setting o
 
 In the default LiteLLM response format, `content` is Azure's Markdown, and each `pages[].markdown` is that page's slice of `content`. Joining the pages in order gives you `content` back.
 
-When you ask for Markdown in the default format, the response also carries `"stringIndexType": "unicodeCodePoint"`. This means the span offsets in `tables` and `keyValuePairs` count Unicode code points, which is what Python string indexing uses, instead of Azure's default text elements.
+When you ask for Markdown in the default format, the response also carries `"stringIndexType": "unicodeCodePoint"`, unless you pick another unit with [`stringIndexType`](#azure-options-in-extra_body). This means the span offsets in `tables` and `keyValuePairs` count Unicode code points, which is what Python string indexing uses, instead of Azure's default text elements.
 
 With `"req_format": "native"`, the proxy returns Azure's raw analyze body. Its `analyzeResult.contentFormat` reads `markdown`, and its offsets keep Azure's default unit.
 
@@ -437,6 +437,125 @@ curl -X POST http://localhost:4000/v1/ocr \
 
 </TabItem>
 </Tabs>
+
+## Azure Options in `extra_body`
+
+<SinceVersion v="1.112.0" />
+
+LiteLLM sends the options below to Azure on the query of its `:analyze` call. You can set each one at the top level of the request or inside `extra_body` under Azure's own name, and when both set the same option, the `extra_body` value wins.
+
+| Option | What it sets | Example value |
+|-------|-------|-------|
+| `pages` | Pages to analyze | `[1, 2]` or `"1-3"` |
+| `features` | Azure add-on features | `["languages"]` |
+| `outputContentFormat` | Text or Markdown output | `"markdown"` |
+| `locale` | Language hint | `"en-US"` |
+| `queryFields` | Fields to extract | `["Title", "Authors"]` |
+| `stringIndexType` | Unit of span offsets | `"utf16CodeUnit"` |
+| `output` | Not supported | Answers 400 |
+
+Use Azure's camelCase names inside `extra_body`. The snake_case `output_content_format` works only at the top level and is ignored inside `extra_body`.
+
+### Page numbers
+
+Numbers in `extra_body.pages` are Azure's page numbers, so the first page is `1`. A top-level list of numbers keeps LiteLLM's 0-based page index, so the first page is `0` there. A string such as `"2"` or `"1-3"` is read as Azure's page numbers at either level. Moving `"pages": [1]` into `extra_body` without changing the number gets you the page before the one you had.
+
+| Request | Pages Azure analyzes |
+|-------|-------|
+| `"pages": [1]` | Page 2 |
+| `"pages": "2"` | Page 2 |
+| `"extra_body": {"pages": [1]}` | Page 1 |
+| `"extra_body": {"pages": "1-2"}` | Pages 1 and 2 |
+| `"extra_body": {"pages": [0]}` | 400, `page numbers start at 1` |
+
+The response's `pages[].index` is 0-based either way, so Azure's page 1 comes back as index `0`.
+
+<Tabs>
+<TabItem value="sdk" label="SDK">
+
+```python showLineNumbers title="extra_body options - SDK"
+import litellm
+
+response = litellm.ocr(
+    model="azure_ai/doc-intelligence/prebuilt-layout",
+    document={
+        "type": "document_url",
+        "document_url": "https://arxiv.org/pdf/2201.04234"
+    },
+    extra_body={
+        "pages": [1],
+        "outputContentFormat": "markdown",
+    },
+)
+
+for page in response.pages:
+    print(f"Page {page.index}:")
+    print(page.markdown)
+```
+
+</TabItem>
+<TabItem value="proxy" label="Proxy">
+
+This uses the `azure-layout` model from the [Markdown Output](#markdown-output) config.
+
+```bash showLineNumbers title="cURL Request"
+curl -X POST http://localhost:4000/v1/ocr \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -d '{
+    "model": "azure-layout",
+    "document": {
+      "type": "document_url",
+      "document_url": "https://arxiv.org/pdf/2201.04234"
+    },
+    "extra_body": {
+      "pages": [1],
+      "outputContentFormat": "markdown"
+    }
+  }'
+```
+
+</TabItem>
+</Tabs>
+
+### Languages and query fields
+
+`features` turns on Azure add-ons such as `languages` and `queryFields`. LiteLLM's default response format has no field for what these return, so send `"req_format": "native"` and read `analyzeResult.languages` or `analyzeResult.documents[0].fields` from Azure's raw body.
+
+`queryFields` takes a list of field names or one comma-separated string. Azure answers 400 unless `features` also lists `queryFields`.
+
+```bash showLineNumbers title="Query fields - cURL Request"
+curl -X POST http://localhost:4000/v1/ocr \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -d '{
+    "model": "azure-layout",
+    "document": {
+      "type": "document_url",
+      "document_url": "https://arxiv.org/pdf/2201.04234"
+    },
+    "req_format": "native",
+    "extra_body": {
+      "pages": [1],
+      "features": ["queryFields"],
+      "queryFields": ["Title", "Authors"]
+    }
+  }'
+```
+
+The response's `analyzeResult.documents[0].fields` holds `Title` and `Authors`.
+
+### Other options
+
+`locale` takes one tag such as `en-US`. A list or a comma-separated string gets a 400 that names the field, such as `extra_body.locale`.
+
+`stringIndexType` takes `textElements`, `unicodeCodePoint`, or `utf16CodeUnit` and sets the unit of the span offsets in the response. LiteLLM's default response format then carries that unit in a `stringIndexType` field, except for Azure's default `textElements`. LiteLLM needs `unicodeCodePoint` or `utf16CodeUnit` to split `prebuilt-layout` Markdown into pages in the default format, so `textElements` gets a 400 there.
+
+`output` asks Azure for extra files such as figure images. Azure serves those only under the analyze result id, which LiteLLM does not return, so `output` gets a 400 at either level.
+
+### Invalid values and `drop_params`
+
+LiteLLM checks each value before it calls Azure, and an invalid one gets a 400. With `drop_params` set in the request, on the deployment's `litellm_params`, or as `litellm.drop_params = True`, LiteLLM drops an invalid `extra_body` value instead and uses the top-level value for that option, or leaves the option out when there is none. `output` is dropped the same way.
 
 ## Async Support
 
