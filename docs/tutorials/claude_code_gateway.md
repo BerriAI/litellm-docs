@@ -79,7 +79,7 @@ lite login      # only when you're not signed in; uses PKCE automatically
 lite claude
 ```
 
-Sign in to LiteLLM in the browser. On a gateway with a custom UI SSO handler, run `lite login --no-pkce` instead and enter the code that appears in the terminal <SinceVersion v="1.114.0" /> as the PKCE sign in doesn't complete via that handler. `lite claude` will then launch Claude Code with your LiteLLM credentials. Send a prompt and check LiteLLM **Logs**.
+Sign in to LiteLLM in the browser. On a gateway with a custom UI SSO handler, run `lite login --no-pkce` instead and enter the code that appears in the terminal <SinceVersion v="1.114.0" /> as the PKCE sign in doesn't complete via that handler. On a gateway whose only SSO is SAML, the first PKCE sign in ends on the Admin UI, so open the sign-in link again in that browser, or run `lite login --no-pkce` when the gateway sets `control_plane_url` (see [CLI sign-in with SAML](../proxy/cli_sso#browser-sign-in-with-pkce)). `lite claude` will then launch Claude Code with your LiteLLM credentials. Send a prompt and check LiteLLM **Logs**.
 
 ## Claude subscription through gateway {#claude-subscription}
 
@@ -106,4 +106,4 @@ lite claude     # keeps your claude.ai login; no flags needed
 
 Just make sure you've got any `apiKeyHelper` or static API credential removed from your Claude Code settings prior to using subscription mode.
 
-`lite login` logs you in to LiteLLM. If you're on a gateway with a custom UI SSO handler then you'll need to run `lite login --no-pkce` and enter the code that appears in the terminal <SinceVersion v="1.114.0" /> as the PKCE sign in won't complete via that handler. Claude Code has its own subscription login so if you're asked to sign in to your Claude account you'll need to do that. Send a prompt and check LiteLLM **Logs**.
+`lite login` logs you in to LiteLLM. If you're on a gateway with a custom UI SSO handler then you'll need to run `lite login --no-pkce` and enter the code that appears in the terminal <SinceVersion v="1.114.0" /> as the PKCE sign in won't complete via that handler. On a gateway whose only SSO is SAML, the first PKCE sign in ends on the Admin UI, so open the sign-in link again in that browser, or run `lite login --no-pkce` when the gateway sets `control_plane_url` (see [CLI sign-in with SAML](../proxy/cli_sso#browser-sign-in-with-pkce)). Claude Code has its own subscription login so if you're asked to sign in to your Claude account you'll need to do that. Send a prompt and check LiteLLM **Logs**.

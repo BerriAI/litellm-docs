@@ -14,7 +14,7 @@ Have developers sign in to Claude Code via your SSO provider (or their LiteLLM l
 
 <EnterpriseFeature feature="SSO">From v1.76.0, SSO is free for up to 5 users. Beyond that, an enterprise license is required.</EnterpriseFeature>
 
-The flow will work with any SSO provider that LiteLLM supports (Google, Microsoft Entra ID, Okta, any OIDC provider via the generic client, or a [SAML 2.0](../proxy/saml_sso) identity provider <SinceVersion v="1.113.0" />). It's different to [Claude Code with Okta SSO (JWT Auth)](./claude_code_okta_sso) where there is a helper script which fetches an IdP token and then Claude Code sends that token as its API key. In this case there is no helper script to distribute at all, the sign in is all handled by Claude Code and the proxy can just push [managed settings](#4-push-managed-settings-from-the-proxy) to every signed in client. Claude Code v2.1.195 or later is required on the developer machines.
+The flow will work with any SSO provider that LiteLLM supports (Google, Microsoft Entra ID, Okta, any OIDC provider via the generic client, or a [SAML 2.0](../proxy/saml_sso) identity provider <SinceVersion v="1.113.0" />, first in `v1.113.0-rc.1`). It's different to [Claude Code with Okta SSO (JWT Auth)](./claude_code_okta_sso) where there is a helper script which fetches an IdP token and then Claude Code sends that token as its API key. In this case there is no helper script to distribute at all, the sign in is all handled by Claude Code and the proxy can just push [managed settings](#4-push-managed-settings-from-the-proxy) to every signed in client. Claude Code v2.1.195 or later is required on the developer machines.
 
 ## How it works
 
