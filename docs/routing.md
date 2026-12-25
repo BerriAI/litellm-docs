@@ -1242,7 +1242,7 @@ This is useful when you have multiple regional copies of the same model (e.g. Az
 - Capped by `max_fallbacks` (default `5`).
 - Not triggered for `ContextWindowExceededError` or `ContentPolicyViolationError` (those have their own dedicated fallback paths), nor for other failures such as a guardrail block, a request that sets `disable_fallbacks`, a bad request when `fallback_on_unsupported_params` is off, a request that a full `dynamic_queue` turns away, or a video or container create that times out.
 - Which calls fail over:
-  - Chat completions, sync and async (with streaming included, as ever since the setting was introduced) and async responses calls.
+  - Chat completions, sync and async (with streaming included, as has been the case ever since the setting was introduced) and async responses calls.
   - Sync and async embedding and image generation calls, and async text completion, speech, transcription and rerank calls <SinceVersion v="1.110.0" />.
   - Sync responses, Google GenAI `generate_content`, and `generate_content_stream` calls <SinceVersion v="1.111.0" />.
   - Sync text completions <SinceVersion v="1.116.0" />.
