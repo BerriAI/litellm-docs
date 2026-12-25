@@ -22,23 +22,23 @@ flowchart LR
     end
     
     Client[Client Request] --> Router
-    Router -->|Round Robin / Weighted| G1
-    Router -->|Round Robin / Weighted| G2
-    Router -->|Round Robin / Weighted| G3
+    Router -->|Weighted random| G1
+    Router -->|Weighted random| G2
+    Router -->|Weighted random| G3
     
     G1 --> AWS1[AWS Account 1]
     G2 --> AWS2[AWS Account 2]
     G3 --> AWSN[AWS Account N]
 ```
 
-When you define multiple guardrails with the **same `guardrail_name`**, LiteLLM automatically load balances requests across them using the router's load balancing strategy.
+When you define multiple guardrails with the **same `guardrail_name`**, LiteLLM runs one of them for each check, picked at random and weighted by `weight` when you set it. List the copies next to each other in `guardrails`. When another guardrail sits between two copies, the copies under that name are not load balanced and run as they did before load balancing, and LiteLLM logs a warning at startup, so a copy listed after a masking guardrail keeps seeing masked text. The input check and the response check of one request can land on different copies, so copies of a guardrail that keeps state between those checks, such as LLM Shield masking, must all point at the same server. A streamed response keeps one copy for every chunk and the end-of-stream check, and a realtime session keeps one copy for each kind of check and message role, picked among the copies that scan that role. When copies under one name check streams differently, a streamed response only runs the copies that check the whole stream, so weights apply among those copies alone. An image sent to `/guardrails/apply_guardrail` is scanned by the picked copy alone, so give every copy under that name the same image support, since a copy that cannot scan images answers with a 422. Copies under one name should also be the same guardrail type. When they are not, the copies under that name are not load balanced and run as they did before load balancing, and LiteLLM logs a warning at startup. Custom guardrail classes count as one type, so two custom classes under one name still load balance. Since each check runs one copy, copies with different policies can give the same prompt different verdicts. That is what the A/B testing use case below relies on, so give copies that you mean as replicas the same policy.
 
 ## Why Use Guardrail Load Balancing?
 
 | Use Case | Benefit |
 |----------|---------|
 | **AWS Bedrock Rate Limits** | Bedrock Guardrails have per-account rate limits. Distribute across multiple AWS accounts to increase throughput |
-| **Multi-Region Redundancy** | Deploy guardrails across regions for failover and lower latency |
+| **Multi-Region Spread** | Spread guardrail calls across regions, so a slow or down region only affects the requests sent to it. A failed guardrail call is not retried on another copy |
 | **Cost Optimization** | Spread usage across accounts with different pricing tiers or credits |
 | **A/B Testing** | Test different guardrail configurations with weighted distribution |
 
@@ -184,6 +184,8 @@ guardrails:
       guardrailVersion: "1"
       weight: 2  # Lower weight = less traffic
 ```
+
+Once any copy under a name sets a `weight`, a copy without one gets no traffic, so give every copy a weight. A weight is a number of 0 or more, and a number written as a string, such as `"8"`, also works. LiteLLM ignores any other value, such as `true`, a negative number, `.inf` or a word, logs a warning at startup and treats that copy as if it had no weight. When no copy sets a weight above 0, LiteLLM picks among the copies evenly.
 
 ## Bedrock Guardrails - Multi-Account Setup
 
@@ -341,9 +343,9 @@ litellm --config config.yaml --detailed_debug
 You should see logs indicating which guardrail instance is selected:
 
 ```
-Selected guardrail deployment: bedrock/guardrail (guard-us-east)
-Selected guardrail deployment: bedrock/guardrail (guard-us-west)
-Selected guardrail deployment: bedrock/guardrail (guard-eu-west)
+Selected guardrail deployment: bedrock/guardrail/bedrock-content-filter (<guardrail_id of the us-east copy>)
+Selected guardrail deployment: bedrock/guardrail/bedrock-content-filter (<guardrail_id of the us-west copy>)
+Selected guardrail deployment: bedrock/guardrail/bedrock-content-filter (<guardrail_id of the eu-west copy>)
 ...
 ```
 
