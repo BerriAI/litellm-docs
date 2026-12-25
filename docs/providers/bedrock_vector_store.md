@@ -330,6 +330,23 @@ vector_store_registry:
 </TabItem>
 </Tabs>
 
+## Search by Image
+
+<SinceVersion v="1.111.0" />
+
+A knowledge base built on a multimodal embedding model, such as Amazon Nova Multimodal Embeddings, can be searched with an image. Send the image as `query_image` to `POST /v1/vector_stores/{id}/search` and leave `query` empty. The images it matches come back as `image` content items. A knowledge base on a text-only embedding model answers Bedrock's 400 `Image input is only supported for multimodal embedding models`.
+
+```bash
+IMAGE_B64=$(base64 < red-circle.jpg | tr -d '\n')
+
+curl http://localhost:4000/v1/vector_stores/YOUR_KNOWLEDGE_BASE_ID/search \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -d '{"query_image": {"type": "base64", "media_type": "image/jpeg", "data": "'"$IMAGE_B64"'"}}'
+```
+
+See [Search by image](../vector_stores/search.md#search-by-image) for the SDK examples, the response, and the errors `drop_params` changes.
+
 ## Accessing Search Results
 
 See how to access vector store search results in your response:
