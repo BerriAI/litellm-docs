@@ -526,7 +526,7 @@ Counts are new catalog identifiers compared with `v1.112.0`, including aliases a
 - Add `preserve_trace_context` to forward caller trace headers unchanged on pass-through routes - [PR #53275](https://github.com/BerriAI/litellm/pull/53275)
 - Add more `x-litellm-*` call detail response headers on the Rust gateway - [PR #53998](https://github.com/BerriAI/litellm/pull/53998)
 - Fix 500 or duplicate search requests when an HTTP/2 connection receives a graceful GOAWAY, broken since v1.109.0 - [PR #51278](https://github.com/BerriAI/litellm/pull/51278)
-- Fix `litellm --test` failing with `ValueError: Invalid test value` and a 401 from `--health`, broken since v1.61.20 - [PR #53866](https://github.com/BerriAI/litellm/pull/53866)
+- Fix `litellm --test` failing with `ValueError: Invalid test value`, broken since v1.61.17, and a 401 from `--health` - [PR #53866](https://github.com/BerriAI/litellm/pull/53866)
 - Fix tool discovery writes stopping for every worker when the Redis transaction buffer is on - [PR #53886](https://github.com/BerriAI/litellm/pull/53886)
 - Fix an unreachable OCR `document_url` or `image_url` returning a provider 500 instead of a 400 - [PR #54215](https://github.com/BerriAI/litellm/pull/54215)
 - Fix redaction of credential-named fields in relayed `error.provider_specific_fields` - [PR #54302](https://github.com/BerriAI/litellm/pull/54302)

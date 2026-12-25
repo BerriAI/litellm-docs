@@ -527,16 +527,26 @@ A read replica takes the same key under `database.reader`, and it requires the w
 
 ### --test
    - **Type:** `bool` (Flag)
-   - Sends a test chat completion request to the local proxy (using `--host` and `--port`, with `LITELLM_MASTER_KEY` if set).
+   - Sends test requests to a proxy that's already running at `http://<--host>:<--port>` (defaults to `http://0.0.0.0:4000` or to `HOST` and `PORT` if those are set in the environment variables), so pass the same `--port` that your proxy is listening on.
+   - Works this way <SinceVersion v="1.113.0" />, first in the `v1.113.0-dev.1` prerelease. From v1.61.17 onwards until then, the 1.108 LTS line included, `litellm --test` stops with `ValueError: Invalid test value`.
+   - Sends `Authorization: Bearer $LITELLM_MASTER_KEY` only if `--host` is local (i.e. `localhost`, a loopback address such as `127.0.0.1`, or `0.0.0.0`). Any other host gets a placeholder key, so a proxy with a master key will give a 401 as it does when `LITELLM_MASTER_KEY` is unset.
+   - Without `--model`, it calls `GET /v1/models?return_wildcard_routes=true` and picks the first model the proxy lists by name (before any wildcard route), skipping any models listed with a mode other than chat or responses (e.g. embedding) and preferring one that isn't past its deprecation date in LiteLLM's model cost map. If the proxy lists no chat model by name at all (e.g. with a wildcard-only config like `model_name: openai/*`), it just exits with `lists no chat model by name, pass one with --model`. With `--model <name>` it just skips that call and uses the model you pass. A name containing `ollama` without `--api_base` also starts `ollama serve` in the background first.
+   - It then sends that model a chat completion (`POST /chat/completions`), a streaming chat completion (same route with `stream: true`), and a text completion (`POST /completions`), and prints each response.
    - **Usage:** 
      ```shell
-     litellm --test
+     export LITELLM_MASTER_KEY=sk-your-key
+     litellm --test --port 4000
+     ```
+   - **Usage with a wildcard-only proxy:**
+     ```shell
+     export LITELLM_MASTER_KEY=sk-your-key
+     litellm --test --port 4000 --model openai/{{openai_small}}
      ```
 
 ### --test_async
    - **Default:** `False`
    - **Type:** `bool` (Flag)
-   - Calls async endpoints `/queue/requests` and `/queue/response`.
+   - No-op flag retained for backwards compatibility. The CLI simply ignores it, so `litellm --test_async` starts a proxy just like plain `litellm`.
    - **Usage:** 
      ```shell
      litellm --test_async
@@ -545,7 +555,7 @@ A read replica takes the same key under `database.reader`, and it requires the w
 ### --num_requests
    - **Default:** `10`
    - **Type:** `int`
-   - Number of requests to hit async endpoint with (used with `--test_async`).
+   - No-op option retained for backward compatibility. The CLI simply ignores it.
    - **Usage:** 
      ```shell
      litellm --test_async --num_requests 100
@@ -553,10 +563,13 @@ A read replica takes the same key under `database.reader`, and it requires the w
 
 ### --health
    - **Type:** `bool` (Flag)
-   - Runs a health check on all models in config.yaml.
+   - Calls `GET /health` on a proxy that's already running at `http://<--host>:<--port>`, with the same defaults and key rule as `--test`, and prints out the JSON response with `healthy_endpoints`, `unhealthy_endpoints`, `healthy_count`, and `unhealthy_count`. It reports on the models the running proxy serves and it doesn't read config.yaml at all. [Model health from the API](./health.md#model-health-from-the-api) will say when that check makes a real request to each model.
+   - Sends the key <SinceVersion v="1.113.0" /> (first in the `v1.113.0-dev.1` prerelease). The earlier releases (the 1.108 LTS line included) send no key, so a proxy with a master key answers 401.
+   - On v1.113.0 and later with the `openai` package at 3.x (i.e. what a fresh `pip install` or `uv tool install` picks up), `litellm --health` crashes with `TypeError: 'Timeout' object cannot be interpreted as an integer` prior to sending anything. The Docker image is not affected. The workaround is to run `pip install 'openai<3'` in the same environment, or for a `uv tool install`, re-install the same version with `uv tool install --force 'litellm[proxy]==X.Y.Z' --with 'openai<3'` where `X.Y.Z` is the version that `litellm --version` prints.
    - **Usage:** 
      ```shell
-     litellm --health
+     export LITELLM_MASTER_KEY=sk-your-key
+     litellm --health --port 4000
      ```
 
 ## Other Options
