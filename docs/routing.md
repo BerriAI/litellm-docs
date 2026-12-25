@@ -1241,7 +1241,7 @@ This is useful when you have multiple regional copies of the same model (e.g. Az
 - Exclusions accumulate across hops: each retry adds the previous failure to the exclusion set, so a deployment that just failed is never picked again in the same request chain.
 - Capped by `max_fallbacks` (default `5`).
 - Not triggered for `ContextWindowExceededError` or `ContentPolicyViolationError`, which keep their dedicated fallback paths.
-- Async-only: honored by `router.acompletion()` and other async entrypoints. The sync `router.completion()` path falls through to regular fallbacks.
+- Works on sync and async Router calls alike, so `router.completion()` fails over inside the group the same way `router.acompletion()` does.
 - Cooldowns still apply: a deployment that crosses `allowed_fails` is cooled down independently of weighted failover.
 
 **Order vs. weight**
