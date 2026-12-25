@@ -123,7 +123,7 @@ $ litellm --config /path/to/config.yaml
 
 :::note
 
-A create that times out waiting for the provider's answer is not sent again, whatever LiteLLM's `num_retries` or `max_retries` say, since the provider may already have it. That covers file uploads and batch creates <SinceVersion v="1.113.0" />, and video and container creates <SinceVersion v="1.116.0" /> (first in `v1.116.0-rc.1`). A connect timeout is still retried, since the request never reached the provider. Your own client can still resend the create when its timeout is shorter than the proxy's. See [Creates that time out are sent once](./reliability.md#creates-that-time-out-are-sent-once).
+A create that times out waiting for the provider's answer is not resent in any case (regardless of what LiteLLM's `num_retries` or `max_retries` says) as the provider may already have it. That applies to file uploads and batch creates <SinceVersion v="1.113.0" /> and to video and container creates <SinceVersion v="1.116.0" /> (first in `v1.116.0-rc.1`). A connect timeout is still retried as the request never actually got to the provider. Your own client can of course still re-send the create if its timeout is shorter than the proxy's. See [Creates that time out are sent once](./reliability.md#creates-that-time-out-are-sent-once).
 
 :::
 
