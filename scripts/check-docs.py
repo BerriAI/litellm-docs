@@ -674,11 +674,12 @@ SAMPLING_PARAM_RE = re.compile(
     r"""(?<![A-Za-z0-9_])["']?(temperature|top_p|presence_penalty|frequency_penalty)["']?\s*[:= ]\s*["']?(-?(?:\d+(?:\.\d+)?|\.\d+))(?![\d.])"""
 )
 UNSUPPORTED_PARAM_RE = re.compile(r"""(?<![A-Za-z0-9_])["']?(logit_bias|stop|prediction)["']?\s*[:=]\s*[\[{"']""")
-CLAUDE_UNSUPPORTED_PARAM_RE = re.compile(r"""(?<![A-Za-z0-9_])["']?(top_k|topK|topP)["']?\s*[:= ]\s*["']?-?\.?\d""")
+CLAUDE_UNSUPPORTED_PARAM_RE = re.compile(r"""(?<![A-Za-z0-9_])["']?(topP)["']?\s*[:= ]\s*["']?-?\.?\d""")
+TOP_K_PARAM_RE = re.compile(r"""(?<![A-Za-z0-9_])["']?(top_k|topK)["']?\s*[:= ]\s*["']?-?\.?\d""")
 NEVER_RE = re.compile(r"(?!x)x")
 RAG_RETRIEVAL_CONFIG_RE = re.compile(r"retrieval_config")
 SamplingFreeRoles = collections.namedtuple(
-    "SamplingFreeRoles", "role_re provider roles rendered_as unsupported_re unsupported_exempt_re"
+    "SamplingFreeRoles", "role_re provider roles rendered_as unsupported_re top_k_re"
 )
 SAMPLING_FREE_ROLES = (
     SamplingFreeRoles(
@@ -688,7 +689,7 @@ SAMPLING_FREE_ROLES = (
         rendered_as="reasoning models that answer 400 to a temperature other than 1 and to top_p, presence_penalty, "
         "frequency_penalty, logit_bias, stop or prediction",
         unsupported_re=UNSUPPORTED_PARAM_RE,
-        unsupported_exempt_re=NEVER_RE,
+        top_k_re=NEVER_RE,
     ),
     SamplingFreeRoles(
         role_re=re.compile(r"\{\{\s*(?:anthropic|anthropic_large)\s*\}\}"),
@@ -697,7 +698,7 @@ SAMPLING_FREE_ROLES = (
         rendered_as="Claude models that answer 400 to a temperature other than 1 and to top_p and top_k, and LiteLLM "
         "rejects presence_penalty and frequency_penalty on every Claude model",
         unsupported_re=CLAUDE_UNSUPPORTED_PARAM_RE,
-        unsupported_exempt_re=RAG_RETRIEVAL_CONFIG_RE,
+        top_k_re=TOP_K_PARAM_RE,
     ),
 )
 ALIAS_DEFINITION_RE = re.compile(r"""model_name["']?\s*:\s*["']?([A-Za-z0-9_.:/@-]+)""")
@@ -772,6 +773,7 @@ def sampling_param_errors(buf, aliases):
     present = [f for f in SAMPLING_FREE_ROLES if f in direct or any(f in fs for fs in called_aliases.values())]
     if not present:
         return []
+    rag_request = RAG_RETRIEVAL_CONFIG_RE.search(text)
     errors = []
     for offset, line in enumerate(buf):
         if LEGACY_CHAT_OPENAI_RE.search(line):
@@ -780,10 +782,9 @@ def sampling_param_errors(buf, aliases):
             if rejected_by_sampling_free_models(m.group(1), float(m.group(2))):
                 errors.append((offset, sampling_param_message(m.group(0), present, direct, called_aliases)))
         for f in present:
-            if f.unsupported_exempt_re.search(text):
-                continue
-            for m in f.unsupported_re.finditer(line):
-                errors.append((offset, sampling_param_message(m.group(1), [f], direct, called_aliases)))
+            for pattern in (f.unsupported_re,) if rag_request else (f.unsupported_re, f.top_k_re):
+                for m in pattern.finditer(line):
+                    errors.append((offset, sampling_param_message(m.group(1), [f], direct, called_aliases)))
     return errors
 
 

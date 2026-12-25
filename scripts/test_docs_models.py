@@ -166,6 +166,11 @@ class ModelDefaultsTests(unittest.TestCase):
         errors = self.errors(config + '\n```python\nclient.chat.completions.create(model="gpt", stop=["END"])\n```\n')
         self.assertEqual([(e[0], e[2]) for e in errors], [("sampling-param", 9)])
 
+    def test_a_rag_retrieval_top_k_exempts_only_top_k(self):
+        block = ('```json\n{"model": "bedrock/us.anthropic.{{anthropic}}", "topP": 0.9,\n'
+                 ' "retrieval_config": {"top_k": 5}}\n```\n')
+        self.assertEqual([(e[0], e[2]) for e in self.errors(block)], [("sampling-param", 2)])
+
     def test_a_param_in_a_block_with_both_placeholder_families_is_reported_once(self):
         block = '```yaml\n- model: openai/{{openai_small}}\n- model: anthropic/{{anthropic}}\n  temperature: 0.2\n```\n'
         errors = self.errors(block)
