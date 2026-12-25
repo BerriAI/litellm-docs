@@ -204,9 +204,9 @@ Every `openai/` deployment that has no `api_key` then uses federation.
 
 ```yaml
 model_list:
-  - model_name: {{openai_large}}
+  - model_name: gpt-5.6
     litellm_params:
-      model: openai/{{openai_large}}
+      model: openai/gpt-5.6
       openai_identity_provider_id: idp_...
       openai_service_account_id: user-...
       openai_identity_token_file: /var/run/secrets/tokens/openai
@@ -235,6 +235,13 @@ OpenAI shuts down `gpt-4o`, `gpt-4o-2024-08-06`, `gpt-4o-mini`, `gpt-4o-mini-202
 
 | Model Name            | Function Call                                                   |
 |-----------------------|-----------------------------------------------------------------|
+| gpt-6.2-sol | `response = completion(model="gpt-6.2-sol", messages=messages)` |
+| gpt-6.1-sol | `response = completion(model="gpt-6.1-sol", messages=messages)` |
+| gpt-6.1-terra | `response = completion(model="gpt-6.1-terra", messages=messages)` |
+| gpt-6-luna | `response = completion(model="gpt-6-luna", messages=messages)` |
+| gpt-5.6-sol | `response = completion(model="gpt-5.6-sol", messages=messages)` |
+| gpt-5.6-terra | `response = completion(model="gpt-5.6-terra", messages=messages)` |
+| gpt-5.6-luna | `response = completion(model="gpt-5.6-luna", messages=messages)` |
 | gpt-5.2 | `response = completion(model="gpt-5.2", messages=messages)` |
 | gpt-5.2-2025-12-11 | `response = completion(model="gpt-5.2-2025-12-11", messages=messages)` |
 | gpt-5.4 | `response = completion(model="gpt-5.4", messages=messages)` |
@@ -342,7 +349,7 @@ OpenAI shuts down `gpt-4o` on 2027-01-14.
 
 | Model Name            | Function Call                                                   |
 |-----------------------|-----------------------------------------------------------------|
-| `{{openai_large}}` | `response = completion(model="{{openai_large}}", messages=messages)` |
+| gpt-6.1-sol | `response = completion(model="gpt-6.1-sol", messages=messages)` |
 | gpt-4o   | `response = completion(model="gpt-4o", messages=messages)` |
 
 #### Usage
@@ -841,8 +848,8 @@ Each model has a `mode` property defined in [`model_prices_and_context_window.js
 - `gpt-5.5-pro`, `gpt-5.4-pro`
 
 **Models with `mode: chat`** (require `openai/responses/` prefix for built-in tools):
-- `gpt-4o`, `gpt-4o-mini`, `gpt-4.1`, `gpt-4.1-mini`
 - `gpt-6.2-sol`, `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`
+- `gpt-4o`, `gpt-4o-mini`, `gpt-4.1`, `gpt-4.1-mini`
 
 To use built-in tools like `web_search_preview` with `mode: chat` models, add the `openai/responses/` prefix:
 
