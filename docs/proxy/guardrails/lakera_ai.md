@@ -200,6 +200,10 @@ Unlike most other guardrails that run via a direct hook on the raw request, Lake
 
 With `on_flagged` set to `"mask"`, `"monitor"` or `"inject_system_message"`, a PII-only flag is masked in place. Masking in place preserves both skip flags and every other field on a message (a tool message's `tool_call_id`, an assistant message's `tool_calls`, `name`, `cache_control`, and so on): only the message's own `content` is rewritten, and a message excluded by either skip flag is left completely untouched at its original position rather than being dropped. Lakera v2 still degrades to blocking, rather than masking, in two narrower cases where a redacted result can't be safely written back: when a message carries non-string (multimodal) content, or when the request combines chat completions `messages` with a Responses API `input` field or carries a Responses API `instructions` field, since there's no single field masking can safely target there.
 
+## When Lakera returns an error
+
+<SinceVersion v="1.117.0" /> When Lakera answers with an HTTP error, for example for a rejected API key or an unknown project, the request fails with a message in the form `Guardrail '<guardrail_name>' failed: Lakera returned <status>: <Lakera's response body>`. The proxy keeps the status for `408`, `409`, `429`, and `5xx` errors, so clients can retry them, and returns `400` for every other one. Earlier versions passed Lakera's own status through, so a wrong Lakera key looked like a `401` for the LiteLLM key.
+
 ## Advisory mode
 
 `on_flagged: "inject_system_message"` is for detectors prone to false positives, for example a prompt-injection heuristic tripping on legitimate instructional language, where the operator wants the LLM itself to weigh whether a flag is real rather than hard-blocking every flagged request or allowing it with no signal at all.

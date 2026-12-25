@@ -130,9 +130,10 @@ litellm_settings:
     ttl: 600 # ttl for caching
     disable_copilot_system_to_assistant: False # DEPRECATED - GitHub Copilot API supports system prompts.
 
-  # Virtual key auth cache — shares API key / virtual-key auth across workers via Redis.
+  # Virtual key auth cache - shares API key / virtual-key auth across workers via Redis.
   # Reduces DB round trips when caches are cold on new workers or pods.
-  # Requires litellm_settings.cache: true AND cache_params.type: redis above.
+  # Requires a Redis client on the proxy: general_settings.coordination_redis,
+  # or a plain-redis response cache (cache: true AND cache_params.type: redis above).
   enable_redis_auth_cache: false
 
 callback_settings:
@@ -186,6 +187,20 @@ general_settings:
   maximum_daily_tag_spend_retention_period: 90d # Optional. Prune LiteLLM_DailyTagSpend rows for days older than this.
   user_mcp_management_mode: restricted  # or "view_all"
   access_group_rules: [{"attribute": "jwt_claims.groups", "contains": "Anthropic_Access", "access_group": "claude-models"}]  # grant Access Groups from JWT claims per request
+
+  # Coordination Redis - shared state across pods (rate limits, parallel request
+  # limits, spend buffer, pod lock, shared health checks). Independent of the
+  # response cache under litellm_settings.cache.
+  coordination_redis:
+    host: os.environ/REDIS_HOST
+    port: os.environ/REDIS_PORT
+    password: os.environ/REDIS_PASSWORD
+    # url: os.environ/REDIS_URL  # alternative to host/port/password
+    # ssl: true
+    # startup_nodes: [{host: ..., port: ...}]  # Redis Cluster
+    # sentinel_nodes: [[host, port]]           # Redis Sentinel
+    # service_name: mymaster
+    # sentinel_password: os.environ/REDIS_SENTINEL_PASSWORD
 
   # Database Settings
   database_url: string
@@ -284,7 +299,7 @@ The **Default** column is the value LiteLLM uses when the setting is omitted fro
 | context_window_fallbacks | array of objects | `[]` | Fallbacks to use when a ContextWindowExceededError is encountered. [Further docs](./reliability#context-window-fallbacks) |
 | cache | boolean | `false` | If true, enables caching. [Further docs](./caching) |
 | cache_params | object | `{}` (`type` defaults to `redis`) | Parameters for the cache. [Further docs](./caching_settings#supported-cache_params-on-proxy-configyaml) |
-| enable_redis_auth_cache | boolean | `false` | When `true`, stores virtual-key auth payloads in Redis (same client as response caching) so every worker/pod shares cached auth lookups—fewer repeated database reads on cache misses. **Requires `cache: true` and `cache_params.type: redis`** (Redis or Redis Cluster). Optional: set `general_settings.user_api_key_cache_ttl` so TTL applies consistently to memory and Redis. [Further docs](./caching_redis#virtual-key-authentication-cache-redis) |
+| enable_redis_auth_cache | boolean | `false` | When `true`, stores virtual-key auth payloads in the proxy's Redis so every worker/pod shares cached auth lookups; fewer repeated database reads on cache misses. **Requires a Redis client on the proxy**, from [`general_settings.coordination_redis`](./coordination_redis) or from a plain-Redis response cache (`cache: true` and `cache_params.type: redis`, or Redis Cluster). Optional: set `general_settings.user_api_key_cache_ttl` so TTL applies consistently to memory and Redis. [Further docs](./caching_redis#virtual-key-authentication-cache-redis) |
 | force_redis_hash_tag_grouping | boolean | `false` | When `true`, the rate limiter groups the keys of its Redis Lua scripts by hash slot even when the cache is a plain Redis connection rather than a Redis Cluster. Set this for single-endpoint Redis services that still reject cross-slot commands, such as Azure Managed Redis with the Enterprise clustering policy; without it those services fail the batched `EVALSHA` calls with `CROSSSLOT Keys in request don't hash to the same slot` and rate limits fall back to per-pod memory. |
 | disable_end_user_cost_tracking | boolean | `false` | If true, turns off end user cost tracking on prometheus metrics + litellm spend logs table on proxy. From v1.107.0, spend log rows (Postgres, ClickHouse, the Lens export, and Pub/Sub with `gcs_pub_sub_use_v1`) store no end user, failed requests create no customer rows, and the customer and daily end-user spend views get no new data. Request bodies, headers, and client metadata keep the ids the client sent, and callbacks that receive the standard logging payload still get the end user. |
 | enable_end_user_cost_tracking_prometheus_only | boolean | `false` | If true, includes the `end_user` label on Prometheus metrics. Disabled by default to keep Prometheus cardinality bounded. [Further docs](./prometheus#tracking-end_user-on-prometheus) |
@@ -405,7 +420,7 @@ The **Default** column is the value LiteLLM uses when the setting is omitted fro
 | service_account_settings | List[Dict[str, Any]] | `null` | Set `service_account_settings` if you want to create settings that only apply to service account keys (Doc on service accounts)[./service_accounts.md] |
 | image_generation_model | str | `null` | The default model to use for image generation - ignores model set in request |
 | store_model_in_db | boolean | `false` | If true, enables storing model + credential information in the DB. |
-| supported_db_objects | List[str] | `null` | Fine-grained control over which object types to load from the database when `store_model_in_db` is True. Available types: `"models"`, `"mcp"`, `"guardrails"`, `"vector_stores"`, `"pass_through_endpoints"`, `"prompts"`, `"model_cost_map"`. If not set, all object types are loaded (default behavior). Example: `supported_db_objects: ["mcp"]` to only load MCP servers from DB. |
+| supported_db_objects | List[str] | `null` | Fine-grained control over which object types to load from the database when `store_model_in_db` is True. Available types: `"models"`, `"mcp"`, `"guardrails"`, `"policies"`, `"vector_stores"`, `"vector_store_indexes"`, `"agents"`, `"pass_through_endpoints"`, `"prompts"`, `"model_cost_map"`, `"search_tools"`, `"tools"`, `"anthropic_beta_headers"`, `"sso_settings"`, `"cache_settings"`, `"semantic_filter_settings"`, `"config_overrides"`, `"websearch_interception_settings"`. If not set, all object types are loaded (default behavior). Example: `supported_db_objects: ["mcp"]` to only load MCP servers from DB. |
 | vector_store_deny_by_default | boolean | `false` | If true, a request may only use a vector store listed in `object_permission.vector_stores` of its key and team, of the team for a keyless team member, or of the user when there is neither. Missing or empty lists grant nothing. The master key and dashboard sessions are exempt. [Doc on denying vector stores by default](../vector_stores/managed_vector_stores#deny-vector-stores-by-default) |
 | user_mcp_management_mode | string | `null` | Controls what non-admins can see on the MCP dashboard. `restricted` (default) only lists MCP servers that the user’s teams are explicitly allowed to access. `view_all` lets every user see the full MCP server list. Tool list/call always respects per-key permissions, so users still cannot run MCP calls without access. |
 | store_prompts_in_spend_logs | boolean | `false` | If true, allows prompts and responses to be stored in the spend logs table. A key or team can opt out with `store_prompts_in_spend_logs: false` in its metadata, see [UI Logs](./ui_logs.md#turn-off-prompt-storage-for-a-key-or-team). |
@@ -486,6 +501,7 @@ The **Default** column is the value LiteLLM uses when the setting is omitted fro
 | auto_redirect_ui_login_to_sso | boolean | `false` | If true, automatically redirects UI login page to SSO provider |
 | claude_code_marketplace_auth_required | boolean | `false` | If true, `GET /claude-code/marketplace.json` requires a LiteLLM key sent as `Authorization: Bearer <key>` or `x-litellm-api-key: Bearer <key>`, and the `?key=` query param is no longer accepted. A request with no key, an unknown key, or a `?key=` param gets `401` with `WWW-Authenticate: Bearer`, and a key whose `allowed_routes` does not include the route gets `403`. `GET /public/skill_hub` then returns an empty list. A quoted `"true"` also counts as on, and a value that is not a boolean in `config.yaml` stops the proxy at startup. <SinceVersion v="1.109.0" /> [Require a key for the marketplace](../tutorials/claude_code_plugin_marketplace.md#require-a-key-for-the-marketplace) |
 | control_plane_url | string | `null` | URL of the Global Control Plane that administers this instance. Enables the `/v3/login` and `/v3/login/exchange` endpoints so the control plane UI can authenticate against this instance cross-origin. No state is shared with the control plane. [Docs](./global_control_plane.md) |
+| coordination_redis | object | `null` | <SinceVersion v="1.93.0" /> Redis connection used for cross-pod state: key/user/team rate limits, parallel request limits, the Redis spend transaction buffer, the pod lock manager, and shared health checks. Takes precedence over borrowing a plain-Redis response cache, which in turn takes precedence over building a client from `REDIS_*` environment variables. Supports `host`/`port`/`password`, `url`, `ssl`, Cluster `startup_nodes`, and Sentinel `sentinel_nodes`/`service_name`/`sentinel_password`. [Further docs](./coordination_redis) |
 | custom_auth_run_common_checks | boolean | `false` | If true, runs LiteLLM's standard auth validation alongside custom auth (key/team/user/project model allowlists, budgets, rate limits). Default is `false` — see [Custom Auth — Enforce model access](/docs/proxy/access_management/custom_auth_permissions#enforce-budgets-and-model-access) |
 | custom_ui_sso_sign_in_handler | string | `null` | Custom handler for SSO sign-in logic in the UI |
 | database_connection_pool_timeout | integer | `60` (seconds) | Database connection pool timeout in seconds |
@@ -514,6 +530,7 @@ The **Default** column is the value LiteLLM uses when the setting is omitted fro
 | mcp_client_side_auth_header_name | string | `null` | HTTP header name for client-side MCP server credentials |
 | mcp_disabled_capabilities | list | `null` | MCP capabilities the gateway stops serving, any of `prompts` and `resources`. A disabled capability is left out of the `initialize` and `server/discover` responses, its list calls return an empty list without contacting any MCP server, and its get/read calls return `METHOD_NOT_FOUND`. Unset keeps prompts and resources advertised. [Disable prompts or resources](../mcp_deployment.md#disable-prompts-or-resources) |
 | mcp_internal_ip_ranges | list | `null` (RFC1918 + loopback) | CIDR ranges considered internal for non-public MCP server access control |
+| mcp_remove_single_server_prefix | boolean | `false` | <SinceVersion v="1.117.0" /> If `true`, a client that connects to one MCP server's URL sees tool names without the server name, such as `ask_wiki_question` instead of `deepwiki_mcp-ask_wiki_question`. [Remove the server name from tool names](../mcp_config_reference#remove-the-server-name-from-tool-names) |
 | mcp_required_fields | list | `null` | List of required field names for MCP server submissions |
 | mcp_stdio_true_passthrough_key_sign_in | boolean | `true` | <SinceVersion v="1.114.0" /> Keeps `stdio` MCP servers on normal LiteLLM key authentication even when `auth_type: true_passthrough` is configured, because local stdio processes have no upstream HTTP auth boundary. Set to `false` to allow unauthenticated ingress on stdio `true_passthrough` servers. [MCP OAuth passthrough](../mcp_oauth_passthrough.md#fail-closed-behavior) |
 | mcp_trusted_proxy_ranges | list | `null` | CIDR ranges of proxies trusted to forward `X-Forwarded-*` headers. Required (in addition to `use_x_forwarded_for: true`) for the MCP OAuth `authorize` endpoint to derive its public origin from those headers, and for session/SSO/SAML cookies to be marked `Secure` from `X-Forwarded-Proto` behind a TLS-terminating reverse proxy. Without this, headers are ignored and the proxy falls back to the request's literal scheme/base URL. For ingressed deployments, prefer [`PROXY_BASE_URL`](#environment-variables---reference). Despite the `mcp_` prefix, this is the general request trust boundary LiteLLM uses for `X-Forwarded-*` headers, not an MCP-only setting. See [Security best practices — Secure cookies behind a reverse proxy](./security_best_practices#8-configure-secure-cookies-behind-a-tls-terminating-reverse-proxy) and [MCP OAuth — Reverse proxy and ingress configuration](../mcp_oauth#reverse-proxy-and-ingress-configuration). |
@@ -846,7 +863,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | CHATGPT_USER_AGENT_SUFFIX | Suffix to append to the ChatGPT user agent string
 | CIRCLE_OIDC_TOKEN | OpenID Connect token for CircleCI
 | CIRCLE_OIDC_TOKEN_V2 | Version 2 of the OpenID Connect token for CircleCI
-| CLI_JWT_EXPIRATION_HOURS | Expiration time in hours for CLI-generated JWT tokens. Default is 24 hours. Can also be set via LITELLM_CLI_JWT_EXPIRATION_HOURS
+| CLI_JWT_EXPIRATION_HOURS | Expiration time in hours for CLI session tokens. Default is 24 hours. Can also be set via LITELLM_CLI_JWT_EXPIRATION_HOURS
 | CLI_SSO_CLAIM_MAP | Comma-separated allowlist mapping OIDC claim paths to LiteLLM user `metadata` keys for CLI SSO (e.g. `employment_type->acme_employment_type,org_info.department->department`). Scalar values are also returned in `/sso/cli/poll` as `attribution_metadata`. Alias: `LITELLM_CLI_SSO_CLAIM_MAP`
 | CLICKHOUSE_DATABASE | ClickHouse database LiteLLM writes spend logs and traces to when tracing uses the ClickHouse store. Default `litellm`
 | CLICKHOUSE_FLUSH_INTERVAL_SECONDS | Seconds between flushes of the rows LiteLLM buffers for ClickHouse, such as spend logs when tracing is on. A full batch flushes early. Default `1.0`
@@ -1407,7 +1424,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | LITELLM_BILLING_METRICS_EXPORT_INTERVAL_MS | Push cadence for billable-request metering in milliseconds. Default is 60000
 | LITELLM_BLOG_POSTS_URL | Custom URL for fetching LiteLLM blog posts JSON. Default is the GitHub main branch URL
 | LITELLM_CLI_DISABLE_KEYRING | Set on the machine running the `lite` CLI to `1`, `true`, `yes`, or `on` to keep the CLI away from the OS keychain, so the credential from `lite login` stays in `~/.litellm/token.json` (`0600`) instead. Unset by default, which stores the credential in the keychain whenever one is reachable
-| LITELLM_CLI_JWT_EXPIRATION_HOURS | Expiration time in hours for CLI-generated JWT tokens. Default is 24 hours
+| LITELLM_CLI_JWT_EXPIRATION_HOURS | Expiration time in hours for CLI session tokens. Default is 24 hours
 | LITELLM_ENABLE_CLI_LOCAL_PROXY | <SinceVersion v="1.115.0" /> On gateways that support `lite local-proxy`, set to `true` in order to allow the command to sign in with PKCE and renew its inference-only gateway credential. Disabled by default. Requires [CLI browser sign-in with PKCE](./cli_sso.md#browser-sign-in-with-pkce) |
 | LITELLM_PROXY_API_OAUTH_REDIRECT_URIS | Comma-separated exact HTTPS callbacks trusted for hosted `proxy:read` grants, which permit model listings and aggregate usage reports. Empty by default. Does not permit admin operations or model calls. See [hosted app sign-in](./cli_sso.md#hosted-app-sign-in)
 | LITELLM_PROXY_API_OAUTH_ADMIN_REDIRECT_URIS | Comma-separated exact HTTPS callbacks trusted to request hosted `proxy:admin` grants. Requires explicit consent from a current `proxy_admin`; the gateway rechecks the role and existing policies on use. Empty by default. Listed apps can also request `proxy:read`. See [hosted app sign-in](./cli_sso.md#hosted-app-sign-in)
@@ -1471,7 +1488,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | LITELLM_LOCAL_POLICY_TEMPLATES | When set to "true", uses local backup policy templates instead of fetching from GitHub. Policy templates are fetched from https://raw.githubusercontent.com/BerriAI/litellm/main/policy_templates.json by default, with automatic fallback to local backup on failure
 | LITELLM_LOCAL_WHATS_NEW | When set to `True`, uses the What's new launch list bundled with the package only, disabling the remote fetch from GitHub. Default is `False`
 | LITELLM_LOG | Enable detailed logging for LiteLLM
-| LITELLM_MODEL_COST_MAP_URL | URL for fetching model cost map data, either HTTP(S), `s3://bucket/key` (read with the proxy's AWS credentials, see [Keep Model Prices Up to Date](./keep_prices_up_to_date#reading-the-map-from-s3)) or `gs://bucket/object` (read with Google application default credentials, see [Keep Model Prices Up to Date](./keep_prices_up_to_date#reading-the-map-from-google-cloud-storage)). Default is https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json
+| LITELLM_MODEL_COST_MAP_URL | URL to fetch the model cost map data (either HTTP(S), `s3://bucket/key` (read via the proxy's AWS credentials, see [Keep Model Prices Up to Date](./keep_prices_up_to_date#reading-the-map-from-s3)), `gs://bucket/object` (read via Google application default credentials, see [Keep Model Prices Up to Date](./keep_prices_up_to_date#reading-the-map-from-google-cloud-storage)), or `file:///absolute/path.json` <SinceVersion v="1.117.0" /> (read from the proxy's host, only from the process environment, see [Keep Model Prices Up to Date](./keep_prices_up_to_date#reading-the-map-from-a-local-file))). Default is https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json
 | LITELLM_LOGGER_NAME | Name for OTEL logger 
 | LITELLM_METER_NAME | Name for OTEL Meter 
 | LITELLM_OTEL_INTEGRATION_ENABLE_EVENTS | Optionally enable semantic logs (`gen_ai.content.prompt`/`gen_ai.content.completion`, or `gen_ai.client.inference.operation.details` in semconv mode) for OTEL. Default `false`. See [OpenTelemetry](/docs/observability/opentelemetry_integration#configuration-reference)
@@ -1585,6 +1602,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | MICROSOFT_USERINFO_ENDPOINT | Custom userinfo endpoint URL for Microsoft SSO (overrides default Microsoft Graph userinfo endpoint)
 | MODEL_COST_MAP_MAX_SHRINK_RATIO | Maximum allowed shrinkage ratio when validating a fetched model cost map against the local backup. Rejects the fetched map if it is smaller than this fraction of the backup. Default is 0.5
 | MODEL_COST_MAP_MIN_MODEL_COUNT | Minimum number of models a fetched cost map must contain to be considered valid. Default is 50
+| MODEL_INFO_CACHE_SIZE | <SinceVersion v="1.117.0" /> Maximum number of models that each in-memory model info lookup cache will hold (pricing and capability data). Increase this if the proxy is serving more models than this value as it will allow things like `/model/info` to reuse earlier lookups. Default is `DEFAULT_MAX_LRU_CACHE_SIZE` when that is set, otherwise 8192.
 | MS_TEAMS_WEBHOOK_URL | Incoming webhook URL for Microsoft Teams alerts, used when `ms_teams` is in `general_settings.alerting`. See [MS Teams alerting](./alerting#ms-teams-webhooks)
 | NEW_RELIC_APP_NAME | Application name for New Relic AI Monitoring integration |
 | NEW_RELIC_LICENSE_KEY | License key for New Relic authentication |

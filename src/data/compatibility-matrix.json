@@ -499,7 +499,8 @@
           "status": "pass"
         },
         "azure": {
-          "status": "not_tested"
+          "status": "fail",
+          "error": "Retested on 2026-12-24 UTC. All four Claude models returned HTTP 400 through /azure/v1/messages because the proxy dropped the required anthropic-version header."
         },
         "openai": {
           "status": "not_tested"

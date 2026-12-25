@@ -302,15 +302,19 @@ Point your Service and Ingress at `app: litellm-serving` only, so the worker tak
 
 ## Redis
 
-Run Redis (7.0 or newer) as soon as you run more than one proxy instance. The image uses `REDIS_HOST`, `REDIS_PORT`, and `REDIS_PASSWORD` to coordinate pods. The chart's `redis` values set these variables. `general_settings.coordination_redis` settings override these variables. Enable response caching separately as shown below. See [What Needs Redis](./redis_requirements.md) for the features that depend on it.
+Run Redis (7.0 or newer) as soon as you run more than one proxy instance. The image uses `REDIS_HOST`, `REDIS_PORT`, and `REDIS_PASSWORD` to coordinate pods. The chart's `redis` values set these variables. [`general_settings.coordination_redis`](./coordination_redis.md) settings override these variables. Enable response caching separately as shown below. See [What Needs Redis](./redis_requirements.md) for the features that depend on it.
 
 ```yaml
+general_settings:
+  coordination_redis:
+    host: os.environ/REDIS_HOST
+    port: os.environ/REDIS_PORT
+    password: os.environ/REDIS_PASSWORD
+
 router_settings:
   routing_strategy: simple-shuffle # (default) - recommended for best performance
-  redis_host: os.environ/REDIS_HOST
-  redis_port: os.environ/REDIS_PORT
-  redis_password: os.environ/REDIS_PASSWORD
 
+# Optional: LLM response cache
 litellm_settings:
   cache: True
   cache_params:
@@ -319,6 +323,8 @@ litellm_settings:
     port: os.environ/REDIS_PORT
     password: os.environ/REDIS_PASSWORD
 ```
+
+`general_settings.coordination_redis` is the Redis every pod shares for key, user, and team rate limits, parallel request limits, the spend transaction buffer, the pod lock, and shared health checks. The router picks it up automatically for its own load-balancing state (cooldowns, usage-based routing), so `router_settings.redis_host`, `redis_port`, and `redis_password` are only needed when you want routing state on a different instance. The LLM response cache stays separate under `litellm_settings.cache` and `cache_params`, and enabling it is optional.
 
 Keep the default `simple-shuffle` routing strategy for high-traffic deployments; usage-based routing adds Redis lookups to the request path. For how much Redis to provision and which managed offering to pick on each cloud, see [Redis Sizing](./redis_sizing.md).
 
@@ -331,7 +337,7 @@ general_settings:
   use_redis_transaction_buffer: true
 ```
 
-Monitor it with the `litellm_pod_lock_manager_size` Prometheus metric (which pod holds the flush lock) and the `litellm_in_memory_spend_update_queue_size` / `litellm_redis_spend_update_queue_size` gauges (spend updates waiting in memory and in Redis; the `_daily_` variants track per-user daily aggregates). If you see `Got exception from REDIS No connection available` under load, raise `max_connections` in your Redis `cache_params`.
+Monitor it with the `litellm_pod_lock_manager_size` Prometheus metric (which pod holds the flush lock) and the `litellm_in_memory_spend_update_queue_size` / `litellm_redis_spend_update_queue_size` gauges (spend updates waiting in memory and in Redis; the `_daily_` variants track per-user daily aggregates). If you see `Got exception from REDIS No connection available` under load, raise `max_connections` on the [coordination Redis](./coordination_redis.md), which the buffer uses independently of the response cache.
 
 ## Database and migrations
 
