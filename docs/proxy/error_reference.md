@@ -150,7 +150,7 @@ The headers on a failed response carry the diagnostic context that the JSON body
 | `reset_at` | Gateway rate limits | UTC timestamp at which the exceeded window resets |
 | `x-litellm-key-rpm-limit`, `x-litellm-key-max-budget`, `x-litellm-key-spend` | Most failures after authentication | The calling key's configured ceilings and current spend, so you can confirm whether the key itself is the constraint |
 | `x-litellm-timeout` | Failures on a request that reached a deployment | The timeout that was in force for the call, in seconds |
-| `x-should-retry` | A create the provider may already have, such as a file, batch, video, or container create | Always `false`. The OpenAI SDKs skip their automatic retries when they see it. See [Creates that may already exist](#creates-that-may-already-exist) |
+| `x-should-retry` | A file, batch, video, character, or container create the provider may already have | Always `false`. The OpenAI SDKs skip their automatic retries when they see it. See [Creates that may already exist](#creates-that-may-already-exist) |
 
 Three families of header appear on successful responses only, so do not build failure handling around them: `llm_provider-*` (the upstream's own response headers, forwarded verbatim with a prefix), `x-ratelimit-*` (the upstream's rate-limit counters), and `x-litellm-attempted-retries` / `x-litellm-attempted-fallbacks` (how many retries and fallback hops it took to succeed)
 
@@ -325,7 +325,7 @@ A fallback that *succeeds* is invisible in the response body, which is a normal 
 
 <SinceVersion v="1.113.0" />
 
-A create the provider may already have is not retried and does not fall back. That is a create that timed out waiting for the provider's answer, lost its connection after it went out, or got a 504, or a 408 or 5xx with `x-should-retry: false`, as [Creates that time out are sent once](/docs/proxy/reliability#creates-that-time-out-are-sent-once) explains. The gateway answers with the status the error would have had anyway. For a timeout that is 500 on a file or batch create to OpenAI or Azure, and 408 on other providers such as Anthropic and Mistral and on video and container creates, so match on the `x-should-retry: false` header rather than the status. It adds the header and a note at the end of `error.message`. A call to a model group also gets `LiteLLM: model group '<name>' failed with the error above. No fallback was attempted.` just before the note. This is a file upload to OpenAI that timed out on a proxy without a database:
+A create the provider may already have is not retried and does not fall back. That is a create that timed out waiting for the provider's answer, lost its connection after it went out, or got a 504 without `x-should-retry: true` or a 408 or 5xx with `x-should-retry: false`, or a managed batch the provider made that LiteLLM could neither record nor cancel, as [Creates that time out are sent once](/docs/proxy/reliability#creates-that-time-out-are-sent-once) explains. The gateway answers with the status the error would have had anyway. For a timeout that is 500 on a file or batch create to OpenAI or Azure, and 408 on other providers such as Anthropic and Mistral and on video and container creates, so match on the `x-should-retry: false` header rather than the status. It adds the header and a note at the end of `error.message`. A file upload routed to a model group, and a video or container create, also gets `LiteLLM: model group '<name>' failed with the error above. No fallback was attempted.` just before the note, while a batch create does not. This is a file upload to OpenAI that timed out on a proxy without a database:
 
 ```json
 {
@@ -338,11 +338,11 @@ A create the provider may already have is not retried and does not fall back. Th
 }
 ```
 
-On a proxy without a database, list your newest files (`GET /v1/files`) or batches (`GET /v1/batches`) and use the one you meant to create before you send it again. A batch file whose rows name a model group reaches the provider as `modified_file.jsonl`, so look for that name and the upload time rather than your own file name.
+On a proxy without a database, list your newest files or batches on the provider you sent them to and use the one you meant to create before you send it again. A plain `GET /v1/files` or `GET /v1/batches` lists the OpenAI account, so an Azure upload shows only on `GET /azure/v1/files`. When `enable_loadbalancing_on_batch_endpoints` routes an upload to a model group by its rows, the file reaches the provider as `modified_file.jsonl`, so look for that name and the upload time.
 
-On a proxy with a database, a caller's file and batch lists show what LiteLLM recorded, and a create that timed out has no record, so the note for a file or batch depends on who is calling <SinceVersion v="1.117.0" />. Older versions add the no-database note on every proxy. A proxy admin (`proxy_admin` or `proxy_admin_viewer`) is told to check the provider's own file or batch list. Any other caller is told that a file will not show in their list and to send it again to get a file id they can use, or, for a batch, to ask their LiteLLM admin to look for it at the provider, since a second send may run it twice.
+On a proxy with a database, a caller's file and batch lists show what LiteLLM recorded, and a create that timed out has no record, so the note for a file or batch depends on who is calling <SinceVersion v="1.117.0" />. Older versions add the no-database note on every proxy. A proxy admin (`proxy_admin` or `proxy_admin_viewer`) is told to check the provider's own file or batch list. Any other caller is told that a file will not show in their list and to send it again to get a file id they can use, or, for a batch, to ask their LiteLLM admin to look for it at the provider, since a second send may run it twice. A caller without admin view also cannot see a container a timed-out create left in their `GET /v1/containers` list, so only an admin can follow the container note.
 
-Video, character, and container creates add their own note on every proxy <SinceVersion v="1.116.0" />. These are the notes, so you can match on them in logs:
+Video, character, and container creates add their own note on every proxy <SinceVersion v="1.116.0" /> (first in `v1.116.0-rc.1`). These are the notes, so you can match on them in logs:
 
 ```text
 # file, no database

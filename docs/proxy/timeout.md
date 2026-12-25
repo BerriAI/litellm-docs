@@ -123,7 +123,7 @@ $ litellm --config /path/to/config.yaml
 
 :::note
 
-A create that times out waiting for the provider's answer is not sent again, whatever `num_retries` or `max_retries` say, since the provider may already have it. That covers file uploads and batch creates <SinceVersion v="1.113.0" />, and video and container creates <SinceVersion v="1.116.0" />. A connect timeout is still retried, since the request never reached the provider. See [Creates that time out are sent once](./reliability.md#creates-that-time-out-are-sent-once).
+A create that times out waiting for the provider's answer is not sent again, whatever `num_retries` or `max_retries` say, since the provider may already have it. That covers file uploads and batch creates <SinceVersion v="1.113.0" />, and video and container creates <SinceVersion v="1.116.0" /> (first in `v1.116.0-rc.1`). A connect timeout is still retried, since the request never reached the provider. See [Creates that time out are sent once](./reliability.md#creates-that-time-out-are-sent-once).
 
 :::
 
