@@ -37,6 +37,9 @@ model_list:
       model: openai/{{openai_small}}
       api_key: os.environ/OPENAI_API_KEY
 
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+
 guardrails:
   - guardrail_name: llm-shield
     litellm_params:
@@ -54,17 +57,20 @@ The same fields are available in the Admin UI under **Guardrails > Add Guardrail
 ```shell
 export OPENAI_API_KEY=sk-...
 export LLM_SHIELD_PROXY_API_KEY=sk-shield-change-me
+export LITELLM_MASTER_KEY="sk-$(openssl rand -hex 32)"
 litellm --config config.yaml
 ```
 
 ### 4. Make your first request
+
+If you send the request from a second terminal, set `LITELLM_MASTER_KEY` there to the same value first.
 
 <Tabs>
 <TabItem label="Redacted and restored" value="restored">
 
 ```shell
 curl -sSLX POST 'http://0.0.0.0:4000/v1/chat/completions' \
---header "Authorization: Bearer $LITELLM_API_KEY" \
+--header "Authorization: Bearer $LITELLM_MASTER_KEY" \
 --header 'Content-Type: application/json' \
 --data '{
   "model": "{{openai_small}}",
@@ -81,7 +87,7 @@ The provider receives stand-ins such as `john10@example.net` and `65672116397513
 
 ```shell
 curl -sSLX POST 'http://0.0.0.0:4000/v1/chat/completions' \
---header "Authorization: Bearer $LITELLM_API_KEY" \
+--header "Authorization: Bearer $LITELLM_MASTER_KEY" \
 --header 'Content-Type: application/json' \
 --data '{
   "model": "{{openai_small}}",
