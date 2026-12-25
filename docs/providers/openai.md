@@ -1,7 +1,7 @@
 ---
 title: "OpenAI API with LiteLLM: Python SDK and Gateway"
 sidebar_label: "OpenAI"
-description: "Call GPT-6 and GPT-5.x models with reasoning effort, web search, vision, PDF input and the Responses API bridge, and transcribe audio with gpt-transcribe."
+description: "Call GPT-6 and GPT-5.x models with reasoning effort, web search, vision, PDF input, and the Responses API bridge. Transcribe audio with gpt-transcribe."
 ---
 
 import Tabs from '@theme/Tabs';
@@ -11,7 +11,7 @@ import TabItem from '@theme/TabItem';
 LiteLLM supports OpenAI Chat + Embedding calls.
 
 :::tip
-**We recommend using `litellm.responses()` / Responses API** for the latest OpenAI models (GPT-6, GPT-5.5, GPT-5.5 Pro, etc.)
+**We recommend using `litellm.responses()` / Responses API** for the latest OpenAI models (GPT-6, GPT-5.6, GPT-5.5 Pro, etc.)
 :::
 
 For Fast mode on supported OpenAI models and Ultrafast on GPT-6 Astra, see [Fast & Ultrafast mode](./openai/ultrafast.md) for Admin UI setup, gateway configuration, and request examples.
@@ -848,8 +848,8 @@ Each model has a `mode` property defined in [`model_prices_and_context_window.js
 - `gpt-5.5-pro`, `gpt-5.4-pro`
 
 **Models with `mode: chat`** (require `openai/responses/` prefix for built-in tools):
-- `gpt-6.2-sol`, `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`
-- `gpt-4o`, `gpt-4o-mini`, `gpt-4.1`, `gpt-4.1-mini`
+- `gpt-6.2-sol`, `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-luna`
+- `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`
 
 To use built-in tools like `web_search_preview` with `mode: chat` models, add the `openai/responses/` prefix:
 
