@@ -395,7 +395,7 @@ A structured data store returns each record under `attributes.structData`.
 
 <SinceVersion v="1.111.0" />
 
-Send `query_image` in place of `query` to search a store with an image. Only Bedrock Knowledge Bases support it, and on the 1.108.x LTS line it is in `v1.108.7` and later patches. AWS's [multimodal knowledge base guide](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-multimodal-test-and-query.html) supports image queries only on Amazon Nova Multimodal Embeddings, the model these examples ran on, and a knowledge base on a text-only embedding model answers 400.
+Send `query_image` in place of `query` to search a store with an image. Only Bedrock Knowledge Bases support it, and on the 1.108.x LTS line it is in `v1.108.7` and later patches. AWS's [multimodal knowledge base guide](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-multimodal-test-and-query.html) supports image queries only on Amazon Nova Multimodal Embeddings, and a knowledge base on a text-only embedding model answers 400.
 
 `query_image` is a base64 image with three fields.
 
@@ -536,13 +536,13 @@ An image search returns each image it matches as an `image` content item, with `
 }
 ```
 
-Each hit's `file_id` and `filename` name its source file <SinceVersion v="1.114.0" />, and on the 1.108.x LTS line from `v1.108.22`. Earlier releases can instead set `filename` to `bedrock-kb-document-<data source id>` and `file_id` to `bedrock-kb-<chunk id>` when a hit's metadata has no `x-amz-bedrock-kb-source-uri`, as no hit did on the knowledge bases these examples ran on, so the examples above print the same `filename` for every image there.
+Each hit's `file_id` and `filename` name its source file <SinceVersion v="1.114.0" />, and on the 1.108.x LTS line from `v1.108.22`. Earlier releases can instead set `filename` to `bedrock-kb-document-<data source id>` and `file_id` to `bedrock-kb-<chunk id>` when a hit's metadata has no `x-amz-bedrock-kb-source-uri`. On those releases the examples above can print the same `filename` for every image.
 
-A text search on the same knowledge base returns only `text` items. Bedrock still ranks the images against the text, and LiteLLM leaves them out, so a text search can return fewer hits than `max_num_results`.
+A text search on the same knowledge base returns only `text` items. Bedrock still ranks the images against the text, and LiteLLM leaves them out, so a text search can return fewer hits than `max_num_results`. LiteLLM returns only `text` and `image` items for either search, so audio, video, and table-row hits from a knowledge base are left out the same way.
 
 ### Errors and `drop_params`
 
-[`drop_params`](../completion/drop_params.md) turns two of these errors into a search that drops the unsupported part. Turn it on with `drop_params: true` under `litellm_settings` in the proxy config, `litellm.drop_params = True` in the SDK, or `"drop_params": true` on one request.
+The rows below are for a Bedrock Knowledge Base, except the third. On any other store, a request with `query_image` gets that third row's answer first. [`drop_params`](../completion/drop_params.md) turns two of these errors into a search that drops the unsupported part. Turn it on with `drop_params: true` under `litellm_settings` in the proxy config, `litellm.drop_params = True` in the SDK, or `"drop_params": true` on one request.
 
 | Request | Default | With `drop_params` |
 |---------|---------|--------------------|
