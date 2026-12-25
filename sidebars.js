@@ -2299,6 +2299,7 @@ const providersSidebar = {
     "providers/featherless_ai",
     "providers/fireworks_ai",
     "providers/friendliai",
+    "providers/fronset",
     "providers/galadriel",
     "providers/github",
     "providers/github_copilot",
