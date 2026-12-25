@@ -271,6 +271,10 @@ IdP-initiated (unsolicited) responses cannot be browser-bound, which is why they
 
 **"Unsolicited (IdP-initiated) SAML responses are disabled"** (401 error). The proxy received a SAML response without an `InResponseTo` attribute, meaning it was an IdP-initiated login. Set `SAML_ALLOW_UNSOLICITED=true` if you want to allow this flow.
 
+**"SAML response is not bound to this browser's login request"** (401 error). The browser did not send the `litellm_saml_authn` cookie with the IdP's response. Over plain `http://` that cookie is `SameSite=Lax`, so the browser leaves it off when an IdP on another site, such as a hosted Okta or Entra ID tenant, posts the response back. Set an `https://` `PROXY_BASE_URL`, local testing included.
+
+**"Could not process SAML response: Found an Attribute element with duplicated Name"** (401 error). The IdP sent the same attribute name more than once. Keycloak's default `role_list` client scope does this, sending one `Role` attribute per role, so remove `role_list` from the client's default client scopes.
+
 **Assertion validation fails after the IdP's cross-site POST.** Make sure `PROXY_BASE_URL` is set to the public URL of the proxy (including `https://`). The ACS URL and audience in the SP metadata are derived from it, and a mismatch causes validation to fail.
 
 ## Related guides

@@ -165,6 +165,8 @@ You can now use the CLI without specifying --api-key
 
 In the browser you'll first see the proxy sign in page (if you have no session, i.e. SSO if the proxy is connected to your identity provider, otherwise username and password). After you've signed in the browser comes back to a consent page. That page will name the CLI's loopback address (e.g. `http://127.0.0.1:57485`), will show you who you're signed in as and will let you pick the team that the requests are attributed to. If you're a member of a team you'll have to pick one (same as with `lite login`). Click Approve. The browser will then display "Signed in to LiteLLM. You can close this window and return to the terminal." and the terminal will print `Login successful!`.
 
+On a proxy whose only SSO is [SAML](./saml_sso.md), a browser with no proxy session ends on the Admin UI after the identity provider sign-in rather than on the consent page, and the CLI keeps waiting. Open the printed URL again in that browser, which now has a session, to get the consent page, or use `lite login` without `--pkce`.
+
 The classic `lite login` flow and virtual API keys continue to work exactly as they did. `--pkce` requires a proxy to serve `/.well-known/litellm-cli-auth`. On an older proxy the command will just stop with a message to that effect.
 
 ### The stored credential
