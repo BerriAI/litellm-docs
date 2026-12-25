@@ -59,7 +59,7 @@ Patterns with an exact suffix length but no trailing word boundary can match the
 
 ## How it works
 
-During asynchronous spend-log processing after the response is sent, LiteLLM runs a regex pass over every string retained by the spend-log content sanitizer. Matching substrings become `REDACTED_BY_LITELM` before long strings are truncated for database storage. Realtime messages run through the same redactor after JSON serialization. Retained compaction summaries are redacted before their separate length limit is applied.
+When the flag is `true`, LiteLLM runs a regex pass over every string retained by the spend-log content sanitizer. This happens during asynchronous spend-log processing, after the response is sent. Matching substrings become `REDACTED_BY_LITELM` before long strings are truncated for database storage. Realtime messages run through the same redactor after JSON serialization. Retained compaction summaries are redacted before their separate length limit is applied.
 
 Token patterns start where the preceding character is not a word character, or immediately after a JSON escape `\n`, `\r` or `\t`. Word characters include letters, digits and underscores. This start rule catches tokens at the beginning of text and after punctuation, whitespace or serialized line breaks, without matching a token prefix embedded inside another word. The PEM block pattern does not need this start rule.
 
@@ -77,7 +77,7 @@ With `redact_tokens_in_spend_logs` unset or `false`, a tool result can retain a 
 }
 ```
 
-With the default behavior, or with the flag explicitly set to `true`, the stored copy contains the replacement and keeps the surrounding text.
+With the flag set to `true`, the stored copy contains the replacement and keeps the surrounding text.
 
 ```json
 {
