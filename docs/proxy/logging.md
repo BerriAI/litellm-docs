@@ -1621,7 +1621,7 @@ curl --location 'http://0.0.0.0:4000/chat/completions' \
 
 ### View request and response content on the Logs page
 
-<SinceVersion v="1.115.0" />
+<SinceVersion v="1.112.8" />
 
 The proxy can load the request and response content of a Logs page row from Azure Data Lake Storage, so the content does not have to be stored in the database. Add `cold_storage_custom_logger: azure_storage` next to the callback
 
@@ -1645,7 +1645,7 @@ Things to know
 
 ### Team and key folders
 
-<SinceVersion v="1.116.0" />
+<SinceVersion v="1.112.8" />
 
 To keep each team's or key's logs in their own folder, as `s3_use_team_prefix` and `s3_use_key_prefix` do for [S3](#team-alias-prefix-in-object-key), set either or both of these on the proxy
 
