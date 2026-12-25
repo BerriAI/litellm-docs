@@ -1274,6 +1274,7 @@ const sidebars = {
         { type: "doc", id: "a2a_invoking_agents", label: "Quickstart" },
         "a2a_agent_card",
         "a2a_databricks_agent",
+        "a2a_agent_discovery",
         "a2a_agent_headers",
         "a2a_agent_permissions",
         "a2a_cost_tracking",
