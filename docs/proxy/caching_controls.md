@@ -318,13 +318,15 @@ curl http://localhost:4000/key/generate \
 ```
 
 Supported key-level cache controls: `ttl`, `s-maxage`, `no-cache`, `no-store`. A key can also set
-`"use-cache": false`, which is not applied to requests but opts the key out, as described below. On
-a `default_on` proxy that key's requests are still cached. A key's own `"use-cache": true` is
-ignored, so on a `default_off` proxy each request still has to send it.
+`"use-cache": false`, which is not applied to requests but drops the request's controls and its
+`use-cache`, as described below. On a `default_on` proxy that key's requests are still cached. A
+key's own `"use-cache": true` is ignored, so on a `default_off` proxy each request still has to send
+it, unless a `cache_params` setting turns caching on as described below.
 
 If the key also sets `allowed_cache_controls`, put every control its `cache` sets in that list, here
-`no-cache` and `no-store`, or leave the list empty. The key's own controls are checked against that
-list, and one missing from it makes every request on the key fail with a 403.
+`no-cache` and `no-store`, or leave the list empty, which also lets clients set any control on
+requests that send `"use-cache": true`. The key's own controls are checked against that list, and
+one missing from it makes every request on the key fail with a 403.
 
 When a key sets `cache`, the request's own cache controls count only when the request opts in with
 `"use-cache": true`. <SinceVersion v="1.111.0" /> The key's controls are then added on top and win
@@ -336,6 +338,12 @@ on a [`default_off`](#set-caching-default-off-opt-in-only) proxy that key's requ
 cached. When the key also sets `allowed_cache_controls`, the request's controls count only when
 every one of them, `use-cache` included, is in that list. Otherwise they are dropped with no error,
 so the request is answered as if it sent no `cache` field.
+
+A `cache_params` setting with `"enabled": true` in the metadata of the key, its user, or its team
+(the team's Response cache setting in the Admin UI) turns caching on without `use-cache`, even on a
+`default_off` proxy. On an exact cache a key with `no-cache` or `"use-cache": false` still stays
+out. On a semantic cache that setting wins over the key's `"use-cache": false`, and a key with only
+`no-cache` still writes its responses. A key with both `no-cache` and `no-store` stays out of either.
 
 <SinceVersion v="1.113.0" /> The request's `namespace` is always dropped on a key with `cache`
 metadata.

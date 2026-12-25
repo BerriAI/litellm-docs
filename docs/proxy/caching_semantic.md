@@ -195,7 +195,8 @@ The recommendation is to keep semantic caching for single-shot traffic and exclu
 The cheapest way is to set `"cache": {"no-cache": true, "no-store": true}` in the metadata of the
 virtual keys your agents use, which the proxy applies to every request on that key with no
 client-side change. `no-cache` keeps those keys from being served cached responses, and `no-store`
-keeps their turns from being written to the cache. See
+keeps their turns from being written to the cache. If those keys set `allowed_cache_controls`, list
+both controls there too, or every call on them fails with a 403. See
 [per-key cache controls](./caching_controls.md#per-key-cache-controls). You can also make caching
 opt-in for everyone with
 [`mode: default_off`](./caching_controls.md#set-caching-default-off-opt-in-only), or have the client
