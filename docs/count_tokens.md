@@ -350,6 +350,50 @@ The cost map has measured framing values for these entries and for others:
 
 The proxy loads the cost map from GitHub at startup and on `/reload/model_cost_map` so those values do propagate to the older proxies. The v1.107.0 to v1.109.x and the patch releases from v1.104.4, v1.105.2 and v1.106.1 all add the `token_count_framing` value of the entry to every local estimate (including tool requests) and don't read the three new keys. To use a different value on those releases you'd set `token_count_framing` in `model_info` which would then replace the built-in value. Older releases don't read any of the framing keys. [`LITELLM_LOCAL_MODEL_COST_MAP=True`](./proxy/config_settings.md) retains the cost map of the installed version but also retains the model prices of that version.
 
+### Tokenizer for a custom-named deployment
+
+A local count uses the tokenizer of the model that the deployment serves. If the name in `litellm_params.model` doesn't map to a local tokenizer (e.g. an Azure AI Foundry deployment called `azure_ai/my-flash`), the proxy reads `base_model` from `model_info`, then from `litellm_params`, and counts with the tokenizer of that model. Prior to v1.112.0 only an OpenAI `base_model` changed the tokenizer, so a deployment like that counted with tiktoken. <SinceVersion v="1.112.0" /> This applies to every local count on `/utils/token_counter`, `/v1/messages/count_tokens`, `/v1/responses/input_tokens` and Google `:countTokens`.
+
+| `base_model` names | Tokenizer | Download |
+|--------------------|-----------|----------|
+| A DeepSeek V3 or V4 model | DeepSeek | None, it ships with LiteLLM |
+| A Claude model other than Claude 3 | Anthropic | None, it ships with LiteLLM |
+| A Llama 2 or Llama 3 model | Llama | From `huggingface.co` |
+| A Cohere Command R model | Cohere | From `huggingface.co` |
+| An OpenAI or Azure OpenAI model | The tiktoken encoding of that model | None |
+
+The proxy drops everything before the first `/` when it picks the tokenizer, so `azure_ai/deepseek-v4-flash` and `deepseek-v4-flash` both count with DeepSeek. Keep the provider prefix anyway, since the built-in framing values come from the cost map entry of the full name.
+
+If the deployment's own model already maps to a tokenizer in the table, the proxy keeps that tokenizer and ignores `base_model` unless it names an OpenAI model. For example `databricks/databricks-meta-llama-3-3-70b-instruct` with `base_model: bedrock/meta.llama3-3-70b-instruct-v1:0` (for Bedrock pricing) still counts with Llama 3. A `custom_tokenizer` in `model_info` wins over both names.
+
+```yaml
+model_list:
+  - model_name: my-flash
+    litellm_params:
+      model: azure_ai/my-flash
+      api_base: os.environ/AZURE_AI_API_BASE
+      api_key: os.environ/AZURE_AI_API_KEY
+    model_info:
+      base_model: azure_ai/deepseek-v4-flash
+```
+
+```bash
+curl -X POST "http://localhost:4000/v1/messages/count_tokens" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -d '{
+    "model": "my-flash",
+    "messages": [{"role": "user", "content": "東京で一番おいしいラーメン屋はどこですか？"}]
+  }'
+# {"input_tokens": 22, "litellm_count_source": "local_estimate"}
+```
+
+A deployment named `azure_ai/deepseek-v4-flash` gives the same count. Without `base_model` the same request comes in at 29 tokens as the proxy counts it with tiktoken.
+
+A Llama or Cohere `base_model` makes the first count on each worker download the tokenizer from `huggingface.co`. That count waits at most 5 seconds. If the download hasn't finished by then, the count uses tiktoken as it did before v1.112.0, and the download carries on in the background for the later counts. Deployments whose `base_model` maps to the same tokenizer share one download. If the download fails, counts use tiktoken and the proxy tries the download again after 60 seconds (`HUGGINGFACE_TOKENIZER_LOAD_RETRY_SECONDS`).
+
+A Llama or Cohere `base_model` therefore adds a request to `huggingface.co` that the proxy didn't make before v1.112.0, so plan for it on a locked-down network. To stop it, set `litellm_settings.disable_hf_tokenizer_download: true`, which counts every model with tiktoken (the DeepSeek and Claude tokenizers included), or set `LITELLM_OFFLINE_MODE=true`, which keeps the tokenizers that ship with LiteLLM, counts Llama and Cohere with tiktoken and also stops the other requests in [Outbound requests](./proxy/outbound_requests.md).
+
 ### xAI grok models
 
 xAI have no API that will give you a count of a chat request. Their `/v1/tokenize-text` API does return the tokens of the text though. For an `xai/` deployment the proxy will render the request in the chat template of Grok and pass that text to `tokenize-text`. It then adds on the framing of the deployment as the text sent to `tokenize-text` doesn't contain the hidden prompt that xAI adds to every request. The count comes from `provider`. Prior to v1.114.0 these deployments would have had a local estimate. <SinceVersion v="1.114.0" />
