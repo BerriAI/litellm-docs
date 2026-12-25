@@ -22,14 +22,14 @@ litellm_settings:
 litellm /path/to/config.yaml
 ```
 
-The discount will be automatically applied to all cost calculations for the configured providers.
+The discount will be automatically applied to all cost calculations for the configured providers, except batch jobs (see [Discount one model](#discount-one-model)).
 
 
 ## How Discounts Work
 
 - Discounts are applied **after** all other cost calculations (tokens, caching, tools, etc.)
 - The discount is a percentage (0.05 = 5%, 0.10 = 10%, etc.)
-- Discounts only apply to the configured providers
+- Discounts only apply to the configured providers and models
 - Original cost, discount amount, and final cost are tracked in cost breakdown logs
 - Discount information is returned in response headers:
   - `x-litellm-response-cost` - Final cost after discount
@@ -40,7 +40,7 @@ The discount will be automatically applied to all cost calculations for the conf
 
 ## Discount one model
 
-<SinceVersion v="1.108.0" /> A key can also name one model as `<provider>/<model>`, or a group of models with a glob such as `vertex_ai/claude-*` (first in `v1.107.0-rc.1`). LiteLLM uses an exact model key first, then the matching glob with the most literal characters, then the bare provider key, so a model key overrides the provider's discount for that model.
+<SinceVersion v="1.108.0" /> A key can also name one model as `<provider>/<model>`, or a group of models with a glob such as `vertex_ai/claude-*` (first in `v1.107.0-rc.1`). LiteLLM uses an exact model key first, then the matching glob with the most literal characters, then the bare provider key, so a model key replaces the provider's discount for that model instead of adding to it.
 
 ```yaml
 litellm_settings:
@@ -63,7 +63,7 @@ litellm_settings:
 
 Before you add one, compare a day of LiteLLM spend for that model with the provider's usage dashboard or invoice. LiteLLM prices the `usage` each response returns, so a discount the provider already took out of `usage` would be counted twice. When we checked OpenAI's `gpt-6.2-astra` offer in December 2026, responses still reported the full token counts in `usage` and OpenAI billed half of them, so the key was needed there.
 
-The key covers every call to that model on that provider, whatever its `service_tier`. OpenAI's offer covers only standard-tier requests, so while the key is set, priority requests are recorded at half of what OpenAI bills for them. The key also has no end date. Remove it when the promo ends, or LiteLLM keeps recording half the real cost.
+The key covers every call to that model on that provider, whatever its `service_tier`. OpenAI's offer covers only standard-tier requests, so while the key is set, priority and ultrafast requests are recorded at half of what OpenAI bills for them. The key also halves fees LiteLLM adds to a call on top of tokens, such as the web search fee, which the offer does not mention. And the key has no end date. Remove it when the promo ends, or LiteLLM keeps recording half the real cost.
 
 ## Supported Providers
 
