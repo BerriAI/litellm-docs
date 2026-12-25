@@ -5,28 +5,23 @@ description: Mask known token-shaped secrets in stored spend log content without
 
 # Token Redaction in Spend Logs
 
-<SinceVersion v="1.110.0" />
+<SinceVersion v="1.111.0" />
 
-LiteLLM replaces known token-shaped secrets in stored spend log content with `REDACTED_BY_LITELM`. The `general_settings.redact_tokens_in_spend_logs` flag is **on by default**. Leaving it unset or setting it to `true` enables redaction. Set it explicitly to `false` to opt out.
+Token redaction in spend logs is **off by default**. Set `general_settings.redact_tokens_in_spend_logs` to `true` to replace known token-shaped secrets in stored requests and responses with `REDACTED_BY_LITELM`.
 
 This setting applies only to content retained with `store_prompts_in_spend_logs: true`. It does not enable prompt storage itself. A key or team that [opts out of prompt storage](./ui_logs.md#turn-off-prompt-storage-for-a-key-or-team) still stores no request or response content.
 
 ## Configuration
 
-Enable prompt storage in your `config.yaml` and restart the proxy. Token redaction applies by default, so no additional flag is needed.
+To store prompts and responses with token redaction, set both options in `config.yaml` and restart the proxy.
 
 ```yaml
 general_settings:
   store_prompts_in_spend_logs: true
+  redact_tokens_in_spend_logs: true
 ```
 
-To opt out and keep token-shaped strings in the stored content, set the flag to `false`.
-
-```yaml
-general_settings:
-  store_prompts_in_spend_logs: true
-  redact_tokens_in_spend_logs: false
-```
+If you omit `redact_tokens_in_spend_logs` or set it to `false`, LiteLLM skips the token scan. Stored content can then contain secrets in plain text.
 
 Keep your existing model and database configuration. See [request and response storage](./ui_logs.md#tracking---request--response-content-in-logs-page) for how to enable spend log content.
 
@@ -36,7 +31,7 @@ Redaction covers string values in the stored request body in `proxy_server_reque
 
 The setting filters the stored copy, not the live payload. The request sent to the provider and the response returned to the client are unchanged. It does not rewrite rows already in the database.
 
-`/v1/responses` follow-ups using `previous_response_id` rebuild history from spend logs, so replayed turns contain the masked value, while `redact_tokens_in_spend_logs: false` preserves the original in new spend logs.
+`/v1/responses` follow-ups that use `previous_response_id` rebuild history from spend logs. If LiteLLM masked a token when it stored the original turn, the follow-up replays the masked value.
 
 ## Token shapes
 
@@ -66,7 +61,7 @@ Patterns with an exact suffix length but no trailing word boundary can match the
 
 ## How it works
 
-During asynchronous spend-log processing after the response is sent, LiteLLM runs a regex pass over every string retained by the spend-log content sanitizer. Matching substrings become `REDACTED_BY_LITELM` before long strings are truncated for database storage. Realtime messages run through the same redactor after JSON serialization. Retained compaction summaries are redacted before their separate length limit is applied.
+When token redaction is enabled, LiteLLM scans each string retained by the spend-log content sanitizer. The scan runs asynchronously after LiteLLM sends the response. Matching substrings become `REDACTED_BY_LITELM` before long strings are truncated for database storage. Realtime messages run through the same redactor after JSON serialization. Retained compaction summaries are redacted before their separate length limit is applied.
 
 Token patterns start where the preceding character is not a word character, or immediately after a JSON escape `\n`, `\r` or `\t`. Word characters include letters, digits and underscores. This start rule catches tokens at the beginning of text and after punctuation, whitespace or serialized line breaks, without matching a token prefix embedded inside another word. The PEM block pattern does not need this start rule.
 
@@ -74,23 +69,23 @@ This pass does not match keywords such as `password`, `Basic` or `Bearer`. Ordin
 
 ## Stored tool result example
 
-With `redact_tokens_in_spend_logs: false`, a tool result can retain a synthetic GitHub token in its stored content.
+With prompt storage on and `redact_tokens_in_spend_logs` unset or `false`, the stored tool result retains this example AWS access key ID.
 
 ```json
 {
   "type": "tool_result",
   "tool_use_id": "toolu_1",
-  "content": "GITHUB_TOKEN=ghp_<example-github-pat>\ndone"
+  "content": "AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE\ndone"
 }
 ```
 
-With the default behavior, or with the flag explicitly set to `true`, the stored copy contains the replacement and keeps the surrounding text.
+With `redact_tokens_in_spend_logs: true`, LiteLLM masks the ID in the stored copy and keeps the surrounding text.
 
 ```json
 {
   "type": "tool_result",
   "tool_use_id": "toolu_1",
-  "content": "GITHUB_TOKEN=REDACTED_BY_LITELM\ndone"
+  "content": "AWS_ACCESS_KEY_ID=REDACTED_BY_LITELM\ndone"
 }
 ```
 

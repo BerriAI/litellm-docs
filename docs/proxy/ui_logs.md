@@ -39,7 +39,7 @@ general_settings:
 
 To keep the content out of the database, the Logs page can load it from [Azure Blob Storage](./logging#view-request-and-response-content-on-the-logs-page) instead <SinceVersion v="1.115.0" />
 
-Known token-shaped secrets are masked in the stored content by default. See [Token Redaction in Spend Logs](./token_redaction_spend_logs.md) for covered patterns and how to opt out. Provider requests and client responses are unchanged.
+[Token redaction in spend logs](./token_redaction_spend_logs.md) is off by default. To mask known token-shaped secrets in stored requests and responses, set `redact_tokens_in_spend_logs: true` under `general_settings` and restart the proxy. Provider requests and client responses are unchanged.
 
 ### Turn off prompt storage for a key or team
 
