@@ -299,7 +299,7 @@ curl http://localhost:4000/v1/chat/completions \
 
 Only `no-cache` and `no-store` are read from the header, and other directives such as `max-age` and `s-maxage` are ignored. A value in the body's `cache` field wins over the header. When a virtual key sets `allowed_cache_controls`, a header directive outside that list is ignored instead of rejected. Cache controls in a key's metadata, described below, take precedence over the header the same way they do over the body. On a key with `cache` metadata the header counts only when the body also sends `"use-cache": true`, so a client that can set only the header has it ignored on such a key.
 
-Some HTTP clients send `Cache-Control: no-cache` on every request by default (Postman does), so they never get a cached response.
+Some HTTP clients send `Cache-Control: no-cache` on every request by default (Postman does), so they never get a cached response unless their key ignores the header as described above.
 
 ## Per-key cache controls
 
@@ -328,8 +328,7 @@ list, and one missing from it makes every request on the key fail with a 403.
 
 When a key sets `cache`, the request's own cache controls count only when the request opts in with
 `"use-cache": true`. <SinceVersion v="1.111.0" /> The key's controls are then added on top and win
-when both set the same control. The request's `namespace` is always dropped on such a key.
-<SinceVersion v="1.113.0" /> A request that does not send `"use-cache": true` has its cache
+when both set the same control. A request that does not send `"use-cache": true` has its cache
 controls dropped, and only the key's apply. Controls from the `Cache-Control` header follow the same
 rule as the body's `cache` field. A key with
 `"no-cache": true` or `"use-cache": false` drops the request's controls and its `use-cache` too, so
@@ -337,6 +336,9 @@ on a [`default_off`](#set-caching-default-off-opt-in-only) proxy that key's requ
 cached. When the key also sets `allowed_cache_controls`, the request's controls count only when
 every one of them, `use-cache` included, is in that list. Otherwise they are dropped with no error,
 so the request is answered as if it sent no `cache` field.
+
+<SinceVersion v="1.113.0" /> The request's `namespace` is always dropped on a key with `cache`
+metadata.
 
 ## Per-model cache controls
 
