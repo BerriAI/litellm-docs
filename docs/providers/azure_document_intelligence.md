@@ -377,7 +377,7 @@ In the default LiteLLM response format, `content` is Azure's Markdown, and each 
 
 When you ask for Markdown in the default format, the response also carries `"stringIndexType": "unicodeCodePoint"`, unless you pick another unit with [`stringIndexType`](#azure-options-in-extra_body). This means the span offsets in `tables` and `keyValuePairs` count Unicode code points, which is what Python string indexing uses, instead of Azure's default text elements.
 
-With `"req_format": "native"`, the proxy returns Azure's raw analyze body. Its `analyzeResult.contentFormat` reads `markdown`, and its offsets keep Azure's default unit.
+With `"req_format": "native"`, the proxy returns Azure's raw analyze body. Its `analyzeResult.contentFormat` reads `markdown`, and its offsets keep Azure's default unit unless you set `stringIndexType`.
 
 Any other value returns a 400 error with `invalid OCR outputContentFormat, expected text or markdown`. With `drop_params` set in the request, on the deployment's `litellm_params`, or as `litellm.drop_params = True`, the value is dropped instead and you get text output.
 
@@ -440,9 +440,9 @@ curl -X POST http://localhost:4000/v1/ocr \
 
 ## Azure Options in `extra_body`
 
-<SinceVersion v="1.112.0" />
+<SinceVersion v="1.112.0" /> (first in `v1.112.0-rc.1`, and in `v1.108.19` on the 1.108.x LTS line)
 
-LiteLLM sends the options below to Azure on the query of its `:analyze` call. You can set each one at the top level of the request or inside `extra_body` under Azure's own name, and when both set the same option, the `extra_body` value wins.
+LiteLLM sends the options below, except `output`, to Azure on the query of its `:analyze` call. You can set each one at the top level of the request or inside `extra_body` under Azure's own name, and when both set the same option, the `extra_body` value wins. LiteLLM still checks the top-level value in that case, so an invalid top-level value gets a 400 unless `drop_params` drops it.
 
 | Option | What it sets | Example value |
 |-------|-------|-------|
@@ -520,7 +520,7 @@ curl -X POST http://localhost:4000/v1/ocr \
 
 ### Languages and query fields
 
-`features` turns on Azure add-ons such as `languages` and `queryFields`. LiteLLM's default response format has no field for what these return, so send `"req_format": "native"` and read `analyzeResult.languages` or `analyzeResult.documents[0].fields` from Azure's raw body.
+`features` turns on Azure add-ons such as `languages` and `queryFields`. LiteLLM's default response format has no field for what these return, so send `"req_format": "native"` and read `analyzeResult.languages` or `analyzeResult.documents[0].fields` from Azure's raw body. LiteLLM's reported cost counts only the model's per-page price, so it leaves out what Azure bills on top for an add-on such as `queryFields`.
 
 `queryFields` takes a list of field names or one comma-separated string. Azure answers 400 unless `features` also lists `queryFields`.
 
@@ -551,11 +551,33 @@ The response's `analyzeResult.documents[0].fields` holds `Title` and `Authors`.
 
 `stringIndexType` takes `textElements`, `unicodeCodePoint`, or `utf16CodeUnit` and sets the unit of the span offsets in the response. LiteLLM's default response format then carries that unit in a `stringIndexType` field, except for Azure's default `textElements`. LiteLLM needs `unicodeCodePoint` or `utf16CodeUnit` to split `prebuilt-layout` Markdown into pages in the default format, so `textElements` gets a 400 there.
 
+```bash showLineNumbers title="Locale and offset unit - cURL Request"
+curl -X POST http://localhost:4000/v1/ocr \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -d '{
+    "model": "azure-layout",
+    "document": {
+      "type": "document_url",
+      "document_url": "https://arxiv.org/pdf/2201.04234"
+    },
+    "extra_body": {
+      "pages": [1],
+      "locale": "en-US",
+      "stringIndexType": "utf16CodeUnit"
+    }
+  }'
+```
+
+The response carries `"stringIndexType": "utf16CodeUnit"`.
+
 `output` asks Azure for extra files such as figure images. Azure serves those only under the analyze result id, which LiteLLM does not return, so `output` gets a 400 at either level.
 
 ### Invalid values and `drop_params`
 
-LiteLLM checks each value before it calls Azure, and an invalid one gets a 400. With `drop_params` set in the request, on the deployment's `litellm_params`, or as `litellm.drop_params = True`, LiteLLM drops an invalid `extra_body` value instead and uses the top-level value for that option, or leaves the option out when there is none. `output` is dropped the same way.
+LiteLLM checks the shape of each value before it calls Azure, such as a page range or a single locale tag, and a value that fails the check gets a 400. With `drop_params` set in the request, on the deployment's `litellm_params`, or as `litellm.drop_params = True`, LiteLLM drops such an `extra_body` value instead and uses the top-level value for that option, or leaves the option out when there is none. It also drops an invalid top-level `outputContentFormat`, `locale`, `queryFields`, or `stringIndexType`, and `output` at either level.
+
+A value with the right shape that Azure itself rejects, such as an unknown feature name or locale, still gets Azure's own 400 with `drop_params` set.
 
 ## Async Support
 
