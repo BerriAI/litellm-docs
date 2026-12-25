@@ -2,7 +2,7 @@
 
 Register an MCP server once in LiteLLM, then let users and service accounts call it with their own upstream credentials. For credentials stored in LiteLLM, give each service account a distinct machine user and attach its virtual key to that user
 
-Stored BYOK keys, per-user env vars, and per-user OAuth tokens belong to `(user_id, server_id)`, not to an individual virtual key. **Two keys with the same `user_id` share the stored credential for that server.** Use separate machine users when service accounts need separate upstream identities. To give one key its own stored credential without a machine user, save [named accounts on the server](#named-accounts-on-a-server)
+Stored BYOK keys, per-user env vars and per-user OAuth tokens all belong to `(user_id, server_id)` not to the individual virtual key. **Two keys with the same `user_id` share the stored credential for that server.** Use separate machine users when you need separate upstream identities for your service accounts. To give one key its own stored credential without a machine user you can save [named accounts on the server](#named-accounts-on-a-server)
 
 ## Store a credential for a service account
 
@@ -60,9 +60,11 @@ See [Header routing](./auth_overview.md#3-per-user-header-passthrough) for the n
 
 ## Named accounts on a server
 
-A server can hold several named upstream accounts in `additional_auth`, and a key created with `object_permission.mcp_auth_profiles` calls the server as the account it names. The key needs no `user_id`. Only a proxy admin can send `additional_auth` or `mcp_auth_profiles`
+<SinceVersion v="1.117.0" />
 
-Each account has an `id` of 1 to 64 letters, digits, `_` or `-`, unique on the server ignoring case, and `default` is reserved. A static account sets `auth_type` to `api_key`, `bearer_token`, `basic`, `token` or `authorization` and puts its secret in `authentication_token`. An OAuth account sets `auth_type: oauth2` with `oauth2_flow: client_credentials`, `client_id`, `client_secret` and `token_url`, and optionally `scopes` and `token_endpoint_auth_method`. A server takes up to 256 accounts and must use HTTP or SSE transport; BYOK, OpenAPI and `true_passthrough` servers reject them
+A server can have several named upstream accounts in `additional_auth` and a key created with `object_permission.mcp_auth_profiles` will call the server as the account it names. That key requires no `user_id`. Only a proxy admin can send `additional_auth` or `mcp_auth_profiles`.
+
+Each account has an `id` of 1 to 64 characters (alphanumeric, `_` or `-`), unique on the server (case insensitive), and `default` is reserved. A static account will set `auth_type` to `api_key`, `bearer_token`, `basic`, `token` or `authorization` and will place its secret in `authentication_token`. An OAuth account will set `auth_type: oauth2` with `oauth2_flow: client_credentials`, `client_id`, `client_secret` and `token_url` (and optionally `scopes` and `token_endpoint_auth_method`). A server can take up to 256 accounts and must use either HTTP or SSE transport. BYOK, OpenAPI and `true_passthrough` servers will reject them.
 
 ```bash
 curl -X POST "http://localhost:4000/v1/mcp/server" \
@@ -92,9 +94,9 @@ curl -X POST "http://localhost:4000/key/generate" \
   }'
 ```
 
-`mcp_auth_profiles` maps a server ID to an account `id`. Each server ID must also be in the key's `mcp_servers`, and an unknown account returns `400`. The account is chosen when the key is created; `/key/update` does not accept `mcp_auth_profiles`. A key with no entry for a server uses the server's own `auth_type` credential
+`mcp_auth_profiles` maps a server ID to an account `id`. The server ID must also be present in the key's `mcp_servers` and an unknown account returns `400`. The account is selected at the time the key is created; `/key/update` will not accept `mcp_auth_profiles`. A key with no entry for a server will use the server's own `auth_type` credential.
 
-Accounts are stored encrypted. Sending `additional_auth` on `PUT /v1/mcp/server` replaces the list, and an account sent without its secret keeps the stored one. If an account is removed while a key still names it, that key's tool calls fail until the account is added back
+Accounts are stored encrypted. `additional_auth` on `PUT /v1/mcp/server` will replace the list and an account sent without its secret will retain the stored one. If an account is removed whilst a key still names it then that key's tool calls will fail until the account is added back.
 
 In `config.yaml`, a server with `additional_auth` must pin its [`server_id`](./mcp.md#pinning-server_id), which is the ID keys use in `mcp_auth_profiles`
 
@@ -185,4 +187,4 @@ See [Gateway-hosted sign-in (DCR bridge)](./mcp_oauth_passthrough.md#gateway-hos
 
 ## What is not supported
 
-There is no stored per-team credential override, and a key cannot store its own header override. Keys and teams control which MCP servers they may call through access lists (`object_permission.mcp_servers`), and the upstream credential comes from one of the mechanisms above. For gateway-stored credentials, use a [named account](#named-accounts-on-a-server) or a distinct machine user per service account. Without a user, keep credentials client-side and use a forwarding mode supported by the upstream. The DCR bridge has the interactive setup requirements described above
+There's no stored per-team credential override and a key can't store its own header override. Keys and teams will of course control which MCP servers they can call via their access lists (`object_permission.mcp_servers`) and the upstream credential will come from one of the mechanisms listed above. For gateway stored credentials you can either use a [named account](#named-accounts-on-a-server) or a separate machine user per service account. If you don't have a user then you keep the credentials client side and use a forwarding mode that is supported by the upstream. The DCR bridge has the interactive setup requirements as outlined above.
