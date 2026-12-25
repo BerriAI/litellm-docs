@@ -33,9 +33,9 @@ out how many retries this request gets, decides whether this failure is worth
 retrying, waits, and loops.
 
 ![The retry loop: a guardrail intervention gives up at once, otherwise the
-router works out the retries, checks the failure, sleeps, selects again skipping
-failed deployments, and returns, loops or hands the failure to the fallback
-walk](../img/reliability-2.svg)
+router works out the retries, checks the failure unless a retry policy count
+covers it, sleeps, selects again skipping failed deployments, and returns, loops
+or hands the failure to the fallback walk](../img/reliability-2.svg)
 
 A failure is not worth retrying in these cases, unless a [retry
 policy](#retry-policies) covers its kind.
@@ -80,13 +80,13 @@ Router(
 A policy's count for the failure's kind wins over `num_retries`, unless the
 request itself turned retries off with `num_retries=0`. A router-wide
 `num_retries: 0` does not stop it. The policy also skips the list above, so one
-that sets `BadRequestErrorRetries` or `DefaultRetries` retries a plain 400, such
-as a malformed request, too. A context window error reads
+that sets `BadRequestErrorRetries` or `DefaultRetries` retries a plain 400
+too. A context window error reads
 `BadRequestErrorRetries`, else `DefaultRetries`. A policy that sets either one
 decides that error's retries in place of the context window rule above, even on
 a call that names one deployment id, so a retry can land on another deployment
-of the model that refused, or on the same one, and `BadRequestErrorRetries: 0`
-turns them off. A policy that sets neither leaves the context window rule as it
+of the model that refused, or on the same one, and a count of 0 turns off every
+retry of it, the one onto another model included. A policy that sets neither leaves the context window rule as it
 is.
 
 ## Fallbacks
@@ -141,7 +141,9 @@ an entry for the group, and so does a content policy error, unless
 `content_policy_fallbacks` has one. A matching entry takes the error straight to
 its targets. The walk does not skip deployments of the model that refused, so a
 later order that serves the same model gets the prompt again and refuses it
-too.
+too. Context window errors walk the orders from v1.110.0 and content policy
+errors from v1.112.0. Earlier releases, the 1.108 LTS line included, skip the
+walk for both.
 
 ### Weighted failover
 

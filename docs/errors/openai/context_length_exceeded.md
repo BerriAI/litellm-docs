@@ -38,7 +38,7 @@ OpenAI returns HTTP `400` with `context_length_exceeded` when the combined promp
 
 LiteLLM detects context-window error strings from OpenAI and raises `litellm.ContextWindowExceededError` (a subclass of `litellm.BadRequestError` and `openai.BadRequestError`).
 
-Because it is a dedicated exception class, the LiteLLM Router routes `ContextWindowExceededError` through `context_window_fallbacks` before generic `fallbacks`, so oversized requests fail over directly to a model with a larger context window without retrying the same too-small model.
+Because it is a dedicated exception class, the LiteLLM Router routes `ContextWindowExceededError` through a matching `context_window_fallbacks` entry before generic `fallbacks`, so oversized requests fail over directly to a model with a larger context window without retrying the same too-small model. A `retry_policy` that sets `BadRequestErrorRetries` or `DefaultRetries` changes this, since its retries of the error run first and can land on the same model.
 
 ## Fix: route oversized prompts with `context_window_fallbacks`
 
