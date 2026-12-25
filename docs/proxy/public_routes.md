@@ -187,6 +187,24 @@ general_settings:
     - "/health/*"       # All health check routes
 ```
 
+#### Gemini Inference Routes Need an Exact Entry
+
+<SinceVersion v="1.117.0" />
+
+A wildcard that covers the model list does not make Gemini inference public. With `/models*`, `/models/*`, `/model*`, or a per-model prefix such as `/models/gemini-pro*` or `/models/gemini-pro:*`, clients can still call `GET /models` and `GET /models/{model}` without a key, but `POST /models/{model}:generateContent`, `:streamGenerateContent`, and `:countTokens` need one. The `/v1/models/{model}:<action>` routes follow the same rule for `/v1/models*` style entries.
+
+To keep a model's Gemini calls public, list each of its action routes exactly, or use `/*` to make every route public:
+
+```yaml
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  public_routes:
+    - "/models*"                                # model list, no key
+    - "/models/gemini-pro:generateContent"      # Gemini calls to gemini-pro, no key
+    - "/models/gemini-pro:streamGenerateContent"
+    - "/models/gemini-pro:countTokens"
+```
+
 #### Admin Only Routes Do Not Support Wildcards
 
 `admin_only_routes` is an exact-match list. A pattern like `/key/*` will not match anything, so list each route explicitly:
