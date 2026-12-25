@@ -229,7 +229,11 @@ lite logout
 
 Signing in again (with `lite login --pkce` or the old `lite login`) has the same effect on the record it replaces. The new credential is saved first, the previous login's refresh token is then revoked so an older `token.json` can't be renewed once you've signed in again. If the proxy can't be reached to carry out that revocation the login still succeeds and will say so.
 
-An admin cannot revoke a `--pkce` login from the dashboard. The only way to do that is for the holder's `lite logout` to cut the refresh token. Every renewal has the effect of re-reading the user on the proxy so if you deactivate the user or remove them from the team the next renewal will fail and the key will run out within `LITELLM_CLI_JWT_EXPIRATION_HOURS`. When a renewal is refused `lite auth print-token` and all the other `lite` commands will simply output the reason the proxy gave on stderr and once the key has run out they'll tell you to run `lite login --pkce` again.
+### End a user's session as an admin
+
+A `lite login` key has no row in the virtual keys table, so blocking or deleting the user's virtual keys leaves it working. Its spend shows under the key alias `cli-session-<user_id>`, which is a label rather than a key you can block. Every request made with the key re-reads the user and their team membership on the proxy instead, so removing the user from the team the key is attributed to (`POST /team/member_delete`) refuses their very next request with a `403`, and deleting the user (`POST /user/delete`) or deactivating an internal user through SCIM (`active: false`) refuses it with a `401`. Renewals are refused the same way. None of these revokes the login itself, so adding the user back to the team or reactivating them lets the same key work again and keep renewing.
+
+When a renewal is refused `lite auth print-token` and all the other `lite` commands will simply output the reason the proxy gave on stderr and once the key has run out they'll tell you to run `lite login --pkce` again.
 
 ### Several workers or replicas
 
