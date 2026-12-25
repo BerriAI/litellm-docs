@@ -343,11 +343,11 @@ then the request's controls only count if every one of them (including `use-cach
 Otherwise they are dropped with no error and the request is answered as if it had sent no `cache`
 field.
 
-A `cache_params` setting with `"enabled": true` in the metadata of the key, its user, or its team
-enables caching without `use-cache`, even on a `default_off` proxy. <SinceVersion v="1.113.0" /> This
-is the metadata `cache_params` that the Response cache setting on a key, user, or team page in the
-Admin UI saves, separate from the proxy-wide `cache_params` under `litellm_settings`. For a key it
-looks like this:
+A `cache_params` setting with `"enabled": true` in the metadata of the key (or its user or its team)
+will enable caching without `use-cache` even on a `default_off` proxy. <SinceVersion v="1.113.0" />
+This is the metadata `cache_params` that is saved by the Response cache setting on a key/user/team
+page in the Admin UI, separate to the proxy-wide `cache_params` under `litellm_settings`. For a key
+it would look like this:
 
 ```json
 {"metadata": {"cache_params": {"enabled": true}}}
