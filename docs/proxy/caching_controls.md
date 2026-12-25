@@ -318,13 +318,15 @@ curl http://localhost:4000/key/generate \
 ```
 
 Supported key-level cache controls: `ttl`, `s-maxage`, `no-cache`, `no-store`. A key can also set
-`"use-cache": false`, which is not applied to requests and only opts the key out, as described below.
+`"use-cache": false`, which is not applied to requests but opts the key out, as described below. On
+a `default_on` proxy that key's requests are still cached.
 
 When a key sets `cache`, the request's own cache controls count only when the request opts in with
 `"use-cache": true`. <SinceVersion v="1.111.0" /> The key's controls are then added on top and win
-when both set the same control, and the request's `namespace` is always dropped. A request that does
-not send `"use-cache": true` has its cache controls dropped, and only the key's apply. Controls from
-the `Cache-Control` header follow the same rule as the body's `cache` field. A key with
+when both set the same control. The request's `namespace` is always dropped on such a key.
+<SinceVersion v="1.113.0" /> A request that does not send `"use-cache": true` has its cache
+controls dropped, and only the key's apply. Controls from the `Cache-Control` header follow the same
+rule as the body's `cache` field. A key with
 `"no-cache": true` or `"use-cache": false` drops the request's controls and its `use-cache` too, so
 on a [`default_off`](#set-caching-default-off-opt-in-only) proxy that key's requests are never
 cached.
