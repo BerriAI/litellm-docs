@@ -14,7 +14,7 @@ Have developers sign in to Claude Code via your SSO provider (or their LiteLLM l
 
 <EnterpriseFeature feature="SSO">From v1.76.0, SSO is free for up to 5 users. Beyond that, an enterprise license is required.</EnterpriseFeature>
 
-The flow will work with any SSO provider that LiteLLM supports (Google, Microsoft Entra ID, Okta or any OIDC provider via the generic client). It's different to [Claude Code with Okta SSO (JWT Auth)](./claude_code_okta_sso) where there is a helper script which fetches an IdP token and then Claude Code sends that token as its API key. In this case there is no helper script to distribute at all, the sign in is all handled by Claude Code and the proxy can just push [managed settings](#4-push-managed-settings-from-the-proxy) to every signed in client. Claude Code v2.1.195 or later is required on the developer machines.
+The flow will work with any SSO provider that LiteLLM supports (Google, Microsoft Entra ID, Okta, any OIDC provider via the generic client, or a [SAML 2.0](../proxy/saml_sso) identity provider <SinceVersion v="1.113.0" />). It's different to [Claude Code with Okta SSO (JWT Auth)](./claude_code_okta_sso) where there is a helper script which fetches an IdP token and then Claude Code sends that token as its API key. In this case there is no helper script to distribute at all, the sign in is all handled by Claude Code and the proxy can just push [managed settings](#4-push-managed-settings-from-the-proxy) to every signed in client. Claude Code v2.1.195 or later is required on the developer machines.
 
 ## How it works
 
@@ -49,6 +49,8 @@ export GOOGLE_CLIENT_SECRET="<client secret>"
 export PROXY_BASE_URL="https://litellm.internal.example.com"
 litellm --config config.yaml
 ```
+
+For a SAML 2.0 identity provider <SinceVersion v="1.113.0" /> you configure it as [SAML SSO](../proxy/saml_sso) describes and register `<proxy base url>/sso/saml/callback` as the ACS URL (Assertion Consumer Service) rather than `/sso/callback`. The proxy only uses SAML when no Google, Microsoft, or generic OIDC client ID is set. A developer's SAML sign-in has to start from Claude Code's `/login` or `lite login`, as the proxy matches the IdP's response to the sign-in request it sent. An IdP-initiated sign-in (the developer opening the app from the IdP's dashboard) never completes a CLI login, and a response for a CLI login that answers no request from the proxy is refused with `400` and "CLI/Claude Code sign-in must start from the CLI." even when `SAML_ALLOW_UNSOLICITED` is on.
 
 A proxy with no SSO provider will also work <SinceVersion v="1.114.0" />. The browser will go through the Admin UI username/password login form and then back to the code page. Each developer will need a LiteLLM user with a password (e.g. from an [Admin UI invite link](../proxy/ui#invite-other-users)). A user who still needs to change their admin-set password will do so first and then come back to the same sign in. A user created with no role will also sign in, with that role being the one the proxy will assign to that user everywhere else (`internal_user` or `internal_user_viewer` if `default_internal_user_params` has set it). A proxy with a [custom UI SSO handler](../proxy/custom_sso) will sign the browser in via that handler even if it also has an SSO provider <SinceVersion v="1.114.0" />. The login form requires the Admin UI so a proxy with `DISABLE_ADMIN_UI` set, no SSO provider and no custom UI SSO handler will simply show an "Admin UI is Disabled" page.
 
