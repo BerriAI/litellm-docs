@@ -72,7 +72,6 @@ vertex_ai_location = "your-vertex-location" # can also set this as os.environ["V
 response = completion(
     model="vertex_ai/" + model,
     messages=[{"role": "user", "content": "hi"}],
-    temperature=0.7,
     vertex_ai_project=vertex_ai_project,
     vertex_ai_location=vertex_ai_location,
 )

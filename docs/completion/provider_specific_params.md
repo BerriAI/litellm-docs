@@ -7,7 +7,7 @@ Providers might offer params not supported by OpenAI (e.g. top_k). LiteLLM treat
 
 You can pass those in 2 ways: 
 - via completion(): We'll pass the non-openai param, straight to the provider as part of the request body.
-    - e.g. `completion(model="{{anthropic}}", top_k=3)`
+    - e.g. `completion(model="bedrock/us.amazon.nova-2-lite-v1:0", top_k=3)`
 - via provider-specific config variable (e.g. `litellm.OpenAIConfig()`). 
 
 ## SDK Usage

@@ -70,6 +70,7 @@ os.environ["AZURE_SCOPE"] = "https://cognitiveservices.azure.com/.default"
 ### Basic Completion
 
 ```python
+import os
 from litellm import completion
 
 # Set environment variables
@@ -83,7 +84,6 @@ response = completion(
         {"role": "user", "content": "What are 3 things to visit in Seattle?"}
     ],
     max_tokens=1000,
-    temperature=0.7,
 )
 
 print(response)
@@ -347,7 +347,6 @@ response = completion(
         {"role": "user", "content": "Explain quantum computing in simple terms."}
     ],
     max_tokens=1000,
-    temperature=0.7,
     stream=False,
 )
 

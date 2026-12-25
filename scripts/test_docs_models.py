@@ -127,6 +127,81 @@ class ModelDefaultsTests(unittest.TestCase):
             with self.subTest(block=block):
                 self.assertEqual(self.errors(block), [])
 
+    def test_sampling_params_on_anthropic_placeholders_are_rejected(self):
+        for role in ("anthropic", "anthropic_large"):
+            for line in ("temperature=0.7,", '"temperature": 0', "temperature: 0.2", "--temperature 0.9",
+                         '"top_p": 0.9', "top_p=1", "presence_penalty=0.5", "frequency_penalty: -0.5",
+                         '"temperature": "0.7"', "temperature=.7", '"topP": 0.9', "top_k=1", '"topK": 40'):
+                with self.subTest(role=role, line=line):
+                    errors = self.errors(f'```text\nmodel = "bedrock/us.anthropic.{{{{{role}}}}}"\n{line}\n```\n')
+                    self.assertEqual([(e[0], e[2]) for e in errors], [("sampling-param", 3)])
+
+    def test_params_claude_models_accept_pass_on_anthropic_placeholders(self):
+        for block in (
+            '```python\nchat = ChatLiteLLM(model="{{anthropic}}", temperature=1)\n```\n',
+            '```python\nmodel = "{{anthropic}}"\nresult = {"temperature": 15, "condition": "sunny"}\n```\n',
+            '```python\nmodel = "{{anthropic_large}}"\nstop=["\\n"],\n```\n',
+            '```json\n{"model": "bedrock/us.anthropic.{{anthropic}}", "retrieval_config": {"top_k": 5}}\n```\n',
+            '```yaml keep-model-ids\n- model: {{anthropic}}\n- model: claude-haiku-4-5\n  temperature: 0.2\n```\n',
+        ):
+            with self.subTest(block=block):
+                self.assertEqual(self.errors(block), [])
+
+    def test_sampling_params_sent_through_a_page_alias_are_rejected(self):
+        config = '```yaml\nmodel_list:\n  - model_name: my-claude\n    litellm_params:\n      model: anthropic/{{anthropic}}\n```\n'
+        for lang, call in (("python", 'client.chat.completions.create(model="my-claude", temperature=0.7)'),
+                           ("bash", "curl http://0.0.0.0:4000/bedrock/model/my-claude/converse -d '{\"inferenceConfig\": {\"topP\": 0.9}}'")):
+            with self.subTest(call=call):
+                errors = self.errors(config + f'\n```{lang}\n{call}\n```\n')
+                self.assertEqual([(e[0], e[2]) for e in errors], [("sampling-param", 9)])
+                self.assertIn("`my-claude`", errors[0][3])
+
+    def test_alias_named_outside_a_model_field_is_not_a_call(self):
+        config = '```yaml\nmodel_list:\n  - model_name: chat\n    litellm_params:\n      model: anthropic/{{anthropic}}\n```\n'
+        errors = self.errors(config + '\n```python\nchat = ChatLiteLLM(model="ollama/llama3", temperature=0.7)\n```\n')
+        self.assertEqual(errors, [])
+
+    def test_openai_only_params_follow_an_alias_to_an_openai_placeholder(self):
+        config = '```yaml\nmodel_list:\n  - model_name: gpt\n    litellm_params:\n      model: openai/{{openai_small}}\n```\n'
+        errors = self.errors(config + '\n```python\nclient.chat.completions.create(model="gpt", stop=["END"])\n```\n')
+        self.assertEqual([(e[0], e[2]) for e in errors], [("sampling-param", 9)])
+
+    def test_a_rag_retrieval_top_k_exempts_only_top_k(self):
+        block = ('```json\n{"model": "bedrock/us.anthropic.{{anthropic}}", "topP": 0.9,\n'
+                 ' "retrieval_config": {"top_k": 5}}\n```\n')
+        self.assertEqual([(e[0], e[2]) for e in self.errors(block)], [("sampling-param", 2)])
+
+    def test_inline_code_in_prose_is_checked(self):
+        for line in ('Try `completion(model="anthropic/{{anthropic}}", temperature=0.7)` first.\n',
+                     'Set `model="{{anthropic}}"` and `temperature=0.7` in the call.\n'):
+            with self.subTest(line=line):
+                self.assertEqual([(e[0], e[2]) for e in self.errors(line)], [("sampling-param", 1)])
+
+    def test_a_model_name_written_as_a_placeholder_ends_the_entry_above_it(self):
+        config = ('```yaml\nmodel_list:\n  - model_name: grok\n    litellm_params:\n      model: xai/grok-3\n'
+                  '  - model_name: {{anthropic}}\n    litellm_params:\n      model: anthropic/{{anthropic}}\n```\n')
+        errors = self.errors(config + '\n```python\nclient.chat.completions.create(model="grok", temperature=0.7)\n```\n')
+        self.assertEqual(errors, [])
+
+    def test_gateway_routes_that_take_sampling_params_on_claude_pass(self):
+        for route in ("openrouter/anthropic/", "aiml/anthropic/"):
+            with self.subTest(route=route):
+                block = f'```python\ncompletion(model="{route}{{{{anthropic}}}}", temperature=0.7, top_p=0.9)\n```\n'
+                self.assertEqual(self.errors(block), [])
+
+    def test_a_param_in_a_block_with_both_placeholder_families_is_reported_once(self):
+        block = '```yaml\n- model: openai/{{openai_small}}\n- model: anthropic/{{anthropic}}\n  temperature: 0.2\n```\n'
+        errors = self.errors(block)
+        self.assertEqual([(e[0], e[2]) for e in errors], [("sampling-param", 4)])
+        self.assertIn("OpenAI or Anthropic", errors[0][3])
+
+    def test_legacy_langchain_chat_openai_on_anthropic_placeholders_is_rejected(self):
+        errors = self.errors(
+            '```python\nfrom langchain.chat_models import ChatOpenAI\n'
+            'chat = ChatOpenAI(model="anthropic/{{anthropic}}")\n```\n'
+        )
+        self.assertEqual([(e[0], e[2]) for e in errors], [("sampling-param", 2)])
+
     def test_legacy_langchain_chat_openai_on_openai_placeholders_is_rejected(self):
         for imp in ("from langchain.chat_models import ChatOpenAI",
                     "from langchain_community.chat_models import ChatOpenAI",
