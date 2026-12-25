@@ -47,6 +47,7 @@ Prefix each model ID with `sinfano/` in LiteLLM. These IDs are listed on the [Si
 - `sinfano/sf-kimi3.1`
 - `sinfano/sf-kimi3.1-uncensored`
 - `sinfano/sf-mm3.1`
+- `sinfano/sf-qwen4-35b-uncensored`
 
 ## AI Gateway
 
@@ -79,4 +80,10 @@ curl http://localhost:4000/v1/chat/completions \
 
 ## Notes
 
-This page covers chat completions only. For model availability, limits and pricing, see the [Sinfano documentation](https://sinfano.com/docs).
+- LiteLLM converts `/v1/messages` and `/v1/responses` calls to chat completions for Sinfano.
+- `max_tokens` can be at most 32768.
+- Sinfano ignores the reasoning effort setting. The model picks its own effort.
+- `sf-mm3.1` does not follow a JSON schema in `response_format`. The other models do.
+- LiteLLM refuses fields that Sinfano ignores, such as `n` and `logprobs`. Set `drop_params: true` to drop them instead.
+
+For model availability and pricing, see the [Sinfano models page](https://sinfano.com/models).
