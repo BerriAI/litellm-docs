@@ -227,7 +227,7 @@ print(response)
 <Tabs>
 <TabItem value="sdk" label="SDK">
 
-```python
+```python keep-model-ids
 import os
 from litellm import completion
 
@@ -247,7 +247,7 @@ response = completion(
 
 **Set on yaml**
 
-```yaml
+```yaml keep-model-ids
 model_list:
   - model_name: bedrock-nova
     litellm_params:
@@ -291,7 +291,7 @@ If you pass a non-openai param to litellm, we'll assume it's provider-specific a
 <Tabs>
 <TabItem value="sdk" label="SDK">
 
-```python
+```python keep-model-ids
 import os
 from litellm import completion
 
@@ -310,7 +310,7 @@ response = completion(
 
 **Set on yaml**
 
-```yaml
+```yaml keep-model-ids
 model_list:
   - model_name: bedrock-nova
     litellm_params:
