@@ -334,7 +334,7 @@ vector_store_registry:
 
 <SinceVersion v="1.111.0" />
 
-A knowledge base built on Amazon Nova Multimodal Embeddings, the one embedding model AWS supports for image queries, can be searched with an image. Send the image as `query_image` to `POST /v1/vector_stores/{id}/search` and leave `query` empty. The images it matches come back as `image` content items. A knowledge base on a text-only embedding model answers Bedrock's 400 `Image input is only supported for multimodal embedding models`.
+A knowledge base built on a multimodal embedding model can be searched with an image. AWS's [multimodal knowledge base guide](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-multimodal-test-and-query.html) names Amazon Nova Multimodal Embeddings for image queries. Send the image as `query_image` to `POST /v1/vector_stores/{id}/search` and leave `query` empty. The images it matches come back as `image` content items. A knowledge base on a text-only embedding model answers Bedrock's 400 `Image input is only supported for multimodal embedding models`.
 
 ```bash
 {

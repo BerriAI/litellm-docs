@@ -395,7 +395,7 @@ A structured data store returns each record under `attributes.structData`.
 
 <SinceVersion v="1.111.0" />
 
-Send `query_image` in place of `query` to search a store with an image, first in `v1.111.0-rc.1`. Only Bedrock Knowledge Bases support it, and only one built on Amazon Nova Multimodal Embeddings, the one embedding model AWS supports for image queries. On the 1.108.x LTS line, the v1.108.7 patch and later carry it, while v1.109 and v1.110 do not. {/* keep-version-note */}
+Send `query_image` in place of `query` to search a store with an image. Only Bedrock Knowledge Bases support it, and only one built on a multimodal embedding model. AWS's [multimodal knowledge base guide](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-multimodal-test-and-query.html) names Amazon Nova Multimodal Embeddings for image queries, and that is the model these examples ran on. On the 1.108.x LTS line, the v1.108.7 patch and later carry it, while v1.109 and v1.110 do not. {/* keep-version-note */}
 
 `query_image` is a base64 image with three fields.
 
@@ -491,7 +491,7 @@ for hit in response["data"]:
 
 An image search returns each image it matches as an `image` content item, with `search_query` set to an empty string. Text chunks that match come back as `text` items in the same list. The `media_type` of an image hit is the type of the file in the knowledge base, which can differ from the type of the image you searched with.
 
-```json title="Response (image data shortened)"
+```json title="Response (image data shortened, bucket names and ids replaced)"
 {
   "object": "vector_store.search_results.page",
   "search_query": "",
@@ -508,7 +508,10 @@ An image search returns each image it matches as an `image` content item, with `
       "filename": "red-circle.jpg",
       "attributes": {
         "x-amz-bedrock-kb-source-file-mime-type": "image/jpeg",
-        "x-amz-bedrock-kb-source-file-modality": "IMAGE"
+        "x-amz-bedrock-kb-source-file-modality": "IMAGE",
+        "x-amz-bedrock-kb-chunk-id": "<chunk id>",
+        "x-amz-bedrock-kb-byte-content-source": "s3://your-media-bucket/aws/bedrock/knowledge_bases/<knowledge base id>/<data source id>/<file id>.png",
+        "x-amz-bedrock-kb-data-source-id": "<data source id>"
       }
     },
     {
@@ -523,14 +526,17 @@ An image search returns each image it matches as an `image` content item, with `
       "filename": "blue-square.jpg",
       "attributes": {
         "x-amz-bedrock-kb-source-file-mime-type": "image/jpeg",
-        "x-amz-bedrock-kb-source-file-modality": "IMAGE"
+        "x-amz-bedrock-kb-source-file-modality": "IMAGE",
+        "x-amz-bedrock-kb-chunk-id": "<chunk id>",
+        "x-amz-bedrock-kb-byte-content-source": "s3://your-media-bucket/aws/bedrock/knowledge_bases/<knowledge base id>/<data source id>/<file id>.png",
+        "x-amz-bedrock-kb-data-source-id": "<data source id>"
       }
     }
   ]
 }
 ```
 
-Each hit's `file_id` and `filename` name its source file <SinceVersion v="1.114.0" />. Earlier releases, and LTS releases before v1.108.22, can name every hit `bedrock-kb-document-<data source id>` instead, as they do for this knowledge base, so the examples above print the same name for every image there. {/* keep-version-note */}
+Each hit's `file_id` and `filename` name its source file <SinceVersion v="1.114.0" />. Earlier releases, and LTS releases before v1.108.22, can instead set `filename` to `bedrock-kb-document-<data source id>` and `file_id` to `bedrock-kb-<chunk id>` when a hit's metadata has no `x-amz-bedrock-kb-source-uri`, as no hit did on the knowledge bases these examples ran on, so the examples above print the same `filename` for every image there. {/* keep-version-note */}
 
 A text search on the same knowledge base returns only `text` items. Bedrock still ranks the images against the text, and LiteLLM leaves them out, so a text search can return fewer hits than `max_num_results`.
 
@@ -549,7 +555,7 @@ A text search on the same knowledge base returns only `text` items. Bedrock stil
 | `query_image` on a knowledge base with a text-only embedding model | Bedrock's 400 `Image input is only supported for multimodal embedding models` | The same 400 |
 | Neither `query` nor `query_image` | 400 | The same 400 |
 
-A knowledge base registered with [`fallbacks`](#fallbacks) skips the `retrievalQuery` check. LiteLLM ignores a raw `retrievalQuery` or `retrieval_query` there and searches with `query` or `query_image` as if it were not sent, and a `retrievalQuery` inside `extra_body` answers 400 `'extra_body' is owned by the vector store registration`, with or without `drop_params`.
+A knowledge base registered with [`fallbacks`](#fallbacks) does not run the `retrievalQuery` check yet. This is a known gap. LiteLLM ignores a raw `retrievalQuery` or `retrieval_query` there and searches with `query` or `query_image` as if it were not sent. Any `extra_body` the caller sends to such a store answers 400 `'extra_body' is owned by the vector store registration`, with or without `drop_params`, so send `query_image` at the top level there.
 
 ## Fallbacks
 
