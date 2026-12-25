@@ -613,6 +613,13 @@ MCP Gateway Alerts
 | `mcp_tool_description_blocked` | A `pre_mcp_call` guardrail blocked an upstream MCP tool's description, so the tool was hidden from `tools/list`. See [MCP Guardrails](../mcp_guardrail#scanning-tool-descriptions-on-discovery) | ✅ |
 | `mcp_pinned_tools_changed` | A pinned MCP server's upstream tool list, descriptions, or input schemas drifted from the pin. See [Pin a Server's Tool List](../mcp_control#pin-a-servers-tool-list) | ✅ |
 
+Agent Alerts
+
+| Alert Type | Description | Default On |
+|------------|-------------|---------|
+| `agent_change_proposed` | <SinceVersion v="1.117.0" /> A team member proposed a change to an agent. See [Agent change requests](../a2a_change_requests) | ✅ |
+| `agent_change_decided` | <SinceVersion v="1.117.0" /> A proposed agent change was approved, rejected or withdrawn. See [Agent change requests](../a2a_change_requests) | ✅ |
+
 Management Endpoint Alerts - Virtual Key, Team, Internal User
 
 | Alert Type | Description | Default On |
