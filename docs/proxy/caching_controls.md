@@ -325,8 +325,8 @@ it, unless a `cache_params` setting turns caching on as described below.
 
 If the key also sets `allowed_cache_controls`, put every control its `cache` sets in that list, here
 `no-cache` and `no-store`, or leave the list empty. An empty list also stops limiting which controls
-a client may send. The key's own controls are checked against that list, and one missing from it
-makes every request on the key fail with a 403.
+a client may send. Today the proxy checks the key's own controls against that list too, so one
+missing from it makes every request on the key fail with a 403.
 
 When a key sets `cache`, the request's own cache controls count only when the request opts in with
 `"use-cache": true`. <SinceVersion v="1.111.0" /> The key's controls are then added on top and win
@@ -413,7 +413,7 @@ This differs from `allowed_cache_controls` on a virtual key, which rejects a con
 
 ### Order of precedence
 
-Proxy-wide settings in `litellm_settings` decide whether caching is on at all and give the default `ttl`. A model's `cache` overrides those defaults for its deployment. The request's controls come next and are resolved in this order: the virtual key's metadata, then the body's `cache` field, then the `Cache-Control` header. On a key with `cache` metadata, the body and header controls count only when the request sends `"use-cache": true`, as [per-key cache controls](#per-key-cache-controls) describes. The result overrides the model's value for each control the model allows, so a model's `allowed_response_cache_overrides` also applies to controls that come from a virtual key. No request or key setting turns caching on when it is off for the whole proxy.
+Proxy-wide settings in `litellm_settings` decide whether caching is on at all and give the default `ttl`. A model's `cache` overrides those defaults for its deployment. The request's controls come next and are resolved in this order: the virtual key's metadata, then the body's `cache` field, then the `Cache-Control` header. On a key with `cache` metadata, the body and header controls count only when the request sends `"use-cache": true`, as [per-key cache controls](#per-key-cache-controls) describes. The result overrides the model's value for each control the model allows, so a model's `allowed_response_cache_overrides` also applies to controls that come from a virtual key. No request or key setting turns caching on when the proxy has no cache configured. On a `default_off` proxy a `cache_params` setting can, as [per-key cache controls](#per-key-cache-controls) describes.
 
 ## Set caching default off (opt in only)
 
