@@ -527,9 +527,10 @@ A read replica takes the same key under `database.reader`, and it requires the w
 
 ### --test
    - **Type:** `bool` (Flag)
-   - Sends test requests to a proxy that is already running at `http://<--host>:<--port>`, which defaults to `http://0.0.0.0:4000`, so pass the same `--port` your proxy listens on.
+   - Sends test requests to a proxy that is already running at `http://<--host>:<--port>`, which defaults to `http://0.0.0.0:4000` or to the `HOST` and `PORT` environment variables when they are set, so pass the same `--port` your proxy listens on.
+   - Works this way since <SinceVersion v="1.113.0" />. On the 1.108 LTS line and other release lines before it, `litellm --test` stops with `ValueError: Invalid test value`.
    - Sends `Authorization: Bearer $LITELLM_MASTER_KEY` only when `--host` is local, meaning `localhost`, a loopback address such as `127.0.0.1`, or `0.0.0.0`. Any other host gets a placeholder key instead, so a proxy with a master key answers 401, as it does when `LITELLM_MASTER_KEY` is unset.
-   - Without `--model`, it calls `GET /v1/models?return_wildcard_routes=true` and picks the first chat model the proxy lists by name before any wildcard route, preferring one that is not past its deprecation date in LiteLLM's model cost map. When the proxy lists no chat model by name, as with a wildcard-only config such as `model_name: openai/*`, it exits with `lists no chat model by name, pass one with --model`. With `--model <name>`, it skips that call and uses the model you pass.
+   - Without `--model`, it calls `GET /v1/models?return_wildcard_routes=true` and picks the first model the proxy lists by name before any wildcard route, skipping models listed with a non-chat mode such as embedding and preferring one that is not past its deprecation date in LiteLLM's model cost map. When the proxy lists no chat model by name, as with a wildcard-only config such as `model_name: openai/*`, it exits with `lists no chat model by name, pass one with --model`. With `--model <name>`, it skips that call and uses the model you pass.
    - It then sends that model a chat completion (`POST /chat/completions`), a streaming chat completion (the same route with `stream: true`), and a text completion (`POST /completions`), and prints each response.
    - **Usage:** 
      ```shell
@@ -563,6 +564,8 @@ A read replica takes the same key under `database.reader`, and it requires the w
 ### --health
    - **Type:** `bool` (Flag)
    - Calls `GET /health` on a proxy that is already running at `http://<--host>:<--port>`, with the same defaults and key rule as `--test`, and prints the JSON response with `healthy_endpoints`, `unhealthy_endpoints`, `healthy_count`, and `unhealthy_count`. It reports on the models the running proxy serves and does not read config.yaml itself. [Model health from the API](./health.md#model-health-from-the-api) says when that check sends a real request to each model.
+   - Sends the key since <SinceVersion v="1.113.0" />. The 1.108 LTS line and other release lines before it send no key, so a proxy with a master key answers 401.
+   - With the `openai` package at 3.x in the same environment, which a plain `pip install` picks, `litellm --health` crashes with `TypeError: 'Timeout' object cannot be interpreted as an integer` before it sends anything. The Docker image is not affected. Until a release fixes it, run `pip install 'openai<3'` in that environment.
    - **Usage:** 
      ```shell
      export LITELLM_MASTER_KEY=sk-your-key
