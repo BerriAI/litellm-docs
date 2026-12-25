@@ -25,6 +25,8 @@ LiteLLM provides exact token counting by calling the provider specific token cou
 | Gemini | Google AI Studio countTokens API | Anthropic Messages |
 | Vertex AI (Gemini) | Vertex AI countTokens API | Anthropic Messages |
 | Azure AI (Claude) | Azure AI Anthropic Messages `/count_tokens` | Anthropic Messages |
+| Claude on Google Cloud | Claude on Google Cloud `count_tokens` for the workspace of the deployment | Anthropic Messages |
+| DeepSeek | DeepSeek Anthropic API `count_tokens` | Anthropic Messages |
 | xAI (grok), and Azure AI grok that opts in to | xAI `/v1/tokenize-text`, plus the framing from the cost map (see [xAI grok models](#xai-grok-models)) | Text in the grok chat template |
 | Providers with no count API (Groq, Together AI, Fireworks AI, OpenRouter, self-hosted vLLM and other providers) | Local tiktoken count, or the Hugging Face tokenizer of the model if you set one | N/A |
 
@@ -214,21 +216,23 @@ Each error will be in the error format of the API that you're using: Anthropic, 
 | A Vertex AI partner model (e.g. GLM) has no count API | A 400 that names the model |
 | A non-Claude Bedrock model (e.g. Amazon Nova) has no count API | The 400 or 404 from AWS |
 | `litellm.disable_token_counter` is set, and the provider has no count API | A 503 |
-| The count API of an Anthropic, OpenAI, Azure AI, or Mistral deployment does not answer before the timeout | A 408 <SinceVersion v="1.111.0" /> |
+| The count API of an Anthropic, Claude on Google Cloud, OpenAI, Azure AI, or Mistral deployment does not answer before the timeout | A 408 <SinceVersion v="1.111.0" /> |
 
 If the deployment has `token_count_framing` or some other framing key then the proxy returns a local estimate in lieu of a 400 or 404 from the provider. See [Local estimates for models without a count API](#local-estimates-for-models-without-a-count-api). A Vertex AI partner model with `custom_tokenizer` in `model_info` will still use a local count and will not return the 400. An `xai/` deployment will return a local estimate in lieu of any error from xAI unless `litellm.disable_token_counter` is set. See [xAI grok models](#xai-grok-models).
 
 This change doesn't apply to providers with no count API (e.g. Groq) who will continue to use a local count. The SDK function `litellm.acount_tokens()` will also continue to use a local count.
 
-A `/utils/token_counter?call_endpoint=true` request with only a `prompt` goes to the count API of the provider as one user message, the same as `messages` with that text. So it returns the same count or the same error. A deployment with a `mode` other than `chat` or `responses`, such as an OpenAI embedding model, counts the prompt as raw text. Gemini and Vertex AI deployments are the exception, since they send the prompt to their count API whatever the `mode`. A model with no deployment, and a provider with no count API, such as Groq, also count the prompt as raw text. The proxy reads `mode` from the `model_info` of the deployment, or from its cost map entry. A deployment with no `mode` in either place counts as `chat`, so set `mode: embedding` in `model_info` for an embedding model that the cost map does not list. <SinceVersion v="1.111.0" />
+A `/utils/token_counter?call_endpoint=true` request with only a `prompt` goes to the count API of the provider as one user message, the same as `messages` with that text. So it returns the same count or the same error. Before v1.111.0 only Gemini and Vertex AI deployments sent the prompt to their count API. A deployment with a `mode` other than `chat` or `responses`, such as an OpenAI embedding model, counts the prompt as raw text. Gemini and Vertex AI deployments are the exception, since they send the prompt to their count API whatever the `mode`. A model with no deployment, and a provider with no count API, such as a `groq/` deployment, also count the prompt as raw text. The proxy reads `mode` from the `model_info` of the deployment, or from its cost map entry. A deployment with no `mode` in either place counts as `chat`, so set `mode: embedding` in `model_info` for an embedding model that the cost map does not list. <SinceVersion v="1.111.0" />
 
-For Anthropic, OpenAI, Azure AI, and Mistral deployments, the proxy waits for the count API for the `timeout` of the deployment, else its `request_timeout`, else `request_timeout` in `litellm_settings` or the `REQUEST_TIMEOUT` environment variable, else `timeout` in `router_settings`, else 6000 seconds. A `stream_timeout` does not apply to count calls. If the count API does not answer in that time, the proxy returns a 408. This applies to `/utils/token_counter?call_endpoint=true`, `/v1/messages/count_tokens`, `/v1/responses/input_tokens`, and Google `:countTokens`. Count calls to Bedrock, Vertex AI Claude, and xAI deployments do not use these settings. <SinceVersion v="1.111.0" />
+The proxy picks the count API from the provider prefix of the model. So an `openai/` deployment whose `api_base` points at another OpenAI-compatible server, such as Groq, sends the prompt to the `/responses/input_tokens` route of that server and returns its error when the server has no such route. Set `token_count_framing` in the `model_info` of the deployment to get a local estimate in place of that error.
+
+For Anthropic, Claude on Google Cloud, OpenAI, Azure AI, and Mistral deployments, the proxy waits for the count API for the `timeout` of the deployment, else its `request_timeout`, else `request_timeout` in `litellm_settings` or the `REQUEST_TIMEOUT` environment variable, else `timeout` in `router_settings`, else 6000 seconds. A `stream_timeout` does not apply to count calls. If the count API does not answer in that time, the proxy returns a 408. This applies to `/utils/token_counter?call_endpoint=true`, `/v1/messages/count_tokens`, `/v1/responses/input_tokens`, and Google `:countTokens`. <SinceVersion v="1.111.0" /> Bedrock Mantle (`bedrock_mantle/`) and DeepSeek deployments use the same settings but wait at most 30 seconds and 10 seconds, and a count that runs out of time returns a local estimate in place of the 408. Count calls to `bedrock/`, Vertex AI Claude, and xAI deployments do not use these settings.
 
 ```yaml
 model_list:
   - model_name: claude-sonnet
     litellm_params:
-      model: anthropic/claude-sonnet-5-6
+      model: anthropic/{{anthropic}}
       api_key: os.environ/ANTHROPIC_API_KEY
       timeout: 10  # seconds for chat and count calls to this deployment
 
