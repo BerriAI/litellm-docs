@@ -405,6 +405,10 @@ With `enable_loadbalancing_on_batch_endpoints` on, a batch file whose rows name 
 
 The proxy returns the error with an `x-should-retry: false` header, which the OpenAI SDKs read as "do not retry", and adds a note to `error.message` saying the provider may already have created it. LiteLLM never got the new object's id, so check whether the first create went through before you send it again. [Creates that may already exist](./error_reference.md#creates-that-may-already-exist) lists each note and where to look.
 
+LiteLLM cannot stop your own client from sending the create again. The OpenAI SDKs resend a request whose own timeout runs out before the proxy answers, and a 504 that a load balancer in front of the proxy sends without the header, so give the client a longer timeout than the proxy's, or set `max_retries=0` on the client for creates.
+
+In the Python SDK, `litellm.Router` and `litellm.acreate_file` and `litellm.acreate_batch` on OpenAI and Azure send a create once the same way, though only the proxy adds the header and the note.
+
 ### Fallback to Specific Model ID
 
 If all models in a group are in cooldown (e.g. rate limited), LiteLLM will fallback to the model with the specific model ID.
