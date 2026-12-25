@@ -454,11 +454,11 @@ LiteLLM sends the options below, except `output`, to Azure on the query of its `
 | `stringIndexType` | Unit of span offsets | `"utf16CodeUnit"` |
 | `output` | Not supported | Answers 400 |
 
-Use Azure's camelCase names inside `extra_body`. The snake_case `output_content_format` works only at the top level and is ignored inside `extra_body`.
+Use Azure's camelCase names inside `extra_body`. The snake_case `output_content_format` works only at the top level and is ignored inside `extra_body`. LiteLLM does not reject an option name it does not know, so a misspelled name such as `page` or `query_fields` is ignored with no error at either level.
 
 ### Page numbers
 
-Numbers in `extra_body.pages` are Azure's page numbers, so the first page is `1`. A top-level list of numbers keeps LiteLLM's 0-based page index, so the first page is `0` there. A string such as `"2"` or `"1-3"` is read as Azure's page numbers at either level. Moving `"pages": [1]` into `extra_body` without changing the number gets you the page before the one you had.
+Numbers in `extra_body.pages` are Azure's page numbers, so the first page is `1`. A top-level list of numbers keeps LiteLLM's 0-based page index, so the first page is `0` there. A string such as `"2"` or `"1-3"`, or a list of strings such as `["2"]`, is read as Azure's page numbers at either level. Moving `"pages": [1]` into `extra_body` without changing the number gets you the page before the one you had.
 
 | Request | Pages Azure analyzes |
 |-------|-------|
@@ -597,7 +597,7 @@ The response carries `"stringIndexType": "utf16CodeUnit"`.
 
 ### Invalid values and `drop_params`
 
-LiteLLM checks the shape of each value before it calls Azure, such as a page range or a single locale tag, and a value that fails the check gets a 400. With `drop_params` set in the request, on the deployment's `litellm_params`, or as `litellm.drop_params = True`, LiteLLM drops such an `extra_body` value instead and uses the top-level value for that option, or leaves the option out when there is none. It also drops an invalid top-level `outputContentFormat`, `locale`, `queryFields`, or `stringIndexType`, and `output` at either level. An invalid top-level `pages` or `features` still gets a 400 with `drop_params` set, even when `extra_body` sets a valid value for it.
+LiteLLM checks the shape of each value before it calls Azure, such as a page range or a single locale tag, and a value that fails the check gets a 400. With `drop_params` set in the request, on the deployment's `litellm_params`, under `litellm_settings` in the proxy config, or as `litellm.drop_params = True` in the SDK, LiteLLM drops such an `extra_body` value instead and uses the top-level value for that option, or leaves the option out when there is none. A dropped `pages` with no top-level `pages` means Azure analyzes, and bills, every page of the document. It also drops an invalid top-level `outputContentFormat`, `locale`, `queryFields`, or `stringIndexType`, and `output` at either level. Before v1.117.0, an invalid top-level `pages` or `features` still gets a 400 with `drop_params` set, even when `extra_body` sets a valid value for it.
 
 A value with the right shape that Azure itself rejects, such as an unknown feature name or locale, still gets Azure's own 400 with `drop_params` set.
 
