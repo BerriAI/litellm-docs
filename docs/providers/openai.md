@@ -231,7 +231,7 @@ Only proxy admins can set these fields on a deployment or a credential, since th
 
 ### OpenAI Chat Completion Models
 
-OpenAI shuts down `gpt-4o`, `gpt-4o-mini`, `gpt-4.1`, `gpt-4.1-mini`, and their dated snapshots on 2027-01-14, and `gpt-5.1` on 2027-04-01. OpenAI's [deprecations page](https://developers.openai.com/api/docs/deprecations) lists the replacement for each.
+OpenAI shuts down `gpt-4o`, `gpt-4o-2024-08-06`, `gpt-4o-mini`, `gpt-4o-mini-2024-07-18`, `gpt-4.1`, and `gpt-4.1-mini` on 2027-01-14, and `gpt-5.1` on 2027-04-01. OpenAI's [deprecations page](https://developers.openai.com/api/docs/deprecations) lists the replacement for each.
 
 | Model Name            | Function Call                                                   |
 |-----------------------|-----------------------------------------------------------------|
