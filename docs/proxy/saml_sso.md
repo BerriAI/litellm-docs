@@ -30,7 +30,7 @@ The proxy acts as a SAML Service Provider (SP). A user clicking the login button
 
 - A running LiteLLM proxy with a master key and database connection.
 - An identity provider that supplies metadata and signed SAML assertions.
-- The public proxy URL, including `https://` (or `http://` for local development).
+- The public proxy URL, including `https://`. Plain `http://` works for local development only with an IdP on the same host name as the proxy, see [Troubleshooting](#troubleshooting).
 
 ### Install the SAML extra {#1-install-the-saml-extra}
 
@@ -255,7 +255,7 @@ The existing `GET /sso/key/generate` endpoint (the login button on the admin UI)
 
 ### Security
 
-SAML responses use the HTTP-POST binding. SP-initiated logins use an HttpOnly state cookie (`litellm_saml_authn`) to bind the SAML response to the browser that started the login. This prevents login CSRF attacks where a signed response is captured and replayed into a different browser session. The cookie is `Secure; SameSite=None` over HTTPS (so it survives the IdP's cross-site POST) and `SameSite=Lax` over plain HTTP for local development.
+SAML responses use the HTTP-POST binding. SP-initiated logins use an HttpOnly state cookie (`litellm_saml_authn`) to bind the SAML response to the browser that started the login. This prevents login CSRF attacks where a signed response is captured and replayed into a different browser session. The cookie is `Secure; SameSite=None` over HTTPS (so it survives the IdP's cross-site POST) and `SameSite=Lax` over plain HTTP, which only works for local development with an IdP on the same host name as the proxy.
 
 Assertions are checked for replay via a consumed-assertion guard keyed on the assertion ID. Each assertion can only be used once within its validity window.
 
@@ -271,9 +271,9 @@ IdP-initiated (unsolicited) responses cannot be browser-bound, which is why they
 
 **"Unsolicited (IdP-initiated) SAML responses are disabled"** (401 error). The proxy received a SAML response without an `InResponseTo` attribute, meaning it was an IdP-initiated login. Set `SAML_ALLOW_UNSOLICITED=true` if you want to allow this flow.
 
-**"SAML response is not bound to this browser's login request"** (401 error). The browser did not send the `litellm_saml_authn` cookie with the IdP's response. Over plain `http://` that cookie is `SameSite=Lax`, so the browser leaves it off when an IdP on another site, such as a hosted Okta or Entra ID tenant, posts the response back. Set an `https://` `PROXY_BASE_URL`, local testing included.
+**"SAML response is not bound to this browser's login request"** (401 error). The IdP's response did not come back with the `litellm_saml_authn` cookie of the sign-in this browser started. Three things cause it. Over plain `http://` that cookie is `SameSite=Lax`, so the browser leaves it off when an IdP on another site, such as a hosted Okta or Entra ID tenant, posts the response back, so serve the proxy over TLS with an `https://` `PROXY_BASE_URL`, local testing included. The cookie also belongs only to the host name the sign-in started on, so start sign-in on the `PROXY_BASE_URL` host name. And an IdP-initiated sign-in within 10 minutes of a sign-in the proxy started in the same browser gets this error too, so start that sign-in from the proxy instead.
 
-**"Could not process SAML response: Found an Attribute element with duplicated Name"** (401 error). The IdP sent the same attribute name more than once. Keycloak's default `role_list` client scope does this, sending one `Role` attribute per role, so remove `role_list` from the client's default client scopes.
+**"Could not process SAML response: Found an Attribute element with duplicated Name"** (401 error). The IdP sent the same attribute name more than once. Keycloak's default `role_list` client scope does this, sending one `Role` attribute per role. Turn on **Single Role Attribute** on that scope's `role list` mapper (**Client scopes** -> **role_list** -> **Mappers**), which sends every role as a value of one `Role` attribute. Removing `role_list` from the client's default client scopes also works, but then the assertion carries no roles for [SAML permissions](./access_management/sso_permissions.md#assign-roles-and-teams-through-saml) to map.
 
 **Assertion validation fails after the IdP's cross-site POST.** Make sure `PROXY_BASE_URL` is set to the public URL of the proxy (including `https://`). The ACS URL and audience in the SP metadata are derived from it, and a mismatch causes validation to fail.
 
