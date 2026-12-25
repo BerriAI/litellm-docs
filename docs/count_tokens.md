@@ -25,6 +25,8 @@ LiteLLM provides exact token counting by calling the provider specific token cou
 | Gemini | Google AI Studio countTokens API | Anthropic Messages |
 | Vertex AI (Gemini) | Vertex AI countTokens API | Anthropic Messages |
 | Azure AI (Claude) | Azure AI Anthropic Messages `/count_tokens` | Anthropic Messages |
+| Claude on Google Cloud | Claude on Google Cloud `count_tokens` for the workspace of the deployment | Anthropic Messages |
+| DeepSeek | DeepSeek Anthropic API `count_tokens` | Anthropic Messages |
 | xAI (grok), and Azure AI grok that opts in to | xAI `/v1/tokenize-text`, plus the framing from the cost map (see [xAI grok models](#xai-grok-models)) | Text in the grok chat template |
 | Providers with no count API (Groq, Together AI, Fireworks AI, OpenRouter, self-hosted vLLM and other providers) | Local tiktoken count, or the Hugging Face tokenizer of the model if you set one | N/A |
 
@@ -214,10 +216,31 @@ Each error will be in the error format of the API that you're using: Anthropic, 
 | A Vertex AI partner model (e.g. GLM) has no count API | A 400 that names the model |
 | A non-Claude Bedrock model (e.g. Amazon Nova) has no count API | The 400 or 404 from AWS |
 | `litellm.disable_token_counter` is set, and the provider has no count API | A 503 |
+| The count API of an Anthropic, OpenAI, Azure AI Claude, Mistral, or Claude on Google Cloud deployment will not return before the timeout. | A 408 <SinceVersion v="1.111.0" /> |
 
-If the deployment has `token_count_framing` or some other framing key then the proxy returns a local estimate in lieu of a 400 or 404 from the provider. See [Local estimates for models without a count API](#local-estimates-for-models-without-a-count-api). A Vertex AI partner model with `custom_tokenizer` in `model_info` will still use a local count and will not return the 400. An `xai/` deployment will return a local estimate in lieu of any error from xAI unless `litellm.disable_token_counter` is set. See [xAI grok models](#xai-grok-models).
+If the deployment has `token_count_framing` or some other framing key then the proxy returns a local estimate in lieu of a 400 or 404 from the provider. See [Local estimates for models without a count API](#local-estimates-for-models-without-a-count-api). A Vertex AI partner model with `custom_tokenizer` in `model_info` will still use a local count and will not return the 400. An `xai/` deployment will return a local estimate in lieu of any error from xAI unless `litellm.disable_token_counter` is set. See [xAI grok models](#xai-grok-models). A `deepseek/` deployment returns a local estimate in lieu of a 400, 404, 405, 408, 422, 429 or 5xx from DeepSeek, and a 503 when `litellm.disable_token_counter` is set. A `bedrock_mantle/` deployment returns a local estimate in lieu of any error from Mantle, and the error itself when `litellm.disable_token_counter` is set. <SinceVersion v="1.117.0" />
 
 This change doesn't apply to providers with no count API (e.g. Groq) who will continue to use a local count. The SDK function `litellm.acount_tokens()` will also continue to use a local count.
+
+A `/utils/token_counter?call_endpoint=true` request with just a `prompt` is sent to the provider's count API as a single user message (same as `messages` with that text). It will therefore return the same count or the same error. Prior to v1.111.0 only the Gemini and Vertex AI deployments would send the prompt to their count API. A deployment with a `mode` other than `chat` or `responses` (e.g. an OpenAI embedding model) counts the prompt as raw text. Gemini and Vertex AI are the exception in that they will send the prompt to their count API regardless of the `mode`. So a Vertex AI embedding model (e.g. `text-embedding-005`) will return the 404 from Vertex for a prompt with `call_endpoint=true`. To get the local count, leave out `call_endpoint=true`. A model with no deployment and a provider with no count API (e.g. a `groq/` deployment) will also count the prompt as raw text. The proxy reads `mode` from the `model_info` of the deployment or from its cost map entry. A deployment with no `mode` in either of those places is counted as `chat`, so you'll need to set `mode: embedding` in `model_info` for an embedding model which isn't listed in the cost map. <SinceVersion v="1.111.0" />
+
+The proxy selects the count API from the provider prefix of the model. So an `openai/` deployment whose `api_base` points to another OpenAI-compatible server (e.g. Groq) will send the prompt to the `/responses/input_tokens` route of that server and return its error if that server doesn't have that route. Set `token_count_framing` in the `model_info` of the deployment to get a local estimate in lieu of a 400 or 404 from that server. A server that returns a 405 (e.g. Fireworks AI) will still return the 405, so give the deployment the provider's own prefix (e.g. `fireworks_ai/`) which will count locally.
+
+For Anthropic, OpenAI, Azure AI Claude and Mistral deployments the proxy will wait for the count API for the `timeout` of the deployment, otherwise its `request_timeout`, otherwise the `request_timeout` in the `litellm_settings` or the `REQUEST_TIMEOUT` environment variable, otherwise the `timeout` in the `router_settings`, otherwise 6000 seconds. A `stream_timeout` does not apply to count calls. If the count API doesn't respond within that time then the proxy returns a 408. This applies to `/utils/token_counter?call_endpoint=true`, `/v1/messages/count_tokens`, `/v1/responses/input_tokens` and Google `:countTokens`. DeepSeek deployments use the same settings but will wait a maximum of 10 seconds and if a count times out it will return a local estimate in lieu of the 408. <SinceVersion v="1.111.0" /> A `timeout` in the `router_settings` of a key or team applies to chat calls but not to count calls.
+
+Claude on Google Cloud deployments are the same, first in `v1.116.0-rc.1`. <SinceVersion v="1.116.0" /> Bedrock Mantle (`bedrock_mantle/`) deployments use the same settings, just with a timeout of at most 30 seconds and a local estimate in place of the 408 if the timeout is exceeded. <SinceVersion v="1.117.0" /> Count calls to `bedrock/`, Vertex AI Claude, xAI and Azure AI grok deployments don't use any of the above settings and just wait a fixed 30 seconds. Gemini and Vertex AI Gemini count calls ignore all the settings above apart from `request_timeout` in `litellm_settings` and `REQUEST_TIMEOUT`. They wait 600 seconds if neither of those is set and return a 500 if the wait expires.
+
+```yaml
+model_list:
+  - model_name: claude-sonnet
+    litellm_params:
+      model: anthropic/{{anthropic}}
+      api_key: os.environ/ANTHROPIC_API_KEY
+      timeout: 10  # seconds for chat and count calls to this deployment
+
+router_settings:
+  timeout: 30  # for deployments with no timeout
+```
 
 ### Local estimates for models without a count API
 
@@ -263,7 +286,7 @@ Some hosts will add a different hidden prompt when a request has tools or is goi
 | `token_count_responses_framing` | A native Responses request |
 | `token_count_responses_tool_framing` | A native Responses request with a function tool |
 
-The proxy adds one frame to each local estimate. A count from the count API of the provider gets no framing at all and neither does a `/utils/token_counter` request which has only a `prompt`. The only exception to this is a count from xai. xAI gets the framing as it only counts the text and not the hidden prompt. See [xAI grok models](#xai-grok-models). A narrower key replaces `token_count_framing` and is not added to it. For instance, with `token_count_framing: 149` and `token_count_tool_framing: 302` a request with just one function tool will add 302 tokens rather than 451.
+The proxy adds one frame to each local estimate. A count from the count API of the provider gets no framing at all. The only exception to this is a count from xai. xAI gets the framing as it only counts the text and not the hidden prompt. See [xAI grok models](#xai-grok-models). A `/utils/token_counter` request which has only a `prompt` gets no framing at all unless it sets `call_endpoint=true` for a chat deployment whose provider has a count API. In that case the prompt counts as one user message and is framed the same as `messages`. A narrower key replaces `token_count_framing` and is not added to it. For instance, with `token_count_framing: 149` and `token_count_tool_framing: 302` a request with just one function tool will add 302 tokens rather than 451.
 
 A function tool is a tool which has a name (other than the Anthropic `web_search` tool). That would include OpenAI function tools, Anthropic custom tools and the Anthropic built-in tools such as `web_fetch` and `code_execution`. A request whose only tools are the Anthropic `web_search` tool or tools with no name at all (e.g. the Responses `web_search` and `file_search` tools) uses the keys for a request with no function tool.
 
