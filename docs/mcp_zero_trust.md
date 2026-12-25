@@ -164,7 +164,7 @@ Generated keys also differ between workers and instances, so a JWT that one work
 
 <SinceVersion v="1.117.0" />
 
-The signer checks the type of every option when it loads, and converts a value only when its meaning is clear. `debug_headers` accepts `true`, `false`, or the strings `"true"` and `"false"`. `ttl_seconds` and `channel_token_ttl` accept a number or a numeric string such as `"90"`, and a fraction is cut to whole seconds, so `90.7` becomes 90. A single string in a list option such as `required_claims`, `optional_claims`, `remove_claims`, `allowed_scopes` or `end_user_claim_sources` counts as a one-item list. `audience`, `verify_issuer` and `verify_audience` take a string or a list of strings, and `add_claims` and `set_claims` take a mapping of claim names to values. `mode` must be `pre_mcp_call`, written as a string or as a one-item list.
+The signer checks the type of every option when it loads, and converts a value only when its meaning is clear. `debug_headers` accepts `true`, `false`, or the strings `"true"` and `"false"`. `ttl_seconds` and `channel_token_ttl` accept a number or a numeric string such as `"90"`, and a fraction is cut to whole seconds, so `90.7` becomes 90. A single string in a list option such as `required_claims`, `optional_claims`, `remove_claims`, `allowed_scopes` or `end_user_claim_sources` counts as a one-item list, and an empty string there counts as an empty list. `audience`, `verify_issuer` and `verify_audience` take a non-empty string or a non-empty list of strings, since an empty `verify_audience` or `verify_issuer` would switch that check off, and `add_claims` and `set_claims` take a mapping of claim names to values. `mode` must be `pre_mcp_call`, written as a string or as a one-item list.
 
 Any other value is an error that names the key, and so is a value the signer cannot use, such as `ttl_seconds: 0`. When an admin saves the guardrail, `POST /guardrails` answers `400` and an update answers `422`, so the bad value never goes live.
 
@@ -189,10 +189,10 @@ curl -X POST http://localhost:4000/guardrails \
 {"detail": "Guardrail configuration error: MCPJWTSigner: 'ttl_seconds' must be a number of seconds"}
 ```
 
-A guardrail in `config.yaml` gets the same check at startup. With `fail_startup_on_invalid_guardrail: true` under `general_settings`, the proxy [refuses to start](./proxy/guardrails/quick_start#refuse-to-start-when-a-guardrail-fails-to-load) and the error names the key. Without that setting, and for a guardrail stored in the database, the guardrail still loads but refuses to sign and publishes no key in the JWKS. MCP calls through it fail with an error that names the key instead of reaching the MCP server unsigned.
+A guardrail in `config.yaml` gets the same check at startup. With `fail_startup_on_invalid_guardrail: true` under `general_settings`, the proxy [refuses to start](./proxy/guardrails/quick_start#refuse-to-start-when-a-guardrail-fails-to-load) and the error names the key. Without that setting, and for a guardrail stored in the database, the guardrail still loads but refuses to sign and publishes no key in the JWKS. MCP calls through it fail instead of reaching the MCP server unsigned. The client sees a failed tool listing, or a `500` that names only the guardrail, and the proxy log names the key:
 
 ```text
-MCPJWTSigner guardrail 'mcp-jwt-signer' signs nothing until its configuration is fixed: MCPJWTSigner: 'ttl_seconds' must be a number of seconds
+MCPJWTSigner guardrail 'mcp-jwt-signer' has an invalid configuration and refuses to sign MCP and A2A requests until it is fixed: MCPJWTSigner: 'ttl_seconds' must be a number of seconds
 ```
 
 An unsupported `mode` is the exception. Without the setting, the proxy logs the error and starts without that guardrail.
