@@ -1,15 +1,44 @@
 ---
 title: Production Best Practices
-description: Checklist for running LiteLLM in production; configuration, sizing and workers, Redis, and database and migrations.
+description: Checklist for running LiteLLM in production; security essentials, configuration, sizing and workers, Redis, and database and migrations.
 ---
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import Image from '@theme/IdealImage';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # Production Best Practices
 
-Work through this page before going live. It covers the production configuration, machine sizing and worker strategy, Redis, and database and migrations; each section stands alone, so you can also use it as a review checklist for an existing deployment. For how large to make the Postgres and Redis instances themselves, including instance recommendations for AWS, Azure, and GCP, see [Database Sizing](./db_sizing.md) and [Redis Sizing](./redis_sizing.md). For deeper container tuning such as alternative servers, TLS at the proxy, keepalive, and loading config from object storage, see [Server Tuning](./server_tuning.md).
+Work through this page before going live. It covers security essentials, production configuration, machine sizing and worker strategy, Redis, and database and migrations; each section stands alone, so you can also use it as a review checklist for an existing deployment. For the full security hardening checklist (RBAC, SSO/JWT, disabling environment login, Secure cookies, and upload limits), work through [Security Best Practices](./security_best_practices.md) alongside this page. For how large to make the Postgres and Redis instances themselves, including instance recommendations for AWS, Azure, and GCP, see [Database Sizing](./db_sizing.md) and [Redis Sizing](./redis_sizing.md). For deeper container tuning such as alternative servers, TLS at the proxy, keepalive, and loading config from object storage, see [Server Tuning](./server_tuning.md).
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'Production Docker Compose',
+      path: 'docker-compose.yml',
+      description: 'Inspect the full compose stack with PostgreSQL, Redis, and Prometheus.',
+      href: 'https://github.com/BerriAI/litellm/blob/main/litellm/deploy/compose/docker-compose.yml',
+    },
+    {
+      title: 'Helm & Deployment Files',
+      path: 'litellm/deploy',
+      description: 'Browse Kubernetes Helm charts, values.yaml, and cloud deployment manifests.',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/deploy',
+    },
+  ]}
+/>
+
+## Security
+
+Work through these baseline controls before sending production traffic. For the complete hardening guide, see [Security Best Practices](./security_best_practices.md).
+
+- **Keep the gateway off the public internet.** Deploy LiteLLM on a private network (VPC or VNet) behind an internal load balancer, private ingress, or VPN, and keep PostgreSQL and Redis on private subnets with no public endpoints. If external clients must reach it, place a reverse proxy or API gateway with IP allowlists or mTLS in front, restrict exposed routes, and keep the Admin UI off the public edge. See [Restrict network access](./security_best_practices.md#5-restrict-network-access) and [Cloud Deployments](./deploy/cloud/overview.md).
+- **Set `trusted_proxy_ranges` for sign-in rate limiting.** Configure `general_settings.trusted_proxy_ranges` to your load balancer or ingress CIDR ranges (or `[]` if clients connect directly) so per-IP Admin UI sign-in rate limiting works. See [Limit failed Admin UI sign-in attempts](./security_best_practices.md#limit-failed-admin-ui-sign-in-attempts).
+- **Disable environment credential login and public API docs.** Create individual `proxy_admin` accounts (or connect SSO), set `disable_env_credential_login: true`, and set `NO_DOCS="True"` and `NO_OPENAPI="True"` so `/` and `/openapi.json` are not exposed without auth. See [Disable environment credential login](./security_best_practices.md#disable-environment-credential-login-to-the-admin-ui) and [Disable API documentation](./security_best_practices.md#9-disable-api-documentation-in-production).
+- **Store master and salt keys in a secret manager.** Set `LITELLM_MASTER_KEY` and `LITELLM_SALT_KEY` via your secret store, not `config.yaml`; do not change the salt key after adding models. See [Set a master key](#set-a-master-key), [Set the salt key](#set-the-salt-key), and [Protect secrets and review audit logs](./security_best_practices.md#6-protect-secrets-and-review-audit-logs).
+- **Pin and verify releases.** Deploy an immutable version tag or image digest and verify the image signature before rollout. See [Run a supported stable release](./security_best_practices.md#2-run-a-supported-stable-release), [image verification](./docker_image_security.md), and the [Upgrade Guide](./upgrade_guide.md).
+- **Limit stored and exported content.** For sensitive workloads, keep prompt storage and message logging off, redact callbacks, and set retention on spend logs and backups. See [callback redaction](./logging.md#redact-messages-response-content), [spend-log storage](./ui_logs.md), and [Add guardrails](./security_best_practices.md#8-add-guardrails-for-sensitive-workloads-optional).
 
 ## Configuration
 
@@ -21,15 +50,6 @@ The master key is the proxy admin credential: it authenticates admin API calls a
 export LITELLM_MASTER_KEY="sk-<long-random-value>"
 ```
 
-### Set trusted proxy ranges
-
-Failed Admin UI sign-ins are limited per source address (see [security best practices](./security_best_practices.md#limit-failed-admin-ui-sign-in-attempts)). That limit only runs when the proxy knows which address is the client, so set `general_settings.trusted_proxy_ranges` to the CIDR ranges of the load balancer or ingress in front of LiteLLM, or to `[]` if clients connect directly. Left unset, the proxy warns at startup and only the weaker per-username limit applies.
-
-```yaml
-general_settings:
-  trusted_proxy_ranges: ["10.0.0.0/8"]   # or [] when clients connect directly
-```
-
 ### Turn on alerting
 
 Get notified about LLM exceptions, slow or hanging requests, budget crossings, database exceptions, outages, and weekly spend reports. In the Admin UI go to **Settings** then **Logging & Alerts**, open the **Alerting Types** tab, toggle the alert types you want, paste your Slack webhook URL, and click **Test Alerts** to confirm delivery. Thresholds and report frequency live in the **Alerting Settings** tab next to it.
@@ -37,6 +57,8 @@ Get notified about LLM exceptions, slow or hanging requests, budget crossings, d
 <Image img={require('../../img/ui_alerting_types.png')} dark={require('../../img/ui_alerting_types_dark.png')} alt="Alerting Types tab in the Admin UI with per-alert toggles and Slack webhook fields" />
 
 To bake it into config instead, set `alerting: ["slack"]` under `general_settings` and export `SLACK_WEBHOOK_URL` in the environment.
+
+Route database and sustained provider outages to gateway operators, budgets to cost owners, and individual slow calls to diagnostics. Use digests for repeated low-priority events. Monitor unavailable gateways and missing metrics externally, since a stopped gateway cannot alert on itself. See [actionable alert routing](./alerting.md#route-actionable-alerts) for the configuration and delivery limits.
 
 ### Batch spend writes
 
@@ -51,7 +73,7 @@ Above roughly 1000 requests per second, also route these writes through Redis wi
 
 ### Tune config reload across pods
 
-With `store_model_in_db: true`, each pod keeps itself in sync with config added at runtime (models, credentials, guardrails, general settings, etc.) by polling the database on a background job. There is no cross-pod push; a pod converges within one polling interval of a change. That interval defaults to 30 seconds and is tunable, so if you need faster convergence you can lower it, and if you run many pods against a busy database you can raise it to shed load.
+With `store_model_in_db: true`, each pod keeps itself in sync with config added at runtime (models, credentials, guardrails, general settings, etc.) by polling the database on a background job. There is no cross-pod push; a pod converges within one polling interval of a change. That interval defaults to 30 seconds and is tunable, so if you need faster convergence you can lower it, and if you run many pods against a busy database you can raise it to shed load. The same interval sets how often a pod re-reads a [config stored in a bucket](./configs#bucket-config-changes-reload-without-a-restart).
 
 ```yaml
 general_settings:
@@ -78,7 +100,7 @@ Each instance multiplies your total connections: 3 instances × 4 workers × 10 
 
 :::
 
-Once an autoscaler owns the replica count, the instance count in that formula is `maxReplicas`, not the number of pods you are running today. The `litellm-helm` chart defaults `autoscaling.maxReplicas` and `keda.maxReplicas` to 100, so a deployment that scales out fully asks for roughly 1000 connections at the default pool limit of 10, which is far past what a stock Postgres accepts. Set `maxReplicas` from what your database can serve, and see [how to calculate the right value](./configs.md#configure-db-pool-limits--connection-timeouts) for the full division.
+Size the connection budget for the autoscaler's maximum replica count. The [LiteLLM chart](./deploy/helm.md) defaults `gateway.hpa.maxReplicas` and `gateway.keda.maxReplicaCount` to 10. Ten pods with one worker and a pool limit of 10 can use 100 connections, before backend pods, migrations, and rollout overlap. See [how to calculate the right value](./configs.md#configure-db-pool-limits--connection-timeouts).
 
 ### Keep error logs out of the database
 
@@ -130,7 +152,7 @@ export LITELLM_SALT_KEY="sk-<paste-a-long-random-key>"
 
 ### Machine specifications
 
-Give each pod 1 vCPU and 4Gi of memory, as both requests and limits, and scale both with the worker count if you run more than one worker per container.
+Start load testing with 1 vCPU and 4Gi of memory per worker. Increase both in proportion to the worker count if you run multiple workers per container, then adjust from measurements. For Helm, place these container settings under `gateway.resources`.
 
 ```yaml
 resources:
@@ -142,31 +164,27 @@ resources:
     memory: "4Gi"
 ```
 
-Both figures are per worker, so that multiplication is real rather than notional: a container running 8 workers wants 8 vCPU and 32Gi, not 1 vCPU and 4Gi. Sizing a multi-worker container from the single-worker numbers is a common way to end up under-provisioned, and it is the main reason to keep one worker per pod on Kubernetes and let replicas rather than workers carry the concurrency.
+For example, eight workers start at 8 vCPU and 32Gi before workload-specific tuning. Prefer one worker per pod on Kubernetes so replicas can scale independently.
 
-4Gi is a floor rather than a target. The proxy's steady-state footprint is not a function of how many requests it is serving concurrently: Prisma runs the query engine as a separate process whose resident memory behaves as a high-water mark, growing to fit the largest single statement that engine has ever executed, and glibc does not hand that memory back to the operating system afterwards. A pod's floor therefore ratchets up to its worst-ever write and stays there for the life of the worker. Provision below 4Gi and a single large write is enough to push the pod past its limit and have the kernel OOM-kill it, which surfaces as a crash loop under traffic that looks unremarkable on every other metric.
-
-The largest statements come from spend logging with `store_prompts_in_spend_logs` enabled, because each row then carries a full prompt and response rather than counters. If you store prompts, treat 4Gi as the minimum and give the pod headroom above it.
+Memory requirements depend on admitted and queued requests, payload sizes, stream duration, logging, and database work. Measure peak resident memory during bursts and after large writes, and leave headroom below the container limit. Enabling `store_prompts_in_spend_logs` adds prompt and response bodies to database writes, so repeat the test when that setting changes. Use [L7 proxy with LiteLLM](./deploy/ha/haproxy.md) to set admission limits and validate capacity.
 
 ### Autoscaling
 
-Scale on CPU, and leave the memory target unset. Memory is not a usable scaling signal for the proxy: the query engine's resident memory reflects the largest write a pod has ever done rather than what it is doing now, so a memory target ratchets replicas up after one large write and never scales them back in. Provision memory as the floor above and let CPU drive the replica count.
+For sudden bursts and long streams, bound waiting requests, reject excess load, and scale on outstanding work as well as request rates. Keep warm capacity while new pods start. Use [L7 proxy with LiteLLM](./deploy/ha/haproxy.md) for upstream buffering, worker admission control, and KEDA settings.
 
-```yaml
-targetCPUUtilizationPercentage: 60
-```
+Use requests per second (RPS) and tokens per second (TPS) alongside CPU and memory targets in your HPA. CPU use can stay low while requests wait on model providers. Follow the [HPA metrics guide](./deploy/autoscaling.md#scale-on-requests-and-tokens-per-pod) to expose per-pod metrics and set targets from load tests.
 
-60 rather than a higher threshold because a replica is not useful the moment it is created. The `litellm-helm` startup probe allows up to 300 seconds for a pod to pass its first readiness check, so a replica added at 80 percent CPU arrives minutes after the saturation that triggered it. Both charts ship higher defaults, 80 on `litellm-helm` and 70 on the componentized chart's gateway, chosen so the charts install cleanly anywhere; lower them for production.
+Request and token counters update when requests finish, so keep spare replicas for long streams and traffic spikes. Measure pod startup time and set `gateway.startupProbe` if needed.
 
 ### Workers and scaling
 
-On Kubernetes, or anywhere else a pod-level autoscaler is reading CPU, run one Uvicorn worker per pod and scale horizontally (more pods) rather than vertically (more workers per pod). This is the default, so you only need `--num_workers 1`; one process per pod keeps latency predictable, lets the Horizontal Pod Autoscaler read the [CPU threshold above](#autoscaling) against a single process, and makes rolling restarts hitless because Kubernetes drains one pod at a time.
+On Kubernetes, use the default of one Uvicorn worker per pod (`--num_workers 1`) and scale by adding pods.
 
 ```shell
 CMD ["--port", "4000", "--config", "./proxy_server_config.yaml", "--num_workers", "1"]
 ```
 
-On a single VM or a bare container with nothing scaling it for you, the opposite applies: set `NUM_WORKERS` to the machine's vCPU count, since nothing else will put those cores to work. Sizing and connection limits are both per worker, so a machine running eight workers wants eight times the memory floor above and an eighth of the connection pool.
+On a single VM or a bare container with nothing scaling it for you, the opposite applies: set `NUM_WORKERS` to the machine's vCPU count, since nothing else will put those cores to work. Sizing and connection limits are both per worker, so a machine running eight workers starts with eight times the memory budget above and an eighth of the connection pool per worker.
 
 Do not combine `--num_workers 1` with `--max_requests_before_restart`. With a single worker the flag does not recycle anything; once the limit is hit the whole pod stops serving. Under Uvicorn the process exits with code 0 and Kubernetes restarts the container, and under Gunicorn nothing accepts connections until the old worker has drained and a replacement has booted, which is long enough for liveness probes to fail. Health probes count toward the limit too, so two probes every 15 seconds use up 11,520 requests a day before any real traffic. If you see gradual memory growth under sustained load, rely on Kubernetes replacing pods, or run two or more workers with jitter as described in [Recycle workers](./server_tuning.md#recycle-workers).
 
@@ -284,15 +302,19 @@ Point your Service and Ingress at `app: litellm-serving` only, so the worker tak
 
 ## Redis
 
-Run Redis (7.0 or newer) as soon as you run more than one proxy instance. It shares rate limit counters, router state, and the response cache across instances; without it, each instance enforces limits independently and cache hits stay local to the instance that served the request. For the full list of what degrades or stops working without it, see [What Needs Redis](./redis_requirements.md).
+Run Redis (7.0 or newer) as soon as you run more than one proxy instance. The image uses `REDIS_HOST`, `REDIS_PORT`, and `REDIS_PASSWORD` to coordinate pods. The chart's `redis` values set these variables. [`general_settings.coordination_redis`](./coordination_redis.md) settings override these variables. Enable response caching separately as shown below. See [What Needs Redis](./redis_requirements.md) for the features that depend on it.
 
 ```yaml
+general_settings:
+  coordination_redis:
+    host: os.environ/REDIS_HOST
+    port: os.environ/REDIS_PORT
+    password: os.environ/REDIS_PASSWORD
+
 router_settings:
   routing_strategy: simple-shuffle # (default) - recommended for best performance
-  redis_host: os.environ/REDIS_HOST
-  redis_port: os.environ/REDIS_PORT
-  redis_password: os.environ/REDIS_PASSWORD
 
+# Optional: LLM response cache
 litellm_settings:
   cache: True
   cache_params:
@@ -301,6 +323,8 @@ litellm_settings:
     port: os.environ/REDIS_PORT
     password: os.environ/REDIS_PASSWORD
 ```
+
+`general_settings.coordination_redis` is the Redis every pod shares for key, user, and team rate limits, parallel request limits, the spend transaction buffer, the pod lock, and shared health checks. The router picks it up automatically for its own load-balancing state (cooldowns, usage-based routing), so `router_settings.redis_host`, `redis_port`, and `redis_password` are only needed when you want routing state on a different instance. The LLM response cache stays separate under `litellm_settings.cache` and `cache_params`, and enabling it is optional.
 
 Keep the default `simple-shuffle` routing strategy for high-traffic deployments; usage-based routing adds Redis lookups to the request path. For how much Redis to provision and which managed offering to pick on each cloud, see [Redis Sizing](./redis_sizing.md).
 
@@ -313,7 +337,7 @@ general_settings:
   use_redis_transaction_buffer: true
 ```
 
-Monitor it with the `litellm_pod_lock_manager_size` Prometheus metric (which pod holds the flush lock) and the `litellm_in_memory_spend_update_queue_size` / `litellm_redis_spend_update_queue_size` gauges (spend updates waiting in memory and in Redis; the `_daily_` variants track per-user daily aggregates). If you see `Got exception from REDIS No connection available` under load, raise `max_connections` in your Redis `cache_params`.
+Monitor it with the `litellm_pod_lock_manager_size` Prometheus metric (which pod holds the flush lock) and the `litellm_in_memory_spend_update_queue_size` / `litellm_redis_spend_update_queue_size` gauges (spend updates waiting in memory and in Redis; the `_daily_` variants track per-user daily aggregates). If you see `Got exception from REDIS No connection available` under load, raise `max_connections` on the [coordination Redis](./coordination_redis.md), which the buffer uses independently of the response cache.
 
 ## Database and migrations
 
@@ -337,11 +361,17 @@ When `allow_requests_on_db_unavailable` is set to `true`, LiteLLM will handle er
 | Prisma connection errors | Request will be allowed | The database engine cannot be reached (connection refused or reset, `EngineConnectionError`). Requests proceed with a restricted `INTERNAL_USER` fallback identity, never admin. |
 | Prisma query errors (P2xxx, e.g. P2010) | Request will be blocked | The database answered but the query failed, so the key cannot be verified and the request gets a 401. Treated as fail-closed because the database is reachable. |
 | Httpx Errors | Request will be allowed | Occurs when the database is unreachable, allowing the request to proceed despite the DB outage. |
-| Pod Startup Behavior | Pods start regardless | LiteLLM Pods will start even if the database is down or unreachable, ensuring higher uptime guarantees for deployments. |
+| Pod Startup Behavior | Pods start through a connection outage | LiteLLM Pods will start even if the database is down or unreachable, ensuring higher uptime guarantees for deployments. <SinceVersion v="1.112.7" /> A failed TLS handshake on the native (Rust) database pool still stops the boot, because it does not clear on its own. |
 | Health/Readiness Check | Always returns 200 OK | The /health/readiness endpoint returns a 200 OK status to ensure that pods remain operational even when the database is unavailable. |
 | LiteLLM Budget Errors or Model Errors | Request will be blocked | Triggered when the DB is reachable but the authentication token is invalid, lacks access, or exceeds budget limits. |
 
 During a database outage, virtual keys already in the in-memory auth cache keep authenticating until `user_api_key_cache_ttl` expires, which defaults to 60 seconds and can be longer with `enable_redis_auth_cache`; see [caching_redis](./caching_redis.md#virtual-key-authentication-cache-redis). The master key and models defined in the config file keep working. Uncached virtual key lookups, key/team/user management endpoints, and spend log writes fail or are deferred until the database is back
+
+#### Startup database check
+
+<SinceVersion v="1.112.7" />
+
+At startup the proxy pings the database through both of its connections, Prisma and the native (Rust) pool that serves virtual key reads, and refuses to boot when either one cannot reach it. The log names the pool that failed and the cause. Before this check, a proxy whose native pool could not connect booted with one warning and then failed key lookups. `allow_requests_on_db_unavailable: true` keeps the proxy booting through a connection outage. A failed TLS handshake still stops the boot, since it never clears on its own. When the server certificate names the host with a trailing dot (`db.example.com.`), the error tells you to reissue the certificate with the host name the database URL dials, without the dot. Set `DISABLE_PRISMA_HEALTH_CHECK_ON_STARTUP=true` to skip the check. A ping that never returns fails the check after 120 seconds.
 
 [More information about what the Database is used for here](db_info)
 
@@ -366,26 +396,36 @@ docker run \
   ghcr.io/berriai/litellm:main-stable --config /app/config.yaml
 ```
 
-Helm: put the bundle in a ConfigMap or Secret and mount it with `volumes` / `volumeMounts`. Both the Deployment and the migrations Job get these mounts, so migrations verify the certificate too.
+Helm: put the bundle in a ConfigMap or Secret. Mount it separately on the gateway, backend, and migrations Job. In monolith mode, the proxy uses the gateway mounts.
 
 ```bash
 kubectl create configmap rds-ca --from-file=global-bundle.pem
 ```
 
 ```yaml title="values.yaml"
-db:
-  useExisting: true
-  endpoint: mydb.abc123.us-east-1.rds.amazonaws.com
-  database: litellm
-  url: postgresql://$(DATABASE_USERNAME):$(DATABASE_PASSWORD)@$(DATABASE_HOST)/$(DATABASE_NAME)?sslmode=verify-full&sslrootcert=/certs/global-bundle.pem
-volumes:
-  - name: rds-ca
-    configMap:
-      name: rds-ca
-volumeMounts:
-  - name: rds-ca
-    mountPath: /certs
-    readOnly: true
+database:
+  writer:
+    host: mydb.abc123.us-east-1.rds.amazonaws.com
+    dbname: litellm
+    passwordSecret:
+      name: litellm-writer-secret # contains username and password
+    sslMode: verify-full
+    sslRootCert: /certs/global-bundle.pem
+gateway:
+  volumes: &caVolumes
+    - name: rds-ca
+      configMap:
+        name: rds-ca
+  volumeMounts: &caMounts
+    - name: rds-ca
+      mountPath: /certs
+      readOnly: true
+backend:
+  volumes: *caVolumes
+  volumeMounts: *caMounts
+migrationJob:
+  volumes: *caVolumes
+  volumeMounts: *caMounts
 ```
 
 Download the RDS bundle from [AWS](https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem); other providers publish theirs the same way. This is separate from `SSL_CERT_FILE`, which only affects LiteLLM's outbound HTTPS calls to LLM providers and callbacks; the DB driver does not read it. If you need both, mount one bundle and point both settings at it.
@@ -418,39 +458,27 @@ general_settings:
 
 Replicas are placed in the window using `POD_NAME`, falling back to `HOSTNAME` and then the system hostname, plus the worker process id. If your replicas share a hostname, give each one a distinct `identity` so they do not land on the same offset. Set `enabled: false` to turn the whole thing off and restore the previous behavior.
 
-### Run migrations from the Helm PreSync hook
+### Run migrations from the deployment hook {#run-migrations-from-the-helm-presync-hook}
 
-:::info
-The Helm PreSync hook flow is in beta.
-:::
+The [LiteLLM chart](./deploy/helm.md) runs a separate migrations Job through Helm `pre-install` and `pre-upgrade` hooks by default, in both deployment modes. Configure the writer database under `database.writer` and let the Job finish before traffic reaches the new version.
 
-To ensure only one service manages database migrations, use our [Helm PreSync hook for Database Migrations](https://github.com/BerriAI/litellm/blob/main/helm/litellm-helm/templates/migrations-job.yaml). This ensures migrations are handled during `helm upgrade` or `helm install`, while LiteLLM pods explicitly disable migrations.
+For Argo CD, select its PreSync hook instead:
 
-1. **Helm PreSync Hook**:
-   - The Helm PreSync hook is configured in the chart to run database migrations during deployments.
-   - The hook always sets `DISABLE_SCHEMA_UPDATE=false`, ensuring migrations are executed reliably.
+```yaml title="values.yaml"
+migrationJob:
+  enabled: true
+  hooks:
+    helm:
+      enabled: false
+    argocd:
+      enabled: true
+```
 
-  Reference Settings to set on ArgoCD for `values.yaml`
-
-  ```yaml
-  db:
-    useExisting: true # use existing Postgres DB
-    url: postgresql://ishaanjaffer0324:... # url of existing Postgres DB
-  ```
-
-2. **LiteLLM Pods**:
-   - Set `DISABLE_SCHEMA_UPDATE=true` in LiteLLM pod configurations to prevent them from running migrations.
-
-   Example configuration for LiteLLM pod:
-   ```yaml
-   env:
-     - name: DISABLE_SCHEMA_UPDATE
-       value: "true"
-   ```
+The chart sets `DISABLE_SCHEMA_UPDATE=true` on serving pods even when `migrationJob.enabled` is false. If you disable the Job, run migrations through your own release process. See [Upgrade the gateway](./upgrade_guide.md).
 
 ### Use prisma migrate deploy
 
-LiteLLM runs `prisma migrate deploy` on startup by default, so db migrations are handled across versions in production with no configuration. To stop a pod from running migrations at all, set `DISABLE_SCHEMA_UPDATE=true` as described in [Run migrations from the Helm PreSync hook](#run-migrations-from-the-helm-presync-hook).
+The proxy runs `prisma migrate deploy` on startup unless `DISABLE_SCHEMA_UPDATE=true`. The Helm chart sets this flag on serving pods and uses its [deployment hook](#run-migrations-from-the-helm-presync-hook) for migrations.
 
 :::info
 
@@ -467,13 +495,13 @@ The migrate deploy command:
 
 How LiteLLM ships migrations:
 
-1. A new migration file is written to our `litellm-proxy-extras` package. [See all](https://github.com/BerriAI/litellm/tree/main/litellm-proxy-extras/litellm_proxy_extras/migrations)
+1. A new migration file is written to our `litellm-proxy-extras` package. [See all](https://github.com/BerriAI/litellm/tree/main/litellm/proxy-extras/litellm_proxy_extras/migrations)
 
 2. The core litellm pip package is bumped to point to the new `litellm-proxy-extras` package. This ensures, older versions of LiteLLM will continue to use the old migrations. [See code](https://github.com/BerriAI/litellm/blob/52b35cd8093b9ad833987b24f494586a1e923209/pyproject.toml#L58)
 
 3. When you upgrade to a new version of LiteLLM, the migration file is applied to the database. [See code](https://github.com/BerriAI/litellm/blob/52b35cd8093b9ad833987b24f494586a1e923209/litellm-proxy-extras/litellm_proxy_extras/utils.py#L42)
 
-For how long migrations take at production scale and how to plan an upgrade around them, see the [Upgrade Guide](./upgrade_guide.md#database-migrations).
+For migration duration and job timeouts, see [Database Migrations](./database_migrations.md#migration-duration-and-timeouts). For the deployment sequence, see the [Upgrade Guide](./upgrade_guide.md).
 
 ### Read-only file system
 

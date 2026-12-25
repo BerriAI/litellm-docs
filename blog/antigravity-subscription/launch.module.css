@@ -1,0 +1,35 @@
+.hero {
+  display: grid;
+  justify-items: center;
+  gap: clamp(12px, 2vw, 24px);
+  padding: clamp(48px, 7vw, 96px) 24px clamp(42px, 6vw, 84px);
+  color: #f1f4ff;
+  background-color: #060a1f;
+  background-image: linear-gradient(#8fa3ff16 1px, transparent 1px), linear-gradient(90deg, #8fa3ff16 1px, transparent 1px), radial-gradient(ellipse at center, #1b3ee948, transparent 70%);
+  background-size: 64px 64px, 64px 64px, auto;
+  text-align: center;
+}
+
+.hero h1 {
+  margin: 0;
+  color: inherit;
+  font: 600 clamp(34px, 5.5vw, 80px)/1.02 var(--ifm-font-family-base);
+  letter-spacing: -.06em;
+}
+
+.hero img {
+  display: block;
+  width: clamp(176px, 27vw, 360px);
+  height: auto;
+}
+
+.body {
+  max-width: 630px;
+  margin-inline: auto;
+  padding: 36px 24px 72px;
+  font-size: 17px;
+  line-height: 1.65;
+}
+
+.body h2 { font-size: clamp(28px, 5vw, 42px); letter-spacing: -.035em; }
+.body img { display: block; width: 100%; height: auto; border-radius: 10px; }

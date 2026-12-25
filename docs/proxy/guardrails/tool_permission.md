@@ -1,3 +1,8 @@
+---
+title: "Tool Permission Guardrail on LiteLLM AI Gateway"
+sidebar_label: "LiteLLM Tool Permission Guardrail"
+description: "Control which tool calls a model may make on the LiteLLM AI Gateway with allow and deny rules for OpenAI tool_calls, Anthropic tool_use and MCP."
+---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
@@ -87,6 +92,21 @@ guardrails:
 | --- | --- |
 | `block` | The request is immediately rejected. Pre-call checks raise a `400` HTTP error. Post-call checks raise `GuardrailRaisedException`, so the proxy responds with an error instead of the model output. Use when invoking the forbidden tool must halt the workflow. |
 | `rewrite` | LiteLLM silently strips disallowed tools from the payload before it reaches the model (pre-call) or rewrites the model response/tool calls after the fact. The guardrail inserts error text into `message.content`/`tool_result` entries so the client learns the tool was blocked while the rest of the completion continues. Use when you want graceful degradation instead of hard failures. |
+
+### Code execution rules
+
+<SinceVersion v="1.117.0" />
+
+A rule which disallows Claude's code execution tool also disallows any request which effectively turns code execution on without explicitly stating that it should. Any tool whose `allowed_callers` list includes a code execution version (e.g. `code_execution_20260120`) is covered. So are Anthropic's web search and web fetch tools from the `20260209` versions onwards as they default to that caller when `allowed_callers` is not specified.
+
+```yaml
+rules:
+  - id: "deny_code"
+    tool_name: "^code_execution$"
+    decision: "deny"
+```
+
+With `on_disallowed_action: block` such a request would get a `400` with `Tool 'code_execution' denied by rule 'deny_code'`. With `rewrite` LiteLLM strips out the denied code execution versions from each tool's `allowed_callers`, removes a client tool that could only be called via code and sets a web search or web fetch tool to `allowed_callers: ["direct"]` so that Claude can still call it itself.
 
 ### Custom denial message
 

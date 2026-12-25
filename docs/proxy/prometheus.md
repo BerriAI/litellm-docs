@@ -58,6 +58,61 @@ export PROMETHEUS_MULTIPROC_DIR="/prometheus_multiproc"
 
 This directory is used by the Prometheus client library to store metric files that can be shared across multiple worker processes. Make sure the directory exists and is writable by your LiteLLM process.
 
+## Push metrics over OTLP instead of scraping
+
+By default the `prometheus` callback keeps every series in the worker and serves them on `/metrics`. With multiple workers that state lives in `PROMETHEUS_MULTIPROC_DIR`, grows with every new label combination until the proxy restarts, and is merged on every scrape. Set `prometheus_metrics_export_mode` to have each worker push the same metrics over OTLP to an OpenTelemetry Collector, a Datadog Agent with OTLP ingest, or any other OTLP receiver
+
+```yaml showLineNumbers title="config.yaml"
+litellm_settings:
+  callbacks: ["prometheus"]
+  prometheus_metrics_export_mode: otlp
+```
+
+```shell
+export OTEL_EXPORTER_OTLP_ENDPOINT="http://otel-collector:4318"
+```
+
+| Mode | What the proxy does |
+|---|---|
+| `prometheus` (default) | Serves `/metrics` for a scrape, exactly as before |
+| `otlp` | Each worker pushes over OTLP. `/metrics` is not mounted and `PROMETHEUS_MULTIPROC_DIR` is not created or used |
+| `both` | Serves `/metrics` and pushes over OTLP, to compare the two during a migration. Memory use is that of `prometheus` mode |
+
+The metric names, label names, and the settings in [Configuring Metrics and Labels](#configuring-metrics-and-labels) are the same in every mode. Counters and histograms are pushed with delta temporality: each push carries only what was recorded since the previous push, and the worker forgets those series afterwards, so the receiver does the aggregation. A counter keeps the name the proxy gives it and does not get the `_total` suffix a Prometheus scrape adds. Gauges are pushed as their current value on every push
+
+The push also carries the `litellm_` metrics the proxy records outside this callback: [`litellm_in_flight_requests`](#pod-health-metrics), the `prometheus_system` service metrics with the Redis circuit breaker, and the admission control, spend log cleanup, accounting, and Lens export metrics when those features are on.
+
+Each worker pushes on its own and identifies itself with the resource attributes `service.name` (`OTEL_SERVICE_NAME`, default `litellm`) and `service.instance.id` (`<hostname>:<pid>`). Sum counters, histograms, and the per-worker gauge `litellm_in_flight_requests` across instances. A gauge such as a remaining budget is reported by every worker that has seen it, so query it with `max` or the latest value across instances
+
+The exporter reads the standard OpenTelemetry variables
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `OTEL_EXPORTER_OTLP_ENDPOINT` or `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` | `http://localhost:4318` | Where to push |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` or `OTEL_EXPORTER_OTLP_METRICS_PROTOCOL` | `http/protobuf` | Set to `grpc` for gRPC |
+| `OTEL_EXPORTER_OTLP_HEADERS` | none | Headers sent with every push |
+| `OTEL_METRIC_EXPORT_INTERVAL` | `60000` | Milliseconds between pushes. A value below `1000` or one that is not a finite number is ignored and the default is used |
+
+In `otlp` mode `prometheus_metrics_max_series_per_metric` counts the series of one push window for counters and histograms, with the same `other` overflow series, and `prometheus_metrics_ttl_seconds` works with any number of workers. Gauges are the only state a worker keeps between pushes, so in `otlp` mode a gauge that has not been written for `3600` seconds is dropped by default, which stops the worker pushing the budget and rate limit gauges of keys, teams, and users that went idle. Set `prometheus_metrics_ttl_seconds` to change that window. In `both` mode no gauge expires unless the TTL is set, as with the scrape
+
+`both` mode keeps the scrape's behavior for every setting below, so the differences are in `otlp` mode
+
+| Setting | `otlp` mode |
+|---|---|
+| [Metric and label filters](#configuring-metrics-and-labels), `prometheus_exclude_metrics`, `prometheus_exclude_labels`, custom tags and metadata labels, latency buckets | Same as the scrape |
+| `prometheus_metrics_max_series_per_metric` | Counted per worker, not per proxy instance, and per push window for counters and histograms |
+| `prometheus_metrics_ttl_seconds` | Applies to gauges only, default `3600`. Counters and histograms last one push window, so no TTL removes them |
+| `prometheus_metrics_cleanup_interval_seconds` | Not used for gauge expiry, which is checked on every push |
+| `prometheus_end_user_metrics_max_series_per_metric`, `prometheus_end_user_metrics_ttl_seconds` | Apply. What an `end_user` series recorded in the current push window is not pushed if the cap or TTL removes that series before the push |
+| `prometheus_initialize_budget_metrics` | Applies; the budget gauges are pushed |
+| `--prometheus_metrics_port`, `PROMETHEUS_METRICS_PORT` | Ignored with a warning at startup, since there is no scrape to serve |
+| `require_auth_for_metrics_endpoint` | Has no effect, since `/metrics` is not mounted |
+| `PROMETHEUS_MULTIPROC_DIR` | Ignored |
+
+The pushed values match the scrape for counters and histograms, with these differences besides the missing `_total` suffix. A dashboard or alert written against a `_total` name needs the receiver to add the suffix back or the query renamed. A gauge that has never been written is absent from the push, where the scrape shows it as `0`. `prometheus_exclude_metrics` removes `litellm_in_flight_requests` from the push but not from the scrape
+
+A push that fails is logged and its window is dropped; the worker does not buffer it for a retry. The receiver has to accept delta temporality. The OpenTelemetry Collector and the Datadog Agent do. A Prometheus server ingesting OTLP directly needs its delta-to-cumulative feature or a Collector with the `deltatocumulative` processor in front of it
+
 ## Isolate Prometheus scraping from inference traffic
 
 By default, LiteLLM renders `/metrics` on the proxy port using the same Uvicorn workers that serve inference requests. In multi-worker deployments, each scrape aggregates Prometheus data across workers. Large or high-cardinality metric sets can therefore consume CPU on a request-serving worker and increase tail latency.
@@ -84,30 +139,18 @@ The dedicated listener does not use LiteLLM virtual-key authentication. `require
 ### Deployment configuration
 
 <Tabs>
-<TabItem value="helm" label="Helm: litellm-helm">
-
-```yaml title="values.yaml"
-metricsServer:
-  enabled: true
-  port: 4001
-
-serviceMonitor:
-  enabled: true
-```
-
-The chart creates a dedicated `<release>-litellm-metrics` `ClusterIP` Service and directs the ServiceMonitor to it. The primary Service is unchanged, including when `service.type` is `LoadBalancer`. `metricsServer.port` must differ from `service.port`.
-
-</TabItem>
-<TabItem value="helm-componentized" label="Helm: componentized">
+<TabItem value="helm" label="Helm">
 
 ```yaml title="values.yaml"
 gateway:
   metricsServer:
     enabled: true
     port: 4001
+  serviceMonitor:
+    enabled: true
 ```
 
-The chart runs the metrics server as a sidecar that shares Prometheus multiprocess data with the gateway. It exposes the listener through a dedicated `<release>-litellm-gateway-metrics` `ClusterIP` Service; configure Prometheus to discover that private Service. The gateway Service remains unchanged.
+The [LiteLLM chart](./deploy/helm.md) uses these values in both componentized and monolith modes. It runs a sidecar from the shared image and exposes a private metrics `ClusterIP` Service. The ServiceMonitor requires Prometheus Operator and targets that Service. Keep the metrics port separate from the gateway's serving port.
 
 </TabItem>
 <TabItem value="aws" label="Terraform: AWS">
@@ -161,9 +204,9 @@ Each detail counter is **sparse**: it is only incremented when the provider repo
 |--------------------------------------------------|----------------------------------------------------------------------|----------------------------------------------------|
 | `litellm_input_cached_tokens_metric`             | `prompt_tokens_details.cached_tokens`                                | OpenAI prompt cache, Anthropic `cache_read_input_tokens`, DeepSeek `prompt_cache_hit_tokens` |
 | `litellm_input_cache_creation_tokens_metric`     | `prompt_tokens_details.cache_creation_tokens`                        | Anthropic `cache_creation_input_tokens` (prompt cache writes) |
-| `litellm_input_audio_tokens_metric`              | `prompt_tokens_details.audio_tokens`                                 | OpenAI `gpt-4o-audio-*`, Gemini audio inputs       |
+| `litellm_input_audio_tokens_metric`              | `prompt_tokens_details.audio_tokens`                                 | OpenAI `gpt-audio-1.5`, Gemini audio inputs        |
 | `litellm_output_reasoning_tokens_metric`         | `completion_tokens_details.reasoning_tokens`                         | OpenAI `o1-*` / `o3-*`, Anthropic extended thinking |
-| `litellm_output_audio_tokens_metric`             | `completion_tokens_details.audio_tokens`                             | OpenAI `gpt-4o-audio-*` audio outputs              |
+| `litellm_output_audio_tokens_metric`             | `completion_tokens_details.audio_tokens`                             | OpenAI `gpt-audio-1.5` audio outputs               |
 
 Example PromQL, cache-hit ratio for a model group:
 
@@ -249,6 +292,15 @@ Only emitted when [`end_user` tracking](#tracking-end_user-on-prometheus) is ena
 | `litellm_remaining_api_key_requests_for_model`                | Remaining Requests for a LiteLLM virtual API key, only if a model-specific rate limit (rpm) has been set for that virtual key. Labels: `"hashed_api_key", "api_key_alias", "model", "model_id"`|
 | `litellm_remaining_api_key_tokens_for_model`                | Remaining Tokens for a LiteLLM virtual API key, only if a model-specific token limit (tpm) has been set for that virtual key. Labels: `"hashed_api_key", "api_key_alias", "model", "model_id"`|
 
+### Dynamic Rate Limiter
+
+Published when `dynamic_rate_limiter_v3` runs next to the `prometheus` callback. See [dynamic rate limiting](./dynamic_rate_limit.md#prometheus-metrics-for-shares-and-throttling) for how the values are computed. The share holder is a team, a key or a customer organization, and a series fills only its holder's labels.
+
+| Metric Name          | Description                          |
+|----------------------|--------------------------------------|
+| `litellm_dynamic_limiter_share_tokens` | The share holder's token share of the model for the current window, as of its last settled request. Labels: `"model_group", "team", "team_alias", "hashed_api_key", "api_key_alias", "customer_org_id", "customer_org_alias", "priority"` |
+| `litellm_dynamic_limiter_borrowed_tokens` | Tokens the share holder has used above its share this window, `0` while under it. Labels: `"model_group", "team", "team_alias", "hashed_api_key", "api_key_alias", "customer_org_id", "customer_org_alias", "priority"` |
+| `litellm_dynamic_limiter_throttled_total` | Requests the dynamic rate limiter refused. `reason` is the `rate_limited_by` header of the 429 the caller got: `model_per_team_saturated`, `model_per_team_max_borrow_multiple`, their `model_per_key_*` and `model_per_customer_org_*` counterparts, or `priority_class_share_saturated`. Labels: `"model_group", "team", "team_alias", "hashed_api_key", "api_key_alias", "customer_org_id", "customer_org_alias", "priority", "rate_limit_type", "reason"` |
 
 ### Initialize Budget Metrics on Startup
 
@@ -304,7 +356,7 @@ Use this to track overall LiteLLM Proxy usage.
 
 | Metric Name          | Description                          |
 |----------------------|--------------------------------------|
-| `litellm_proxy_failed_requests_metric`             | Total number of failed responses from proxy - the client did not get a success response from litellm proxy. Labels: `"end_user", "hashed_api_key", "api_key_alias", "requested_model", "team", "team_alias", "user", "user_email", "exception_status", "exception_class", "route", "client_ip", "user_agent", "model_id", "api_provider"`          |
+| `litellm_proxy_failed_requests_metric`             | Total number of failed responses from proxy - the client did not get a success response from litellm proxy. Labels: `"end_user", "hashed_api_key", "api_key_alias", "requested_model", "team", "team_alias", "user", "user_email", "exception_status", "exception_class", "route", "client_ip", "user_agent", "model_id", "api_provider"`. Also includes `service_tier` <SinceVersion v="1.115.0" />. |
 | `litellm_proxy_total_requests_metric`             | Total number of requests made to the proxy server - track number of client side requests. Labels: `"end_user", "hashed_api_key", "api_key_alias", "requested_model", "team", "team_alias", "user", "status_code", "user_email", "route", "client_ip", "user_agent", "model_id", "api_provider"`. Optionally includes `"stream"` — see [Emit Stream Label](#emit-stream-label).          |
 
 ### Callback Logging Metrics
@@ -319,6 +371,21 @@ Monitor failures while shipping logs to downstream callbacks like S3 cold storag
 - `S3Logger` - S3 cold storage failures
 - `langfuse` - Langfuse logging failures
 - `otel` -  OpenTelemetry logging failures
+- `audit_log_database` - audit log entries the proxy was unable to save to its database after having retried for approximately 30 seconds, one per lost entry <SinceVersion v="1.113.0" />
+
+### SpendLogs accounting delivery metrics
+
+<SinceVersion v="1.110.0" /> Emitted by the background SpendLogs accounting delivery worker when `prometheus-client` is installed, `LITELLM_ACCOUNTING_DELIVERY_ENABLED` is not `false`, and the process drains `LiteLLM_SpendLogDelivery` (`general_settings.use_spend_logs_ledger: true`, running behind the Rust gateway, or after storing a customer usage delivery). A proxy with `use_spend_logs_ledger` unset or `false` that serves no customer usage requests never runs the worker and does not update these metrics.
+
+| Metric Name | Type | Description |
+|---|---|---|
+| `litellm_accounting_pending` | Gauge | Pending SpendLogs deliveries waiting to be applied to key, team, user, and daily spend totals. With multiple workers, reports the maximum across live workers (`livemax`). |
+| `litellm_accounting_parked` | Gauge | SpendLogs deliveries parked after repeated failures (with <SinceVersion v="1.112.6" />, failed batches retry as a whole at 4s then 8s and park all rows after 3 failures of any recordable error; undecodable payloads park immediately) (`livemax`). |
+| `litellm_accounting_oldest_pending_seconds` | Gauge | Age in seconds of the oldest pending SpendLogs delivery (`livemax`). |
+| `litellm_accounting_batch_seconds` | Histogram | Duration in seconds of each SpendLogs delivery worker flush. |
+| `litellm_accounting_batch_deliveries` | Gauge | Retained batch deliveries in `LiteLLM_SpendLogDelivery`, updated on the storage check cadence (`livemax`). |
+| `litellm_accounting_delivery_table_bytes` | Gauge | Size in bytes of the `LiteLLM_SpendLogDelivery` table, updated on the storage check cadence (`livemax`). |
+| `litellm_accounting_deferred_deliveries_total` | Counter | <SinceVersion v="1.112.5" /> SpendLogs deliveries left for a later flush after lock contention or split limits, incremented each time a delivery is deferred. |
 
 ## Guardrail Metrics
 
@@ -327,8 +394,21 @@ Only emitted when [guardrails](guardrails/quick_start) run.
 | Metric Name          | Description                          |
 |----------------------|--------------------------------------|
 | `litellm_guardrail_requests_total` | Total number of guardrail invocations. Labels: `"guardrail_name", "status", "hook_type"` |
+| `litellm_guardrail_actions_total` | <SinceVersion v="1.115.0" /> Total number of guardrail actions taken (`masked`, `blocked`, `passed`, `flagged`, `intervened`, or `error`). Default labels: `"guardrail_name", "action", "team_alias", "hook_type"`. Opt-in labels: `"pattern_name"`, `"api_key_alias"`. |
 | `litellm_guardrail_errors_total` | Total number of errors encountered during guardrail execution. Labels: `"guardrail_name", "error_type", "hook_type"` |
 | `litellm_guardrail_latency_seconds` | Histogram of guardrail execution latency (seconds). Labels: `"guardrail_name", "status", "error_type", "hook_type"` |
+
+By default, `litellm_guardrail_actions_total` omits `pattern_name` and `api_key_alias` to keep series cardinality bounded on high-volume proxies, and counts each guardrail run once even if multiple patterns matched. To include `pattern_name` (one increment per distinct matched pattern) or `api_key_alias`, opt in via `prometheus_guardrail_action_include_labels`:
+
+```yaml
+litellm_settings:
+  callbacks: ["prometheus"]
+  prometheus_guardrail_action_include_labels:
+    - pattern_name
+    - api_key_alias
+```
+
+Any unknown label in `prometheus_guardrail_action_include_labels` raises a `ValueError` at startup. Global `prometheus_exclude_labels` still applies afterward.
 
 ## MCP Gateway Metrics
 
@@ -383,6 +463,7 @@ Use this for LLM API Error monitoring and tracking remaining rate limits and tok
 | `litellm_deployment_success_responses`              | Total number of successful LLM API calls for deployment. Labels: `"model_group", "requested_model", "litellm_model_name", "model_id", "api_base", "api_provider", "hashed_api_key", "api_key_alias", "team", "team_alias", "client_ip", "user_agent"` |
 | `litellm_deployment_failure_responses`              | Total number of failed LLM API calls for a specific LLM deployment. Labels: `"model_group", "requested_model", "litellm_model_name", "model_id", "api_base", "api_provider", "exception_status", "exception_class", "hashed_api_key", "api_key_alias", "team", "team_alias", "client_ip", "user_agent"` |
 | `litellm_deployment_total_requests`                 | Total number of LLM API calls for deployment - success + failure. Labels: `"model_group", "requested_model", "litellm_model_name", "model_id", "api_base", "api_provider", "hashed_api_key", "api_key_alias", "team", "team_alias", "client_ip", "user_agent"` |
+| `litellm_provider_filtered_responses_total` | <SinceVersion v="1.117.0" /> Successful responses that the provider's own content filter blocked or cut short, such as a Gemini or Vertex AI `200` with a safety block. LiteLLM cache hits are not counted. Labels: `"model", "api_provider", "reason"`, where `reason` is the provider's finish or block reason, such as `SAFETY`, or `content_filter` when the provider gives no known one |
 
 ### Remaining Requests and Tokens
 
@@ -401,7 +482,7 @@ Use this for LLM API Error monitoring and tracking remaining rate limits and tok
 
 | Metric Name          | Description                          |
 |----------------------|--------------------------------------|
-| `litellm_spend_capture_rate`       | Share of the provider's bill LiteLLM captured as spend over the [scheduled capture-rate check](spend_capture_rate)'s window (captured spend / provider bill). `NaN` when the last check produced no rate, and on every proxy with a database where the check is not configured. Labels: `"api_provider"` |
+| `litellm_spend_capture_rate`       | Share of the provider's bill LiteLLM captured as spend over the [scheduled capture-rate check](spend_capture_rate)'s window (captured spend / provider bill). `NaN` when the last check produced no rate, and on every proxy with a database where the check is not configured or `LITELLM_ENABLE_EXPERIMENTAL_SPEND_RECONCILIATION` is not set to `true` <SinceVersion v="1.114.2" />. Labels: `"api_provider"` |
 
 ### Deployment State 
 | Metric Name          | Description                          |
@@ -951,11 +1032,11 @@ Use these metrics to monitor the health of the DB Transaction Queue. Eg. Monitor
 
 ## LiteLLM Maintained Grafana Dashboards
 
-LiteLLM maintains two Grafana dashboards for the `litellm_*` metrics on this page, both in the [`cookbook/litellm_proxy_server/grafana_dashboard`](https://github.com/BerriAI/litellm/tree/main/cookbook/litellm_proxy_server/grafana_dashboard) folder. Import the JSON from **Dashboards > New > Import** and pick your Prometheus data source when prompted
+LiteLLM maintains two Grafana dashboards for the `litellm_*` metrics on this page, both in the [`cookbook/litellm_proxy_server/grafana_dashboard`](https://github.com/BerriAI/litellm/tree/main/litellm/integrations/prometheus_helpers/grafana_dashboards) folder. Import the JSON from **Dashboards > New > Import** and pick your Prometheus data source when prompted
 
-The [All Prometheus Metrics dashboard](https://github.com/BerriAI/litellm/tree/main/cookbook/litellm_proxy_server/grafana_dashboard/dashboard_all_metrics) has a panel for every metric in the tables above, grouped by theme: traffic, latency, spend and tokens, cache, deployments, rate limits, budgets, guardrails, MCP, managed files and batches, users and teams, plus the `prometheus_system` service metrics and DB transaction queue sizes. Panels for features you have not enabled stay empty; its [readme](https://github.com/BerriAI/litellm/blob/main/cookbook/litellm_proxy_server/grafana_dashboard/dashboard_all_metrics/readme.md) lists which setting each row needs
+The [All Prometheus Metrics dashboard](https://github.com/BerriAI/litellm/tree/main/litellm/integrations/prometheus_helpers/grafana_dashboards/dashboard_all_metrics) has a panel for every metric in the tables above, grouped by theme: traffic, latency, spend and tokens, cache, deployments, rate limits, budgets, guardrails, MCP, managed files and batches, users and teams, plus the `prometheus_system` service metrics and DB transaction queue sizes. Panels for features you have not enabled stay empty; its [readme](https://github.com/BerriAI/litellm/blob/main/litellm/integrations/prometheus_helpers/grafana_dashboards/dashboard_all_metrics/readme.md) lists which setting each row needs
 
-The [v2 dashboard](https://github.com/BerriAI/litellm/tree/main/cookbook/litellm_proxy_server/grafana_dashboard/dashboard_v2) is a compact view of request rate, failures, latency and the remaining-request and remaining-token gauges per model group, shown below
+The [v2 dashboard](https://github.com/BerriAI/litellm/tree/main/litellm/integrations/prometheus_helpers/grafana_dashboards/dashboard_v2) is a compact view of request rate, failures, latency and the remaining-request and remaining-token gauges per model group, shown below
 
 
 <Image img={require('../../img/grafana_1.png')} />

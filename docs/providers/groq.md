@@ -1,7 +1,16 @@
+---
+title: "Groq API with LiteLLM: Python SDK and Gateway"
+sidebar_label: "Groq"
+description: "Run Llama 3.3, Llama 4 Scout and Maverick, and Qwen3 on Groq from the Python SDK or AI Gateway, with streaming, tools, vision and Whisper transcription."
+---
+
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
 # Groq
+
+LiteLLM calls every Groq model, including Llama chat models and Whisper speech to text, with the `groq/` prefix through one OpenAI-format API from the Python SDK or AI Gateway.
+
 https://groq.com/
 
 :::tip
@@ -160,6 +169,10 @@ We support ALL Groq models, just set `groq/` as a prefix when sending completion
 | openai/gpt-oss-120b | `completion(model="groq/openai/gpt-oss-120b", messages)` |
 | openai/gpt-oss-20b | `completion(model="groq/openai/gpt-oss-20b", messages)` |
 | openai/gpt-oss-safeguard-20b | `completion(model="groq/openai/gpt-oss-safeguard-20b", messages)` |
+
+## OpenAI params Groq does not accept
+
+<SinceVersion v="1.117.0" /> Groq has no support for `prompt_cache_key`, `prompt_cache_retention`, `safety_identifier`, `modalities`, `audio`, `prediction`, and `top_logprobs`. A chat completion that sets one of them raises `litellm.UnsupportedParamsError`, or runs without it when [`drop_params`](../completion/drop_params) is on. With `drop_params` on, LiteLLM also drops the values Groq refuses for params it otherwise takes: `n` above 1, `logprobs: true`, `store: true`, and a non-empty `logit_bias`.
 
 ## Groq - Tool / Function Calling Example
 

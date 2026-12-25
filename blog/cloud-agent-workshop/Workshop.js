@@ -1,7 +1,6 @@
 import React from 'react';
 import Link from '@docusaurus/Link';
 import useBaseUrl from '@docusaurus/useBaseUrl';
-import SignupButton from './SignupButton';
 import styles from './styles.module.css';
 
 const assetPath = '/img/cloud-agent-workshop/';
@@ -38,7 +37,7 @@ export function WorkshopHero() {
     <h1 id="workshop-title">Workshop: Build a<br className={styles.titleBreak} /> self-hosted cloud agent.</h1>
     <p className={styles.heroLead}>Build and deploy with the LiteLLM team, on infrastructure your team controls.</p>
     <div className={styles.heroActions}>
-      <SignupButton className={styles.signup} />
+      <span className={styles.signup}>Signups are closed.</span>
       <p className={styles.facts}>Remote <span aria-hidden="true">·</span> 2 weeks <span aria-hidden="true">·</span> October 19–30, 2026</p>
     </div>
     <div className={styles.harnessRow}>
@@ -99,9 +98,8 @@ export function Closing() {
   return <section className={styles.closing} aria-labelledby="closing-title">
     <div>
       <h2 id="closing-title">Build with the LiteLLM team.</h2>
-      <p>Remote for two weeks. Want us at your office for several days? Tell us in the signup form.</p>
-      <p className={styles.signupNote}>Tell us what you hope to achieve. We’ll follow up to arrange a 30-minute intake.</p>
+      <p>The workshop has ended.</p>
     </div>
-    <SignupButton className={styles.signup} />
+    <span className={styles.signup}>Signups are closed.</span>
   </section>;
 }
