@@ -172,8 +172,10 @@ class ModelDefaultsTests(unittest.TestCase):
         self.assertEqual([(e[0], e[2]) for e in self.errors(block)], [("sampling-param", 2)])
 
     def test_inline_code_in_prose_is_checked(self):
-        errors = self.errors('Try `completion(model="anthropic/{{anthropic}}", temperature=0.7)` first.\n')
-        self.assertEqual([(e[0], e[2]) for e in errors], [("sampling-param", 1)])
+        for line in ('Try `completion(model="anthropic/{{anthropic}}", temperature=0.7)` first.\n',
+                     'Set `model="{{anthropic}}"` and `temperature=0.7` in the call.\n'):
+            with self.subTest(line=line):
+                self.assertEqual([(e[0], e[2]) for e in self.errors(line)], [("sampling-param", 1)])
 
     def test_a_model_name_written_as_a_placeholder_ends_the_entry_above_it(self):
         config = ('```yaml\nmodel_list:\n  - model_name: grok\n    litellm_params:\n      model: xai/grok-3\n'

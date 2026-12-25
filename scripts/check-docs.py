@@ -565,9 +565,9 @@ def check_page(page, site, page_cache):
         if "keep-model-ids" not in raw:
             for m in CHATGPT_LITERAL_RE.finditer(raw):
                 err("model-literal", line_no, model_literal_message(m.group(0)))
-            for span in INLINE_CODE_RE.findall(raw):
-                for _, message in sampling_param_errors([span.strip("`")], aliases):
-                    err("sampling-param", line_no, message)
+            inline_code = " ".join(span.strip("`") for span in INLINE_CODE_RE.findall(raw))
+            for _, message in sampling_param_errors([inline_code], aliases):
+                err("sampling-param", line_no, message)
         for match in SINCE_VERSION_TAG_RE.finditer(strip_inline_code(raw)):
             if not SINCE_VERSION_PROP_RE.search(match.group(1)):
                 err("version-note", line_no, "<SinceVersion> without a release version in its `v` prop shows no real version; write `<SinceVersion v=\"X.Y.Z\" />` with X.Y.Z set to the first release that carries the feature")
