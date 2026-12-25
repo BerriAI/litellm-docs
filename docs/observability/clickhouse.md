@@ -8,7 +8,7 @@ description: "Write one spend log row per LiteLLM request to your own ClickHouse
 
 The `clickhouse` callback writes one row per proxy request to a `spend_logs` table in a ClickHouse server you run <SinceVersion v="1.107.0" />. It logs successes and failures, with the same spend, tokens, key, team, and model as the Postgres spend logs, so you can query a large request volume in ClickHouse while Postgres keeps serving keys, teams, and budgets. The proxy's `litellm_` metrics can land in the same ClickHouse through an OpenTelemetry Collector, which is covered in [Metrics](#metrics).
 
-This callback is separate from [LiteLLM Lens](../proxy/lens/index), which runs its own ClickHouse.
+This callback is separate from [LiteLLM Lens](../proxy/lens/index.md), which runs its own ClickHouse.
 
 ## Spend logs
 
