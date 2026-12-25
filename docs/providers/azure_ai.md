@@ -202,7 +202,7 @@ litellm_settings:
   enable_azure_ad_token_refresh: true
 ```
 
-Use this `api_base` when chatting on the resource root answers `400 Unknown model` (`code: unknown_model`) for a deployment, or when the identity has only the Cognitive Services OpenAI User role (as the role table below indicates).
+Use this `api_base` when chat on the resource root answers `400 Unknown model` (`code: unknown_model`) for a deployment, or when the identity has only the Cognitive Services OpenAI User role (as the role table below indicates).
 
 ### Credentials LiteLLM accepts
 
@@ -212,7 +212,7 @@ Use this `api_base` when chatting on the resource root answers `400 Unknown mode
 | Service principal | `tenant_id`, `client_id`, `client_secret` | `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` | No |
 | A token you fetched yourself | `azure_ad_token` | `AZURE_AD_TOKEN` | No, but the flag or a service principal in the environment overrides it |
 
-LiteLLM can't refresh the token you pass in so requests will fail once it's expired. Prior to v1.110.0 (v1.108.16 on the 1.108 LTS line) an `azure_ad_token` on the entry will also return a 400 on chat so you'll need to use a service principal there on the older versions. [Workload identity credentials](../proxy/model_management.md#workload-identity-credentials) covers an OIDC federated token in `azure_ad_token` and the [Azure OpenAI page](./azure/azure.md#entra-id---use-client_id-username-password) covers a username with password.
+LiteLLM can't refresh the token you pass in so requests will fail once it's expired. Prior to v1.110.0 (v1.108.16 on the 1.108 LTS line) an `azure_ad_token` on the entry will also return a 400 on chat so you'll need to use a service principal there on the older versions. [Workload identity credentials](../proxy/model_management.md#workload-identity-credentials) covers an OIDC federated token in `azure_ad_token` and the [Azure OpenAI page](./azure/azure.md#entra-id---use-client_id-username-password) covers a username with a password.
 
 ### Which credential wins
 
