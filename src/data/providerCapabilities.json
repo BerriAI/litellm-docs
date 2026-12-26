@@ -678,6 +678,13 @@
       "chat"
     ]
   },
+  "providers/nearai": {
+    "prefix": "nearai",
+    "capabilities": [
+      "chat",
+      "embeddings"
+    ]
+  },
   "providers/nebius": {
     "prefix": "nebius",
     "capabilities": [
