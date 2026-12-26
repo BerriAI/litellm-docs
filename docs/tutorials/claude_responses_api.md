@@ -181,6 +181,10 @@ export ANTHROPIC_DEFAULT_HAIKU_MODEL=claude-haiku-4-5-20251001
 claude
 ```
 
+### Publish artifacts
+
+Claude Code can publish reports and interactive pages on your gateway and return a private link <SinceVersion v="1.115.0" />. See [Publish artifacts from Claude Code](../integrations/coding_tools/claude_code.md#artifacts) to connect it.
+
 ### Using 1M Context Window
 
 Claude Code supports extended context (1 million tokens) using the `[1m]` suffix:
