@@ -54,7 +54,7 @@ general_settings:
 
 The flag is off by default as typing the code in by hand is what links the browser page to the terminal that launched the login. With the flag on, as ever you still need to check that the pre-filled code matches the code that was output by the terminal prior to you confirming it. The older `lite` versions will open the page without the code either way so do upgrade the CLI as well.
 
-If that browser is already signed in to your SSO provider and you'd rather just skip the code entirely, run `lite login --pkce` instead (one Approve and the terminal prints `Login successful!`). See [Browser sign-in with PKCE](#browser-sign-in-with-pkce)
+If that browser is already signed in to your SSO provider and you'd rather just skip the code entirely, run `lite login --pkce` instead (one Approve and the terminal prints `Login successful!`), unless the proxy's only SSO is SAML. See [Browser sign-in with PKCE](#browser-sign-in-with-pkce)
 
 #### Attribution metadata (OIDC claims)
 
@@ -164,6 +164,8 @@ You can now use the CLI without specifying --api-key
 ```
 
 In the browser you'll first see the proxy sign in page (if you have no session, i.e. SSO if the proxy is connected to your identity provider, otherwise username and password). After you've signed in the browser comes back to a consent page. That page will name the CLI's loopback address (e.g. `http://127.0.0.1:57485`), will show you who you're signed in as and will let you pick the team that the requests are attributed to. If you're a member of a team you'll have to pick one (same as with `lite login`). Click Approve. The browser will then display "Signed in to LiteLLM. You can close this window and return to the terminal." and the terminal will print `Login successful!`.
+
+On a proxy whose only SSO is [SAML](./saml_sso.md), a browser with no proxy session ends on the Admin UI after the identity provider sign-in rather than on the consent page, and the CLI keeps waiting. Open the printed URL again in that browser, which now has a session, to get the consent page and a login that renews itself. When the proxy sets `control_plane_url`, every `--pkce` try fails with `400` "return_to does not match the configured control_plane_url", so run `lite login --no-pkce` there, which signs in through SAML <SinceVersion v="1.113.0" /> (first in `v1.113.0-rc.1`) and overrides a saved `lite config set pkce true`. That login does not renew itself, so run it again once it expires after `LITELLM_CLI_JWT_EXPIRATION_HOURS` (24 by default).
 
 The classic `lite login` flow and virtual API keys continue to work exactly as they did. `--pkce` requires a proxy to serve `/.well-known/litellm-cli-auth`. On an older proxy the command will just stop with a message to that effect.
 
