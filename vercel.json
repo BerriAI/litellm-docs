@@ -6,6 +6,14 @@
       "destination": "/api/mcp"
     },
     {
+      "source": "/api/docs/upgrade-feedback",
+      "destination": "/api/docs/upgrade-feedback"
+    },
+    {
+      "source": "/api/docs/upgrade",
+      "destination": "/api/docs/upgrade"
+    },
+    {
       "source": "/api/docs/bot-ask",
       "destination": "/api/docs/bot-ask"
     },
@@ -95,6 +103,16 @@
     "api/mcp.js": {
       "includeFiles": "build/{search-runtime.bin,openapi.json,mcp-pages.json,mcp-nav.json,mcp-models.json,**/*.md}",
       "maxDuration": 30,
+      "memory": 1024
+    },
+    "api/docs/upgrade-feedback.js": {
+      "includeFiles": "release_notes/**/index.md",
+      "maxDuration": 15,
+      "memory": 512
+    },
+    "api/docs/upgrade.js": {
+      "includeFiles": "release_notes/**/index.md",
+      "maxDuration": 60,
       "memory": 1024
     },
     "api/docs/search.js": {
