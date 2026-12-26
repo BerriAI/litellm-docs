@@ -85,7 +85,7 @@ const DISPLAY_NAMES = dict(Object.entries({
   firecrawl: 'Firecrawl', fireworks_ai: 'Fireworks AI', friendliai: 'FriendliAI', galadriel: 'Galadriel',
   gdc: 'Google Distributed Cloud (GDC)', gemini: 'Google AI Studio - Gemini', gigachat: 'GigaChat',
   github: 'GitHub Models', github_copilot: 'GitHub Copilot', gmi: 'GMI Cloud', google_pse: 'Google PSE',
-  gradient_ai: 'GradientAI', groq: 'Groq AI', helicone: 'Helicone', heroku: 'Heroku', hosted_vllm: 'Hosted VLLM',
+  gradient_ai: 'GradientAI', groq: 'Groq AI', haryai: 'HaryAI', helicone: 'Helicone', heroku: 'Heroku', hosted_vllm: 'Hosted VLLM',
   hostinger_router: 'Hostinger Router', huggingface: 'Huggingface', hyperbolic: 'Hyperbolic', inception: 'Inception',
   inferenceapis: 'Inference APIs', infinity: 'Infinity', jina_ai: 'Jina AI', kyma: 'Kyma API', lambda_ai: 'Lambda AI',
   langflow: 'LangFlow', langgraph: 'LangGraph', laya: 'Laya', lemonade: 'Lemonade', libertai: 'LibertAI',
