@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "generated_at": "2026-12-23T06:31:53Z",
-  "litellm_version": "v1.115.0",
-  "claude_code_version": "2.1.353",
+  "generated_at": "2026-12-26T06:31:36Z",
+  "litellm_version": "v1.115.1",
+  "claude_code_version": "2.1.357",
   "providers": [
     "anthropic",
     "bedrock_invoke",
@@ -15,40 +15,6 @@
     "vertex_ai_gpt"
   ],
   "features": [
-    {
-      "id": "basic_messaging_non_streaming",
-      "name": "Basic messaging (non-streaming)",
-      "providers": {
-        "anthropic": {
-          "status": "pass"
-        },
-        "bedrock_invoke": {
-          "status": "pass"
-        },
-        "bedrock_converse": {
-          "status": "pass"
-        },
-        "vertex_ai": {
-          "status": "pass"
-        },
-        "azure": {
-          "status": "pass"
-        },
-        "openai": {
-          "status": "pass"
-        },
-        "azure_openai": {
-          "status": "pass"
-        },
-        "bedrock_mantle": {
-          "status": "pass"
-        },
-        "vertex_ai_gpt": {
-          "status": "not_applicable",
-          "reason": "GCP Vertex AI does not offer OpenAI's closed-weight GPT-6 family (Sol / Terra / Luna / Astra); Model Garden carries only the open-weight gpt-oss MaaS models. Convert this column's cells to live tests if Google adds the GPT-6 models."
-        }
-      }
-    },
     {
       "id": "basic_messaging_streaming",
       "name": "Basic messaging (streaming)",
@@ -499,8 +465,7 @@
           "status": "pass"
         },
         "azure": {
-          "status": "fail",
-          "error": "Retested on 2026-12-24 UTC. All four Claude models returned HTTP 400 through /azure/v1/messages because the proxy dropped the required anthropic-version header."
+          "status": "not_tested"
         },
         "openai": {
           "status": "not_tested"
