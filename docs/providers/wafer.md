@@ -35,6 +35,7 @@ Use `wafer/<model-id>`, for example `wafer/GLM-5.3-Flash`. LiteLLM removes the `
 
 | LiteLLM model name | Context | Notes |
 |---|---|---|
+| `wafer/GLM-5.4` | 1M | |
 | `wafer/GLM-5.3` | 1M | |
 | `wafer/GLM-5.3-Flash` | 1M | images in |
 | `wafer/GLM-5.2` | 1M | |
