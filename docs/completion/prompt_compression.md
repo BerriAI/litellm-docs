@@ -50,6 +50,7 @@ response = litellm.completion(
 - `compression_ratio`: fraction of tokens removed
 - `cache`: key-value mapping of stub key -> original full content
 - `tools`: retrieval tool definition (`litellm_content_retrieve`) for on-demand restoration
+- `compression_skipped_reason`: present only when the messages come back unchanged, such as `below_trigger`, or `no_savings` when the compressed messages plus the retrieval tool would not be smaller than the original
 
 ## Parameters
 
@@ -67,7 +68,9 @@ response = litellm.completion(
 - Messages below `compression_trigger` are passed through unchanged.
 - System messages, the last user message, and the last assistant message are always preserved.
 - If a relevant message does not fully fit the remaining budget, `compress()` may keep a truncated version of it.
-- Compressed-out content is never lost; it is stored in `cache` and addressable by `litellm_content_retrieve`.
+- Compressed-out text is never lost; it is stored in `cache` and addressable by `litellm_content_retrieve`.
+- With `CallTypes.anthropic_messages`, tool calls stay in the conversation. When an older tool exchange does not fit the target, only the text of its tool result is replaced with a stub, and the model can read the full result back with `litellm_content_retrieve`.
+- With `CallTypes.anthropic_messages`, messages that contain images or documents are sent whole, even when they do not fit the target.
 
 ## Handling Retrieval Tool Calls
 
@@ -102,6 +105,16 @@ With this enabled, LiteLLM runs the following server-side flow:
 3. Detects retrieval `tool_use` blocks in the model response.
 4. Resolves retrieval keys from the compression cache.
 5. Reruns the model via agentic loop and returns the final answer.
+
+LiteLLM compresses only requests where it can answer the retrieval tool and the conversation stays valid afterwards. These requests are sent unchanged:
+
+- Deployments whose provider LiteLLM does not call through a native Anthropic Messages API, such as OpenAI, Gemini or Bedrock Converse. To compress for a self-hosted model that serves `/v1/messages` itself, set `supported_endpoints: ["/v1/messages"]` in the deployment's `model_info`.
+- Streaming requests where the model will think, either because the request turns thinking on or because the model thinks by default.
+- Any request where the model will think, streaming or not, on models that bind thinking blocks to the conversation history (`supports_thinking_block_binding` in the model map or the deployment's `model_info`).
+
+When LiteLLM counts more input tokens than half of the model's context window, images and documents in left-out messages are replaced with stubs too, and only the text of those messages can be read back.
+
+These rules do not apply to GitHub Copilot deployments yet, which still use the earlier compression behavior.
 
 ## Performance
 
