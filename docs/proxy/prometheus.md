@@ -1032,7 +1032,7 @@ Use these metrics to monitor the health of the DB Transaction Queue. Eg. Monitor
 
 ## LiteLLM Maintained Grafana Dashboards
 
-LiteLLM maintains two Grafana dashboards for the `litellm_*` metrics on this page, both in the [`cookbook/litellm_proxy_server/grafana_dashboard`](https://github.com/BerriAI/litellm/tree/main/litellm/integrations/prometheus_helpers/grafana_dashboards) folder. Import the JSON from **Dashboards > New > Import** and pick your Prometheus data source when prompted
+LiteLLM maintains two Grafana dashboards for the `litellm_*` metrics on this page, both in the [`litellm/integrations/prometheus_helpers/grafana_dashboards`](https://github.com/BerriAI/litellm/tree/main/litellm/integrations/prometheus_helpers/grafana_dashboards) folder. Import the JSON from **Dashboards > New > Import** and pick your Prometheus data source when prompted
 
 The [All Prometheus Metrics dashboard](https://github.com/BerriAI/litellm/tree/main/litellm/integrations/prometheus_helpers/grafana_dashboards/dashboard_all_metrics) has a panel for every metric in the tables above, grouped by theme: traffic, latency, spend and tokens, cache, deployments, rate limits, budgets, guardrails, MCP, managed files and batches, users and teams, plus the `prometheus_system` service metrics and DB transaction queue sizes. Panels for features you have not enabled stay empty; its [readme](https://github.com/BerriAI/litellm/blob/main/litellm/integrations/prometheus_helpers/grafana_dashboards/dashboard_all_metrics/readme.md) lists which setting each row needs
 
