@@ -8,6 +8,8 @@ import TabItem from '@theme/TabItem';
 
 # LLM Shield Proxy
 
+<SinceVersion v="1.106.0" />
+
 The LLM Shield Proxy guardrail replaces personal data in each request with realistic stand-in values before it reaches the model, then puts the original values back into the reply. The stand-ins and the values behind them are held in a session vault inside your own [LLM Shield Proxy](https://github.com/ninadphalak/LLM-Shield-Proxy) deployment, so the provider never receives the originals while the caller still sees them.
 
 Because the substitution is reversible, both halves belong on one guardrail entry: `pre_call` redacts the request and `post_call` restores the reply. With `pre_call` alone the request is redacted and the stand-ins are handed straight back to the caller. The Admin UI preset for LLM Shield Proxy sets both modes.
@@ -16,12 +18,18 @@ The guardrail fails closed. If your Shield deployment is unreachable, times out,
 
 It covers `/v1/chat/completions`, `/v1/completions`, `/v1/responses`, and `/v1/messages`, streaming and non-streaming.
 
+:::warning
+
+An older LiteLLM does not stop on this config. It logs `Skipping guardrail 'llm-shield'`, starts without the guardrail, and sends every request to the provider unredacted.
+
+:::
+
 ## Quick Start
 
 ### 1. Run LLM Shield Proxy
 
 ```shell
-docker run -d --name llm-shield -p 8000:8000 \
+docker run -d --name llm-shield -p 127.0.0.1:8000:8000 \
   -e VALID_VIRTUAL_KEYS=sk-shield-change-me \
   ghcr.io/ninadphalak/llm-shield-proxy:latest
 ```
@@ -54,8 +62,11 @@ The same fields are available in the Admin UI under **Guardrails > Add Guardrail
 ```shell
 export OPENAI_API_KEY=sk-...
 export LLM_SHIELD_PROXY_API_KEY=sk-shield-change-me
+export LITELLM_MASTER_KEY="sk-$(openssl rand -hex 32)"
 litellm --config config.yaml
 ```
+
+LiteLLM refuses to start without a master key. The requests below use it as the bearer key.
 
 ### 4. Make your first request
 
@@ -64,7 +75,7 @@ litellm --config config.yaml
 
 ```shell
 curl -sSLX POST 'http://0.0.0.0:4000/v1/chat/completions' \
---header "Authorization: Bearer $LITELLM_API_KEY" \
+--header "Authorization: Bearer $LITELLM_MASTER_KEY" \
 --header 'Content-Type: application/json' \
 --data '{
   "model": "{{openai_small}}",
@@ -81,7 +92,7 @@ The provider receives stand-ins such as `john10@example.net` and `65672116397513
 
 ```shell
 curl -sSLX POST 'http://0.0.0.0:4000/v1/chat/completions' \
---header "Authorization: Bearer $LITELLM_API_KEY" \
+--header "Authorization: Bearer $LITELLM_MASTER_KEY" \
 --header 'Content-Type: application/json' \
 --data '{
   "model": "{{openai_small}}",
@@ -110,6 +121,16 @@ Tokens are forwarded as they arrive rather than buffered to the end of the respo
 
 </TabItem>
 </Tabs>
+
+### 5. Check that the guardrail ran
+
+A restored reply looks the same as one that was never redacted, so ask the Shield:
+
+```shell
+docker logs --since 1m llm-shield 2>&1 | grep "guard/"
+```
+
+One `POST /v1/guard/redact` line and one `POST /v1/guard/rehydrate` line (`rehydrate/stream` lines for a streamed reply) mean the request was redacted and the reply restored.
 
 ## What is redacted and what is restored
 
