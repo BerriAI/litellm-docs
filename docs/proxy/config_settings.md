@@ -549,7 +549,7 @@ The **Default** column is the value LiteLLM uses when the setting is omitted fro
 | team_guardrails_apply_to_all_teams | boolean | `false` | <SinceVersion v="1.114.0" /> When `true`, runs team-submitted guardrails on every team's requests. When `false`, a team-submitted guardrail runs only on requests whose key belongs to the submitting team. Changes apply to loaded guardrails on the next database sync. [Team Bring-Your-Own Guardrails](./guardrails/team_based_guardrails.md#security-and-scoping-defaults) |
 | team_guardrails_resolve_os_environ | boolean | `false` | <SinceVersion v="1.114.0" /> When `true`, resolves `os.environ/` references in `api_key` and `api_base` on team-submitted guardrails, matching config guardrails. When `false`, those values stay literal as submitted. [Team Bring-Your-Own Guardrails](./guardrails/team_based_guardrails.md#security-and-scoping-defaults) |
 | use_redis_transaction_buffer | boolean | `false` | If true, buffers database transactions in Redis before writing |
-| use_shared_health_check | boolean | `false` | If true, uses Redis-backed shared health check state across multiple proxy instances |
+| use_shared_health_check | boolean | `true` | Shares background health check state across proxy instances, through Redis or through Postgres when Redis is absent. Set `false` for independent checks on every instance. [Doc on shared health checks](shared_health_check) |
 | user_header_mappings | dict | `null` | Map custom request headers to user IDs using lookup rules |
 | user_header_name | string | `null` | HTTP header name to extract user identity from requests |
 
