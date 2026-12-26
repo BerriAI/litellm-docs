@@ -16,6 +16,12 @@ The guardrail fails closed. If your Shield deployment is unreachable, times out,
 
 It covers `/v1/chat/completions`, `/v1/completions`, `/v1/responses`, and `/v1/messages`, streaming and non-streaming.
 
+<SinceVersion v="1.106.0" />
+
+:::warning Check the version before you send traffic
+An older LiteLLM starts **without** this guardrail, and requests reach the provider unredacted. The only sign is this line in the startup log: `Skipping guardrail 'llm-shield': invalid configuration, proxy is starting WITHOUT this guardrail: Unsupported guardrail: llm_shield_proxy`.
+:::
+
 ## Quick Start
 
 ### 1. Run LLM Shield Proxy
@@ -54,8 +60,11 @@ The same fields are available in the Admin UI under **Guardrails > Add Guardrail
 ```shell
 export OPENAI_API_KEY=sk-...
 export LLM_SHIELD_PROXY_API_KEY=sk-shield-change-me
+export LITELLM_MASTER_KEY="sk-<paste-a-long-random-key>"
 litellm --config config.yaml
 ```
+
+`LITELLM_MASTER_KEY` is the key your clients present to LiteLLM; the proxy refuses to start without one. Export the same value in the shell you send the requests below from.
 
 ### 4. Make your first request
 
@@ -64,7 +73,7 @@ litellm --config config.yaml
 
 ```shell
 curl -sSLX POST 'http://0.0.0.0:4000/v1/chat/completions' \
---header "Authorization: Bearer $LITELLM_API_KEY" \
+--header "Authorization: Bearer $LITELLM_MASTER_KEY" \
 --header 'Content-Type: application/json' \
 --data '{
   "model": "{{openai_small}}",
@@ -81,7 +90,7 @@ The provider receives stand-ins such as `john10@example.net` and `65672116397513
 
 ```shell
 curl -sSLX POST 'http://0.0.0.0:4000/v1/chat/completions' \
---header "Authorization: Bearer $LITELLM_API_KEY" \
+--header "Authorization: Bearer $LITELLM_MASTER_KEY" \
 --header 'Content-Type: application/json' \
 --data '{
   "model": "{{openai_small}}",
