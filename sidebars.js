@@ -2318,6 +2318,7 @@ const providersSidebar = {
     "providers/jina_ai",
     "providers/lambda_ai",
     "providers/llamagate",
+    "providers/lokutor",
     "providers/lyceum",
     "providers/manus",
     "providers/meta",
