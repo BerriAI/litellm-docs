@@ -1,0 +1,130 @@
+{
+  "charts": {
+    "tokens": {
+      "xMetrics": [],
+      "rows": [
+        {
+          "series": "Tool search",
+          "group": "featured",
+          "label": "LiteLLM run",
+          "y": 2754,
+          "x": {},
+          "source": "LiteLLM run 2026-12-23 (Claude Sonnet 4.6 on Bedrock; 250 tools; 50 tasks; github.com/BerriAI/litellm/pull/60829)"
+        },
+        {
+          "series": "All tools",
+          "group": "ours",
+          "label": "LiteLLM run",
+          "y": 50765,
+          "x": {},
+          "source": "LiteLLM run 2026-12-23 (Claude Sonnet 4.6 on Bedrock; 250 tools; 50 tasks; github.com/BerriAI/litellm/pull/60829)"
+        }
+      ]
+    },
+    "cost": {
+      "xMetrics": [],
+      "rows": [
+        {
+          "series": "Tool search",
+          "group": "featured",
+          "label": "LiteLLM run",
+          "y": 12.21,
+          "x": {},
+          "source": "LiteLLM run 2026-12-23 (Claude Sonnet 4.6 on Bedrock; 250 tools; 50 tasks; github.com/BerriAI/litellm/pull/60829)"
+        },
+        {
+          "series": "All tools",
+          "group": "ours",
+          "label": "LiteLLM run",
+          "y": 169.44,
+          "x": {},
+          "source": "LiteLLM run 2026-12-23 (Claude Sonnet 4.6 on Bedrock; 250 tools; 50 tasks; github.com/BerriAI/litellm/pull/60829)"
+        }
+      ]
+    },
+    "accuracy": {
+      "xMetrics": [],
+      "rows": [
+        {
+          "series": "Tool search",
+          "group": "featured",
+          "label": "LiteLLM run",
+          "y": 98,
+          "x": {},
+          "source": "LiteLLM run 2026-12-23 (Claude Sonnet 4.6 on Bedrock; 250 tools; 50 tasks; github.com/BerriAI/litellm/pull/60829)"
+        },
+        {
+          "series": "All tools",
+          "group": "ours",
+          "label": "LiteLLM run",
+          "y": 98,
+          "x": {},
+          "source": "LiteLLM run 2026-12-23 (Claude Sonnet 4.6 on Bedrock; 250 tools; 50 tasks; github.com/BerriAI/litellm/pull/60829)"
+        }
+      ]
+    },
+    "latency": {
+      "xMetrics": [],
+      "rows": [
+        {
+          "series": "Tool search",
+          "group": "featured",
+          "label": "LiteLLM run",
+          "y": 4310,
+          "x": {},
+          "source": "LiteLLM run 2026-12-23 (Claude Sonnet 4.6 on Bedrock; 250 tools; 50 tasks; github.com/BerriAI/litellm/pull/60829)"
+        },
+        {
+          "series": "All tools",
+          "group": "ours",
+          "label": "LiteLLM run",
+          "y": 3790,
+          "x": {},
+          "source": "LiteLLM run 2026-12-23 (Claude Sonnet 4.6 on Bedrock; 250 tools; 50 tasks; github.com/BerriAI/litellm/pull/60829)"
+        }
+      ]
+    },
+    "proxy-calls": {
+      "xMetrics": [],
+      "rows": [
+        {
+          "series": "With schemas",
+          "group": "featured",
+          "label": "LiteLLM run",
+          "y": 2,
+          "x": {},
+          "source": "LiteLLM run 2026-12-23 (Claude Sonnet 4.6 on Bedrock; 250 tools; 50 tasks; github.com/BerriAI/litellm/pull/60830)"
+        },
+        {
+          "series": "Before",
+          "group": "ours",
+          "label": "LiteLLM run",
+          "y": 2.7,
+          "x": {},
+          "source": "LiteLLM run 2026-12-23 (Claude Sonnet 4.6 on Bedrock; 250 tools; 50 tasks; github.com/BerriAI/litellm/pull/60830)"
+        }
+      ]
+    },
+    "proxy-latency": {
+      "xMetrics": [],
+      "rows": [
+        {
+          "series": "With schemas",
+          "group": "featured",
+          "label": "LiteLLM run",
+          "y": 3130,
+          "x": {},
+          "source": "LiteLLM run 2026-12-23 (Claude Sonnet 4.6 on Bedrock; 250 tools; 50 tasks; github.com/BerriAI/litellm/pull/60830)"
+        },
+        {
+          "series": "Before",
+          "group": "ours",
+          "label": "LiteLLM run",
+          "y": 4060,
+          "x": {},
+          "source": "LiteLLM run 2026-12-23 (Claude Sonnet 4.6 on Bedrock; 250 tools; 50 tasks; github.com/BerriAI/litellm/pull/60830)"
+        }
+      ]
+    }
+  }
+}

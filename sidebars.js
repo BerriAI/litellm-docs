@@ -1566,6 +1566,7 @@ const sidebars = {
       },
       items: [
         "completion/function_call",
+        "completion/tool_search",
         "completion/web_search",
         "integrations/websearch_interception",
         "completion/web_fetch",
