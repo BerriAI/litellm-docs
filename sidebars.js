@@ -2246,6 +2246,7 @@ const providersSidebar = {
     "providers/openrouter",
     "providers/opencode_console",
     "providers/opencode_go",
+    "providers/routerhub",
     "providers/vercel_ai_gateway",
     "providers/helicone",
     "providers/cometapi",
