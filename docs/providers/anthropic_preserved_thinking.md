@@ -67,7 +67,9 @@ If your application cannot guarantee that, prefer `prefix_mismatch_behavior: dro
 
 ## Conversations stored before an upgrade
 
-Claude can write a thinking block, some text, another thinking block and more text in a single turn. LiteLLM versions that include [PR #60994](https://github.com/BerriAI/litellm/pull/60994) return each thinking block at the position Claude wrote it and send it back in that order, so new turns replay cleanly on `/v1/responses` and `/v1/chat/completions`
+<SinceVersion v="1.114.3" />
+
+Claude can write a thinking block, some text, another thinking block, and more text in a single turn. LiteLLM returns each thinking block at the position Claude wrote it and sends it back in that order, so new turns replay cleanly on `/v1/responses`, `/v1/chat/completions`, and `/v1/messages` across Anthropic, Vertex AI, Azure AI Foundry, Bedrock Invoke, and Bedrock Converse.
 
 A turn that a client such as Open WebUI stored from an older LiteLLM version has no positions for its thinking blocks. When that turn holds two or more thinking blocks, LiteLLM cannot rebuild the original order, and a follow-up in that conversation returns a 400 `Invalid signature in thinking block. The block is bound to a different conversation`, even after the upgrade. Set `drop_block` on the model so Claude drops the blocks it cannot verify and answers without that earlier reasoning
 
