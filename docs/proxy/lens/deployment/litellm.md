@@ -160,7 +160,9 @@ gateway:
             type: lens
 ```
 
-`lens.url` is the private Service address, `http://<release>.<namespace>.svc.cluster.local:4318`. `lens.publicUrl` is the Lens ingress address
+`lens.url` is the private Service address, `http://<release>.<namespace>.svc.cluster.local:4318`. `lens.publicUrl` is the Lens ingress address. The Secret keys default to `gateway-secret` and `service-token`
+
+When Lens runs in the gateway release's namespace, set `lens.service.name` to the Lens Service to add a `/lens-ingest` route to the gateway ingress. An Ingress cannot route to a Service in another namespace, so leave it empty otherwise
 
 ### Docker Compose
 
