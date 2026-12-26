@@ -119,7 +119,7 @@ curl https://api.mistral.ai/v1/ocr \
 ```bash
 curl -L -X POST 'http://0.0.0.0:4000/mistral/v1/chat/completions' \
 -H 'Content-Type: application/json' \
--H 'Authorization: Bearer $LITELLM_VIRTUAL_KEY' \
+-H "Authorization: Bearer $LITELLM_VIRTUAL_KEY" \
 -d '{
     "messages": [
         {
