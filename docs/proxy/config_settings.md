@@ -870,6 +870,8 @@ Size for the total number of waiting requests across deployments and workers. Te
 | CLICKHOUSE_FLUSH_INTERVAL_SECONDS | Seconds between flushes of the rows the `clickhouse` callback buffers. Default `1.0`
 | CLICKHOUSE_MAX_RETRIES | Consecutive failed inserts before the `clickhouse` callback drops the batch it is retrying. Default `3` <SinceVersion v="1.105.0" />
 | CLICKHOUSE_URL | ClickHouse HTTP endpoint the `clickhouse` callback writes spend logs to, for example `https://<user>:<password>@<host>:8443`. Required for the callback. See [ClickHouse](../observability/clickhouse)
+| CLINEPASS_API_BASE | <SinceVersion v="1.116.0" /> Base URL for ClinePass. Default is https://api.cline.bot/api/v1. |
+| CLINEPASS_API_KEY | <SinceVersion v="1.116.0" /> API key for ClinePass. |
 | CLOUDFLARE_API_BASE | Base URL for Cloudflare Workers AI
 | CLOUDZERO_API_KEY | CloudZero API key for authentication
 | CLOUDZERO_CONNECTION_ID | CloudZero connection ID for data submission
