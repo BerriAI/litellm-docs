@@ -1,6 +1,6 @@
 # ClinePass
 
-<SinceVersion v="1.115.0" />
+<SinceVersion v="1.116.0" />
 
 Use ClinePass (the Cline API) with LiteLLM by routing requests through the `clinepass/` prefix, for example `clinepass/deepseek-v4-flash`. LiteLLM speaks the OpenAI chat completions schema on your side and handles the two places where the Cline API diverges from it (a response envelope and a required model qualifier), so ClinePass models behave like any other OpenAI-compatible provider in LiteLLM.
 

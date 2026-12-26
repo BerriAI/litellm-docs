@@ -4,7 +4,7 @@ import TabItem from '@theme/TabItem';
 
 # /images/edits
 
-LiteLLM offers image editing functionality which maps to the OpenAI `/images/edits` API endpoint. Now supports both single and multiple image editing.
+LiteLLM has image editing capability which maps to the OpenAI `/images/edits` API endpoint. Now supports both single and multiple image editing.
 
 | Feature | Supported | Notes |
 |---------|-----------|--------|
@@ -34,7 +34,7 @@ import litellm
 
 # Edit an image with a prompt
 response = litellm.image_edit(
-    model="gpt-image-1",
+    model="gpt-image-2.6-flare",
     image=open("original_image.png", "rb"),
     prompt="Add a red hat to the person in the image",
     n=1,
@@ -50,7 +50,7 @@ import litellm
 
 # Edit multiple images with a prompt
 response = litellm.image_edit(
-    model="gpt-image-1",
+    model="gpt-image-2.6-flare",
     image=[
         open("image1.png", "rb"),
         open("image2.png", "rb"),
@@ -70,13 +70,12 @@ import litellm
 
 # Edit an image with a mask to specify the area to edit
 response = litellm.image_edit(
-    model="gpt-image-1",
+    model="gpt-image-2.6-flare",
     image=open("original_image.png", "rb"),
     mask=open("mask_image.png", "rb"),  # Transparent areas will be edited
     prompt="Replace the background with a beach scene",
     n=2,
-    size="512x512",
-    response_format="url"
+    size="1024x1024"
 )
 
 print(response)
@@ -89,12 +88,11 @@ import asyncio
 
 async def edit_image():
     response = await litellm.aimage_edit(
-        model="gpt-image-1",
+        model="gpt-image-2.6-flare",
         image=open("original_image.png", "rb"),
         prompt="Make the image look like a painting",
         n=1,
-        size="1024x1024",
-        response_format="b64_json"
+        size="1024x1024"
     )
     return response
 
@@ -110,15 +108,14 @@ import asyncio
 
 async def edit_multiple_images():
     response = await litellm.aimage_edit(
-        model="gpt-image-1",
+        model="gpt-image-2.6-flare",
         image=[
             open("portrait1.png", "rb"),
             open("portrait2.png", "rb")
         ],
         prompt="Add professional lighting to the portraits",
         n=1,
-        size="1024x1024",
-        response_format="url"
+        size="1024x1024"
     )
     return response
 
@@ -133,12 +130,11 @@ import litellm
 
 # Edit image with additional parameters
 response = litellm.image_edit(
-    model="gpt-image-1",
+    model="gpt-image-2.6-flare",
     image=open("portrait.png", "rb"),
     prompt="Add sunglasses and a smile",
     n=3,
     size="1024x1024",
-    response_format="url",
     user="user-123",
     timeout=60,
     extra_headers={"Custom-Header": "value"}
@@ -146,7 +142,7 @@ response = litellm.image_edit(
 
 print(f"Generated {len(response.data)} image variations")
 for i, image_data in enumerate(response.data):
-    print(f"Image {i+1}: {image_data.url}")
+    print(f"Image {i+1}: {len(image_data.b64_json)} base64 characters")
 ```
 
 ```
@@ -350,9 +346,9 @@ print(response)
 First, add this to your litellm proxy config.yaml:
 ```yaml showLineNumbers title="OpenAI Proxy Configuration"
 model_list:
-  - model_name: gpt-image-1
+  - model_name: gpt-image-2.6-flare
     litellm_params:
-      model: gpt-image-1
+      model: gpt-image-2.6-flare
       api_key: os.environ/OPENAI_API_KEY
 ```
 
@@ -376,7 +372,7 @@ client = OpenAI(
 
 # Edit an image
 response = client.images.edit(
-    model="gpt-image-1",
+    model="gpt-image-2.6-flare",
     image=open("original_image.png", "rb"),
     prompt="Add a red hat to the person in the image",
     n=1,
@@ -390,27 +386,25 @@ print(response)
 ```bash showLineNumbers title="cURL Image Edit Request"
 curl -X POST "http://localhost:4000/v1/images/edits" \
   -H "Authorization: Bearer your-api-key" \
-  -F "model=gpt-image-1" \
+  -F "model=gpt-image-2.6-flare" \
   -F "image=@original_image.png" \
   -F "mask=@mask_image.png" \
   -F "prompt=Add a beautiful sunset in the background" \
   -F "n=1" \
-  -F "size=1024x1024" \
-  -F "response_format=url"
+  -F "size=1024x1024"
 ```
 
 #### cURL Multiple Images Example
 ```bash showLineNumbers title="cURL Multiple Images Edit Request"
 curl -X POST "http://localhost:4000/v1/images/edits" \
   -H "Authorization: Bearer your-api-key" \
-  -F "model=gpt-image-1" \
+  -F "model=gpt-image-2.6-flare" \
   -F "image=@image1.png" \
   -F "image=@image2.png" \
   -F "image=@image3.png" \
   -F "prompt=Apply artistic filter to all images" \
   -F "n=1" \
-  -F "size=1024x1024" \
-  -F "response_format=url"
+  -F "size=1024x1024"
 ```
 
 ```
@@ -565,21 +559,33 @@ curl -X POST "http://0.0.0.0:4000/v1/images/edits" \
 
 | Parameter | Type | Description | Required |
 |-----------|------|-------------|----------|
-| `image` | `FileTypes` | Image to edit. Must be a valid PNG file, less than 4MB and square. | ✅ |
+| `image` | `FileTypes` | Image to edit, or a list of images. OpenAI's `gpt-image` models take up to 16, each a PNG, WebP or JPEG file under 50MB. | ✅ |
 | `prompt` | `str` | A text description of the desired image edit. | ✅ |
-| `model` | `str` | The model to use for image editing | Optional (defaults to `dall-e-2`) |
-| `mask` | `str` | An additional image whose fully transparent areas show where the original image should be edited. Must be a valid PNG file, under 4MB and of the same dimensions as `image`. | Optional |
-| `n` | `int` | Number of images to generate. Must be between 1 and 10. | Optional (defaults to 1) |
-| `size` | `str` | Size of the generated images. Must be one of `256x256`, `512x512` or `1024x1024`. | Optional (defaults to `1024x1024`) |
-| `response_format` | `str` | The format in which the generated images are returned. Must be either `url` or `b64_json`. | Optional (default is `url`) |
+| `model` | `str` | The model to use for image editing | ✅ |
+| `mask` | `str` | An additional image whose fully transparent areas will show where the original image should be edited. Must be a valid PNG file, under 4MB and of the same dimensions as `image`. | Optional |
+| `n` | `int` | Number of images to generate (must be between 1 and 10). | Optional (defaults to 1) |
+| `size` | `str` | Size of the images generated. For the OpenAI `gpt-image` models you'd use something like `1024x1024`, `1536x1024`, `1024x1536` or `auto`. Sizes below the model's minimum pixel count (e.g. `512x512`) will be rejected. | Optional |
+| `response_format` | `str` | The format in which the generated images are returned. Must be either `url` or `b64_json`. OpenAI's `gpt-image` models will always return `b64_json` and will reject this parameter. | Optional |
 | `user` | `str` | A unique identifier representing your end-user. | Optional |
 
 
 ## Response Format
 
-The response follows the OpenAI Images API format:
+The response follows the OpenAI Images API format. OpenAI's `gpt-image` models return each image as `b64_json`:
 
 ```python showLineNumbers title="Image Edit Response Structure"
+{
+    "created": 1677649800,
+    "data": [
+        {
+            "b64_json": "iVBORw0KGgoAAAANSUhEUgAA..."
+        }
+    ]
+}
+```
+
+Providers that return a hosted image put a `url` in each entry instead:
+```python showLineNumbers title="URL Response Structure"
 {
     "created": 1677649800,
     "data": [
@@ -588,18 +594,6 @@ The response follows the OpenAI Images API format:
         },
         {
             "url": "https://example.com/edited_image_2.png"
-        }
-    ]
-}
-```
-
-For `b64_json` format:
-```python showLineNumbers title="Base64 Response Structure"
-{
-    "created": 1677649800,
-    "data": [
-        {
-            "b64_json": "iVBORw0KGgoAAAANSUhEUgAA..."
         }
     ]
 }

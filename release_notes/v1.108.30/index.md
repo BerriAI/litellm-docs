@@ -73,7 +73,7 @@ This release is published as [`ghcr.io/berriai/litellm:v1.108.30`](https://githu
 - **Routing and fallbacks:** Fixed streamed responses not counting toward a deployment's `tpm` limit under `enforce_model_rate_limits` - [PR #57854](https://github.com/BerriAI/litellm/pull/57854)
 - **Deployment:** Changed the `proxy` extra to install `meteorjson` in place of `orjson` - [PR #57934](https://github.com/BerriAI/litellm/pull/57934)
 
-Each change is a backport to the 1.108 LTS line, linked above. The Fireworks change also ships in [`v1.113.2`](/release_notes/v1.113.2/v1-113-2) and [`v1.114.0rc2`](/release_notes/v1.114.0rc2/v1-114-0-rc-2).
+Each change is a backport to the 1.108 LTS line, linked above. The Fireworks change also ships in [`v1.113.2`](/release_notes/v1.113.2/v1-113-2) and [`v1.114.0`](/release_notes/v1.114.0/v1-114-0).
 
 ## Full Changelog
 

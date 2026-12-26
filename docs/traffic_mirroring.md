@@ -72,11 +72,23 @@ model_list:
 </TabItem>
 </Tabs>
 
+## Responses and Anthropic Messages
+
+<SinceVersion v="1.113.5" />
+
+`silent_model` also mirrors `/v1/responses` (`aresponses`) and `/v1/messages` (`anthropic_messages`) requests in addition to `/v1/chat/completions`. Unlike chat completions, mirrored calls on these two endpoints are always sent with `stream=False`, even when the primary request streams.
+
+Before calling a silent model, LiteLLM checks that the caller is allowed to access it and is within budget for it, and skips the mirror if either check fails. Mirrored calls do not count against the silent model's per-model rate limits.
+
+LiteLLM skips mirroring on `/v1/responses` and `/v1/messages` when the request or the silent model configures MCP tools (`mcp_servers` or a tool with `type: "mcp"`), `background`, or `conversation`, when the silent model configures guardrails that the primary request did not run, or when the caller supplies upstream credentials or overrides (such as `api_key`, `api_base`, or `extra_body` overrides; function tool schemas under `extra_body.tools` are excluded from that check).
+
+When the primary request resolves to `store: false` (from the caller, router defaults, or the primary deployment), the mirrored call also sends `store: false`, even if the silent model deployment sets `store: true`. As with chat completions, sending `is_silent_experiment` in request `metadata` or `litellm_metadata` does not disable mirroring.
+
 ## Streaming requests
 
 <SinceVersion v="1.103.0" />
 
-The mirrored call follows the `stream` flag of the primary request. A streaming request is mirrored as a streaming call, and LiteLLM reads the mirrored stream to the end in the background, so the silent model's spend log row and logging callbacks get streaming timings such as time to first token. A non-streaming request is mirrored as a non-streaming call. Earlier versions always mirrored with `stream=False`.
+On chat completions, the mirrored call follows the `stream` flag of the primary request. A streaming request is mirrored as a streaming call, and LiteLLM reads the mirrored stream to the end in the background, so the silent model's spend log row and logging callbacks get streaming timings such as time to first token. A non-streaming request is mirrored as a non-streaming call. Earlier versions always mirrored with `stream=False`. On `/v1/responses` and `/v1/messages`, mirrored calls are always sent with `stream=False`.
 
 ## Multiple silent models
 
@@ -105,7 +117,7 @@ model_list:
 1. **Request Received**: A request is made to a model group (e.g. `primary-model`).
 2. **Deployment Picked**: LiteLLM picks a deployment from the group.
 3. **Primary Call**: LiteLLM makes the call to the primary deployment.
-4. **Mirroring**: For each model in `silent_model`, LiteLLM triggers a background call to that model with the same `stream` flag as the primary request.
+4. **Mirroring**: For each model in `silent_model`, LiteLLM triggers a background call to that model (with the same `stream` flag as the primary request on chat completions, and `stream=False` on `/v1/responses` and `/v1/messages`).
    - For **Sync** calls: Starts one background thread per silent model.
    - For **Async** calls: Uses `asyncio.create_task`.
 5. **Isolation**: The background call uses a `deepcopy` of the original request parameters and sets `metadata["is_silent_experiment"] = True`. It also strips out logging IDs to prevent collisions in usage tracking. Spend logs and logging callbacks mark the call as mirrored, as [Find mirrored calls in logs](#find-mirrored-calls-in-logs) describes.

@@ -2,7 +2,7 @@
 
 Every failed request through the LiteLLM AI Gateway returns a JSON error body and an HTTP status code. The OpenAI-shaped routes return an OpenAI-compatible body, and the Anthropic Messages routes return Anthropic's error body, described in [Errors on the Anthropic Messages routes](#errors-on-the-anthropic-messages-routes), with the streaming exceptions covered in [Streaming errors](#streaming-errors). This page is the reference for reading them: what the payload contains, which errors come from the gateway versus the upstream provider, what each status code and error type means, and what the gateway returns when a fallback chain runs out of targets
 
-If you only need the quick provider-versus-gateway rule, see [Diagnosing Errors](/docs/proxy/error_diagnosis). For the Python SDK exception classes and the per-provider mapping table, see [Exception Mapping](/docs/exception_mapping)
+If you only need the quick provider-versus-gateway rule, see [Diagnosing Errors](/docs/proxy/error_diagnosis). For per-provider error codes and copy-paste failover fixes (AWS Bedrock, OpenAI, Anthropic, Azure OpenAI, and Vertex AI), see [Provider Error Guides](/docs/errors). For the Python SDK exception classes and the per-provider mapping table, see [Exception Mapping](/docs/exception_mapping)
 
 ## The error payload
 
@@ -55,7 +55,7 @@ A malformed body, by contrast, is normalized into the standard envelope. Unparse
 
 <SinceVersion v="1.110.0" />
 
-The routes that serve the Anthropic Messages API answer the gateway's own errors in [Anthropic's error shape](https://docs.claude.com/en/api/errors), so the Anthropic SDK and Claude Code read them the same way they read an error from Anthropic. These routes are `/v1/messages`, `/v1/messages/count_tokens`, the same two under `/claude_code_gateway`, and every route under `/anthropic/`. The model list routes (`/v1/models`, `/models`, and `/claude_code_gateway/v1/models`) use this shape only when the request sends an `anthropic-version` header, and without one they keep the OpenAI body. Every other route keeps the OpenAI body described above. [Streaming errors](#streaming-errors) covers how a streamed request on these routes fails
+The routes that serve the Anthropic Messages API answer the gateway's own errors in [Anthropic's error shape](https://docs.claude.com/en/api/errors), so the Anthropic SDK and Claude Code read them the same way they read an error from Anthropic. These routes are `/v1/messages`, `/v1/messages/count_tokens`, the same two under `/claude_code_gateway`, and every route under `/anthropic/`. The model list routes (`/v1/models`, `/models`, and `/claude_code_gateway/v1/models`) use this shape only when the request sends an `anthropic-version` header, and without one they keep the OpenAI body. From v1.117.0 the same header also selects this shape on a single model lookup under those roots, such as `/v1/models/{model_id}`, and on `/v1/skills` and the routes under it, so the Anthropic SDK's `models.retrieve()` and skills calls read the error type. A request validation error on these routes is then a 422 `invalid_request_error` whose message joins the invalid fields, in place of FastAPI's `detail` list. The Gemini routes under `/v1/models` (`generateContent`, `streamGenerateContent` and `countTokens`) and the `/v1/skills/{skill_id}/archive` download keep their own bodies with or without the header. Every other route keeps the OpenAI body described above. [Streaming errors](#streaming-errors) covers how a streamed request on these routes fails
 
 A key with a zero budget that calls `/v1/messages` with an `x-request-id: req-docs-check-1` header gets this body, with the same 422 status it gets on `/v1/chat/completions`:
 
@@ -76,7 +76,7 @@ A key with a zero budget that calls `/v1/messages` with an `x-request-id: req-do
 | `type` | string | Always `"error"` |
 | `error.type` | string | Anthropic's error type for the HTTP status, from the table below |
 | `error.message` | string | The same message the OpenAI-shaped routes return for this error |
-| `error.litellm_error_type` | string | Optional. Set only on errors raised before the Messages handler, to the LiteLLM error type that the OpenAI-shaped routes put in `error.type`, such as `budget_exceeded`, `team_model_access_denied`, or `token_not_found_in_db`. Left out when it would only repeat `error.type` or the default type for the status |
+| `error.litellm_error_type` | string | Optional. Set on errors raised prior to the Messages handler and on every model access denial, to the LiteLLM error type that the OpenAI-shaped routes put in `error.type` (e.g. `budget_exceeded`, `team_model_access_denied`, `token_not_found_in_db`). Omitted if it would just repeat `error.type` or the default type for the status. |
 | `request_id` | string | Optional. The value of the request's `x-request-id` header, present only when the client sent one. It is missing when a streamed request fails after the gateway has called the provider. A provider error on an `/anthropic/` route carries Anthropic's own `request_id` instead, as described below |
 | `error.provider_specific_fields` | object | Optional. The same provider detail the OpenAI-shaped body carries |
 | `error.litellm_call_id` | string | Optional. Set when `general_settings.include_call_id_in_error_body` is on. See [Reporting a problem](#reporting-a-problem) |
@@ -111,9 +111,11 @@ Errors the gateway raises before the request reaches the Messages handler (authe
 | 408, and any other 5xx | `api_error` |
 | Any other 4xx, such as a 422 budget refusal | `invalid_request_error` |
 
+A model access denial returns a 404 `not_found_error` on these routes <SinceVersion v="1.117.0" /> (this is the status that Anthropic's own API returns for a model name it doesn't serve). This is for a key, team, user, customer, organization, project or agent that is not permitted to use the requested model and for a JWT whose teams, role or scopes don't allow it. `error.litellm_error_type` still names the gateway type (e.g. `team_model_access_denied` or `customer_model_access_denied`). From 1.117.0 a JWT whose teams don't allow the model gets `team_model_access_denied` and one whose role or scopes don't allow it gets `key_model_access_denied` on every route (older versions gave `auth_error`). Claude Code (tested on 2.1.337 and 2.1.341) will treat a 403 on a key from its `apiKeyHelper` as an expired credential and will re-run the helper for several minutes. On a 404 it will just show its own hint once (asking the user to pick another model with `/model`) and then not retry. Older versions would have returned a 403 (a 401 for key, team, user, organization and project denials prior to 1.85.0) so any code that catches the Anthropic SDK's `PermissionDeniedError` for a denied model must also catch `NotFoundError` from 1.117.0 and should catch both whilst any of its proxies are running an older version. The OpenAI-shaped routes still return a 403 for a model that the proxy itself denies. The skills routes and a single model lookup also keep the status they return without the `anthropic-version` header for a denial, and the header changes only the body. A proxy that sends a request on to another LiteLLM proxy over the Anthropic routes will return that proxy's 404 on every route.
+
 The `/anthropic/` routes have no Messages handler, so the gateway's own errors there, a rate limit included, use this table and carry `error.litellm_error_type`
 
-On `/v1/messages`, count_tokens, and the `/claude_code_gateway` routes, errors raised while the handler serves the request, such as a gateway rate limit, a provider rejection, a timeout, or an unknown model name, carry Anthropic's type for 400, 401, 403, 404, 413, 429, 500, and 529, and `api_error` for any other status, 402, 409, and 504 included. They carry no `error.litellm_error_type`. A provider error still names the provider in `error.message`, the same way it does on the OpenAI-shaped routes, except on a streamed request whose provider times out or drops the connection, described in [Streaming errors](#streaming-errors):
+On `/v1/messages`, count_tokens and the `/claude_code_gateway` routes, errors that are raised whilst the handler is serving the request (e.g. a gateway rate limit, a provider rejection, a timeout or an unknown model name) will have Anthropic's type for 400, 401, 403, 404, 413, 429, 500 and 529 and `api_error` for any other status (402, 409 and 504 included). They will have no `error.litellm_error_type`, with the exception of a model access denial as described above. A provider error will still name the provider in `error.message` in the same way as it does on the OpenAI-shaped routes, with the exception of a streamed request where the provider times out or drops the connection as described in [Streaming errors](#streaming-errors):
 
 ```json
 {
@@ -148,6 +150,7 @@ The headers on a failed response carry the diagnostic context that the JSON body
 | `reset_at` | Gateway rate limits | UTC timestamp at which the exceeded window resets |
 | `x-litellm-key-rpm-limit`, `x-litellm-key-max-budget`, `x-litellm-key-spend` | Most failures after authentication | The calling key's configured ceilings and current spend, so you can confirm whether the key itself is the constraint |
 | `x-litellm-timeout` | Failures on a request that reached a deployment | The timeout that was in force for the call, in seconds |
+| `x-should-retry` | A file, batch, video, character, or container create the provider may already have | Always `false`. The OpenAI SDKs skip their automatic retries when they see it. See [Creates that may already exist](#creates-that-may-already-exist) |
 
 Three families of header appear on successful responses only, so do not build failure handling around them: `llm_provider-*` (the upstream's own response headers, forwarded verbatim with a prefix), `x-ratelimit-*` (the upstream's rate-limit counters), and `x-litellm-attempted-retries` / `x-litellm-attempted-fallbacks` (how many retries and fallback hops it took to succeed)
 
@@ -211,8 +214,8 @@ The gateway returns the status code of the underlying failure rather than collap
 |---|---|---|---|
 | 400 | Either | Malformed request, unknown model name, context window exceeded, or content policy violation. A gateway-side 400 names the missing parameter in `error.param` | No, fix the request |
 | 401 | Either | Gateway: the virtual key is unknown or expired. Provider: the credential configured for the deployment was rejected | No |
-| 403 | Gateway | The key, team, user, or organization is not permitted to use the requested model, tool, or vector store | No |
-| 404 | Either | The requested model or route does not exist | No |
+| 403 | Gateway | An access limit will prevent the caller from using the requested model or tool, and [Gateway error types](#gateway-error-types) names which limit. From 1.117.0 a model denial on [Anthropic Messages routes](#errors-on-the-anthropic-messages-routes) will return a 404. | No |
+| 404 | Either | The requested model or route doesn't exist. From 1.117.0 onwards the Anthropic Messages routes will also return a 404 if the caller isn't permitted to use the model. | No |
 | 408 | Either | The call exceeded the timeout in force. The message reports both the configured timeout and the elapsed time | Yes, with backoff |
 | 422 | Either | Gateway: a key, team, user, or tag spend cap was reached (`budget_exceeded`). Provider: the provider accepted the shape of the request but could not process its contents | No |
 | 429 | Either | A rate limit was exceeded. See [Which 429 is this?](#which-429-is-this) below | Yes, honoring `retry-after` |
@@ -230,10 +233,10 @@ These `error.type` values are produced by the gateway itself. Seeing one of them
 |---|---|---|---|
 | `token_not_found_in_db` | 401 | The virtual key does not exist | Issue a key with `/key/generate` |
 | `expired_key` | 401 | The key's `expires` timestamp has passed | Issue a new key, or extend this one with `/key/update` |
-| `auth_error` | 401 | Generic authentication failure, including JWT validation failures | Check the credential and, for JWT auth, the issuer configuration |
+| `auth_error` | 401 or 403 | Generic authentication failure, including JWT validation failures and JWT refusals such as a token with no teams | Check the credential and, for JWT auth, the issuer configuration |
 | `auth_provider_unavailable` | 503 | The identity provider needed to validate the request, for example its JWKS endpoint, is unreachable | Check network reachability to the identity provider |
-| `key_model_access_denied` | 403 | The key's `models` list does not include the requested model | Add the model to the key, or call `/v1/models` to see what the key may use |
-| `team_model_access_denied`, `user_model_access_denied`, `org_model_access_denied`, `project_model_access_denied` | 403 | The same restriction applied at the team, user, organization, or project level | Grant access on the object named by the type |
+| `key_model_access_denied` | 403, or 404 on the [Anthropic Messages routes](#errors-on-the-anthropic-messages-routes) from 1.117.0 | The key's `models` list does not include the requested model, or a JWT's role or scopes don't allow it | Add the model to the key, or call `/v1/models` to see what the key may use |
+| `team_model_access_denied`, `user_model_access_denied`, `customer_model_access_denied`, `org_model_access_denied`, `project_model_access_denied`, `agent_model_access_denied` | 403, or 404 on the Anthropic Messages routes from 1.117.0 | The same restriction applied at the team (a JWT's teams included), user, customer, organization, project, or agent level | Grant access on the object named by the type |
 | `tool_access_denied` | 403 | The requested tool is not in the key's or team's allowed-tools list | Add the tool to the allowed list |
 | `key_vector_store_access_denied`, `team_vector_store_access_denied`, `user_vector_store_access_denied`, `org_vector_store_access_denied` | 401 | The caller may not use the requested vector store | Add the store to `object_permission.vector_stores` on the object named by the type |
 | `team_member_permission_error` | 401 | The caller lacks the team-member permission for this management action | Ask a team admin to perform it or to grant the permission |
@@ -317,6 +320,50 @@ Three details follow from this design
 The fallback detail is appended by `litellm.expose_router_debug_in_errors`, which is on by default. Set it to `False` to strip the routing detail, including configured fallback target names, from messages returned to callers. Retry counts are appended separately and read `LiteLLM Retried: 2 times, LiteLLM Max Retries: 2`
 
 A fallback that *succeeds* is invisible in the response body, which is a normal 200. Detect it from the `x-litellm-attempted-fallbacks` header, and read `x-litellm-model-group` for the group that actually served the request. Those headers exist only on success, so a failed chain must be reconstructed from `error.message` or the gateway logs
+
+### Creates that may already exist
+
+<SinceVersion v="1.113.0" />
+
+A create the provider may already have is not retried and does not fall back. That is a create that timed out waiting for the provider's answer, lost its connection after it went out, or got a 504 without `x-should-retry: true` or a 408 or 5xx with `x-should-retry: false`. It is also a file upload to a model group that another deployment in the group already made, a video/character/container create whose answer LiteLLM could not read, which answers 502, and a managed batch the provider made that LiteLLM could neither record nor cancel <SinceVersion v="1.117.0" />. [Creates that time out are sent once](/docs/proxy/reliability#creates-that-time-out-are-sent-once) covers which failures are still retried. The gateway answers with the status the error would have had anyway. For a timeout that status is 500 on a file or batch create to OpenAI or Azure and 408 on other providers (Mistral etc.) and on video and container creates, so match on the `x-should-retry: false` header rather than the status. It adds the header and a note at the end of `error.message`. A file upload whose rows name a model group under `enable_loadbalancing_on_batch_endpoints` and a video or container create sent to a model group also get `LiteLLM: model group '<name>' failed with the error above. No fallback was attempted.` just before the note. A batch create and an upload that names its group with a `model` field do not. This is a file upload to OpenAI that timed out on a proxy without a database:
+
+```json
+{
+  "error": {
+    "message": "Request timed out.\n\nThe provider may already have created this file, so check your newest files before you send it again",
+    "type": "internal_server_error",
+    "param": null,
+    "code": "500"
+  }
+}
+```
+
+On a proxy with no database, list your latest files or batches on the provider that you sent them to and use the one you actually intended to create before you re-send it. A plain `GET /v1/files` or `GET /v1/batches` will list the OpenAI account. To list an Azure upload you'd use `GET /azure/v1/files` or `GET /v1/files?custom_llm_provider=azure`. The list routes won't read `files_settings`. They'll list the account of one deployment of that provider that the caller's team or key can use, or else the provider's environment variables such as `AZURE_API_KEY` and `OPENAI_API_KEY`. Two keys can therefore list different accounts. If `files_settings` or a model group upload is sending the create to another account then you need to go to that account via the provider's own API. If `enable_loadbalancing_on_batch_endpoints` is routing an upload to a model group via its rows then the file will reach the provider as `modified_file.jsonl`. So you need to look for that name and the upload time.
+
+On a proxy with a database the caller's file and batch lists will show what LiteLLM has recorded and a create that times out will have no record. The note for a file or batch will therefore vary depending on who is calling <SinceVersion v="1.117.0" />. The older versions will have the no-database note on every proxy. A proxy admin (`proxy_admin` or `proxy_admin_viewer`) is told to check the provider's own file or batch list. Any other caller is told that the file won't appear in their list and to either resend it to get a file id that they can use or, in the case of a batch, to ask their LiteLLM admin to go and look for it at the provider (as a second send may run it twice). Only a `proxy_admin` will see the container that a timed-out create leaves in `GET /v1/containers` so any other caller who gets the container note should ask their LiteLLM admin to go and look for it.
+
+Video, character, and container creates each add their own note on every proxy <SinceVersion v="1.116.0" /> (first in `v1.116.0-rc.1`). These are the notes so you can match on them in your logs:
+
+```text
+# file, no database
+The provider may already have created this file, so check your newest files before you send it again
+# batch, no database
+The provider may already have created this batch, so check your newest batches before you send it again
+# file, database, not an admin
+The provider may already have created this file, but LiteLLM has no record of it, so it will not show in your file list. Send it again to get a file id you can use
+# batch, database, not an admin
+The provider may already have created this batch, but LiteLLM has no record of it, so it will not show in your batch list and you cannot cancel it here. Ask your LiteLLM admin to look for it at the provider before you send it again, since a second send may run it twice
+# file, database, admin
+The provider may already have created this file, but LiteLLM has no record of it, so your file list here may not show it. Check the provider's own file list before you send it again
+# batch, database, admin
+The provider may already have created this batch, but LiteLLM has no record of it, so it will not show in your batch list. Look for it at the provider before you send it again, since a second send may run it twice
+# video
+The provider may already have created this video, so check with the provider before you send it again
+# character
+The provider may already have created this character, so check with the provider before you send it again
+# container
+The provider may already have created this container, so check your newest containers before you send it again
+```
 
 ## Streaming errors
 

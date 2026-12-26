@@ -4,7 +4,7 @@ Some providers charge less during fixed clock windows; DeepSeek, for example, ha
 
 ## Daily windows
 
-`off_peak_pricing` is a model pricing key, the same kind of entry as `input_cost_per_token` in the [model cost map](./custom_model_cost_map). Attach it under `model_info` on a deployment:
+`off_peak_pricing` is a model pricing key, the same kind of entry as `input_cost_per_token` in the [model cost map](./model_cost_map). Attach it under `model_info` on a deployment:
 
 ```yaml
 model_list:
@@ -47,10 +47,10 @@ model_info:
 
 ## How the rates apply
 
-An off-peak rate replaces the rate that would otherwise apply rather than discounting it. That includes tiered `above_{N}k` pricing: while a window is open, the flat off-peak rate bills the whole request. The block supports `input_cost_per_token`, `output_cost_per_token`, `output_cost_per_reasoning_token`, `cache_read_input_token_cost`, and `cache_creation_input_token_cost`; any of them left unset falls back to the standard rate. When `output_cost_per_reasoning_token` is unset, reasoning tokens bill the way they do outside the window: at the model's dedicated reasoning rate if it has one, otherwise at the output rate, off-peak included. The one-hour cache creation rate (`cache_creation_input_token_cost_above_1hr`) is never affected.
+An off-peak rate replaces the rate that would otherwise apply rather than discounting it. That includes tiered `above_{N}k` pricing: while a window is open, the flat off-peak rate bills the whole request. The block supports `input_cost_per_token`, `output_cost_per_token`, `output_cost_per_reasoning_token`, `cache_read_input_token_cost`, and `cache_creation_input_token_cost`; any of them left unset falls back to the standard rate. When `output_cost_per_reasoning_token` is unset, reasoning tokens bill the way they do outside the window: at the model's dedicated reasoning rate if it has one, otherwise at the output rate, off-peak included. A model's own one-hour cache creation rate (`cache_creation_input_token_cost_above_1hr`) is never affected. A model without one bills a one-hour write at the higher of twice its input rate and 1.6 times its cache creation rate, or at 0 when that rate is 0, so inside a window that write follows the off-peak rates.
 
 A request is priced by its completion time. A request that starts at the standard rate and finishes inside a window bills entirely at the off-peak rate, and one that crosses out of the window bills entirely at the standard rate.
 
 Malformed windows and weekday values never match, so a typo in the schedule bills at the standard rate rather than applying the discount at the wrong time. Verify a new schedule by comparing tracked spend for the same request inside and outside a window, via `/spend/logs` or the usage dashboard.
 
-`off_peak_pricing` works wherever a model pricing entry lives: deployment `model_info` as above, an entry in a [custom hosted cost map](./custom_model_cost_map#option-2-serve-your-own-cost-map), or `litellm.register_model` in the SDK. It is not a [custom pricing override](./custom_pricing), so setting it inside `litellm_params` has no effect.
+`off_peak_pricing` works wherever a model pricing entry lives: deployment `model_info` as above, an entry in a [custom hosted cost map](./keep_prices_up_to_date#serve-your-own-cost-map), or `litellm.register_model` in the SDK. It is not a [custom pricing override](./custom_pricing), so setting it inside `litellm_params` has no effect.

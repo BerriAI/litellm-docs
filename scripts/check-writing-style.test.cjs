@@ -127,3 +127,48 @@ test("catches shorter Basic auth credentials and redacts all diagnostics on secr
   assert.ok(mixedRes.errors.every((e) => e.redactLine === true));
   assert.ok(mixedRes.warnings.every((w) => w.redactLine === true));
 });
+
+test("code and text files get only the credential check", () => {
+  const githubPat = ["ghp", "9xK2mN4pQ7rS1tU5vW8yZ3aB6cD0eF2gH4jK"].join("_");
+  const component = `// Of course this card — a demo\nexport const token = "${githubPat}";\n`;
+  const { errors, warnings } = checkContent(component, "src/components/Card.jsx");
+  assert.deepEqual(errors.map((e) => [e.lineNo, e.redactLine]), [[2, true]]);
+  assert.deepEqual(warnings, []);
+});
+
+test("content checked without a filename gets the prose checks", () => {
+  const { errors } = checkContent("Of course this card — a demo");
+  assert.match(errors.map((e) => e.message).join("\n"), /em dash/);
+});
+
+test("the CLI reads code files, honors --credentials-only, and never prints a line holding personal data", () => {
+  const fs = require("node:fs");
+  const os = require("node:os");
+  const path = require("node:path");
+  const { spawnSync } = require("node:child_process");
+  const githubPat = ["ghp", "9xK2mN4pQ7rS1tU5vW8yZ3aB6cD0eF2gH4jK"].join("_");
+  const address = ["jane.doe", "gmail.com"].join("@");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "writing-style-"));
+  fs.writeFileSync(path.join(root, "page.md"), `Reach jane — ${address}\nCall (147) 263-9084 — any time\n`);
+  fs.writeFileSync(path.join(root, "example.py"), `TOKEN = "${githubPat}"\n`);
+  fs.mkdirSync(path.join(root, "static"));
+  fs.writeFileSync(path.join(root, "static", "openapi.json"), `{"token": "${githubPat}"}\n`);
+  fs.writeFileSync(path.join(root, "static", "fixture.json"), `{"token": "${githubPat}"}\n`);
+  const run = (...args) => spawnSync(process.execPath, [path.join(__dirname, "check-writing-style.js"), ...args, root], { encoding: "utf8" });
+
+  const full = run();
+  assert.equal(full.status, 1);
+  assert.match(full.stdout, /page\.md:1  em dash/);
+  assert.match(full.stdout, /page\.md:2  em dash/);
+  assert.match(full.stdout, /example\.py:1  credential-shaped literal/);
+  assert.ok(!full.stdout.includes(address));
+  assert.ok(!full.stdout.includes("263-9084"));
+
+  const credentialsOnly = run("--credentials-only");
+  assert.equal(credentialsOnly.status, 1);
+  assert.doesNotMatch(credentialsOnly.stdout, /em dash/);
+  assert.match(credentialsOnly.stdout, /example\.py:1  credential-shaped literal/);
+  assert.match(credentialsOnly.stdout, /fixture\.json:1  credential-shaped literal/);
+  assert.doesNotMatch(full.stdout + credentialsOnly.stdout, /openapi\.json/);
+  fs.rmSync(root, { recursive: true });
+});

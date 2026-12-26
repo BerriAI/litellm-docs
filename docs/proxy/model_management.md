@@ -44,6 +44,31 @@ Open the **LLM Credentials** tab and click **Add Credential**. Pick your provide
 
 Once saved, the credential is available wherever you add or edit a model. In the Add Model form, choose it from the **Existing Credentials** dropdown instead of typing a key. From a model's detail page you can also go the other way with the **Re-use Credentials** button, which turns the credentials of a model you already configured into a named credential for future models. Models attached to a named credential are tagged `Credential: <name>` in the Usage page, so you can filter spend by credential without any extra setup; see [Credential Usage Tracking](./credential_usage_tracking.md).
 
+### Read a credential value from an environment variable or secret manager
+
+A credential field can hold a reference in place of the secret. Enter `os.environ/<NAME>` as the value and the gateway looks the name up when it loads the credential: first in your [secret manager](../secret_managers/overview.md) when one is configured and allowed to read that name, then in the gateway's own environment. This is the same lookup a model uses when its own fields hold an `os.environ/` reference.
+
+```bash
+curl -X POST 'http://0.0.0.0:4000/credentials' \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "credential_name": "bedrock-prod",
+    "credential_values": {
+      "aws_access_key_id": "os.environ/BEDROCK_ACCESS_KEY_ID",
+      "aws_secret_access_key": "os.environ/BEDROCK_SECRET_ACCESS_KEY",
+      "aws_region_name": "us-west-2"
+    },
+    "credential_info": {"custom_llm_provider": "bedrock"}
+  }'
+```
+
+The database and the credential endpoints keep the reference, never the secret it points to. The gateway looks references up again each time it reloads models and credentials from the database, so a rotated secret takes effect without a restart once the secret manager's own cache expires. For HashiCorp Vault that cache lasts `HCP_VAULT_REFRESH_INTERVAL` seconds, 86400 by default, so lower it if you rotate more often than you can wait.
+
+Only a proxy admin can save an `os.environ/` reference on a credential, or edit a credential that holds one. The gateway reads each name again whenever it reloads its credentials, the same way it reads model fields. When a name is removed from the secret manager, or the manager cannot be reached, the credential stops sending that secret once the gateway's cached copy expires, which for HashiCorp Vault takes `HCP_VAULT_REFRESH_INTERVAL` seconds. When a read fails, the gateway uses an environment variable with the same name if one is set, as it does for model fields. A name that cannot be read is sent as written, so the provider rejects the request. The gateway log names the credential and the reference in each case.
+
+Vertex AI pass-through requests that name a project and location in the URL keep the value read when the model was loaded. Restart the gateway or save the model again to pick up a rotated secret there.
+
 ## Workload identity credentials
 
 Use an OIDC token from the gateway's runtime to authenticate to a model provider without a static provider secret. These credentials belong on the model's `litellm_params`. To authenticate callers to the gateway, see [JWT (OIDC)](./token_auth.md).
@@ -134,10 +159,12 @@ The rest of the operations:
 | Operation | Route | Notes |
 | --- | --- | --- |
 | List models | `GET /model/info` | Returns the full model list with API keys masked |
-| Update a model | `PATCH /model/{model_id}/update` | Change `litellm_params` or `model_info` for an existing model. The older `POST /model/update` changes `litellm_params` only |
+| Update a model | `PATCH /model/{model_id}/update` | Change `litellm_params` or `model_info` for an existing model. Prefer this route over the older `POST /model/update` |
 | Delete a model | `POST /model/delete` | Body `{"id": "<model_id>"}`, admin only. This is a POST; there is no DELETE-verb route |
 
 You can attach arbitrary `model_info` fields when you create or update a model, and they pass straight through to `GET /model/info` alongside the mapped cost and context data. That is the mechanism for annotating models with your own metadata, such as an owning team, a description, or a version, and reading it back programmatically.
+
+<SinceVersion v="1.115.0" /> The older `POST /model/update` keeps stored `litellm_params` that you omit. To remove an extra parameter such as `guardrails`, send it as `null`. For a declared parameter, such as `use_in_pass_through`, `null` restores a non-null default or keeps the stored value if there is no non-null default. In particular, `null` does not clear a stored credential. Use `litellm_params_to_remove` on the PATCH route to remove a parameter by name.
 
 ## Reject chat calls on non-chat models
 

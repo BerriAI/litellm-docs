@@ -140,7 +140,7 @@ Dashboards that counted observations no longer count LLM calls. Filter on the mo
 
 :::warning Redaction under `full`
 
-With capture on, `turn_off_message_logging` redacts the generation only. The request root span (`POST /v1/chat/completions`) still carries the raw prompt and response, including for `no-log` requests, and MCP tool arguments, tool results and guardrail responses are sent unredacted. If prompts must not reach Langfuse, use `llm_only`. `no_content` under `full` still sends guardrail responses, so pair it with `llm_only` too.
+With capture on, `turn_off_message_logging` redacts only the generation and, from 1.117.0, MCP tool arguments and tool results. The request root span (`POST /v1/chat/completions`) still carries the raw prompt and response, including for `no-log` requests, and guardrail responses are sent unredacted. If prompts must not reach Langfuse, use `llm_only`. `no_content` under `full` still sends guardrail responses, so pair it with `llm_only` too.
 
 :::
 
