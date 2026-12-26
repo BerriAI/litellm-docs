@@ -1332,6 +1332,10 @@ Size for the total number of waiting requests across deployments and workers. Te
 | HEALTH_CHECK_TIMEOUT_SECONDS | Timeout in seconds for health checks. Default is 60
 | HEROKU_API_BASE | Base URL for Heroku API
 | HEROKU_API_KEY | API key for Heroku services
+| HIGGSFIELD_API_BASE | <SinceVersion v="1.117.0" /> Base URL for Higgsfield. Default is https://api.higgsfield.ai
+| HIGGSFIELD_API_KEY | <SinceVersion v="1.117.0" /> API key for Higgsfield, written as `key_id:key_secret`
+| HIGGSFIELD_POLLING_INTERVAL | <SinceVersion v="1.117.0" /> Time in seconds between status checks of a Higgsfield image. Default is 2
+| HIGGSFIELD_POLLING_TIMEOUT | <SinceVersion v="1.117.0" /> Time in seconds to wait for a Higgsfield image. Default is 600 (10 minutes)
 | HF_API_BASE | Base URL for Hugging Face API
 | HCP_VAULT_ADDR | Address for [Hashicorp Vault Secret Manager](../secret_managers/hashicorp_vault.md)
 | HCP_VAULT_APPROLE_MOUNT_PATH | Mount path for AppRole authentication in [Hashicorp Vault Secret Manager](../secret_managers/hashicorp_vault.md). Default is "approle"
