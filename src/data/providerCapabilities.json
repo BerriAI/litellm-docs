@@ -868,6 +868,13 @@
       "embeddings"
     ]
   },
+  "providers/sparkray": {
+    "prefix": "sparkray",
+    "capabilities": [
+      "chat",
+      "embeddings"
+    ]
+  },
   "providers/stability": {
     "prefix": "stability",
     "capabilities": [
