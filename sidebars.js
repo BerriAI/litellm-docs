@@ -1168,6 +1168,7 @@ const sidebars = {
           label: "MCP Servers",
           items: [
             "mcp_servers/index",
+            "mcp_servers/acedatacloud",
             "mcp_servers/slack",
             "mcp_servers/atlassian",
             "mcp_servers/linear",
@@ -2147,6 +2148,7 @@ const providersSidebar = {
   providersSidebar: [
     { type: "doc", id: "providers/index", label: "All providers" },
     { type: "doc", id: "providers/plugins", label: "Provider Directory" },
+    "providers/acedatacloud",
     { type: "link", label: "Models & Pricing", href: "https://models.litellm.ai" },
     { type: "doc", id: "model_latest_aliases", label: "Latest model aliases" },
     { type: "html", value: "Popular", className: "sidebar-group-label", defaultStyle: true },
