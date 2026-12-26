@@ -306,6 +306,7 @@ const sidebars = {
             "observability/pointfive",
             "observability/ramp_integration",
             "observability/ternary",
+            "observability/tokenize_integration",
             "observability/vantage",
         {
           type: "link",
