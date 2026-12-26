@@ -84,6 +84,7 @@ const config = {
       {
         redirects: [
           {from: '/docs/proxy/users', to: '/docs/proxy/budgets'},
+          {from: ['/docs/projects/openclaw', '/docs/projects/opencode', '/docs/projects/dify', '/docs/projects/langchain', '/docs/projects/OpenInterpreter', '/docs/projects/goose', '/docs/projects/Quivr', '/docs/projects/promptfoo', '/docs/projects/Agent Lightning', '/docs/projects/memori', '/docs/projects/Otter', '/docs/projects/llm_cord', '/docs/projects/FastREPL', '/docs/projects/CompatCanary', '/docs/projects/PROMPTMETHEUS', '/docs/projects/Softgen', '/docs/projects/GPTLocalhost'], to: '/docs/project'},
           {from: '/docs/proxy/sync_models_github', to: '/docs/proxy/keep_prices_up_to_date'},
           {from: '/docs/proxy/custom_model_cost_map', to: '/docs/proxy/keep_prices_up_to_date'},
           {from: ['/release_notes/v1.115.0rc1/v1-115-0-rc-1', '/release_notes/v1.115.0rc2/v1-115-0-rc-2'], to: '/release_notes/v1.115.0/v1-115-0'},
