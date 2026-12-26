@@ -2375,6 +2375,7 @@ const providersSidebar = {
     "providers/v0",
     "providers/volcano",
     "providers/voyage",
+    "providers/wafer",
     "providers/wally",
     { type: "category", label: "WatsonX", className: "sidebar-provider", link: { type: "doc", id: "providers/watsonx/index" }, items: [
       "providers/watsonx/audio_transcription",
