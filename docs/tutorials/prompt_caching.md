@@ -105,9 +105,14 @@ Reach for `cache_control_injection_points`, described below, when you need a pro
 
 ## Configuration
 
-You need to specify `cache_control_injection_points` in your model configuration. This tells LiteLLM:
-1. Where to add the caching directive (`location`)
-2. Which message to target (`role`)
+Set `cache_control_injection_points` on the deployment in your model configuration, or [send it on the request](#send-injection-points-per-request). Each point is an object with these fields.
+
+| Field | Values | What it does |
+|---|---|---|
+| `location` | `message` or `tool_config` | `message` marks a message. `tool_config` marks the tool definitions, see [Cache tool definitions](#cache-tool-definitions) |
+| `role` | `system`, `user` or `assistant` | With `location: message`, marks every message with that role |
+| `index` | an integer, negative counts from the end | With `location: message`, marks the message at that position, so `-1` is the last message |
+| `control` | `{"type": "ephemeral"}` or `{"type": "ephemeral", "ttl": "1h"}` | The marker LiteLLM writes. Leave it out for Anthropic's default 5 minute cache, see [Cache lifetime per point](#cache-lifetime-per-point) |
 
 LiteLLM will then automatically add a `cache_control` directive to the specified messages in your requests:
 
@@ -118,6 +123,49 @@ LiteLLM will then automatically add a `cache_control` directive to the specified
 ```
 
 Configured points are added beside any `cache_control` the request already carries. A message the client marked itself is left as is, and a point that would take the request past Anthropic's limit of 4 cached blocks is skipped, counting the client's own marks first, tools included
+
+### Cache lifetime per point
+
+A point without `control` writes `{"type": "ephemeral"}`, which is Anthropic's 5 minute cache. Set `control.ttl` to `"1h"` to write to the 1 hour cache instead. A 1 hour write costs more than a 5 minute one, so it pays off when the same prefix is reused across a longer session.
+
+```yaml showLineNumbers title="config.yaml"
+model_list:
+  - model_name: claude-sonnet
+    litellm_params:
+      model: anthropic/{{anthropic}}
+      api_key: os.environ/ANTHROPIC_API_KEY
+      cache_control_injection_points:
+        - location: message
+          role: system
+          control:
+            type: ephemeral
+            ttl: 1h
+```
+
+LiteLLM copies `control` onto the targeted block as is, so the request to Anthropic carries `"cache_control": {"type": "ephemeral", "ttl": "1h"}` and Anthropic reports the write under `usage.cache_creation.ephemeral_1h_input_tokens` instead of `ephemeral_5m_input_tokens`. Anthropic caches tools, then the system prompt, then messages, in that order, and rejects a request where a 1 hour mark comes after a 5 minute one ([Anthropic docs](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#mixing-different-ttls)). When you mix lifetimes, give the earlier points `ttl: 1h` and the later ones the default.
+
+### Cache tool definitions
+
+<SinceVersion v="1.107.0" />
+
+A point with `location: tool_config` caches the request's tool definitions. On `anthropic/` deployments LiteLLM puts the marker on the last tool, which caches every tool definition up to and including it, on both `/chat/completions` and `/v1/messages`. Tool search tools and tools sent with `defer_loading: true` are skipped, since Anthropic does not accept a marker on them. If the client already marked a tool itself, LiteLLM leaves the tools alone. On `bedrock/` Converse deployments the same point adds a `cachePoint` block after the tools.
+
+```yaml showLineNumbers title="config.yaml"
+model_list:
+  - model_name: claude-sonnet
+    litellm_params:
+      model: anthropic/{{anthropic}}
+      api_key: os.environ/ANTHROPIC_API_KEY
+      cache_control_injection_points:
+        - location: tool_config
+          control:
+            type: ephemeral
+            ttl: 1h
+        - location: message
+          role: system
+```
+
+Here the tools take the 1 hour cache and the system prompt the default 5 minute one, which follows Anthropic's ordering rule above. A `tool_config` point on a request with no tools does nothing. Releases before v1.107.0 forwarded the point to Anthropic, which rejected it with `cache_control_injection_points: Extra inputs are not permitted`. On those releases, put `"cache_control": {"type": "ephemeral"}` on the last tool in the request yourself.
 
 ### OpenAI GPT-5.6 and newer
 
@@ -360,6 +408,81 @@ The second entry resolves to an OpenAI GPT-5.6 model, so the same injection poin
 
 On the LiteLLM UI, you can specify the `cache_control_injection_points` in the `Advanced Settings` tab when adding a model.
 <Image img={require('../../img/ui_auto_prompt_caching.png')}/>
+
+</TabItem>
+</Tabs>
+
+### Send injection points per request
+
+Clients can send `cache_control_injection_points` in the request body instead of relying on the deployment config, which lets the caller decide where the checkpoints go. It takes the same fields as the config, `control.ttl` and `location: tool_config` included, and works on `/chat/completions` and `/v1/messages`. LiteLLM removes the field before the request reaches the provider.
+
+When the request carries its own `cache_control_injection_points`, that list replaces the deployment's configured points for that call. The two lists are not merged, so a request that wants the configured points as well has to repeat them.
+
+<Tabs>
+<TabItem value="curl" label="curl /chat/completions">
+
+```bash
+curl http://localhost:4000/v1/chat/completions \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "claude-sonnet",
+    "messages": [
+      {"role": "system", "content": "<long, stable instructions>"},
+      {"role": "user", "content": "What are the key terms?"}
+    ],
+    "tools": [
+      {"type": "function", "function": {"name": "search_contracts", "parameters": {"type": "object", "properties": {"q": {"type": "string"}}}}}
+    ],
+    "cache_control_injection_points": [
+      {"location": "tool_config", "control": {"type": "ephemeral", "ttl": "1h"}},
+      {"location": "message", "role": "system"}
+    ]
+  }'
+```
+
+</TabItem>
+<TabItem value="openai" label="OpenAI SDK">
+
+```python showLineNumbers title="per_request_openai_sdk.py"
+from openai import OpenAI
+
+client = OpenAI(base_url="http://localhost:4000", api_key="sk-...")
+
+response = client.chat.completions.create(
+    model="claude-sonnet",
+    messages=[
+        {"role": "system", "content": "<long, stable instructions>"},
+        {"role": "user", "content": "What are the key terms?"},
+    ],
+    extra_body={
+        "cache_control_injection_points": [
+            {"location": "message", "role": "system", "control": {"type": "ephemeral", "ttl": "1h"}},
+        ]
+    },
+)
+```
+
+</TabItem>
+<TabItem value="anthropic" label="Anthropic SDK /v1/messages">
+
+```python showLineNumbers title="per_request_anthropic_sdk.py"
+from anthropic import Anthropic
+
+client = Anthropic(base_url="http://localhost:4000", api_key="sk-...")
+
+response = client.messages.create(
+    model="claude-sonnet",
+    max_tokens=1024,
+    system="<long, stable instructions>",
+    messages=[{"role": "user", "content": "What are the key terms?"}],
+    extra_body={
+        "cache_control_injection_points": [
+            {"location": "message", "role": "system", "control": {"type": "ephemeral", "ttl": "1h"}},
+        ]
+    },
+)
+```
 
 </TabItem>
 </Tabs>
