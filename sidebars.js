@@ -753,6 +753,7 @@ const sidebars = {
             "proxy/access_management/inheritance",
             "proxy/access_management/llm",
             "proxy/access_management/mcp",
+            "proxy/access_management/roles",
             "proxy/access_management/agents",
           ],
         },
@@ -1198,6 +1199,7 @@ const sidebars = {
           items: [
             "mcp_control",
             "mcp_grant_access",
+            { type: "ref", id: "proxy/access_management/roles", label: "Admin roles for MCP", className: "sidebar-xlink" },
             "mcp_client_allowlist",
             "mcp_public_internet",
             "proxy/tool_policies",
