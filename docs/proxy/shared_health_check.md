@@ -11,9 +11,11 @@ When running multiple LiteLLM proxy pods (e.g., in Kubernetes), each pod typical
 - **Redundant monitoring/logging noise**
 - **Inefficient resource usage**
 
+Shared health checks are on by default once `background_health_checks: true` is set. Pods coordinate through Redis when the [coordination Redis](./coordination_redis) is configured, and through the proxy's Postgres database when it is not. With neither, every pod runs its own checks as before. Set `use_shared_health_check: false` to go back to independent checks on every pod.
+
 The shared health check state feature solves this by:
 
-- **Coordinating health checks** across pods using Redis
+- **Coordinating health checks** across pods using Redis, or Postgres when Redis is absent
 - **Caching results** with configurable TTL
 - **Using distributed locks** to ensure only one pod runs health checks at a time
 - **Allowing other pods** to read cached results instead of running redundant checks
@@ -32,29 +34,33 @@ After running health checks:
 - Other pods can read these cached results
 - Cache includes timestamp and pod ID for tracking
 
-### 3. Fallback Behavior
-If Redis is unavailable or cache is expired:
+### 3. Coordination Through Postgres
+Without Redis, pods coordinate through the database:
+- One pod claims each `health_check_interval` and runs the health checks
+- It saves the healthy and unhealthy results to the database
+- The other pods read those results instead of calling the provider
+- A pod still checks any deployment of its own that the saved results do not cover
+
+### 4. Fallback Behavior
+If Redis is unavailable, the cache is expired, or the saved results cannot be read from Postgres:
 - Pods fall back to running health checks locally
 - System continues to function normally
 
 ## Configuration
 
-### Enable Shared Health Check
+### Shared Health Check
 
-Add to your `proxy_config.yaml`:
+`use_shared_health_check` defaults to `true`, so this config shares health checks with or without the `coordination_redis` block:
 
 ```yaml
 general_settings:
   # Enable background health checks (required)
   background_health_checks: true
   
-  # Enable shared health check state across pods
-  use_shared_health_check: true
-  
   # Health check interval (seconds)
   health_check_interval: 300  # 5 minutes
 
-  # Redis configuration (required for shared health check)
+  # Optional. Without it, pods coordinate through the Postgres database
   coordination_redis:
     host: your-redis-host
     port: 6379
@@ -65,7 +71,7 @@ Shared health checks run on the proxy's [coordination Redis](./coordination_redi
 
 ### Environment Variables
 
-The feature itself is enabled only via `general_settings.use_shared_health_check` in the config file; there is no environment variable for it. The cache and lock TTLs can be tuned with environment variables:
+The feature is turned off only via `general_settings.use_shared_health_check: false` in the config file; there is no environment variable for it. The cache and lock TTLs can be tuned with environment variables:
 
 ```bash
 # Health check TTL (seconds)
@@ -77,9 +83,21 @@ export DEFAULT_SHARED_HEALTH_CHECK_LOCK_TTL=60
 
 ## Requirements
 
-- **Redis**: Required for shared state coordination. See [Coordination Redis](./coordination_redis)
+- **Redis or Postgres**: One of them is required for shared state coordination. See [Coordination Redis](./coordination_redis)
 - **Background Health Checks**: Must be enabled (`background_health_checks: true`)
 - **Multiple Pods**: Most beneficial with 2+ proxy instances
+
+## Cooldowns With `enable_health_check_routing`
+
+When `enable_health_check_routing` is on, a failed health check counts toward `allowed_fails` (or the matching `allowed_fails_policy` limit), and the deployment cools down once the limit is passed. With independent checks every worker of every pod adds one failure per interval. With shared checks there is one real probe per interval, so it counts as one failure. This has two effects.
+
+A single failed probe no longer cools down a healthy deployment, because one blip is counted once and not once per worker.
+
+A provider that keeps failing its health checks cools down later. It takes more failed intervals than `allowed_fails` to start a cooldown from health checks alone. In one test with 4 workers, a shared router Redis, a 30 second interval, and `allowed_fails: 3`, the cooldown started after about 90 seconds, where independent checks took about 2 seconds. Failed user requests still count toward the limit, so a provider that fails real traffic cools down as fast as before.
+
+Two setups can stop health checks from starting a cooldown at all. The failure count expires after `cooldown_time`, so when `cooldown_time` is shorter than `health_check_interval` the count resets before the next check. Keep `cooldown_time` well above `health_check_interval` so that failures from several intervals add up. Pods that share one Postgres database but each have their own router Redis also keep separate counts, and only the pod that ran the check counts the failure. Point every pod at the same router Redis, or use independent checks.
+
+If you rely on health checks to take a failing provider out of rotation quickly, set `use_shared_health_check: false`. Every pod then probes every deployment each interval, which costs more on paid models such as image generation.
 
 ## API Endpoints
 
@@ -140,8 +158,8 @@ DEBUG: Using cached health check results
 **Symptoms**: Each pod still runs independent health checks
 
 **Solutions**:
-- Verify Redis is configured and accessible
-- Check that `use_shared_health_check: true` is set
+- Verify Redis or the Postgres database is configured and accessible
+- Check that `use_shared_health_check: false` is not set
 - Ensure `background_health_checks: true` is enabled
 - Check Redis connectivity in logs
 
@@ -278,11 +296,10 @@ spec:
 
 ### From Independent Health Checks
 
-1. **Enable Redis**: Ensure Redis is configured and accessible
+1. **Connect Redis or Postgres**: Ensure one of them is configured and accessible
 2. **Enable Background Health Checks**: Set `background_health_checks: true`
-3. **Enable Shared Health Check**: Set `use_shared_health_check: true`
-4. **Deploy**: Update your proxy configuration
-5. **Monitor**: Check `/health/shared-status` endpoint
+3. **Deploy**: Update your proxy configuration
+4. **Monitor**: Check `/health/shared-status` endpoint
 
 ### Rollback
 
