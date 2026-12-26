@@ -2339,6 +2339,7 @@ const providersSidebar = {
     "providers/oathbreaker",
     "providers/oci",
     "providers/openinfer",
+    "providers/outerlabs",
     "providers/ovhcloud",
     { type: "category", label: "Perplexity AI", className: "sidebar-provider", link: { type: "doc", id: "providers/perplexity" }, items: [
       "providers/perplexity_embedding",
