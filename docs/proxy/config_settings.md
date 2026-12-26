@@ -999,6 +999,8 @@ Size for the total number of waiting requests across deployments and workers. Te
 | OPENAI_PROJECT | OpenAI project ID sent on OpenAI requests, equivalent to passing `project`
 | OPENINFER_API_BASE | Base URL for OpenInfer. Default is https://api.openinfer.ai/v1
 | OPENINFER_API_KEY | API key for OpenInfer
+| OPENZOO_API_BASE | Base URL for OpenZoo. Default is http://localhost:8402/v1, the local `npx openzoo` proxy. The hosted https://api.openzoo.fun/v1 needs an ozk_live_ subscription key
+| OPENZOO_API_KEY | API key for OpenZoo. Any non-empty value works with the local proxy, which ignores it and pays per call over x402. Must be an ozk_live_ subscription key when OPENZOO_API_BASE is the hosted endpoint
 | OR_API_KEY | API key for OpenRouter, read after `OPENROUTER_API_KEY`
 | OVHCLOUD_API_BASE | Base URL for OVHcloud AI Endpoints
 | PARALLEL_AI_API_BASE | Base URL for the Parallel AI search provider
