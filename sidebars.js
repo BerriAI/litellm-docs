@@ -356,6 +356,7 @@ const sidebars = {
           { type: "doc", id: "proxy/guardrails/llm_as_a_judge", customProps: { icon: "/img/brand/litellm-monogram-blue.svg" } },
           { type: "doc", id: "proxy/guardrails/microsoft_agent_365", customProps: { icon: "/img/integrations/microsoft.png" } },
           { type: "doc", id: "proxy/guardrails/microsoft_purview", customProps: { icon: "/img/integrations/microsoft.png" } },
+          { type: "doc", id: "proxy/guardrails/mint_security", customProps: { icon: "/img/integrations/mint_security.png" } },
           { type: "doc", id: "proxy/guardrails/model_armor", customProps: { icon: "/img/integrations/google.png" } },
           { type: "doc", id: "proxy/guardrails/noma_security", customProps: { icon: "/img/integrations/noma.png" } },
           { type: "doc", id: "proxy/guardrails/dynamoai", customProps: { icon: "/img/integrations/dynamoai.png" } },
