@@ -9,6 +9,8 @@ import TabItem from '@theme/TabItem';
 
 # TrustedRouter
 
+{/* keep-version-note */}
+
 TrustedRouter exposes an OpenAI-compatible API. In LiteLLM, call it with the `openai/` provider prefix and set `api_base` to `https://api.trustedrouter.com/v1`.
 
 | Property | Details |

@@ -38,7 +38,7 @@ Fable 5 is Anthropic's first publicly available Mythos-class model, priced at 2x
 
 Fable 5 requires a data sharing opt-in on some clouds; prompts are shared with Anthropic and retained for up to 30 days.
 
-- **Bedrock**: set your account's data retention mode to `provider_data_share`, and invoke through an inference profile (`us.`, `eu.`, or `global.` prefix); direct model ID invocation is not supported.
+- **Bedrock**: set your account's data retention mode to `aws_review` (the legacy `provider_data_share` mode also works; see [Data retention mode for newer Claude models](/docs/providers/bedrock#data-retention-mode-for-newer-claude-models)), and invoke through an inference profile (`us.`, `eu.`, or `global.` prefix); direct model ID invocation is not supported.
 - **Vertex AI**: enable Anthropic data sharing for your project and accept the Fable 5 terms in Model Garden.
 - **Azure AI Foundry**: create a `claude-fable-5` deployment; the model's TPM quota meter starts at 0 on some subscriptions, so you may need a quota request first.
 

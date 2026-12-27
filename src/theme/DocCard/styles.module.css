@@ -45,6 +45,10 @@
   filter: invert(1);
 }
 
+:global([data-theme='dark']) .cardLogo[src$="litellm-monogram-blue.svg"] {
+  filter: brightness(0) invert(1);
+}
+
 .cardDescription {
   font-size: 0.8rem;
 }

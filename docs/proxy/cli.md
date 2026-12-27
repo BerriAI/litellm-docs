@@ -1,3 +1,7 @@
+---
+displayed_sidebar: tutorialSidebar
+---
+
 # CLI Arguments
 
 This page documents all command-line interface (CLI) arguments available for the LiteLLM proxy server.
@@ -64,7 +68,8 @@ This page documents all command-line interface (CLI) arguments available for the
 ### --keepalive_timeout
    - **Default:** `None`
    - **Type:** `int`
-   - Set the uvicorn keepalive timeout in seconds (uvicorn timeout_keep_alive parameter).
+   - Set the uvicorn keepalive timeout in seconds (uvicorn timeout_keep_alive parameter). Uvicorn's default is 5 seconds. Behind a load balancer that reuses connections, set it above the load balancer's idle timeout, see [Keepalive timeout](./server_tuning.md#keepalive-timeout).
+   - `--run_gunicorn` ignores it, and its workers keep Gunicorn's 2-second keep-alive.
    - **Usage:** 
      ```shell
      litellm --keepalive_timeout 30
@@ -74,6 +79,32 @@ This page documents all command-line interface (CLI) arguments available for the
     export KEEPALIVE_TIMEOUT=30
     litellm
     ```
+
+### --log_pipelined_requests
+
+This boolean is off by default. Set `--log_pipelined_requests` or `LOG_PIPELINED_REQUESTS=True` to log a warning when a new HTTP/1.1 request arrives on a connection prior to the previous response having finished. The proxy will keep the connection open and process the requests in order. If you enable both logging and resetting, [`--reset_pipelined_requests`](#--reset_pipelined_requests) takes precedence.
+
+### --reset_pipelined_requests
+
+This boolean is off by default. `--reset_pipelined_requests` or `RESET_PIPELINED_REQUESTS=True` can be set to reset the connection when a new request comes in prior to the previous response having finished. The proxy will log a warning with the peer address for each such reset. Clients that are intentionally pipelining their requests will also get resets. Clients can of course still reuse the connection after each response has finished.
+
+See [Pipelined requests](./server_tuning.md#pipelined-requests) for supported servers.
+
+### --max_request_header_size
+
+Defaults to `16384` bytes (16 KiB). Accepts a positive integer, set through `--max_request_header_size` or the `MAX_REQUEST_HEADER_SIZE` environment variable. An explicit CLI value takes precedence over the environment variable.
+
+```shell
+litellm --config config.yaml --max_request_header_size 131072
+```
+
+```shell
+MAX_REQUEST_HEADER_SIZE=131072 litellm --config config.yaml --run_gunicorn
+```
+
+Applies when the default Uvicorn server or the Uvicorn workers under `--run_gunicorn` use h11. Setting the CLI flag or environment variable preserves Uvicorn's automatic parser selection. When httptools is installed, Uvicorn normally selects it and ignores this setting. When h11 is selected, its default buffer is 16 KiB and this setting changes that buffer. Ignored under `--run_hypercorn` and `--run_granian`.
+
+This sets Uvicorn's `h11_max_incomplete_event_size`, the number of bytes buffered for an incomplete HTTP event. [Uvicorn documents its default as 16384 bytes](https://uvicorn.dev/settings/#implementation). It is not a strict limit on the total size of every complete header block. A large header block can pass when it arrives in one read but return `400 Invalid HTTP request received.` when it arrives in segments or TLS records. Raise this value if an upstream gateway adds large identity headers. It does not change limits enforced by that gateway.
 
 ### --timeout_worker_healthcheck
    - **Default:** `None` (uvicorn's own default of 5 seconds applies)
@@ -96,6 +127,7 @@ This page documents all command-line interface (CLI) arguments available for the
    - **Type:** `int`
    - Recycle each worker after it has served this many HTTP requests, health probes included. This is useful for mitigating memory growth over time.
    - Only safe with `--num_workers` 2 or more. With a single worker the whole proxy stops serving when the limit is hit: Uvicorn exits the process and Gunicorn accepts no connections until the replacement worker has booted. The proxy prints a warning at startup in that case.
+   - Each recycle drops requests behind a keep-alive reverse proxy, and from v1.108.0 cancels requests still running after `GRACEFUL_SHUTDOWN_TIMEOUT`. Use it only as a last resort for memory growth, see [Recycle workers](./server_tuning.md#recycle-workers).
    - For uvicorn: maps to `limit_max_requests`
    - For gunicorn: maps to `max_requests`
    - **Usage:** 
@@ -446,7 +478,7 @@ A read replica takes the same key under `database.reader`, and it requires the w
 ### --check_migrations_against_existing_data
    - **Default:** `False`
    - **Type:** `bool` (Flag)
-   - Dry-run this version's pending migrations on `DATABASE_URL`: the real SQL runs inside one transaction that is rolled back, so PostgreSQL reports the row or schema that would make the upgrade fail, then exit. Exit code 0 lists each migration with its duration, 2 prints PostgreSQL's error. Holds the same locks the upgrade will, so run it off-peak. Requires `DATABASE_URL`. See the [Upgrade Guide](./upgrade_guide.md#dry-run-the-migrations-before-the-upgrade).
+   - Dry-run this version's pending migrations on `DATABASE_URL`: the real SQL runs inside one transaction that is rolled back, so PostgreSQL reports the row or schema that would make the upgrade fail, then exit. Exit code 0 lists each migration with its duration, 2 prints PostgreSQL's error. Holds the same locks the upgrade will, so run it off-peak. Requires `DATABASE_URL`. See the [Database Migrations](./database_migrations.md#dry-run-the-migrations-before-the-upgrade).
    - **Usage:**
      ```shell
      litellm --check_migrations_against_existing_data
@@ -485,7 +517,7 @@ A read replica takes the same key under `database.reader`, and it requires the w
 ### --local
    - **Default:** `False`
    - **Type:** `bool` (Flag)
-   - For local debugging purposes.
+   - No-op flag kept for backwards compatibility.
    - **Usage:** 
      ```shell
      litellm --local
@@ -495,16 +527,26 @@ A read replica takes the same key under `database.reader`, and it requires the w
 
 ### --test
    - **Type:** `bool` (Flag)
-   - Proxy chat completions URL to make a test request to.
+   - Sends test requests to a proxy that's already running at `http://<--host>:<--port>` (defaults to `http://0.0.0.0:4000` or to `HOST` and `PORT` if those are set in the environment variables), so pass the same `--port` that your proxy is listening on.
+   - Works this way <SinceVersion v="1.113.0" />, first in the `v1.113.0-dev.1` prerelease. From v1.61.17 onwards until then, the 1.108 LTS line included, `litellm --test` stops with `ValueError: Invalid test value`.
+   - Sends `Authorization: Bearer $LITELLM_MASTER_KEY` only if `--host` is local (i.e. `localhost`, a loopback address such as `127.0.0.1`, or `0.0.0.0`). Any other host gets a placeholder key, so a proxy with a master key will give a 401 as it does when `LITELLM_MASTER_KEY` is unset.
+   - Without `--model`, it calls `GET /v1/models?return_wildcard_routes=true` and picks the first model the proxy lists by name (before any wildcard route), skipping any models listed with a mode other than chat or responses (e.g. embedding) and preferring one that isn't past its deprecation date in LiteLLM's model cost map. If the proxy lists no chat model by name at all (e.g. with a wildcard-only config like `model_name: openai/*`), it just exits with `lists no chat model by name, pass one with --model`. With `--model <name>` it just skips that call and uses the model you pass. A name containing `ollama` without `--api_base` also starts `ollama serve` in the background first.
+   - It then sends that model a chat completion (`POST /chat/completions`), a streaming chat completion (same route with `stream: true`), and a text completion (`POST /completions`), and prints each response.
    - **Usage:** 
      ```shell
-     litellm --test
+     export LITELLM_MASTER_KEY=sk-your-key
+     litellm --test --port 4000
+     ```
+   - **Usage with a wildcard-only proxy:**
+     ```shell
+     export LITELLM_MASTER_KEY=sk-your-key
+     litellm --test --port 4000 --model openai/{{openai_small}}
      ```
 
 ### --test_async
    - **Default:** `False`
    - **Type:** `bool` (Flag)
-   - Calls async endpoints `/queue/requests` and `/queue/response`.
+   - No-op flag retained for backwards compatibility. The CLI simply ignores it, so `litellm --test_async` starts a proxy just like plain `litellm`.
    - **Usage:** 
      ```shell
      litellm --test_async
@@ -513,7 +555,7 @@ A read replica takes the same key under `database.reader`, and it requires the w
 ### --num_requests
    - **Default:** `10`
    - **Type:** `int`
-   - Number of requests to hit async endpoint with (used with `--test_async`).
+   - No-op option retained for backward compatibility. The CLI simply ignores it.
    - **Usage:** 
      ```shell
      litellm --test_async --num_requests 100
@@ -521,10 +563,13 @@ A read replica takes the same key under `database.reader`, and it requires the w
 
 ### --health
    - **Type:** `bool` (Flag)
-   - Runs a health check on all models in config.yaml.
+   - Calls `GET /health` on a proxy that's already running at `http://<--host>:<--port>`, with the same defaults and key rule as `--test`, and prints out the JSON response with `healthy_endpoints`, `unhealthy_endpoints`, `healthy_count`, and `unhealthy_count`. It reports on the models the running proxy serves and it doesn't read config.yaml at all. [Model health from the API](./health.md#model-health-from-the-api) will say when that check makes a real request to each model.
+   - Sends the key <SinceVersion v="1.113.0" /> (first in the `v1.113.0-dev.1` prerelease). The earlier releases (the 1.108 LTS line included) send no key, so a proxy with a master key answers 401.
+   - On v1.113.0 and later with the `openai` package at 3.x (i.e. what a fresh `pip install` or `uv tool install` picks up), `litellm --health` crashes with `TypeError: 'Timeout' object cannot be interpreted as an integer` prior to sending anything. The Docker image is not affected. The workaround is to run `pip install 'openai<3'` in the same environment, or for a `uv tool install`, re-install the same version with `uv tool install --force 'litellm[proxy]==X.Y.Z' --with 'openai<3'` where `X.Y.Z` is the version that `litellm --version` prints.
    - **Usage:** 
      ```shell
-     litellm --health
+     export LITELLM_MASTER_KEY=sk-your-key
+     litellm --health --port 4000
      ```
 
 ## Other Options

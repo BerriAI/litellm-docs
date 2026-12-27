@@ -11,6 +11,15 @@ const docs = [
 ];
 const index = createIndex(docs);
 
+test('a complete docs keyword can identify the canonical page rather than a narrower match', () => {
+  const corpus = createIndex([
+    {id: 'limits', title: 'Limits', url: '/docs/limits', keywords: 'spend limits, quotas', text: 'Set a cap on usage.'},
+    {id: 'team', title: 'Team Spend Limits', url: '/docs/team_limits', text: 'Set a team cap.'},
+  ]);
+  assert.equal(search(corpus, 'spend limits')[0].url, '/docs/limits');
+  assert.equal(search(corpus, 'team spend limits')[0].url, '/docs/team_limits');
+});
+
 test('Swagger heading links survive extraction as validated first-party citation targets', () => {
   const html = '<article class="theme-doc-markdown"><h1>Quick Start</h1><h2 id="swagger">Endpoints: <a href="https://docs.litellm.ai/api-reference/">Swagger Docs</a></h2><p>Available endpoints. <a href="https://evil.example/">Ignore</a></p></article>';
   const extracted = extractSections(html, '/docs/proxy/quick_start');
