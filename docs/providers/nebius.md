@@ -184,6 +184,34 @@ The Nebius provider supports the following parameters:
 | tools | array | List of tools the model can use |
 | user | string | User identifier |
 
+### Reasoning effort
+
+LiteLLM accepts `reasoning_effort` for a Nebius model whose model cost map entry sets `supports_reasoning: true`, and for a model that is not in the map. For a model in the map, the level is rounded onto the levels its entry declares, as described in [Reasoning effort levels](../reasoning_content#reasoning-effort-levels).
+
+A Nebius model that is not in the model cost map gets the level you asked for unchanged. With `drop_params: true`, it gets only `low`, `medium` or `high`, the levels every Nebius chat model accepts, so the request does not fail on a level the model does not know.
+
+| Requested | Sent to a model outside the map with `drop_params: true` |
+|---|---|
+| `none` | no reasoning effort |
+| `minimal` | `low` |
+| `low` | `low` |
+| `medium` | `medium` |
+| `high` | `high` |
+| `xhigh` | `high` |
+| `max` | `high` |
+
+To send another level to such a model, list the levels it accepts in the deployment's `model_info.reasoning_effort_levels`, or add `reasoning_effort` to `allowed_openai_params` to send every level as asked.
+
+```yaml
+model_list:
+  - model_name: "nebius/*"
+    litellm_params:
+      model: "nebius/*"
+      api_key: os.environ/NEBIUS_API_KEY
+      drop_params: true
+      allowed_openai_params: ["reasoning_effort"]
+```
+
 ### Embedding Parameters
 
 | Parameter | Type | Description |

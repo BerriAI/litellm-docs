@@ -36,10 +36,10 @@ Every model that a pattern or access group entry covers draws from that entry's 
 | Scope | Where to set `model_max_budget` |
 | --- | --- |
 | Virtual key | `/key/generate` or `/key/update`, or the row its `budget_id` points at when the key sets none of its own |
-| Internal user <SinceVersion v="1.99.0" /> | `/user/new` or `/user/update` |
+| Internal user <SinceVersion v="1.99.0" /> | `/user/new`, `/user/update`, or `/user/bulk_update` (enforcing the enterprise license check on `/user/update` and `/user/bulk_update` <SinceVersion v="1.114.0" />) |
 | Team <SinceVersion v="1.103.0" /> | `/team/new` or `/team/update`. One counter per entry covers the whole team |
 | Team member <SinceVersion v="1.107.0" /> | `team_member_model_max_budget` on `/team/new` or `/team/update` for every member, or `model_max_budget` on `/team/member_update` for one member, where `{}` puts them back on the team default |
-| Customer <SinceVersion v="1.82.0" /> | The customer's [budget row](./shared_budgets.md) or the [default customer budget](./default_budgets.md). [Customer Management](./customers.md) budgets do not take it |
+| Customer <SinceVersion v="1.82.0" /> | The customer's [budget row](./shared_budgets.md) or the [default customer budget](./default_budgets.md), or `model_max_budget` on `/customer/new` with an enterprise license <SinceVersion v="1.114.0" />. [Customer Management](./customers.md) budgets do not take it |
 | Organization, project, tag <SinceVersion v="1.114.0-rc.1" /> | `/organization/new`, `/organization/update`, `/project/new`, `/project/update`, `/tag/new` or `/tag/update`, or the budget row they point at |
 
 Model access groups, agent sessions and the whole proxy have no per-model cap of their own, though an entry on another scope can name a model access group. [Budget routing](./provider_budget_routing.md) caps a deployment for every caller. The Admin UI edit forms for keys, internal users, teams and team members have a **Per-Model Budgets** section.
