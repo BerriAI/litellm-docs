@@ -19,7 +19,7 @@ LiteLLM can send the conversations your proxy handles to [Corveil](https://corve
 
 ## Prerequisites
 
-You need a Corveil account. Sign in at [corveil.io](https://corveil.io) and create an API key under People & Access, then API Keys. Conversations are credited to the key's owner unless you map people to their own keys (see below).
+You need a Corveil account. Sign in at [corveil.io](https://corveil.io) and create an API key under People & Access, then API Keys. Conversations are credited to the key's owner unless you map people to their own keys (see below). Both kinds of Corveil key work: a gateway-only key, which is the default, and a full-access key. LiteLLM only needs the key to upload conversations, so a gateway-only key is enough.
 
 Message logging must be on for the traffic you want to send. With `turn_off_message_logging` set, the callback skips those requests, since there is no transcript to send.
 
@@ -47,17 +47,17 @@ litellm --config /path/to/config.yaml
 
 ### Setup on the UI
 
-You can enable the callback from the admin UI instead of `config.yaml`. Your deployment must have PostgreSQL connected and `general_settings.store_model_in_db: true` (or `STORE_MODEL_IN_DB=True`) enabled, because the proxy loads settings saved through the UI only when that is on. Open `Settings`, then `Logging & Alerts`, add `Corveil`, and paste your API key. Leave the URL field blank to use `https://corveil.io`. Press **Test** to have the proxy ask Corveil whether it accepts the key. A key or URL changed here is used from the next upload on, without a restart. See the [admin UI docs](https://docs.litellm.ai/docs/proxy/ui) for how to reach these screens.
+You can enable the callback from the admin UI instead of `config.yaml`. Your deployment must have PostgreSQL connected and `general_settings.store_model_in_db: true` (or `STORE_MODEL_IN_DB=True`) enabled, because the proxy loads settings saved through the UI only when that is on. Open `Settings`, then `Logging & Alerts`, add `Corveil`, and paste your API key. Leave the URL field blank to use `https://corveil.io`. Press **Test** to have the proxy ask Corveil whether it accepts the key; the [health endpoint](#verification) returns the answer in full. A key or URL changed here is used from the next upload on, without a restart. See the [admin UI docs](https://docs.litellm.ai/docs/proxy/ui) for how to reach these screens.
 
 ### Environment variables
 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
-| `CORVEIL_API_KEY` | Yes, unless every person is in `CORVEIL_KEYS_BY_EMAIL` | | Corveil API key. Conversations are credited to its owner. Without it, only conversations from people listed in `CORVEIL_KEYS_BY_EMAIL` are sent, and the health check reports the integration as unhealthy |
+| `CORVEIL_API_KEY` | Yes, unless every person is in `CORVEIL_KEYS_BY_EMAIL` | | Corveil API key. Conversations are credited to its owner. Without it, only conversations from people listed in `CORVEIL_KEYS_BY_EMAIL` are sent |
 | `CORVEIL_URL` | No | `https://corveil.io` | Corveil endpoint |
 | `CORVEIL_KEYS_BY_EMAIL` | No | | JSON object of email to Corveil key, such as `{"alice@acme.com": "sk-citadel-..."}`. A conversation made with a LiteLLM virtual key whose user email is listed is sent with that person's own key. Emails match in any case |
 | `CORVEIL_SESSION_IDLE_SECONDS` | No | `900` | Seconds a conversation must be quiet before it is sent |
-| `CORVEIL_MIN_USER_TURNS` | No | `2` | Conversations with fewer messages in the `user` role are not sent. Tool results that a client sends as `user` messages, as Claude Code does, count too |
+| `CORVEIL_MIN_USER_TURNS` | No | `2` | Conversations with fewer messages in the `user` role are not sent. Tool results that a client sends as `user` messages, as Claude Code does, count too. When a session continues after it was sent, only the messages in its new part count (see [below](#a-session-that-continues-after-it-was-sent)) |
 | `CORVEIL_TEAMS` | No | | Comma-separated LiteLLM team ids or aliases. When set, only their traffic is sent |
 | `CORVEIL_MAX_TOOL_RESULT_CHARS` | No | `2000` | Longer tool output is cut when each request is recorded |
 | `CORVEIL_MAX_UPLOAD_BYTES` | No | `8000000` | Gzipped size the callback aims to keep each conversation under. Past it, the oldest middle turns are dropped and the upload is marked as truncated. The opening turn and the last few turns are always kept, so an upload can still be larger than this when those turns alone are |
@@ -76,24 +76,28 @@ Conversations are held in memory until they are sent. Images, files and audio ar
 
 ### A session that continues after it was sent
 
-A conversation is uploaded under an id made from the key and the session id. If the same session sends more requests after its conversation was uploaded, for example after a break longer than `CORVEIL_SESSION_IDLE_SECONDS`, the callback starts a new conversation for it and uploads that one under the same id once it goes quiet. Depending on your Corveil workspace, Corveil does one of two things with that second upload:
+A conversation is uploaded once it has been quiet for `CORVEIL_SESSION_IDLE_SECONDS`. If the same session sends more requests after that, for example after a long break, the callback starts a new part for it and uploads that part once it goes quiet too. Every part has an id of its own, made from the key, the session id and a random suffix, so Corveil keeps all of them.
 
-- It keeps the first transcript and answers that the session was already received. LiteLLM does not retry that answer, so the turns after the break do not reach Corveil.
-- It keeps the second transcript instead of the first, but only if the second upload is larger. A second upload that is not larger is answered as already received.
+- The session appears in Corveil as one agent session per part.
+- Tokens, cost and request counts are never repeated. Each part carries only those of its own requests, so the parts add up to the whole session.
+- Turns can be repeated. A client that resends its history with every request, as Claude Code and chat clients do, repeats the earlier turns in the next part's transcript. A client that sends only its new message does not.
+- `CORVEIL_MIN_USER_TURNS` applies to each part. With a client that sends only its new message, a part with fewer user messages than that is not sent. Set it to `1` to send those too.
 
-The second upload holds the whole conversation only when the client resends its history with every request, as Claude Code and chat clients do. A client that sends only its new message produces a second upload with only the turns after the break, which is either refused or, when it is larger, replaces the first transcript. To keep a session in one upload, set `CORVEIL_SESSION_IDLE_SECONDS` longer than the breaks you expect. Conversations then stay in memory longer and reach Corveil later.
+A request that arrives while the session's earlier part is being uploaded, or is waiting to be retried, starts the next part in the same way. That part is sent however short it is.
+
+To keep a session in one part, set `CORVEIL_SESSION_IDLE_SECONDS` longer than the breaks you expect. Conversations then stay in memory longer and reach Corveil later.
 
 ### More than one worker or proxy instance
 
-Each worker process buffers its own conversations. If requests from one session reach two workers, or two proxy instances behind a load balancer, each holds part of the conversation and uploads it under the same id. Corveil keeps at most one of those uploads, as described above, so the rest of the conversation is lost. Run one worker per proxy instance, and with more than one instance, route all of a session's requests to the same instance, for example by routing each virtual key to one instance.
+Each worker process buffers its own conversations. If requests from one session reach two workers, or two proxy instances behind a load balancer, each uploads the requests it handled as a part of its own. Nothing is overwritten and the usage still adds up, but the session appears in Corveil as several agent sessions, and `CORVEIL_MIN_USER_TURNS` applies to each. To keep sessions whole, run one worker per proxy instance, and with more than one instance, route all of a session's requests to the same instance, for example by routing each virtual key to one instance.
 
 ## Delivery
 
-An upload that Corveil accepts, has already received, or refuses outright (a bad key, or an upload over Corveil's size limit, for example) is not retried. A server error or a network failure is retried with backoff, up to five attempts. When the proxy stops normally, conversations that are still buffered are sent before it exits, in one attempt each with a 10-second timeout. A proxy that is killed outright, such as a container stopped past its grace period, loses the conversations it still holds.
+An upload that Corveil accepts, has already received, or refuses outright (a bad key, or an upload over Corveil's size limit, for example) is not retried. A server error or a network failure is retried with backoff, up to five attempts. Every attempt sends the same turns under the same id, so when an upload arrived but its answer was lost, Corveil answers the retry as already received and stores nothing twice. When the proxy stops normally, conversations that are still buffered are sent before it exits, in one attempt each with a 10-second timeout. A proxy that is killed outright, such as a container stopped past its grace period, loses the conversations it still holds.
 
 ## Verification
 
-To check the key, call the health endpoint as a proxy admin. It asks Corveil whether it accepts `CORVEIL_API_KEY` and sends no conversation. Keys in `CORVEIL_KEYS_BY_EMAIL` are not checked:
+To check the key, call the health endpoint as a proxy admin. It asks Corveil whether it accepts `CORVEIL_API_KEY`, by listing models with it, and sends no conversation. A key that is wrong, revoked or expired is reported as unhealthy:
 
 ```bash
 curl -s 'http://0.0.0.0:4000/health/services?service=corveil' \
@@ -102,6 +106,12 @@ curl -s 'http://0.0.0.0:4000/health/services?service=corveil' \
 
 ```json
 {"status": "healthy", "message": "Corveil is healthy"}
+```
+
+Keys in `CORVEIL_KEYS_BY_EMAIL` are never checked. When they are the only keys configured, the endpoint checks that Corveil can be reached and says so:
+
+```json
+{"status": "healthy", "message": "Corveil at https://corveil.io is reachable. Only per-email keys are configured (CORVEIL_KEYS_BY_EMAIL), and they are not checked"}
 ```
 
 To see what would be sent without sending it, start the proxy in dry-run mode with a short idle period:
@@ -132,12 +142,12 @@ curl -s http://0.0.0.0:4000/v1/chat/completions \
 Within 75 seconds of the last request (60 seconds of quiet, then the next check; the callback checks for quiet conversations every quarter of the idle period, at least every 5 and at most every 60 seconds), the proxy logs a line like this, and nothing leaves your network:
 
 ```log
-corveil: dry run, would send conversation 7f3c... (LiteLLM user alice@acme.com): 4 turns, 48210 tokens, cost $0.3127 as LiteLLM reports it, 8312 bytes gzipped, {...}
+corveil: dry run, would send conversation 7f3c...-9b1e04d27a6c (LiteLLM user alice@acme.com): 4 turns, 48210 tokens, cost $0.3127 as LiteLLM reports it, 8312 bytes gzipped, {...}
 ```
 
 A request without a session id logs `corveil: requests that name no session are not sent to Corveil` instead, and a conversation with fewer than `CORVEIL_MIN_USER_TURNS` user messages logs nothing.
 
-Remove `CORVEIL_DRY_RUN` to start sending. Each upload logs `corveil: sent conversation <id> (<n> turns)`, where `<id>` is a hash of the key and the session id, and the conversation appears in Corveil as an agent session named after the person who made it.
+Remove `CORVEIL_DRY_RUN` to start sending. Each upload logs `corveil: sent conversation <id> (<n> turns)`, where `<id>` is a hash of the key and the session id followed by a random suffix, such as `34e5a03ef917f06a406fe6bd53eb0e80-9b1e04d27a6c`. Parts of one session share the hash and differ in the suffix. The conversation appears in Corveil as an agent session named after the person who made it.
 
 ## Related links
 
