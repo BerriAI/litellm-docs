@@ -1,6 +1,6 @@
 # agentverify
 
-[agentverify](https://github.com/simukappu/agentverify) is an open-source pytest plugin for regression-testing AI agents. It records the `litellm.completion` / `acompletion` calls an agent makes, streamed or not, together with its tool calls, into a YAML cassette once, then replays them on every test run with no model calls and no API keys. Assertions check the tool call sequence, whether a step used the previous tool result, and token budgets.
+[agentverify](https://github.com/simukappu/agentverify) is an open-source pytest plugin to test, measure, and verify AI agents. It records the `litellm.completion` / `acompletion` calls an agent makes, streamed or not, together with its tool calls, into a YAML cassette once, then replays them on every test run with no model calls and no API keys. Assertions check the tool call sequence, whether a step used the previous tool result, and token budgets. The same tests run against the live model to measure pass rates and cost per task (priced from LiteLLM's model table), and runs can be checked against rules about order and timing.
 
 ```python
 import asyncio
@@ -24,7 +24,7 @@ def test_answer_uses_the_weather_tool(cassette):
     assert_cost(result, max_tokens=2000)
 ```
 
-Record once with `pytest --cassette-mode=record`, then run `pytest` to replay. A changed prompt or tool schema fails the replay with a diff.
+Record once with `pytest --cassette-mode=record`, then replay in CI with `pytest --cassette-mode=replay`, which fails on a missing cassette instead of calling the API. A changed prompt or tool schema fails the replay with a diff.
 
 - [GitHub](https://github.com/simukappu/agentverify)
 - [PyPI](https://pypi.org/project/agentverify/)
