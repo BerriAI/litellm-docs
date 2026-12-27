@@ -21,7 +21,7 @@ Both variants are listed as DeepSeek V4.1 Flash 1214. Version pinning is unconfi
 
 ## Send a chat completion
 
-Check [eligibility and rates](https://antirefusal.com/en/pricing#regions) and [top-up availability](https://antirefusal.com/en/status). Set `ANTI_REFUSAL_API_KEY` in your environment and install the SDK with `python -m pip install litellm`. Each Python example sends one paid request.
+Check [eligibility and rates](https://antirefusal.com/en/pricing#regions) and [top-up availability](https://antirefusal.com/en/status). Set `ANTI_REFUSAL_API_KEY` in your environment and install the SDK with `python -m pip install litellm`. Each example sends one request and uses unexpired trial credit before purchased credit. Before your first top-up, use the first example and check the [trial conditions](https://antirefusal.com/en/trial-terms).
 
 ```python
 import os
@@ -44,7 +44,7 @@ The `openai/` prefix selects the request format. The provider receives the bare 
 
 ## Stream the reply and read usage
 
-Set `stream_options={"include_usage": True}` to request usage in the final chunk. That chunk can have an empty `choices` array.
+The Original model below requires a top-up. Set `stream_options={"include_usage": True}` to request usage in the final chunk. That chunk can have an empty `choices` array.
 
 ```python
 import os
@@ -70,6 +70,6 @@ for chunk in stream:
 
 ## Check the charge
 
-The [model catalog](https://antirefusal.com/models.json) lists $0.075 per million input tokens, including cached tokens, and $0.37 per million output tokens, including reasoning. Rates checked December 21, 2026. Both models use these rates.
+The [model catalog](https://antirefusal.com/models.json) lists $0.075 per million input tokens, including cached tokens, and $0.15 per million output tokens for Abliterated or $0.37 for Original, including reasoning. Rates effective December 26, 2026.
 
-For 1,000 prompt tokens and 100 completion tokens, the estimate is $0.000112. The prompt total already includes cache reads. Use the account's usage history for the actual charge, especially if the connection drops before the last chunk. See the [API reference](https://antirefusal.com/en/docs) for response fields and errors.
+For 1,000 prompt tokens and 100 completion tokens, the estimate is $0.000090 for Abliterated and $0.000112 for Original. The prompt total already includes cache reads. Use the account's usage history for the actual charge, especially if the connection drops before the last chunk. See the [API reference](https://antirefusal.com/en/docs) for response fields and errors.
