@@ -258,14 +258,14 @@ When empty, the standard private ranges are used (`10.0.0.0/8`, `172.16.0.0/12`,
 
 ### Behind a Reverse Proxy
 
-If LiteLLM runs behind a load balancer or another proxy, tell it to read the caller's address from `X-Forwarded-For`, and which proxies to trust:
+If LiteLLM runs behind a load balancer or another proxy, tell it how to find the real caller in `X-Forwarded-For`:
 
 ```yaml title="config.yaml" showLineNumbers
 general_settings:
   use_x_forwarded_for: true
-  mcp_trusted_proxy_ranges:       # your proxies' addresses
+  mcp_trusted_proxy_ranges:       # addresses that connect directly to LiteLLM
     - "10.0.1.0/24"
-  mcp_xff_num_trusted_hops: 1     # optional: how many proxies add to X-Forwarded-For
+  mcp_xff_num_trusted_hops: 1     # proxies in front of LiteLLM that add to X-Forwarded-For
 ```
 
 Each proxy adds the address it received the request from to the end of the header, so LiteLLM counts `mcp_xff_num_trusted_hops` addresses from the right:
@@ -275,26 +275,11 @@ Each proxy adds the address it received the request from to the end of the heade
 | Caller → load balancer → LiteLLM | `<caller>` | `1` |
 | Caller → CDN → load balancer → LiteLLM | `<caller>, <CDN>` | `2` |
 
+:::warning[Set `mcp_xff_num_trusted_hops`]
+
+When it isn't set, LiteLLM uses the **first** address in the header. If your proxy adds to the header a caller sent instead of replacing it, a caller can put an internal address first and reach servers with `available_on_public_internet: false`.
+
 Count only the proxies that add an address to the header, and use the exact number. If it's too high, LiteLLM can read an address the caller sent. If it's too low, LiteLLM reads one of your proxies' addresses instead of the caller's. If the header has fewer addresses than this number, the caller is treated as external.
-
-#### When `mcp_xff_num_trusted_hops` isn't set
-
-A caller is internal only if the first address in the header is internal, and every address after it is internal or in `mcp_trusted_proxy_ranges`. With the config above and no hop count:
-
-| Header LiteLLM receives | Caller is |
-|---|---|
-| `10.1.2.3` | Internal |
-| `10.1.2.3, 10.0.1.5` | Internal |
-| `203.0.113.9` | External |
-| `10.1.2.3, 203.0.113.9` | External, because `203.0.113.9` isn't internal or one of your proxies |
-
-:::warning[Upgrading from v1.116 or earlier]
-
-Earlier versions only checked the first address. After upgrading, internal callers who come through a proxy that isn't in `mcp_trusted_proxy_ranges` or your internal ranges can no longer reach servers with `available_on_public_internet: false`. LiteLLM logs `Treating an MCP caller as external` with that proxy's address.
-
-To fix it, add the proxy's address to `mcp_trusted_proxy_ranges`, or set `mcp_xff_num_trusted_hops`. You can do either before you upgrade.
-
-If a proxy writes its addresses with a port, like `10.0.1.5:4433`, they can't match a range, so set `mcp_xff_num_trusted_hops` instead.
 
 :::
 
