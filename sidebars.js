@@ -2347,6 +2347,7 @@ const providersSidebar = {
     "providers/predibase",
     "providers/prism",
     "providers/publicai",
+    "providers/qubrid",
     "providers/qwencloud",
     "providers/ragflow",
     "providers/recraft",
