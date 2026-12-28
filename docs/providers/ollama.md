@@ -1,14 +1,14 @@
 ---
 title: "Ollama with LiteLLM: OpenAI-Compatible API"
 sidebar_label: "Ollama"
-description: "Call local Ollama models through LiteLLM with the ollama_chat/ prefix from the Python SDK or AI Gateway. Stream, use JSON mode, call tools and send images."
+description: "Call local Ollama models or Ollama Cloud through LiteLLM with the ollama_chat/ prefix. Stream, use JSON mode, call tools and send images."
 ---
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
 # Ollama 
-LiteLLM supports all models from [Ollama](https://github.com/ollama/ollama)
+LiteLLM supports local models from [Ollama](https://github.com/ollama/ollama) and hosted models from [Ollama Cloud](https://docs.ollama.com/cloud).
 
 <a target="_blank" href="https://colab.research.google.com/github/BerriAI/litellm/blob/89a6b5fbb26b632ef0faf633b0d3cf317d73deaa/cookbook/liteLLM_Ollama.ipynb">
   <img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"/>
@@ -21,7 +21,7 @@ We recommend using [ollama_chat](#using-ollama-apichat) for better responses.
 :::
 
 ## Pre-requisites
-Ensure you have your ollama server running
+For local models, ensure you have your Ollama server running. [Ollama Cloud](#ollama-cloud) requests do not require a local Ollama installation or server.
 
 ## Example usage
 ```python
@@ -281,6 +281,71 @@ response = completion(
 )
 print(response)
 ```
+
+## Ollama Cloud
+
+Create an [Ollama API key](https://ollama.com/settings/keys), then set it as an environment variable:
+
+```shell
+export OLLAMA_API_KEY="your_api_key"
+```
+
+Set `api_base` to `https://ollama.com`, without a `/v1` or `/api` suffix. LiteLLM sends requests to `https://ollama.com/api/chat` with the API key as a Bearer token.
+
+<Tabs>
+<TabItem value="sdk" label="SDK">
+
+```python
+import os
+from litellm import completion
+
+response = completion(
+    model="ollama_chat/kimi-k3.1-pro",
+    messages=[{"role": "user", "content": "Hello, how are you?"}],
+    api_base="https://ollama.com",
+    api_key=os.environ["OLLAMA_API_KEY"],
+)
+print(response)
+```
+
+</TabItem>
+<TabItem value="proxy" label="PROXY">
+
+1. Setup config.yaml
+
+```yaml
+model_list:
+  - model_name: ollama-cloud-kimi-k3.1-pro
+    litellm_params:
+      model: ollama_chat/kimi-k3.1-pro
+      api_base: https://ollama.com
+      api_key: os.environ/OLLAMA_API_KEY
+```
+
+2. Start proxy
+
+```bash
+export LITELLM_MASTER_KEY="sk-$(openssl rand -hex 32)"
+litellm --config /path/to/config.yaml
+```
+
+3. Test it!
+
+```bash
+curl -X POST 'http://0.0.0.0:4000/chat/completions' \
+-H 'Content-Type: application/json' \
+-H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+-d '{
+  "model": "ollama-cloud-kimi-k3.1-pro",
+  "messages": [{"role": "user", "content": "Hello, how are you?"}]
+}'
+```
+
+</TabItem>
+</Tabs>
+
+Use a model name returned by `GET https://ollama.com/api/tags`, such as `kimi-k3.1-pro`. Listing models does not need an API key. See [Ollama Cloud model names](https://docs.ollama.com/cloud/models#model-names) and the [cloud model library](https://ollama.com/search?c=cloud).
+
 ## Ollama Models
 Ollama supported models: https://github.com/ollama/ollama
 
