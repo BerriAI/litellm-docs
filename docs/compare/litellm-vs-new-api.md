@@ -78,7 +78,7 @@ docker run \
   -e DASHSCOPE_API_KEY="$DASHSCOPE_API_KEY" \
   -e MOONSHOT_API_KEY="$MOONSHOT_API_KEY" \
   -e ZAI_API_KEY="$ZAI_API_KEY" \
-  -p 4000:4000 \
+  -p 127.0.0.1:4000:4000 \
   docker.litellm.ai/berriai/litellm:main-stable \
   --config /app/config.yaml
 ```
