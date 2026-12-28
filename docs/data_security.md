@@ -38,7 +38,9 @@ We value the security community's role in protecting our systems and users.
 
 The canonical vulnerability disclosure policy lives in [`SECURITY.md` in the LiteLLM repository](https://github.com/BerriAI/litellm/blob/main/.github/SECURITY.md), which includes information about our bug bounty.
 
-Enterprise customers should report a vulnerability to [support@berri.ai](mailto:support@berri.ai). For everyone else, the preferred way to report is the [LiteLLM vulnerability disclosure form](https://security.litellm.ai/vdp). Reports submitted through the form go to the LiteLLM program on HackerOne and are triaged there, and you do not need a HackerOne account to submit one. Please do not open a draft GitHub Security Advisory (GHSA) to report a vulnerability to us. If you are not a customer and cannot use the form, emailing [support@berri.ai](mailto:support@berri.ai) with the same details works in a pinch, though may be triaged more slowly.
+Enterprise customers should report a vulnerability to [support@berri.ai](mailto:support@berri.ai). For everyone else, the preferred way to report is the [LiteLLM vulnerability disclosure form](https://security.litellm.ai/vdp). Reports submitted through the form go to the LiteLLM program on HackerOne and are triaged there, and you do not need a HackerOne account to submit one. Please do not open a draft GitHub Security Advisory (GHSA) to report a vulnerability to us. If you are not a customer and the form does not work for you for technical reasons, you can email [support@berri.ai](mailto:support@berri.ai) with the same details, though it may be triaged more slowly.
+
+Reaching a HackerOne submission limit does not count as being unable to use the form. HackerOne sets these limits based on a reporter's history on the platform, and we do not control them. If you reach one, please wait for it to reset and submit your remaining reports through the form. We do not accept reports by email to get around the limit.
 
 Please note that in order to combat low-quality AI spam, all vulnerability reports require a video or screen recording of you demonstrating the full exploit.
 
