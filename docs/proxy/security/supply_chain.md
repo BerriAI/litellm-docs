@@ -56,6 +56,9 @@ Downstream maintainers auditing a release before raising a dependency pin can ru
 
 Before relying on a passing run, note the script's exact scope and exclusions. It verifies SHA-256 and PEP 740 provenance for the sdist and every selected wheel, then walks each wheel against the downloaded GitHub tag tarball (fetched at verification time; pass `--tag` or compare against a locally reviewed commit SHA for higher assurance). It skips and counts four categories that remain unverified by this script: compiled Rust binaries at the exact expected paths (`litellm/rust_bridge/_rust.abi3.so`, `litellm/rust_bridge/_rust.pyd`, and bundled `litellm.libs/libgcc_s-*.so.*` on musllinux), the built Admin UI static export under `litellm/proxy/_experimental/out/`, `.dist-info/` wheel metadata, and sdist contents (the sdist receives SHA-256 and PEP 740 checks only, not a source diff). Any native binary outside those exact paths fails the check.
 
+<details>
+<summary>Show verification script (<code>verify_litellm_release.py</code>)</summary>
+
 ```python
 #!/usr/bin/env python3
 """Verify LiteLLM PyPI PEP 740 provenance and compare covered wheel files with a Git tag.
@@ -199,6 +202,8 @@ def main() -> int:
 if __name__ == "__main__":
     sys.exit(main())
 ```
+
+</details>
 
 ## Verify Docker images and Helm charts
 
