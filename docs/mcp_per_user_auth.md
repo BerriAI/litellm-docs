@@ -38,7 +38,7 @@ A key without a `user_id` cannot use these credential-storage endpoints: they re
 | Option | Who supplies the credential | Where it is stored | Keyed by | Works for a key with no `user_id` |
 |---|---|---|---|---|
 | [Per-request header](#per-request-header-override) | The client, on every request | Nowhere in LiteLLM | n/a | Yes, on supported auth modes |
-| [Named accounts](#named-accounts-on-a-server) (`additional_auth`) | A proxy admin, once per account | LiteLLM database, encrypted, or `config.yaml` | The account a key was created with | Yes |
+| [Named accounts](#named-accounts-on-a-server) (`auth_profiles`) | A proxy admin, once per account | LiteLLM database, encrypted, or `config.yaml` | The account a key was created with | Yes |
 | [BYOK server](#byok-servers-per-user-api-keys) (`is_byok`) | Each user, once | LiteLLM database, encrypted | `(user_id, server_id)` | No |
 | [Per-user env vars](#per-user-env-vars) (`env_vars` with `scope: user`) | Each user, once | LiteLLM database, encrypted | `(user_id, server_id)` | No |
 | [Per-user OAuth](#per-user-oauth) (`auth_type: oauth2`, authorization code) | Each user, via the OAuth flow | LiteLLM database, encrypted | `(user_id, server_id)` | No |
@@ -62,7 +62,7 @@ See [Header routing](./auth_overview.md#3-per-user-header-passthrough) for the n
 
 <SinceVersion v="1.117.0" />
 
-A server can have several named upstream accounts in `additional_auth` and a key created with `object_permission.mcp_auth_profiles` will call the server as the account it names. That key requires no `user_id`. Only a proxy admin can send `additional_auth` or `mcp_auth_profiles`.
+A server can have several named upstream accounts in `auth_profiles` and a key created with `object_permission.mcp_auth_profiles` will call the server as the account it names. That key requires no `user_id`. Only a proxy admin can send `auth_profiles` or `mcp_auth_profiles`.
 
 Each account has an `id` of 1 to 64 characters (alphanumeric, `_` or `-`), unique on the server (case insensitive), and `default` is reserved. A static account will set `auth_type` to `api_key`, `bearer_token`, `basic`, `token` or `authorization` and will place its secret in `authentication_token`. An OAuth account will set `auth_type: oauth2` with `oauth2_flow: client_credentials`, `client_id`, `client_secret` and `token_url` (and optionally `scopes` and `token_endpoint_auth_method`). A server can take up to 256 accounts and must use either HTTP or SSE transport. BYOK, OpenAPI and `true_passthrough` servers will reject them.
 
@@ -76,7 +76,7 @@ curl -X POST "http://localhost:4000/v1/mcp/server" \
     "alias": "tickets",
     "url": "https://mcp.example.com/mcp",
     "transport": "http",
-    "additional_auth": [
+    "auth_profiles": [
       {"id": "build", "auth_type": "bearer_token", "authentication_token": "<BUILD_TOKEN>"},
       {"id": "ops", "auth_type": "api_key", "authentication_token": "<OPS_API_KEY>"}
     ]
@@ -96,9 +96,9 @@ curl -X POST "http://localhost:4000/key/generate" \
 
 `mcp_auth_profiles` maps a server ID to an account `id`. The server ID must also be present in the key's `mcp_servers` and an unknown account returns `400`. The account is selected at the time the key is created; `/key/update` will not accept `mcp_auth_profiles`. A key with no entry for a server will use the server's own `auth_type` credential.
 
-Accounts are stored encrypted. `additional_auth` on `PUT /v1/mcp/server` will replace the list and an account sent without its secret will retain the stored one. If an account is removed whilst a key still names it then that key's tool calls will fail until the account is added back.
+Accounts are stored encrypted. `auth_profiles` on `PUT /v1/mcp/server` will replace the list and an account sent without its secret will retain the stored one. If an account is removed whilst a key still names it then that key's tool calls will fail until the account is added back.
 
-In `config.yaml`, a server with `additional_auth` must pin its [`server_id`](./mcp.md#pinning-server_id), which is the ID keys use in `mcp_auth_profiles`
+In `config.yaml`, a server with `auth_profiles` must pin its [`server_id`](./mcp.md#pinning-server_id), which is the ID keys use in `mcp_auth_profiles`
 
 ```yaml title="config.yaml"
 mcp_servers:
@@ -106,7 +106,7 @@ mcp_servers:
     server_id: "tickets"
     url: "https://mcp.example.com/mcp"
     transport: "http"
-    additional_auth:
+    auth_profiles:
       - id: build
         auth_type: bearer_token
         authentication_token: os.environ/TICKETS_BUILD_TOKEN
