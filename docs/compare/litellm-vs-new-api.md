@@ -72,7 +72,7 @@ model_list:
       api_key: os.environ/ZAI_API_KEY
 ```
 
-Start the LiteLLM Gateway locally with Docker and point any OpenAI SDK, Anthropic SDK, or Claude Code client at `http://localhost:4000`:
+Export your provider keys and set `DASHSCOPE_API_BASE` and `MOONSHOT_API_BASE` to match your key region (`https://dashscope.aliyuncs.com/compatible-mode/v1` and `https://api.moonshot.cn/v1` for mainland China keys, or `https://dashscope-intl.aliyuncs.com/compatible-mode/v1` and `https://api.moonshot.ai/v1` for international keys), then start the LiteLLM Gateway locally with Docker:
 
 ```bash
 docker run \
