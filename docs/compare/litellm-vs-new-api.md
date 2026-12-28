@@ -45,9 +45,9 @@ Create a `config.yaml` pointing at domestic or global providers such as DeepSeek
 
 ```yaml
 model_list:
-  - model_name: deepseek-v3.2
+  - model_name: deepseek-v4-pro
     litellm_params:
-      model: deepseek/deepseek-v3.2
+      model: deepseek/deepseek-v4-pro
       api_key: os.environ/DEEPSEEK_API_KEY
 
   - model_name: qwen-plus
