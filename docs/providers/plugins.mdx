@@ -96,3 +96,31 @@ params = dict(model="wordcount/local", messages=[{"role":"user","content":"one t
 print(litellm.completion(**params).choices[0].message.content)
 print(asyncio.run(litellm.acompletion(**params)).choices[0].message.content)
 ```
+
+## Decisions and SystemOne {#decisions}
+
+A plugin serves `/v1/systemone` and `/v1/decisions` when its handler overrides `decisions_config(model)`. Return a `BaseDecisionsConfig` for the models that answer decision questions and `None` for the rest. LiteLLM passes the model ID without the plugin prefix. A handler that does not override the method stays chat only, and LiteLLM rejects decision requests for its models.
+
+The base config sends the SystemOne request to `<api_base>/v1/systemone` with a bearer key. A provider with that API sets only its default API base and key variable.
+
+```python
+from litellm import CustomLLM
+from litellm.llms.base_llm.decisions.transformation import BaseDecisionsConfig
+
+
+class ExampleCloudDecisions(BaseDecisionsConfig):
+    api_key_env = ("EXAMPLE_API_KEY",)
+
+    def get_default_api_base(self):
+        return "https://api.example.com"
+
+
+class ExampleCloud(CustomLLM):
+    def decisions_config(self, model):
+        return ExampleCloudDecisions() if model == "decider-1" else None
+
+
+handler = ExampleCloud()
+```
+
+List `Decisions` in the `features` of your directory entry when the plugin serves these routes.
