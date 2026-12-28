@@ -6,6 +6,8 @@ description: "Replace names, emails and other private details with placeholders 
 
 # Opami Protect
 
+{/* keep-version-note */}
+
 [Opami Protect](https://opami.ai) integrates with [LiteLLM Proxy](https://docs.litellm.ai) via the [Generic Guardrail API](https://docs.litellm.ai/docs/adding_provider/generic_guardrail_api). It replaces names, emails, tax numbers and other private details with placeholders such as `[PERSON_1]` before the text reaches the model. No code is needed in LiteLLM.
 
 New accounts get 1 million characters free (a €1.00 credit). [Get an API key at opami.ai](https://opami.ai).
