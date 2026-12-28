@@ -8,8 +8,8 @@ description: Call Qwen, DeepSeek, GLM, Kimi, and other models on Qubrid AI throu
 
 [Qubrid AI](https://www.qubrid.com) serves GPT-OSS, Nemotron, Qwen, DeepSeek, GLM, Kimi, and MiniMax models through an OpenAI-compatible API. Use the `qubrid/` prefix with a model ID from the [model list](https://www.qubrid.com/models).
 
-Provider support was added in [PR #61878](https://github.com/BerriAI/litellm/pull/61878). Use a release or build that includes it.
-
+<SinceVersion v="1.117.0" />
+    
 ## Overview
 
 | Property | Details |
