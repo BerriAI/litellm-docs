@@ -15,7 +15,7 @@ Set it as an environment variable on every proxy instance. You can't set it in `
 
 Only `true` will turn it on (in any letter case). Any other value (e.g. `1`, `yes`) will leave it off.
 
-Offline mode freezes the model cost map at the point of the copy that came bundled with your version of LiteLLM so you'll be missing out on any newer models until you upgrade. To keep the map up to date without having to open general egress see [Air-gapped and egress-restricted deployments](./keep_prices_up_to_date#air-gapped-and-egress-restricted-deployments).
+Offline mode freezes the model cost map at the point of the copy that came bundled with your version of LiteLLM so you'll be missing out on any newer models until you upgrade. The only exception to this is a `file://` `LITELLM_MODEL_COST_MAP_URL` <SinceVersion v="1.117.0" />. As reading from a local file requires no network at all, offline mode will still be able to load that. To keep the map up to date without having to open general egress see [Air-gapped and egress-restricted deployments](./keep_prices_up_to_date#air-gapped-and-egress-restricted-deployments).
 
 ## Requests offline mode stops
 
@@ -29,7 +29,7 @@ Offline mode freezes the model cost map at the point of the copy that came bundl
 | Latest release | `docs.litellm.ai` and `api.github.com` | `/get/latest_release_info` (called by the Admin UI in the notifications bell) | Returns `null`, and so the upgrade notice doesn't appear | `LITELLM_DISABLE_LATEST_RELEASE_CHECK=true` |
 | Codex catalog from OpenAI | `chatgpt.com` | A Codex `/v1/models` listing with a model whose deployments all send to `api.openai.com`, sent with that model's key and then hourly. | Uses the Codex release's own catalog. | `LITELLM_DISABLE_CODEX_OPENAI_CATALOG=true` |
 | Breached password check | `api.pwnedpasswords.com` | Setting or changing a user password and password login | Skipped | `general_settings.password_policy_check_breached_passwords: false` |
-| Hugging Face tokenizers | `huggingface.co` | Token counting for Cohere, Llama 2 and Llama 3 models | Counts using the OpenAI tokenizer instead | `litellm_settings.disable_hf_tokenizer_download: true` |
+| Hugging Face tokenizers | `huggingface.co` | Token counting for Llama 2 and Llama 3 models, including a deployment whose `base_model` is one of them | Counts using the OpenAI tokenizer instead | `litellm_settings.disable_hf_tokenizer_download: true` |
 | Kimi K3 tokenizer | `huggingface.co` | Token counting for Bedrock Kimi K3 models | Reads the file from the local Hugging Face cache and will estimate the count if it's not already cached | `litellm_settings.disable_hf_tokenizer_download: true` |
 
 The breached password check only sends the first 5 chars of the SHA-1 hash of the password, it never sends the password itself.

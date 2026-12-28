@@ -1,7 +1,7 @@
 ---
 title: "OpenAI API with LiteLLM: Python SDK and Gateway"
 sidebar_label: "OpenAI"
-description: "Call GPT-5, GPT-4.1 and o-series models with reasoning effort, web search, vision, PDF input and the Responses API bridge, and transcribe audio with gpt-transcribe."
+description: "Call GPT-6 and GPT-5.x models with reasoning effort, web search, vision, PDF input, and the Responses API bridge. Transcribe audio with gpt-transcribe."
 ---
 
 import Tabs from '@theme/Tabs';
@@ -11,7 +11,7 @@ import TabItem from '@theme/TabItem';
 LiteLLM supports OpenAI Chat + Embedding calls.
 
 :::tip
-**We recommend using `litellm.responses()` / Responses API** for the latest OpenAI models (GPT-5, gpt-5-codex, o3-mini, etc.)
+**We recommend using `litellm.responses()` / Responses API** for the latest OpenAI models (GPT-6, GPT-5.6, GPT-5.5 Pro etc.)
 :::
 
 For Fast mode on supported OpenAI models and Ultrafast on GPT-6 Astra, see [Fast & Ultrafast mode](./openai/ultrafast.md) for Admin UI setup, gateway configuration, and request examples.
@@ -231,21 +231,19 @@ Only proxy admins can set these fields on a deployment or a credential, since th
 
 ### OpenAI Chat Completion Models
 
+OpenAI turns off `gpt-4o`, `gpt-4o-2024-08-06`, `gpt-4o-mini`, `gpt-4o-mini-2024-07-18`, `gpt-4.1`, and `gpt-4.1-mini` on 2027-01-14 and `gpt-5.1` on 2027-04-01. OpenAI's [deprecations page](https://developers.openai.com/api/docs/deprecations) lists the replacement for each.
+
 | Model Name            | Function Call                                                   |
 |-----------------------|-----------------------------------------------------------------|
-| gpt-5 | `response = completion(model="gpt-5", messages=messages)` |
-| gpt-5-mini | `response = completion(model="gpt-5-mini", messages=messages)` |
-| gpt-5-nano | `response = completion(model="gpt-5-nano", messages=messages)` |
-| gpt-5-chat | `response = completion(model="gpt-5-chat", messages=messages)` |
-| gpt-5-chat-latest | `response = completion(model="gpt-5-chat-latest", messages=messages)` |
-| gpt-5-2025-08-07 | `response = completion(model="gpt-5-2025-08-07", messages=messages)` |
-| gpt-5-mini-2025-08-07 | `response = completion(model="gpt-5-mini-2025-08-07", messages=messages)` |
-| gpt-5-nano-2025-08-07 | `response = completion(model="gpt-5-nano-2025-08-07", messages=messages)` |
-| gpt-5-pro | `response = completion(model="gpt-5-pro", messages=messages)` |
+| gpt-6.2-sol | `response = completion(model="gpt-6.2-sol", messages=messages)` |
+| gpt-6.1-sol | `response = completion(model="gpt-6.1-sol", messages=messages)` |
+| gpt-6.1-terra | `response = completion(model="gpt-6.1-terra", messages=messages)` |
+| gpt-6-luna | `response = completion(model="gpt-6-luna", messages=messages)` |
+| gpt-5.6-sol | `response = completion(model="gpt-5.6-sol", messages=messages)` |
+| gpt-5.6-terra | `response = completion(model="gpt-5.6-terra", messages=messages)` |
+| gpt-5.6-luna | `response = completion(model="gpt-5.6-luna", messages=messages)` |
 | gpt-5.2 | `response = completion(model="gpt-5.2", messages=messages)` |
 | gpt-5.2-2025-12-11 | `response = completion(model="gpt-5.2-2025-12-11", messages=messages)` |
-| gpt-5.2-chat-latest | `response = completion(model="gpt-5.2-chat-latest", messages=messages)` |
-| gpt-5.3-chat-latest | `response = completion(model="gpt-5.3-chat-latest", messages=messages)` |
 | gpt-5.4 | `response = completion(model="gpt-5.4", messages=messages)` |
 | gpt-5.4-2026-03-05 | `response = completion(model="gpt-5.4-2026-03-05", messages=messages)` |
 | gpt-5.5 | `response = completion(model="gpt-5.5", messages=messages)` |
@@ -258,32 +256,12 @@ Only proxy admins can set these fields on a deployment or a credential, since th
 | gpt-5.5-pro | `response = completion(model="gpt-5.5-pro", messages=messages)` |
 | gpt-5.5-pro-2026-04-23 | `response = completion(model="gpt-5.5-pro-2026-04-23", messages=messages)` |
 | gpt-5.1 | `response = completion(model="gpt-5.1", messages=messages)` |
-| gpt-5.1-codex | `response = completion(model="gpt-5.1-codex", messages=messages)` |
-| gpt-5.1-codex-mini | `response = completion(model="gpt-5.1-codex-mini", messages=messages)` |
-| gpt-5.1-codex-max | `response = completion(model="gpt-5.1-codex-max", messages=messages)` |
 | gpt-4.1 | `response = completion(model="gpt-4.1", messages=messages)` |
 | gpt-4.1-mini | `response = completion(model="gpt-4.1-mini", messages=messages)` |
-| gpt-4.1-nano | `response = completion(model="gpt-4.1-nano", messages=messages)` |
-| o4-mini | `response = completion(model="o4-mini", messages=messages)` |
-| o3-mini | `response = completion(model="o3-mini", messages=messages)` |
-| o3 | `response = completion(model="o3", messages=messages)` |
-| o1-mini | `response = completion(model="o1-mini", messages=messages)` |
-| o1-preview | `response = completion(model="o1-preview", messages=messages)` |
 | gpt-4o-mini  | `response = completion(model="gpt-4o-mini", messages=messages)` |
 | gpt-4o-mini-2024-07-18   | `response = completion(model="gpt-4o-mini-2024-07-18", messages=messages)` |
 | gpt-4o   | `response = completion(model="gpt-4o", messages=messages)` |
 | gpt-4o-2024-08-06   | `response = completion(model="gpt-4o-2024-08-06", messages=messages)` |
-| gpt-4o-2024-05-13   | `response = completion(model="gpt-4o-2024-05-13", messages=messages)` |
-| gpt-4-turbo   | `response = completion(model="gpt-4-turbo", messages=messages)` |
-| gpt-4-turbo-preview   | `response = completion(model="gpt-4-0125-preview", messages=messages)` |
-| gpt-4-0125-preview    | `response = completion(model="gpt-4-0125-preview", messages=messages)` |
-| gpt-4-1106-preview    | `response = completion(model="gpt-4-1106-preview", messages=messages)` |
-| gpt-4                 | `response = completion(model="gpt-4", messages=messages)` |
-| gpt-4-0314            | `response = completion(model="gpt-4-0314", messages=messages)` |
-| gpt-4-0613            | `response = completion(model="gpt-4-0613", messages=messages)` |
-| gpt-4-32k             | `response = completion(model="gpt-4-32k", messages=messages)` |
-| gpt-4-32k-0314        | `response = completion(model="gpt-4-32k-0314", messages=messages)` |
-| gpt-4-32k-0613        | `response = completion(model="gpt-4-32k-0613", messages=messages)` |
 
 
 These also support the `OPENAI_BASE_URL` environment variable, which can be used to specify a custom API endpoint.
@@ -366,11 +344,13 @@ For full details, see the [Web Search guide](../completion/web_search.md).
 | `openai/gpt-mini-latest` | GPT Mini |
 
 ## OpenAI Vision Models
+
+OpenAI shuts down `gpt-4o` on 2027-01-14.
+
 | Model Name            | Function Call                                                   |
 |-----------------------|-----------------------------------------------------------------|
+| gpt-6.1-sol | `response = completion(model="gpt-6.1-sol", messages=messages)` |
 | gpt-4o   | `response = completion(model="gpt-4o", messages=messages)` |
-| gpt-4-turbo    | `response = completion(model="gpt-4-turbo", messages=messages)` |
-| gpt-4-vision-preview    | `response = completion(model="gpt-4-vision-preview", messages=messages)` |
 
 #### Usage
 ```python
@@ -865,15 +845,11 @@ Each model has a `mode` property defined in [`model_prices_and_context_window.js
 - **`mode: chat`** - Model defaults to the Chat Completions API
 
 **Models with `mode: responses`** (automatic Responses API):
-- `o3-deep-research`, `o4-mini-deep-research`
-- `o1-pro`, `o3-pro`
-- `gpt-5.1-codex`, `gpt-5.1-codex-mini`, `gpt-5.1-codex-max`
-- `codex-mini-latest`
+- `gpt-5.5-pro`, `gpt-5.4-pro`
 
 **Models with `mode: chat`** (require `openai/responses/` prefix for built-in tools):
-- `gpt-4o`, `gpt-4o-mini`, `gpt-4.1`, `gpt-4.1-mini`
-- `gpt-5`, `gpt-5-mini`, `gpt-5.6-terra`, `gpt-5.6-luna`
-- `o3`, `o4-mini`
+- `gpt-6.2-sol`, `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-luna`
+- `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`
 
 To use built-in tools like `web_search_preview` with `mode: chat` models, add the `openai/responses/` prefix:
 
@@ -909,7 +885,7 @@ import os
 os.environ["OPENAI_API_KEY"] = "sk-<your-api-key>"
 
 response = litellm.completion(
-    model="o3-deep-research-2025-06-26",
+    model="gpt-5.5-pro",
     messages=[{"role": "user", "content": "What is the capital of France?"}],
     tools=[
         {"type": "web_search_preview"},
@@ -946,9 +922,9 @@ print(response)
 ```yaml
 model_list:
   # Model with mode: responses (automatic)
-  - model_name: o3-deep-research
+  - model_name: gpt-5.5-pro
     litellm_params:
-      model: o3-deep-research-2025-06-26
+      model: gpt-5.5-pro
       api_key: os.environ/OPENAI_API_KEY
 
   # Model with mode: chat (use prefix for built-in tools)
@@ -1331,26 +1307,6 @@ In your logs you should see the forwarded org id
 ```bash
 LiteLLM:DEBUG: utils.py:255 - Request to litellm:
 LiteLLM:DEBUG: utils.py:255 - litellm.acompletion(... organization='my-special-org',)
-```
-
-## GPT-5 Pro Special Notes
-
-GPT-5 Pro is OpenAI's most advanced reasoning model with unique characteristics:
-
-- **Responses API Only**: GPT-5 Pro is only available through the `/v1/responses` endpoint
-- **No Streaming**: Does not support streaming responses
-- **High Reasoning**: Designed for complex reasoning tasks with highest effort reasoning
-- **Context Window**: 400,000 tokens input, 272,000 tokens output
-- **Pricing**: $15.00 input / $120.00 output per 1M tokens (Standard), $7.50 input / $60.00 output (Batch)
-- **Tools**: Supports Web Search, File Search, Image Generation, MCP (but not Code Interpreter or Computer Use)
-- **Modalities**: Text and Image input, Text output only
-
-```python
-# GPT-5 Pro usage example
-response = completion(
-    model="gpt-5-pro", 
-    messages=[{"role": "user", "content": "Solve this complex reasoning problem..."}]
-)
 ```
 
 ## Video Generation

@@ -463,6 +463,7 @@ Use this for LLM API Error monitoring and tracking remaining rate limits and tok
 | `litellm_deployment_success_responses`              | Total number of successful LLM API calls for deployment. Labels: `"model_group", "requested_model", "litellm_model_name", "model_id", "api_base", "api_provider", "hashed_api_key", "api_key_alias", "team", "team_alias", "client_ip", "user_agent"` |
 | `litellm_deployment_failure_responses`              | Total number of failed LLM API calls for a specific LLM deployment. Labels: `"model_group", "requested_model", "litellm_model_name", "model_id", "api_base", "api_provider", "exception_status", "exception_class", "hashed_api_key", "api_key_alias", "team", "team_alias", "client_ip", "user_agent"` |
 | `litellm_deployment_total_requests`                 | Total number of LLM API calls for deployment - success + failure. Labels: `"model_group", "requested_model", "litellm_model_name", "model_id", "api_base", "api_provider", "hashed_api_key", "api_key_alias", "team", "team_alias", "client_ip", "user_agent"` |
+| `litellm_provider_filtered_responses_total` | <SinceVersion v="1.117.0" /> Successful responses that the provider's own content filter blocked or cut short, such as a Gemini or Vertex AI `200` with a safety block. LiteLLM cache hits are not counted. Labels: `"model", "api_provider", "reason"`, where `reason` is the provider's finish or block reason, such as `SAFETY`, or `content_filter` when the provider gives no known one |
 
 ### Remaining Requests and Tokens
 
@@ -498,6 +499,8 @@ Use this for LLM API Error monitoring and tracking remaining rate limits and tok
 | `litellm_deployment_cooled_down`             | Number of times a deployment has been cooled down by LiteLLM load balancing logic. Labels: `"litellm_model_name", "model_id", "api_base", "api_provider", "exception_status"` |
 | `litellm_deployment_successful_fallbacks`           | Number of successful fallback requests from primary model -> fallback model. Labels: `"requested_model", "fallback_model", "hashed_api_key", "api_key_alias", "team", "team_alias", "exception_status", "exception_class", "model_id"` |
 | `litellm_deployment_failed_fallbacks`               | Number of failed fallback requests from primary model -> fallback model. Labels: `"requested_model", "fallback_model", "hashed_api_key", "api_key_alias", "team", "team_alias", "exception_status", "exception_class", "model_id"` |
+
+For a streamed request, both fallback counters move when the fallback's stream ends, not when it starts. A fallback whose stream finishes, or whose client stops reading it, counts in `litellm_deployment_successful_fallbacks`. A fallback whose stream breaks partway, or sends the client an error event on `/v1/messages` or `/v1/responses`, counts in `litellm_deployment_failed_fallbacks`. Requests that are not streamed are counted when the fallback call returns.
 
 ## Request Counting Metrics
 

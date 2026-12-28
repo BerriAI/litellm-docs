@@ -127,7 +127,7 @@ response = completion(
 
 <SinceVersion v="1.112.0" />
 
-`api_base` can point at a Foundry resource, its `/openai/v1` endpoint, or a Foundry project. LiteLLM picks the chat route from the shape of `api_base`.
+`api_base` can point at a Foundry resource, at its `/openai/v1` endpoint, or at a Foundry project. LiteLLM chooses the chat route based on the shape of `api_base`. The 1.108 LTS line has this routing from v1.108.16.
 
 | `api_base` | Chat route |
 |---|---|
@@ -135,7 +135,9 @@ response = completion(
 | `https://<resource>.services.ai.azure.com/openai/v1` | `/openai/v1/chat/completions` |
 | `https://<resource>.services.ai.azure.com/api/projects/<project>` | `/api/projects/<project>/openai/v1/chat/completions` |
 
-On a project endpoint LiteLLM sends no `api-version`, because that route rejects every value. It sends the key as `Authorization: Bearer`, so `api_key` can hold an API key or a Microsoft Entra token. A service principal gets a token for `https://ai.azure.com/.default` unless `azure_scope` or `AZURE_SCOPE` sets another scope. A gateway in front of a project works too, as long as its path ends at `/api/projects/<project>` or goes on with `/openai`, `/models`, or `/v1`. LiteLLM keeps the gateway's query parameters, such as `subscription-key`, and drops only `api-version`.
+An OpenAI model which answers `400 Unknown model` (`code: unknown_model`) on a resource root can make use of the `/openai/v1` base instead.
+
+On a project endpoint LiteLLM sends no `api-version` as that route will reject any value. It sends the key as `Authorization: Bearer` so that `api_key` can contain either an API key or a Microsoft Entra token. With no `api_key`, every route in the table will use a token from the credentials in [Keyless auth with Microsoft Entra ID](#keyless-auth-with-microsoft-entra-id). A service principal will get a token for `https://ai.azure.com/.default` unless `azure_scope` or `AZURE_SCOPE` specifies a different scope. A gateway in front of a project will also work as long as its path terminates at `/api/projects/<project>` or continues with `/openai`, `/models` or `/v1`. LiteLLM will preserve the gateway's query parameters (e.g. `subscription-key`) and will only drop `api-version`.
 
 On a resource `/openai/v1` endpoint LiteLLM sends the key in the `api-key` header and passes through any `api_version` you set, such as `preview`.
 
@@ -160,6 +162,76 @@ curl http://0.0.0.0:4000/v1/chat/completions \
 ```
 
 LiteLLM sends the request to `https://my-resource.services.ai.azure.com/api/projects/my-project/openai/v1/chat/completions`, and the response's message content is `Four`. The same entry also serves `/v1/responses` and `/v1/messages`.
+
+## Keyless auth with Microsoft Entra ID
+
+If there's no `api_key` on the entry and the proxy environment has no Azure key (i.e. no `AZURE_AI_API_KEY`, `AZURE_API_KEY` or `AZURE_OPENAI_API_KEY`), LiteLLM will sign the `azure_ai/` chat completions, Responses and Claude requests with a Microsoft Entra ID token. It works the same way for OpenAI and other models as it does for [Claude on Foundry](./azure/azure_anthropic.md) so a proxy on AKS or an Azure VM can call Foundry using its workload identity or managed identity and no Foundry key.
+
+The smallest config turns on `enable_azure_ad_token_refresh` which then pulls the credential from the environment. A service principal in `AZURE_TENANT_ID`, `AZURE_CLIENT_ID` and `AZURE_CLIENT_SECRET` always comes first (with or without the flag) and `AZURE_CREDENTIAL` doesn't change that at all so leave `AZURE_CLIENT_SECRET` unset when the proxy is going to use its workload or managed identity (which will still read `AZURE_CLIENT_ID` and `AZURE_TENANT_ID`). Workload identity is used when `AZURE_FEDERATED_TOKEN_FILE` is set (AKS sets this) and user-assigned managed identity when only `AZURE_CLIENT_ID` is set. Otherwise LiteLLM will use `DefaultAzureCredential` which will find a system-assigned managed identity or an `az login` session. Set `AZURE_CREDENTIAL` to force one (e.g. `DefaultAzureCredential`). `ManagedIdentityCredential` there requires `AZURE_CLIENT_ID` and `ClientSecretCredential` requires all three of the service principal variables.
+
+```yaml
+model_list:
+  - model_name: foundry-gpt
+    litellm_params:
+      model: azure_ai/<deployment>
+      api_base: https://<resource>.services.ai.azure.com
+
+litellm_settings:
+  enable_azure_ad_token_refresh: true
+```
+
+```shell
+curl http://0.0.0.0:4000/v1/chat/completions \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"model": "foundry-gpt", "messages": [{"role": "user", "content": "What is 2+2? Answer in one word."}]}'
+```
+
+LiteLLM gets a token for `https://cognitiveservices.azure.com/.default`, sends it as `Authorization: Bearer` to `https://<resource>.services.ai.azure.com/models/chat/completions` and the response message content is `Four`. `POST /v1/responses` with the same `model` goes to `/openai/v1/responses` and responds in the same way (streamed or not). Set `azure_scope` on the entry or `AZURE_SCOPE` to ask for a token with a different scope. In the Python SDK, set `litellm.enable_azure_ad_token_refresh = True` and omit `api_key`.
+
+From v1.112.0 (v1.108.16 on the 1.108 LTS line) an OpenAI model can also make use of the resource's `/openai/v1` endpoint and LiteLLM then forwards the chat to `/openai/v1/chat/completions` with the same token.
+
+```yaml
+model_list:
+  - model_name: foundry-gpt
+    litellm_params:
+      model: azure_ai/<deployment>
+      api_base: https://<resource>.services.ai.azure.com/openai/v1
+
+litellm_settings:
+  enable_azure_ad_token_refresh: true
+```
+
+Use this `api_base` when chat on the resource root answers `400 Unknown model` (`code: unknown_model`) for a deployment, or when the identity has only the Cognitive Services OpenAI User role (as the role table below indicates).
+
+### Credentials LiteLLM accepts
+
+| Credential | On the entry | In the environment | Needs `enable_azure_ad_token_refresh` |
+|---|---|---|---|
+| Workload identity, managed identity, or `az login` | Nothing | What the identity sets, such as `AZURE_CLIENT_ID` and `AZURE_FEDERATED_TOKEN_FILE` on AKS | Yes |
+| Service principal | `tenant_id`, `client_id`, `client_secret` | `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` | No |
+| A token you fetched yourself | `azure_ad_token` | `AZURE_AD_TOKEN` | No, but the flag or a service principal in the environment overrides it |
+
+LiteLLM can't refresh the token you pass in so requests will fail once it's expired. Prior to v1.110.0 (v1.108.16 on the 1.108 LTS line) an `azure_ad_token` on the entry will also return a 400 on chat so you'll need to use a service principal there on the older versions. [Workload identity credentials](../proxy/model_management.md#workload-identity-credentials) covers an OIDC federated token in `azure_ad_token` and the [Azure OpenAI page](./azure/azure.md#entra-id---use-client_id-username-password) covers a username with a password.
+
+### Which credential wins
+
+An `api_key` on the entry always wins. From v1.115.0 onwards Entra credentials on the entry itself (`azure_ad_token` or all three of `tenant_id`, `client_id` and `client_secret`) will win over every key in the environment. LiteLLM will drop a static `azure_ad_token` on the entry when `enable_azure_ad_token_refresh` is on or when a service principal is in the environment and will use that identity instead. So on such a proxy give the entry its own service principal. An `oidc/` reference with `tenant_id` and `client_id` will continue to work with the flag on, but won't work with `AZURE_CLIENT_SECRET` in the environment as LiteLLM will then pair that secret with the entry's `client_id` and ask Entra for a client secret token. Otherwise a key in the proxy's environment will win over `DefaultAzureCredential`, `AZURE_AD_TOKEN` and a service principal set only in the environment. `AZURE_AI_API_KEY` wins that way on chat completions and Responses and `AZURE_API_KEY` and `AZURE_OPENAI_API_KEY` (the [Azure OpenAI](./azure/azure.md) provider's keys) win on chat completions and Claude. In the Python SDK `litellm.api_key` and `litellm.azure_key` will win in the same way. So leave all of those unset on a keyless proxy and give any keyed `azure/` or `azure_ai/` entries on the same proxy their key with `api_key: os.environ/<a variable of your own>`.
+
+### Role the identity needs
+
+Each Foundry route checks a different data action, so the identity needs a role on the resource that grants it the permissions it needs for the actions it performs.
+
+| Request | Foundry route | Data action | Built-in roles that grant it |
+|---|---|---|---|
+| Chat, resource `api_base` | `/models/chat/completions` | `Microsoft.CognitiveServices/accounts/MaaS/chat/completions/action` | Cognitive Services User, Foundry User |
+| Chat, `/openai/v1` `api_base` | `/openai/v1/chat/completions` | `Microsoft.CognitiveServices/accounts/OpenAI/deployments/chat/completions/action` | Cognitive Services OpenAI User, Cognitive Services User, Foundry User |
+| Responses, resource or `/openai/v1` `api_base` | `/openai/v1/responses` | `Microsoft.CognitiveServices/accounts/OpenAI/responses/write` | Cognitive Services OpenAI User, Cognitive Services User, Foundry User |
+| Chat, project `api_base` | `/api/projects/<project>/openai/v1/chat/completions` | `Microsoft.CognitiveServices/accounts/OpenAI/deployments/chat/completions/action` | Cognitive Services OpenAI User, Cognitive Services User, Foundry User |
+| Responses, project `api_base` | `/api/projects/<project>/openai/v1/responses` | `Microsoft.CognitiveServices/accounts/AIServices/agents/write` | Cognitive Services User, Foundry User |
+| Claude | `/anthropic/v1/messages` | `Microsoft.CognitiveServices/accounts/AIServices/providers/action` | Cognitive Services User, Foundry User |
+
+An identity with just Cognitive Services OpenAI User gets a 401 on chat against a resource `api_base` and a 401 on Claude and a 403 on Responses against a project. The other routes work fine. Grant it Cognitive Services User (or for OpenAI models set `api_base` to `https://<resource>.services.ai.azure.com/openai/v1`).
 
 ## Passing additional params - max_tokens, temperature 
 See all litellm.completion supported params [here](../completion/input.md#translated-openai-params)
