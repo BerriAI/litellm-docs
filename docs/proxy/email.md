@@ -241,7 +241,7 @@ curl -X POST 'http://0.0.0.0:4000/key/generate' \
 
 Both values must be a whole number from 1 to 365. `/key/generate` and `/key/update` return a 400 for anything else, and an invalid global value is logged and ignored while per-key values keep working.
 
-The email goes only to the `user_email` of the key's `user_id`, so a key with no owner, an owner without an email, or a blocked key gets nothing. It shows the key alias, or a shortened key name when there is no alias, and never the key itself. It also gives the expiry time in UTC, the days left, and a link to the dashboard at `PROXY_BASE_URL`. The subject is `LiteLLM: Virtual Key Expiring`. Changing a key's expiry or its day count arms one new email for the new value.
+The email goes only to the `user_email` of the key's `user_id`, so a key with no owner, an owner without an email, or a blocked key gets nothing. Admin UI session keys, the 24 hour keys created at login, get no email either. It shows the key alias, or a shortened key name when there is no alias, and never the key itself. It also gives the expiry time in UTC, the days left, and a link to the dashboard at `PROXY_BASE_URL`. The subject is `LiteLLM: Virtual Key Expiring`. Changing a key's expiry or its day count arms one new email for the new value.
 
 The check runs every 12 hours by default, so an email can arrive up to one interval after a key enters its window. Set `LITELLM_KEY_EXPIRY_ALERT_CHECK_INTERVAL_SECONDS` to change that. When the proxy uses Redis, one pod runs each check and a shared claim per key stops duplicate emails across pods.
 
