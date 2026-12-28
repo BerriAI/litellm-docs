@@ -128,7 +128,7 @@ Locking `claude_code.env.ANTHROPIC_BASE_URL` and blanking direct provider key va
 
 Claude Code evaluates `permissions.deny` and `PreToolUse` hooks locally on the developer's machine. Prefix deny rules such as `Bash(gh pr merge:*)` or `Bash(npx vercel:*)` can be missed by absolute paths (`/usr/bin/gh pr merge`), intermediate flags (`npx -y vercel`), or pinned package versions (`npx vercel@59.17.0`). In addition, Claude Code fails open if a `PreToolUse` hook exits with an unhandled exception, allowing the tool call to proceed.
 
-Pair readable `permissions.deny` rules with a globally locked `PreToolUse` hook (lock both `claude_code.hooks` and `claude_code.allowManagedHooksOnly`) that parses command basenames, wraps all logic in `try/except` so any error returns `deny`, and logs any tool that no rule covers so uncovered tools do not pass silently behind an all-rules-passed summary. Keep in mind that a `PreToolUse` hook inspects the command text before execution rather than enforcing OS-level process controls, so pair it with OS or container sandboxing when hard execution boundaries are required:
+Pair readable `permissions.deny` rules with a globally locked `PreToolUse` hook (lock both `claude_code.hooks` and `claude_code.allowManagedHooksOnly`) that parses command basenames, wraps all logic in `try/except` so any error returns `deny`, and logs both uncovered tools and `unmatched tools: 0` on covered calls so silence cannot mean the hook never ran. Keep in mind that a `PreToolUse` hook inspects the command text before execution rather than enforcing OS-level process controls, so pair it with OS or container sandboxing when hard execution boundaries are required:
 
 ```python
 #!/usr/bin/env python3
@@ -149,18 +149,19 @@ def deny(reason: str) -> None:
     sys.exit(0)
 
 
-def log_unmatched(tool_name: str) -> None:
+def log_line(line: str) -> None:
     with open(LOG_PATH, "a", encoding="utf-8") as fh:
-        fh.write(f"no rule for {tool_name}, 1 call\n")
+        fh.write(f"{line}\n")
 
 
 def main() -> None:
     payload = json.load(sys.stdin)
     tool_name = str(payload.get("tool_name") or "unknown")
     if tool_name not in COVERED_TOOLS:
-        log_unmatched(tool_name)
+        log_line(f"no rule for {tool_name}, 1 call")
         sys.exit(0)
 
+    log_line("unmatched tools: 0")
     command = str((payload.get("tool_input") or {}).get("command") or "")
     tokens = shlex.split(command)
     basenames = {os.path.basename(tok.split("@", 1)[0]) for tok in tokens if not tok.startswith("-")}
