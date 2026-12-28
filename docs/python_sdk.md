@@ -7,12 +7,30 @@ description: Call 100+ LLM providers and run agents from Python with the LiteLLM
 ---
 
 import NavigationCards from '@site/src/components/NavigationCards';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # LiteLLM Python SDK
 
 The LiteLLM Python SDK gives you one interface to call 100+ LLM providers, such as OpenAI, Anthropic, Vertex AI, and Bedrock, in the OpenAI format. The same package runs [agents with `litellm.agent()`](/docs/harness), including Claude Code, Codex, OpenCode, Pi, Deep Agents and Tool Loop.
 
 You import the SDK into your application code. You do not operate a server.
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'LiteLLM on GitHub',
+      path: 'BerriAI/litellm',
+      description: 'Browse the open-source Python SDK, releases, and issue tracker.',
+      href: 'https://github.com/BerriAI/litellm',
+    },
+    {
+      title: 'Python SDK Entry Point',
+      path: 'litellm/main.py',
+      description: 'Inspect completion(), acompletion(), embedding(), and core SDK parameters.',
+      href: 'https://github.com/BerriAI/litellm/blob/main/litellm/main.py',
+    },
+  ]}
+/>
 
 ## Install the SDK
 

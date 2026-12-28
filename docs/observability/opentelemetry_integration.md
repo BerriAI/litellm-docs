@@ -591,7 +591,8 @@ Attributes set on the LLM-call span. Names follow [OTEL GenAI semconv](https://o
 | `gen_ai.request.model` | model | model |
 | `gen_ai.request.max_tokens`, `temperature`, `top_p` | when set in the request | when set in the request |
 | `gen_ai.request.frequency_penalty`, `presence_penalty`, `top_k`, `seed`, `stop_sequences`, `stream`, `choice.count` | not set | when set in the request |
-| `gen_ai.response.model`, `gen_ai.response.id`, `gen_ai.response.finish_reasons` | when present in the response | unchanged |
+| `gen_ai.response.model`, `gen_ai.response.id` | when present in the response | unchanged |
+| `gen_ai.response.finish_reasons` | when present in the response, as a string array such as `["stop"]`. A Responses API call records the response `status` here, such as `["completed"]` | unchanged |
 | `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, `gen_ai.usage.total_tokens` | when present | unchanged |
 | `gen_ai.usage.cache_creation.input_tokens`, `gen_ai.usage.cache_read.input_tokens` | not set | when present in the response |
 | `gen_ai.input.messages`, `gen_ai.output.messages`, `gen_ai.system_instructions` | when message content capture permits, JSON-encoded array of `{role, parts: [...]}` objects | unchanged |

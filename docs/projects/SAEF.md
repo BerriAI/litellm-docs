@@ -4,8 +4,6 @@ description: SAEF estimates the CO2e and water use of each LiteLLM call from the
 
 # SAEF (carbon and water estimates)
 
-{/* keep-version-note */}
-
 :::tip
 
 This is community maintained. Please make an issue at https://github.com/guillermollopis/soma-ai-emission-factors/issues if you run into a bug.
@@ -105,3 +103,5 @@ print(totals["cost"], totals["cost_currency"], totals["g_co2e_per_usd"])
 ## Notes
 
 Cache reads get the cache credit and cache writes count as ordinary input. A LiteLLM cache hit counts as a new call with the same estimate and a cost of 0.0, so it also raises `g_co2e_per_usd`. The result also reports a high case next to the central estimate, so you can show a range instead of a single number.
+
+{/* keep-version-note */}

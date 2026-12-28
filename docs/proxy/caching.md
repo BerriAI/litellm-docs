@@ -173,7 +173,10 @@ With `cache: True` and no `supported_call_types`, caching is on for `/chat/compl
 
 On `/v1/responses`, exact-match caches key on the request body, so a request that carries
 `previous_response_id` is a different key from the one that inlines the conversation, and each
-turn of a multi-turn conversation is its own entry.
+turn of a multi-turn conversation is its own entry. With
+[Response ID Security](../response_api.md#response-id-security) enabled (the default), each
+`POST /v1/responses` cache hit re-encrypts the response ID with a fresh nonce, so repeated
+requests return distinct `id` aliases for the same cached response.
 
 ## In-memory cache
 

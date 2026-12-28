@@ -23,9 +23,9 @@ LiteLLM signs each Docker image on GHCR with cosign <SinceVersion v="1.83.0" />.
 
 ## Vulnerability management
 
-LiteLLM runs `grype` scans on all the Docker images that it builds. To report a vulnerability, use the [vulnerability disclosure form](https://security.litellm.ai/vdp), which goes to the LiteLLM program on HackerOne for triage. The full policy is in [`SECURITY.md`](https://github.com/BerriAI/litellm/blob/main/.github/SECURITY.md) in the LiteLLM repository.
+LiteLLM runs `grype` scans on all the Docker images that it builds. To report a vulnerability as an Enterprise customer, send an email to [support@berri.ai](mailto:support@berri.ai). If you are not a customer, use the [vulnerability disclosure form](https://security.litellm.ai/vdp), which goes to the LiteLLM program on HackerOne for triage. The full policy is in [`SECURITY.md`](https://github.com/BerriAI/litellm/blob/main/.github/SECURITY.md) in the LiteLLM repository.
 
-For large or major security updates, LiteLLM sends an email to Enterprise customers 7 days before public disclosure. Refer to [Security best practices](../proxy/security_best_practices.md#1-monitor-security-emails-and-upgrade-promptly). The response time for security patches is in [Support and SLA](./support.md).
+LiteLLM runs a private container registry. For the most severe vulnerabilities, LiteLLM sometimes releases embargoed fixes there before public disclosure, so participants have time to scan and deploy them. Refer to [Private container registry](./private_registry.md) for details and how to request access.
 
 ## Answers for your security questionnaire
 

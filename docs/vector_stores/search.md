@@ -391,6 +391,174 @@ A structured data store returns each record under `attributes.structData`.
 </TabItem>
 </Tabs>
 
+## Search by image
+
+<SinceVersion v="1.111.0" />
+
+Send `query_image` in lieu of `query` to search a store with an image. Only Bedrock Knowledge Bases support this. On the 1.108.x LTS line it's in `v1.108.7` and later patches. AWS's [multimodal knowledge base guide](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-multimodal-test-and-query.html) supports image queries only on Amazon Nova Multimodal Embeddings, and a knowledge base on a text-only embedding model will answer 400.
+
+`query_image` is a base64 image with three fields.
+
+| Field | Value |
+|-------|-------|
+| `type` | `"base64"` |
+| `media_type` | `"image/jpeg"`, `"image/png"`, `"image/gif"`, or `"image/webp"`, matching the image bytes, since LiteLLM sends it to Bedrock as the image format |
+| `data` | The base64-encoded image (no `data:image/...;base64,` prefix). Bedrock takes an image of at most 5 MiB (5,242,880 bytes prior to encoding). |
+
+Leave `query` out or send it as an empty string. A request with text in `query` and a `query_image` will return 400 as Bedrock searches with either a text or an image. It will never search with both.
+
+<Tabs>
+<TabItem value="image-curl" label="curl">
+
+Register the knowledge base in `config.yaml`.
+
+```yaml
+vector_store_registry:
+  - vector_store_name: product-photos
+    litellm_params:
+      vector_store_id: YOUR_KNOWLEDGE_BASE_ID
+      custom_llm_provider: bedrock
+      aws_region_name: us-east-1
+```
+
+Then search it with a JPEG. The request body goes in a file as a photo's base64 is far too long to pass on the curl command line.
+
+```bash showLineNumbers title="Search by image via curl"
+{
+  printf '{"query_image": {"type": "base64", "media_type": "image/jpeg", "data": "'
+  base64 < red-circle.jpg | tr -d '\n'
+  printf '"}, "max_num_results": 2}'
+} > search.json
+
+curl -L -X POST 'http://0.0.0.0:4000/v1/vector_stores/YOUR_KNOWLEDGE_BASE_ID/search' \
+-H 'Content-Type: application/json' \
+-H "Authorization: Bearer $LITELLM_API_KEY" \
+-d @search.json
+```
+
+</TabItem>
+
+<TabItem value="image-openai-sdk" label="OpenAI SDK">
+
+The OpenAI SDK requires `query` so send an empty one and pass `query_image` in `extra_body`.
+
+```python showLineNumbers title="Search by image via the OpenAI SDK"
+import base64
+import os
+
+from openai import OpenAI
+
+client = OpenAI(base_url="http://0.0.0.0:4000/v1", api_key=os.environ["LITELLM_API_KEY"])
+
+with open("red-circle.jpg", "rb") as f:
+    image_b64 = base64.b64encode(f.read()).decode()
+
+results = client.vector_stores.search(
+    vector_store_id="YOUR_KNOWLEDGE_BASE_ID",
+    query="",
+    max_num_results=2,
+    extra_body={"query_image": {"type": "base64", "media_type": "image/jpeg", "data": image_b64}},
+)
+for hit in results.data:
+    print(hit.score, hit.filename, [item.type for item in hit.content])
+```
+
+</TabItem>
+
+<TabItem value="image-sdk" label="LiteLLM Python SDK">
+
+```python showLineNumbers title="Search by image via the LiteLLM SDK"
+import base64
+
+import litellm
+
+with open("red-circle.jpg", "rb") as f:
+    image_b64 = base64.b64encode(f.read()).decode()
+
+response = litellm.vector_stores.search(
+    vector_store_id="YOUR_KNOWLEDGE_BASE_ID",
+    custom_llm_provider="bedrock",
+    aws_region_name="us-east-1",
+    query_image={"type": "base64", "media_type": "image/jpeg", "data": image_b64},
+    max_num_results=2,
+)
+for hit in response["data"]:
+    print(hit["score"], hit["filename"], [item["type"] for item in hit["content"]])
+```
+
+</TabItem>
+</Tabs>
+
+An image search returns each image it matches as an `image` content item, with `search_query` set to the empty string. Text chunks that match come back as `text` items in the same list. The `media_type` of an image hit is the type of the file in the KB (which may be different from the type of image you searched with).
+
+```json title="Response (image data shortened, bucket names and ids replaced)"
+{
+  "object": "vector_store.search_results.page",
+  "search_query": "",
+  "data": [
+    {
+      "score": 0.9898688793182373,
+      "content": [
+        {
+          "type": "image",
+          "source": {"type": "base64", "media_type": "image/jpeg", "data": "/9j/4AAQSkZJRgABAQAAAQAB..."}
+        }
+      ],
+      "file_id": "s3://your-bucket/red-circle.jpg",
+      "filename": "red-circle.jpg",
+      "attributes": {
+        "x-amz-bedrock-kb-source-file-mime-type": "image/jpeg",
+        "x-amz-bedrock-kb-source-file-modality": "IMAGE",
+        "x-amz-bedrock-kb-chunk-id": "<chunk id>",
+        "x-amz-bedrock-kb-byte-content-source": "s3://your-media-bucket/aws/bedrock/knowledge_bases/<knowledge base id>/<data source id>/<file id>.png",
+        "x-amz-bedrock-kb-data-source-id": "<data source id>"
+      }
+    },
+    {
+      "score": 0.7539834380149841,
+      "content": [
+        {
+          "type": "image",
+          "source": {"type": "base64", "media_type": "image/jpeg", "data": "/9j/4AAQSkZJRgABAQAAAQAB..."}
+        }
+      ],
+      "file_id": "s3://your-bucket/blue-square.jpg",
+      "filename": "blue-square.jpg",
+      "attributes": {
+        "x-amz-bedrock-kb-source-file-mime-type": "image/jpeg",
+        "x-amz-bedrock-kb-source-file-modality": "IMAGE",
+        "x-amz-bedrock-kb-chunk-id": "<chunk id>",
+        "x-amz-bedrock-kb-byte-content-source": "s3://your-media-bucket/aws/bedrock/knowledge_bases/<knowledge base id>/<data source id>/<file id>.png",
+        "x-amz-bedrock-kb-data-source-id": "<data source id>"
+      }
+    }
+  ]
+}
+```
+
+Each hit's `file_id` and `filename` name its source file <SinceVersion v="1.114.0" />, and on the 1.108.x LTS line from `v1.108.22`. Earlier releases can instead set `filename` to `bedrock-kb-document-<data source id>` and `file_id` to `bedrock-kb-<chunk id>` if a hit's metadata has no `x-amz-bedrock-kb-source-uri`. On those releases the examples above can print the same `filename` for every image.
+
+A text search on that same knowledge base only returns `text`. Bedrock is still doing the image ranking against the text and LiteLLM is dropping the images, so a text search can end up with fewer results than `max_num_results`. LiteLLM only returns `text` and `image` for either search, so the audio, video and table-row hits from a knowledge base are all dropped in the same way.
+
+### Errors and `drop_params`
+
+The rows below are for a Bedrock Knowledge Base (with the exception of the third row). On any other store a request with `query_image` will get the answer from the third row first. [`drop_params`](../completion/drop_params.md) takes two of those errors and turns them into a search that simply omits the unsupported part. Turn it on with `drop_params: true` under `litellm_settings` in the proxy config, `litellm.drop_params = True` in the SDK or `"drop_params": true` on one request.
+
+| Request | Default | With `drop_params` |
+|---------|---------|--------------------|
+| Text in `query` and a `query_image` | 400 `Send either query or query_image, not both` | The same 400 |
+| A raw Bedrock `retrievalQuery` or `retrieval_query`, at the top level or in `extra_body` | 400 `bedrock vector stores do not take retrievalQuery` | LiteLLM drops it and searches with `query` or `query_image` |
+| `query_image` on a store that is not a Bedrock Knowledge Base | 400 `<provider> vector stores do not support query_image` | LiteLLM drops the image and runs a text search with `query`. With no `query` it answers 400 |
+| A `media_type` outside the four above, or `data` that is not base64 | 400 `Invalid query_image` | The same 400 |
+| A `media_type` that does not match the image bytes | Bedrock's 400 `Invalid input or configuration provided` | The same 400 |
+| An image over 5 MiB | Bedrock's 400 `Member must have length less than or equal to 5242880` | The same 400 |
+| `query_image` on a knowledge base with a text-only embedding model | Bedrock's 400 `Image input is only supported for multimodal embedding models` | The same 400 |
+| Neither `query` nor `query_image` | 400 | The same 400 |
+
+A knowledge base registered with [`fallbacks`](#fallbacks) doesn't currently run the `retrievalQuery` check (known gap). LiteLLM simply ignores a raw `retrievalQuery` or `retrieval_query` there and proceeds to search with `query` or `query_image` as though the `retrievalQuery`/`retrieval_query` wasn't present. An `extra_body` key in the JSON body will respond with a 400 `'extra_body' is owned by the vector store registration` there (with or without `drop_params`) so you should send `query_image` at the top level. The OpenAI SDK's `extra_body=` argument still works as the SDK does send those fields at the top level of the request.
+
+LiteLLM does an image search on each store it attempts, so for a store that gets image searches, give it only fallbacks that also take images. A Bedrock backup on a text-only embedding model answers Bedrock's 400 `Image input is only supported for multimodal embedding models` and a backup on another provider answers 400 `<provider> vector stores do not support query_image`.
+
 ## Fallbacks
 
 The proxy supports [YAML-configured vector store fallbacks](../completion/knowledgebase.md#define-vector-store-fallbacks) for `POST /v1/vector_stores/{id}/search`, with cooldown and serving-store response headers. The primary and backups must all be registered in config; API/UI-created database stores do not support fallback routing yet.

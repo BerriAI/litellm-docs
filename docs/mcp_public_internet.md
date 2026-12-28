@@ -265,15 +265,14 @@ When empty, the standard private ranges are used (`10.0.0.0/8`, `172.16.0.0/12`,
 | Concern | Controlled by | Default |
 |---|---|---|
 | Can an external (non-private-CIDR) caller see this server at the MCP tool endpoints (list/call)? | `available_on_public_internet` on the server | `True` (visible by default; toggle to `false` to restrict to private CIDRs) |
-| Does this server appear in the unauthenticated `GET /public/mcp_hub` advertisement? | `litellm.public_mcp_servers` list, gated by `litellm.public_mcp_hub_strict_whitelist` | Hub strict whitelist is **on** by default — only servers explicitly listed in `public_mcp_servers` are advertised |
+| Does this server appear in the unauthenticated `GET /public/mcp_hub` advertisement? | `litellm.public_mcp_servers` list | Only servers explicitly listed in `public_mcp_servers` are advertised |
 
-In the **default strict-whitelist mode**, `available_on_public_internet: true` (the default) does not make a server appear in the hub. To advertise a server on the hub you also need to add it to `public_mcp_servers`:
+`available_on_public_internet: true` (the default) does not make a server appear in the hub. To advertise a server on the hub you also need to add it to `public_mcp_servers`:
 
 ```yaml title="Server on the hub AND visible to external callers (the default)" showLineNumbers
 litellm_settings:
   public_mcp_servers:
     - deepwiki
-  # public_mcp_hub_strict_whitelist defaults to true
 
 mcp_servers:
   deepwiki:
@@ -281,4 +280,4 @@ mcp_servers:
     # available_on_public_internet defaults to true
 ```
 
-If you set `litellm.public_mcp_hub_strict_whitelist: false`, the hub falls back to advertising every server that has `available_on_public_internet: true`. The IP-based access filter on this page still applies independently to the actual tool endpoints.
+The IP-based access filter on this page still applies independently to the actual tool endpoints.

@@ -138,7 +138,7 @@ import time
 
 # optional use litellm dashboard to view logs
 # litellm.use_client = True
-# litellm.token = "ishaan_2@berri.ai" # set your email
+# litellm.token = "bob@example.com" # set your email
 
 
 # set API keys
@@ -270,7 +270,7 @@ import time
 
 # optional use litellm dashboard to view logs
 # litellm.use_client = True
-# litellm.token = "ishaan_2@berri.ai" # set your email
+# litellm.token = "bob@example.com" # set your email
 
 os.environ['TOGETHERAI_API_KEY'] = ""
 os.environ['OPENAI_API_KEY'] = ""
