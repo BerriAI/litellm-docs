@@ -822,7 +822,9 @@ Env vars take a comma-separated list and the YAML keys take a YAML list. Each se
 LITELLM_OTEL_BAGGAGE_METADATA_KEYS=user_api_key_org_id,user_api_key_user_id,user_api_key_alias,user_api_key_end_user_id,requester_ip_address,requester_metadata.correlation_id
 ```
 
-When `otel` is the only OTel v2 callback in `callbacks` and a setting appears both in `callback_settings.otel` and as an env var, the YAML value wins. The presets, such as `arize` or `langfuse_otel`, read these three settings from the env vars only, and so does an `otel` callback listed next to a preset, so set them as env vars whenever a preset is in `callbacks`.
+The `otel` callback and the presets, such as `arize` or `langfuse_otel`, both read these settings from `callback_settings.otel` or from the env vars. When a setting appears in both places, the YAML value wins for `otel`, and the env var wins for a preset. An `otel` callback listed after a preset shares that preset's lists. A preset ignores a YAML value it cannot read as a list of strings, logs a warning, and uses the default list for that setting.
+
+On versions before v1.117.0, the presets read these three settings from the env vars only. If you list `otel` and a preset together and want the preset to keep its current fields after you upgrade, set the matching env var.
 
 These are proxy-wide settings that the operator controls, and destinations added with `/team/{team_id}/callback` or a key's logging settings use the proxy's lists. A key or team cannot change these lists, but its own destination can export extra request-metadata keys. See [Add request metadata keys for one team or key](#add-request-metadata-keys-for-one-team-or-key).
 
