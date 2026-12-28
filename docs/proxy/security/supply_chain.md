@@ -55,6 +55,7 @@ import argparse
 import hashlib
 import json
 import pathlib
+import re
 import subprocess
 import sys
 import tarfile
@@ -63,21 +64,30 @@ import urllib.request
 import zipfile
 
 EXPECTED_PUBLISHER_REPO = "https://github.com/BerriAI/project-releaser"
-GITHUB_ARCHIVE_URL = "https://github.com/BerriAI/litellm/archive/refs/tags/v{version}.tar.gz"
+GITHUB_ARCHIVE_URL = "https://github.com/BerriAI/litellm/archive/refs/tags/{tag}.tar.gz"
 ALLOWED_COMPILED_PREFIXES = ("litellm/proxy/_experimental/out/",)
-ALLOWED_COMPILED_SUFFIXES = (".so", ".pyd", ".dylib")
+ALLOWED_COMPILED_SUFFIXES = (".so", ".pyd", ".dylib", ".dll")
 KNOWN_PATH_MAPPINGS = {
     "litellm_cli/__init__.py": "litellm/cli/__init__.py",
     "litellm_cli/main.py": "litellm/cli/main.py",
 }
 
 
+def github_tag_for_version(version: str) -> str:
+    m = re.fullmatch(r"(\d+\.\d+\.\d+)\.?(dev|rc|a|b)(\d+)", version)
+    if m:
+        return f"v{m.group(1)}-{m.group(2)}.{m.group(3)}"
+    return f"v{version}"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("version", help="LiteLLM version without leading 'v', e.g. 1.115.1")
+    parser.add_argument("version", help="LiteLLM version without leading 'v', e.g. 1.115.1 or 1.115.0rc2")
+    parser.add_argument("--tag", help="Override GitHub git tag name (default: derived from version)")
     parser.add_argument("--wheel-pattern", help="Optional substring to filter wheel filenames, e.g. arm64 or win_amd64")
     args = parser.parse_args()
     version = args.version.lstrip("v")
+    tag = args.tag or github_tag_for_version(version)
 
     with urllib.request.urlopen(f"https://pypi.org/pypi/litellm/{version}/json", timeout=20) as resp:
         urls = json.loads(resp.read().decode("utf-8")).get("urls", [])
@@ -107,8 +117,8 @@ def main() -> int:
                 raise RuntimeError(f"PEP 740 verification failed for {dest.name}:\n{res.stdout}\n{res.stderr}")
             print(f"[PASS] {label} PEP 740 + SHA-256: {item['filename']}")
 
-        tag_tar = tp / f"v{version}.tar.gz"
-        urllib.request.urlretrieve(GITHUB_ARCHIVE_URL.format(version=version), tag_tar)
+        tag_tar = tp / f"{tag}.tar.gz"
+        urllib.request.urlretrieve(GITHUB_ARCHIVE_URL.format(tag=tag), tag_tar)
         git_dir = tp / "git"
         with tarfile.open(tag_tar) as tf:
             tf.extractall(git_dir, filter="data")
@@ -130,7 +140,7 @@ def main() -> int:
                 if rel.endswith(".pth"):
                     pth_files.append(rel)
                     continue
-                if rel.startswith(ALLOWED_COMPILED_PREFIXES) or rel.endswith(ALLOWED_COMPILED_SUFFIXES):
+                if rel.startswith(ALLOWED_COMPILED_PREFIXES) or rel.endswith(ALLOWED_COMPILED_SUFFIXES) or (rel.startswith("litellm.libs/") and ".so." in rel):
                     compiled += 1
                     continue
                 gpath = git_root / rel
@@ -138,15 +148,15 @@ def main() -> int:
                     gpath = git_root / KNOWN_PATH_MAPPINGS[rel]
                 if not gpath.exists():
                     unexpected.append(rel)
-                elif p.read_bytes() != gpath.read_bytes():
+                elif p.read_bytes().replace(b"\r\n", b"\n") != gpath.read_bytes().replace(b"\r\n", b"\n"):
                     diffs.append(rel)
                 else:
                     matched += 1
 
             if pth_files or unexpected or diffs:
-                print(f"[FAIL] {wheel['filename']} vs tag v{version}: pth={pth_files} unexpected={unexpected[:10]} diffs={diffs[:10]}")
+                print(f"[FAIL] {wheel['filename']} vs tag {tag}: pth={pth_files} unexpected={unexpected[:10]} diffs={diffs[:10]}")
                 return 1
-            print(f"[PASS] {wheel['filename']} vs tag v{version}: {matched} source files identical, 0 .pth files ({compiled} built UI/Rust artifacts skipped)")
+            print(f"[PASS] {wheel['filename']} vs tag {tag}: {matched} source files identical, 0 .pth files ({compiled} built UI/Rust artifacts skipped)")
     return 0
 
 
