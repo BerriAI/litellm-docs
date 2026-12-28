@@ -26,11 +26,11 @@ Roles add to what a person can already do. They sit next to the [proxy, organiza
 
 ## Turn roles on
 
-Upgrade every proxy that shares the database first. Then set `enable_roles` in your config and restart the proxy:
+Upgrade every proxy that shares the database first. Then set `enable_custom_roles` in your config and restart the proxy:
 
 ```yaml
 general_settings:
-  enable_roles: true
+  enable_custom_roles: true
 ```
 
 The **Roles** tab then shows up under **Internal Users** for proxy admins. While the setting is off, the role endpoints answer 404 and any roles you already gave have no effect.
@@ -155,9 +155,14 @@ curl -X DELETE http://localhost:4000/management/v1/roles/<role-id> \
 
 ## What to know
 
-### Roles work for signed-in people, not API keys
+### Call the API with a role
 
-A role counts when its holder is signed in, for example to the dashboard, with the [CLI](../cli_sso.md) or with a token from your identity provider. Requests made with their API keys never use it.
+A role works in the dashboard and over the API. To call the API with your role, send one of these as the bearer token:
+
+- A token from the [LiteLLM CLI](../cli_sso.md): run `lite login --pkce`, then `lite auth print-token`.
+- A token from your identity provider, if your proxy uses [JWT auth](../token_auth.md).
+
+LiteLLM API keys don't carry roles yet, including keys that belong to someone who holds a role.
 
 Roles don't apply yet to people your proxy recognizes through [custom auth](../custom_auth.md) or a header set by an auth proxy such as oauth2-proxy.
 
