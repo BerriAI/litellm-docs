@@ -75,23 +75,24 @@ KNOWN_PATH_MAPPINGS = {
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("version", help="LiteLLM version without leading 'v', e.g. 1.115.1")
-    version = parser.parse_args().version.lstrip("v")
+    parser.add_argument("--wheel-pattern", help="Optional substring to filter wheel filenames, e.g. arm64 or win_amd64")
+    args = parser.parse_args()
+    version = args.version.lstrip("v")
 
     with urllib.request.urlopen(f"https://pypi.org/pypi/litellm/{version}/json", timeout=20) as resp:
         urls = json.loads(resp.read().decode("utf-8")).get("urls", [])
 
     sdist = next((u for u in urls if u["packagetype"] == "sdist"), None)
-    wheel = next(
-        (u for u in urls if u["packagetype"] == "bdist_wheel" and "manylinux" in u["filename"] and "x86_64" in u["filename"]),
-        next((u for u in urls if u["packagetype"] == "bdist_wheel"), None),
-    )
-    if not sdist or not wheel:
-        print(f"ERROR: Could not locate sdist and wheel for litellm=={version}", file=sys.stderr)
+    wheels = [u for u in urls if u["packagetype"] == "bdist_wheel"]
+    if args.wheel_pattern:
+        wheels = [u for u in wheels if args.wheel_pattern in u["filename"]]
+    if not sdist or not wheels:
+        print(f"ERROR: Could not locate sdist and matching wheel(s) for litellm=={version}", file=sys.stderr)
         return 1
 
     with tempfile.TemporaryDirectory() as tmp:
         tp = pathlib.Path(tmp)
-        for label, item in [("sdist", sdist), ("wheel", wheel)]:
+        for label, item in [("sdist", sdist)] + [("wheel", w) for w in wheels]:
             dest = tp / item["filename"]
             urllib.request.urlretrieve(item["url"], dest)
             actual = hashlib.sha256(dest.read_bytes()).hexdigest()
@@ -106,10 +107,6 @@ def main() -> int:
                 raise RuntimeError(f"PEP 740 verification failed for {dest.name}:\n{res.stdout}\n{res.stderr}")
             print(f"[PASS] {label} PEP 740 + SHA-256: {item['filename']}")
 
-        whl_dir = tp / "whl"
-        with zipfile.ZipFile(tp / wheel["filename"]) as zf:
-            zf.extractall(whl_dir)
-
         tag_tar = tp / f"v{version}.tar.gz"
         urllib.request.urlretrieve(GITHUB_ARCHIVE_URL.format(version=version), tag_tar)
         git_dir = tp / "git"
@@ -117,34 +114,39 @@ def main() -> int:
             tf.extractall(git_dir, filter="data")
         git_root = next(git_dir.iterdir())
 
-        pth_files, unexpected, diffs = [], [], []
-        matched = compiled = 0
-        for p in sorted(whl_dir.rglob("*")):
-            if not p.is_file():
-                continue
-            rel = p.relative_to(whl_dir).as_posix()
-            if ".dist-info/" in rel:
-                continue
-            if rel.endswith(".pth"):
-                pth_files.append(rel)
-                continue
-            if rel.startswith(ALLOWED_COMPILED_PREFIXES) or rel.endswith(ALLOWED_COMPILED_SUFFIXES):
-                compiled += 1
-                continue
-            gpath = git_root / rel
-            if not gpath.exists() and rel in KNOWN_PATH_MAPPINGS:
-                gpath = git_root / KNOWN_PATH_MAPPINGS[rel]
-            if not gpath.exists():
-                unexpected.append(rel)
-            elif p.read_bytes() != gpath.read_bytes():
-                diffs.append(rel)
-            else:
-                matched += 1
+        for idx, wheel in enumerate(wheels):
+            whl_dir = tp / f"whl_{idx}"
+            with zipfile.ZipFile(tp / wheel["filename"]) as zf:
+                zf.extractall(whl_dir)
 
-        if pth_files or unexpected or diffs:
-            print(f"[FAIL] Mismatch vs tag v{version}: pth={pth_files} unexpected={unexpected[:10]} diffs={diffs[:10]}")
-            return 1
-        print(f"[PASS] Wheel vs tag v{version}: {matched} source files identical, 0 .pth files ({compiled} built UI/Rust artifacts skipped)")
+            pth_files, unexpected, diffs = [], [], []
+            matched = compiled = 0
+            for p in sorted(whl_dir.rglob("*")):
+                if not p.is_file():
+                    continue
+                rel = p.relative_to(whl_dir).as_posix()
+                if ".dist-info/" in rel:
+                    continue
+                if rel.endswith(".pth"):
+                    pth_files.append(rel)
+                    continue
+                if rel.startswith(ALLOWED_COMPILED_PREFIXES) or rel.endswith(ALLOWED_COMPILED_SUFFIXES):
+                    compiled += 1
+                    continue
+                gpath = git_root / rel
+                if not gpath.exists() and rel in KNOWN_PATH_MAPPINGS:
+                    gpath = git_root / KNOWN_PATH_MAPPINGS[rel]
+                if not gpath.exists():
+                    unexpected.append(rel)
+                elif p.read_bytes() != gpath.read_bytes():
+                    diffs.append(rel)
+                else:
+                    matched += 1
+
+            if pth_files or unexpected or diffs:
+                print(f"[FAIL] {wheel['filename']} vs tag v{version}: pth={pth_files} unexpected={unexpected[:10]} diffs={diffs[:10]}")
+                return 1
+            print(f"[PASS] {wheel['filename']} vs tag v{version}: {matched} source files identical, 0 .pth files ({compiled} built UI/Rust artifacts skipped)")
     return 0
 
 
