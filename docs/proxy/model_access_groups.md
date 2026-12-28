@@ -256,6 +256,10 @@ curl -i http://localhost:4000/v1/chat/completions \
 </TabItem>
 </Tabs>
 
+### Team admins and access groups
+
+A team admin can add a team model to an access group through `model_info.access_groups` only when no model outside their team is in that group. Their team's own groups and new group names work. Adding a group that a proxy-wide model or another team's model is already in returns HTTP 403 with `param: "access_groups"`, and a proxy admin has to add the model to that group instead. For a team admin, `access_groups` must be a list of group names. Keeping or removing a model's existing groups is always allowed.
+
 ## Managing Access Groups via API
 
 :::warning[Database Models Only]

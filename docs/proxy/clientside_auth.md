@@ -330,3 +330,13 @@ response = client.chat.completions.create(
 
 print(response)
 ```
+
+### Stored credentials (`litellm_credential_name`)
+
+`litellm_credential_name` selects a [stored credential](./model_management.md#reusable-provider-credentials) by name, so the proxy rejects it in a request body by default. This includes a name inside a client `user_config`. A key that sends it gets HTTP 401:
+
+```
+Rejected Request: litellm_credential_name is not allowed in request body. Clientside passthrough of a stored credential requires `general_settings.allow_client_side_credentials = true` in your proxy config.yaml. This proxy-wide setting also permits other credential and endpoint overrides.
+```
+
+Proxy admin keys and the master key can still name a stored credential. Listing `litellm_credential_name` in a deployment's `configurable_clientside_auth_params` does not allow it. To let every key name one, set `general_settings.allow_client_side_credentials: true`, which also allows the other credential and endpoint fields on this page for every key. The preferred setup is to attach the credential to a deployment with `litellm_credential_name` in its `litellm_params` and have clients call that model.
