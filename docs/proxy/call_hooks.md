@@ -527,3 +527,7 @@ curl -s http://0.0.0.0:4000/v1/models/restricted-model \
 ```
 {"detail":"The model `restricted-model` does not exist or is not accessible"}
 ```
+
+## Advanced - Check the model on file uploads
+
+On `POST /v1/files`, `async_pre_call_hook` runs with `call_type="acreate_file"` and `data["model"]` unset. Read `data["target_model_names"]` instead, a tuple of the model names the upload is for, to allow or reject uploads per model. It needs the release that includes [PR #60463](https://github.com/BerriAI/litellm/pull/60463).

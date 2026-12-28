@@ -177,7 +177,7 @@ Specify the endpoint params you want the user to be able to configure:
 
 Without this opt-in, or `general_settings.allow_client_side_credentials: true` proxy-wide, a request body that sets `api_base` or `base_url` is rejected with `Rejected Request: api_base is not allowed in request body`
 
-`api_key` does not need to be listed. A request-body `api_key` is accepted on any deployment, wildcard or not, and replaces the deployment's configured key for that request only. To send the user's key as a provider header instead, such as `x-api-key` for Anthropic, see [Forward LLM Provider Authentication Headers](./forward_client_headers.md#forward-llm-provider-authentication-headers)
+`api_key` does not need to be listed. A request-body `api_key` is accepted on any deployment, wildcard or not, and replaces the deployment's configured key for that request only. A JSON object passed as `api_key` in the request body or a forwarded `x-api-key` header (such as a credential document) is rejected unless `general_settings.allow_client_side_credentials: true` is set <SinceVersion v="1.114.0" />. To send the user's key as a provider header instead, such as `x-api-key` for Anthropic, see [Forward LLM Provider Authentication Headers](./forward_client_headers.md#forward-llm-provider-authentication-headers)
 
 (check [provider docs](../providers/) for provider-specific auth params - e.g. `vertex_project`)
 
@@ -330,3 +330,13 @@ response = client.chat.completions.create(
 
 print(response)
 ```
+
+### Stored credentials (`litellm_credential_name`)
+
+`litellm_credential_name` selects a [stored credential](./model_management.md#reusable-provider-credentials) by name, so the proxy rejects it in a request body by default. This includes a name inside a client `user_config`. A key that sends it gets HTTP 401:
+
+```
+Rejected Request: litellm_credential_name is not allowed in request body. Clientside passthrough of a stored credential requires `general_settings.allow_client_side_credentials = true` in your proxy config.yaml. This proxy-wide setting also permits other credential and endpoint overrides.
+```
+
+Proxy admin keys and the master key can still name a stored credential. Listing `litellm_credential_name` in a deployment's `configurable_clientside_auth_params` does not allow it. To let every key name one, set `general_settings.allow_client_side_credentials: true`, which also allows the other credential and endpoint fields on this page for every key. The preferred setup is to attach the credential to a deployment with `litellm_credential_name` in its `litellm_params` and have clients call that model.

@@ -241,3 +241,36 @@ test('unlisted docs retain direct markdown exports without entering discovery in
     }
   }
 });
+
+test('GitHubSourceCard paired and single forms keep GitHub links in markdown export', () => {
+  const page = [
+    '# Router',
+    '',
+    '<GitHubSourceCard',
+    '  items={[',
+    '    {',
+    "      title: 'Router Implementation',",
+    "      path: 'litellm/router.py',",
+    "      description: 'Inspect load balancing in the core Router class.',",
+    "      href: 'https://github.com/BerriAI/litellm/blob/main/litellm/router.py',",
+    '    },',
+    '  ]}',
+    '/>',
+    '',
+    '<GitHubSourceCard',
+    '  title="Decisions API Implementation"',
+    '  path="litellm/decisions"',
+    '  description="Read the decisions translation layer."',
+    '  href="https://github.com/BerriAI/litellm/tree/main/litellm/decisions"',
+    '/>',
+  ].join('\n');
+  const md = mdxToMarkdown(page);
+  assert.match(
+    md,
+    /- \[Router Implementation\]\(https:\/\/github\.com\/BerriAI\/litellm\/blob\/main\/litellm\/router\.py\): Inspect load balancing in the core Router class\./,
+  );
+  assert.match(
+    md,
+    /- \[Decisions API Implementation\]\(https:\/\/github\.com\/BerriAI\/litellm\/tree\/main\/litellm\/decisions\): Read the decisions translation layer\./,
+  );
+});

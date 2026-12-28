@@ -361,7 +361,7 @@ Once a backend is configured with its preset, each request shows up in that tool
 
 #### What Arize renders
 
-Open your Arize project; the trace appears under the project named by `ARIZE_PROJECT_NAME`. The `openinference` mapper stamps the OpenInference vocabulary onto the LLM-call span alongside the canonical `gen_ai.*` keys, so Arize reads its native schema without dropping the canonical ones.
+Open your Arize project; the trace appears under the project named by `ARIZE_PROJECT_NAME`, or by `arize_project_name` on a team or key that has its own Arize credentials (see [Send a team's or key's traces to its own project](./arize_integration#send-a-teams-or-keys-traces-to-its-own-project)). The `openinference` mapper stamps the OpenInference vocabulary onto the LLM-call span alongside the canonical `gen_ai.*` keys, so Arize reads its native schema without dropping the canonical ones.
 
 #### Attributes added by the `openinference` mapper
 
@@ -675,6 +675,7 @@ Response, usage, cost, identity:
 | `litellm.cost.total` | on success |
 | `litellm.cost.input`, `output`, `cache_read`, `cache_creation`, `tool_usage` | when the source reported the breakdown |
 | `litellm.cost.original`, `discount_amount`, `discount_percent`, `margin_fixed_amount`, `margin_percent`, `margin_total_amount` | when reported |
+| `litellm.used_client_oauth_token` | on the proxy (`true` when the call went to Anthropic with the caller's own OAuth token, such as a Claude Code subscription, and `false` when it used the deployment's credentials) |
 
 Status and errors:
 
@@ -1011,7 +1012,7 @@ This is the same key/team callback mechanism described in [Team/Key based loggin
 | Preset | Callback | Fields on the key or team | What varies per tenant |
 |---|---|---|---|
 | Langfuse | `langfuse_otel` | `langfuse_public_key`, `langfuse_secret_key`, `langfuse_host` | The Langfuse project traces land in, and the server they are sent to |
-| Arize AX | `arize` | `arize_space_id` (or the deprecated `arize_space_key`), `arize_api_key` | The Arize space |
+| Arize AX | `arize` | `arize_space_id` (or the deprecated `arize_space_key`), `arize_api_key`, optionally `arize_project_name` | The Arize space, and the project in it ([per key or team](./arize_integration#send-a-teams-or-keys-traces-to-its-own-project)) |
 | Weave (W&B) | `weave_otel` | `wandb_api_key`, `weave_project_id` | The W&B account and Weave project |
 | New Relic | `newrelic` | `newrelic_api_key`, `newrelic_region` (`us` or `eu`, default `us`) | The New Relic account and its data center |
 | SigNoz | `signoz` | `signoz_ingestion_key`, `signoz_ingestion_endpoint` | The SigNoz account, and optionally the SigNoz Cloud region or self-hosted collector it is sent to |
@@ -1218,7 +1219,7 @@ Filter LiteLLM's Redis and Postgres spans while keeping the rest of the OpenTele
 | Environment variable | YAML key under `callback_settings.otel` | What it controls |
 | --- | --- | --- |
 | `LITELLM_OTEL_EXCLUDED_SERVICES` | `excluded_services` | Datastores to exclude, including within requests. Use `redis,postgres` in env or a YAML list. Defaults to empty. |
-| `LITELLM_OTEL_EXCLUDED_SERVICES_SCOPE` | `excluded_services_scope` | `tenant` (default): key/team destinations only. `operator`: proxy-wide exporters only. `all`: both. |
+| `LITELLM_OTEL_EXCLUDED_SERVICES_SCOPE` | `excluded_services_scope` | <SinceVersion v="1.115.0" /> `tenant` (default): key/team destinations only. `operator`: proxy-wide exporters only. `all`: both. |
 | `LITELLM_OTEL_EMIT_BACKGROUND_SERVICE_SPANS` | `emit_background_service_spans` | Independently set to `false` to suppress standalone service and job spans, including post-response roots, for both operator and tenant. Defaults to `true`. |
 
 For example, exclude Redis and Postgres from both destinations:

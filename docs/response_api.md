@@ -14,6 +14,8 @@ Requests to /chat/completions may be bridged here automatically when the provide
 
 The reverse also happens: a deployment whose provider has no Responses API config of its own (`custom_openai/`, `baseten/`, `openai_like/` and most other OpenAI-compatible providers) bridges `/v1/responses` through `/v1/chat/completions`. When the server serves `/responses` itself, add `supported_endpoints: ["/v1/responses"]` under the deployment's `model_info` to forward the request untranslated. See [Native /v1/responses passthrough](./response_api_native_passthrough.md)
 
+<SinceVersion v="1.115.0" /> On the native Responses route for xAI, Fireworks AI, Perplexity, and GitHub Copilot, LiteLLM returns HTTP 400 for unsupported `reasoning.mode` or `reasoning.context`, including when sent in `extra_body`. Omit the unsupported field or enable `drop_params` to let LiteLLM remove it. This validation does not reject these fields for OpenAI: by default LiteLLM forwards them upstream, including on `openai/` deployments with a custom, non-OpenAI `api_base`.
+
 | Feature | Supported | Notes |
 |---------|-----------|--------|
 | Cost Tracking | ✅ | Works with all supported models |
@@ -194,7 +196,7 @@ When image generation is successful, the response contains:
 | Google AI Studio | `gemini/gemini-2.5-flash-image` | ❌ No |
 | Vertex AI | `vertex_ai/gemini-2.5-flash-image-preview` | ❌ No |
 | OpenAI | `gpt-4o`, `gpt-4o-mini`, `gpt-4.1`, `gpt-4.1-mini`, `gpt-4.1-nano`, `o3` | ✅ Yes |
-| AWS Bedrock | Stability AI, Amazon Nova Canvas models | Model-specific |
+| AWS Bedrock | Stability AI models | Model-specific |
 | Fal AI | Various image generation models | Check model docs |
 
 **Note:** The `result` field contains pure base64-encoded image data without the `data:image/png;base64,` prefix. You must decode it with `base64.b64decode()` before saving.
@@ -1072,6 +1074,8 @@ general_settings:
 By default, LiteLLM Proxy prevents users from accessing other users' response IDs.
 
 This is done by encrypting the response ID with the user ID, enabling users to only access their own response IDs.
+
+Each outgoing `POST /v1/responses` response is encrypted with a fresh nonce, including cache hits. Repeated `POST /v1/responses` calls that hit the cache return distinct encrypted `id` values that resolve to the same underlying response and owner, so clients should treat them as aliases and avoid comparing top-level `id` values across requests for cache validation or deduplication.
 
 Trying to access someone else's response ID returns 403:
 
