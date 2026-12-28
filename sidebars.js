@@ -2255,6 +2255,7 @@ const providersSidebar = {
     "providers/cometapi",
     "providers/clf_ai_gateway",
     "providers/poe",
+    "providers/apimodels",
     { type: "html", value: "Vector Stores", className: "sidebar-group-label", defaultStyle: true },
     "providers/milvus_vector_stores",
     "providers/mongodb_vector_stores",
