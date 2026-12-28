@@ -89,12 +89,13 @@ docker run \
   --config /app/config.yaml
 ```
 
-When connecting Claude Code, set `ANTHROPIC_MODEL` or pass `--model` with one of the `model_name` entries from `config.yaml` so requests do not default to an unconfigured Anthropic model:
+When connecting Claude Code, set `ANTHROPIC_MODEL` and `ANTHROPIC_SMALL_FAST_MODEL` (or pass `--model`) to one of the `model_name` entries from `config.yaml` so both chat and background requests resolve through the gateway:
 
 ```bash
 export ANTHROPIC_BASE_URL="http://localhost:4000"
 export ANTHROPIC_AUTH_TOKEN="$LITELLM_MASTER_KEY"
 export ANTHROPIC_MODEL="deepseek-v4-pro"
+export ANTHROPIC_SMALL_FAST_MODEL="deepseek-v4-pro"
 claude --model deepseek-v4-pro
 ```
 
