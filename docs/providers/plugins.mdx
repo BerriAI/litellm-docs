@@ -123,6 +123,4 @@ class ExampleCloud(CustomLLM):
 handler = ExampleCloud()
 ```
 
-Give the models that answer decision questions their own `model_name` as `/v1/systemone` can return a 400 if the model group contains the plugin's chat only models as well.
-
 List `Decisions` in the `features` of your directory entry when the plugin serves these routes.
