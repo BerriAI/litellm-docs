@@ -150,8 +150,12 @@ def deny(reason: str) -> None:
 
 
 def log_line(line: str) -> None:
-    with open(LOG_PATH, "a", encoding="utf-8") as fh:
-        fh.write(f"{line}\n")
+    try:
+        os.makedirs(os.path.dirname(LOG_PATH), exist_ok=True)
+        with open(LOG_PATH, "a", encoding="utf-8") as fh:
+            fh.write(f"{line}\n")
+    except OSError:
+        print(line, file=sys.stderr)
 
 
 def main() -> None:
