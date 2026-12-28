@@ -385,7 +385,7 @@ model_list:
 
 litellm_settings:
   num_retries: 3 # retry call 3 times on each model_name (e.g. zephyr-beta)
-  request_timeout: 10 # raise Timeout error if call takes longer than 10s. Sets litellm.request_timeout 
+  request_timeout: 10 # raise Timeout error if an attempt takes longer than 10s. When streaming, this is the longest wait for the next chunk. Sets litellm.request_timeout
   fallbacks: [{"zephyr-beta": ["{{openai_small}}"]}] # fallback to {{openai_small}} if call fails num_retries 
 
 router_settings:

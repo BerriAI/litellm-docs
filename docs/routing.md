@@ -1515,8 +1515,10 @@ When `allowed_fails` and `allowed_fails_policy` are not set, the router cools do
 | Condition | Trigger | Cooldown Duration |
 |-----------|---------|-------------------|
 | **Rate Limiting (429)** | Immediate on 429 response | 5 seconds (default) |
-| **High Failure Rate** | >50% failures in current minute | 5 seconds (default) |
-| **Non-Retryable Errors** | 401 (Auth), 404 (Not Found), 408 (Timeout) | 5 seconds (default) |
+| **High Failure Rate** | >50% failures in current minute, with at least 5 requests | 5 seconds (default) |
+| **Non-Retryable Errors** | 401 (Auth), 404 (Not Found) | 5 seconds (default) |
+
+A timeout (408) is retried and counts towards the failure rate. A single one does not cool the deployment down.
 
 A 404 from another LiteLLM proxy that just refused the caller the model (that is to say its body's `litellm_error_type` is a model access type such as `team_model_access_denied`, also when another proxy in between passed that body on) doesn't in any way cool the deployment down <SinceVersion v="1.117.0" /> as it tells you nothing about the health of the deployment. A LiteLLM proxy will return that 404 on its Anthropic routes from 1.117.0 and a 403 prior to that, so when one proxy is sending requests on to another over those routes, you need to upgrade the proxy that is sending the requests first. An older sending proxy will cool the deployment down on the newer proxy's 404, which then effectively blocks all other callers of that deployment for the duration of the cooldown.
 
@@ -1577,9 +1579,9 @@ flowchart TD
 
 For both async + sync functions, we support retrying failed requests. 
 
-For RateLimitError we implement exponential backoffs 
+With several deployments in the model group, a retry goes out immediately to a healthy one. This includes a RateLimitError, whose `Retry-After` header is not used in that case. Once no healthy deployment is left, the router stops retrying.
 
-For generic errors, we retry immediately 
+With a single deployment, the router waits before each retry, also for errors other than a RateLimitError. It waits for the time in `Retry-After` if the provider sent one of up to 60 seconds, otherwise with an exponential backoff that starts at 0.5 seconds and is capped at 8 seconds.
 
 Here's a quick look at how we can set `num_retries = 3`: 
 
@@ -1600,7 +1602,7 @@ response = router.completion(model="{{openai_small}}", messages=messages)
 print(f"response: {response}")
 ```
 
-We also support setting minimum time to wait before retrying a failed request. This is via the `retry_after` param. 
+For a model group with a single deployment, we also support setting minimum time to wait before retrying a failed request. This is via the `retry_after` param.
 
 ```python 
 from litellm import Router
