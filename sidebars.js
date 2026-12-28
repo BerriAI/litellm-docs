@@ -886,6 +886,7 @@ const sidebars = {
           label: "Security",
           items: [
             { type: "doc", id: "proxy/security/overview", label: "Overview" },
+            "proxy/security/supply_chain",
             "proxy/security_best_practices",
             "guides/security_settings",
             "proxy/outbound_requests",
@@ -2059,6 +2060,7 @@ const sidebars = {
         { type: "ref", id: "data_security" },
         "proxy/telemetry",
         { type: "ref", id: "proxy/security_encryption_faq" },
+        { type: "ref", id: "proxy/security/supply_chain" },
         "proxy/docker_image_security",
         "migration_policy",
         "api_stability_policy",
@@ -2122,6 +2124,7 @@ const enterpriseSidebar = {
     { type: "doc", id: "data_security", label: "Data privacy and security" },
     { type: "doc", id: "shared_responsibility", label: "Shared responsibility" },
     { type: "doc", id: "proxy/security_encryption_faq", label: "Security and encryption FAQ" },
+    { type: "link", label: "Supply-chain security", href: "/docs/proxy/security/supply_chain", className: "sidebar-xlink" },
     { type: "link", label: "Trust Center", href: "https://trust.litellm.ai/" },
     { type: "html", value: "Support", className: "sidebar-group-label", defaultStyle: true },
     { type: "doc", id: "enterprise/support", label: "Support and SLA" },
