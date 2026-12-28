@@ -6,7 +6,7 @@ keywords: [gateway permissions, custom roles, mcp admin, guardrail permissions]
 
 # Roles for MCP servers and guardrails
 
-<SinceVersion v="1.117.0" />
+<SinceVersion v="1.118.0" />
 
 Roles give a person only the permissions they need for MCP servers and guardrails. They don't have to become a proxy admin.
 
