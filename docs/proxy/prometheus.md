@@ -356,7 +356,7 @@ Use this to track overall LiteLLM Proxy usage.
 
 | Metric Name          | Description                          |
 |----------------------|--------------------------------------|
-| `litellm_proxy_failed_requests_metric`             | Total number of failed responses from proxy - the client did not get a success response from litellm proxy. Labels: `"end_user", "hashed_api_key", "api_key_alias", "requested_model", "team", "team_alias", "user", "user_email", "exception_status", "exception_class", "route", "client_ip", "user_agent", "model_id", "api_provider"`          |
+| `litellm_proxy_failed_requests_metric`             | Total number of failed responses from proxy - the client did not get a success response from litellm proxy. Labels: `"end_user", "hashed_api_key", "api_key_alias", "requested_model", "team", "team_alias", "user", "user_email", "exception_status", "exception_class", "route", "client_ip", "user_agent", "model_id", "api_provider"`. Also includes `service_tier` <SinceVersion v="1.115.0" />. |
 | `litellm_proxy_total_requests_metric`             | Total number of requests made to the proxy server - track number of client side requests. Labels: `"end_user", "hashed_api_key", "api_key_alias", "requested_model", "team", "team_alias", "user", "status_code", "user_email", "route", "client_ip", "user_agent", "model_id", "api_provider"`. Optionally includes `"stream"` — see [Emit Stream Label](#emit-stream-label).          |
 
 ### Callback Logging Metrics
@@ -394,7 +394,7 @@ Only emitted when [guardrails](guardrails/quick_start) run.
 | Metric Name          | Description                          |
 |----------------------|--------------------------------------|
 | `litellm_guardrail_requests_total` | Total number of guardrail invocations. Labels: `"guardrail_name", "status", "hook_type"` |
-| `litellm_guardrail_actions_total` | Total number of guardrail actions taken (`masked`, `blocked`, `passed`, `flagged`, `intervened`, or `error`). Default labels: `"guardrail_name", "action", "team_alias", "hook_type"`. Opt-in labels: `"pattern_name"`, `"api_key_alias"`. |
+| `litellm_guardrail_actions_total` | <SinceVersion v="1.115.0" /> Total number of guardrail actions taken (`masked`, `blocked`, `passed`, `flagged`, `intervened`, or `error`). Default labels: `"guardrail_name", "action", "team_alias", "hook_type"`. Opt-in labels: `"pattern_name"`, `"api_key_alias"`. |
 | `litellm_guardrail_errors_total` | Total number of errors encountered during guardrail execution. Labels: `"guardrail_name", "error_type", "hook_type"` |
 | `litellm_guardrail_latency_seconds` | Histogram of guardrail execution latency (seconds). Labels: `"guardrail_name", "status", "error_type", "hook_type"` |
 
@@ -463,6 +463,7 @@ Use this for LLM API Error monitoring and tracking remaining rate limits and tok
 | `litellm_deployment_success_responses`              | Total number of successful LLM API calls for deployment. Labels: `"model_group", "requested_model", "litellm_model_name", "model_id", "api_base", "api_provider", "hashed_api_key", "api_key_alias", "team", "team_alias", "client_ip", "user_agent"` |
 | `litellm_deployment_failure_responses`              | Total number of failed LLM API calls for a specific LLM deployment. Labels: `"model_group", "requested_model", "litellm_model_name", "model_id", "api_base", "api_provider", "exception_status", "exception_class", "hashed_api_key", "api_key_alias", "team", "team_alias", "client_ip", "user_agent"` |
 | `litellm_deployment_total_requests`                 | Total number of LLM API calls for deployment - success + failure. Labels: `"model_group", "requested_model", "litellm_model_name", "model_id", "api_base", "api_provider", "hashed_api_key", "api_key_alias", "team", "team_alias", "client_ip", "user_agent"` |
+| `litellm_provider_filtered_responses_total` | <SinceVersion v="1.117.0" /> Successful responses that the provider's own content filter blocked or cut short, such as a Gemini or Vertex AI `200` with a safety block. LiteLLM cache hits are not counted. Labels: `"model", "api_provider", "reason"`, where `reason` is the provider's finish or block reason, such as `SAFETY`, or `content_filter` when the provider gives no known one |
 
 ### Remaining Requests and Tokens
 
@@ -481,7 +482,7 @@ Use this for LLM API Error monitoring and tracking remaining rate limits and tok
 
 | Metric Name          | Description                          |
 |----------------------|--------------------------------------|
-| `litellm_spend_capture_rate`       | Share of the provider's bill LiteLLM captured as spend over the [scheduled capture-rate check](spend_capture_rate)'s window (captured spend / provider bill). `NaN` when the last check produced no rate, and on every proxy with a database where the check is not configured. Labels: `"api_provider"` |
+| `litellm_spend_capture_rate`       | Share of the provider's bill LiteLLM captured as spend over the [scheduled capture-rate check](spend_capture_rate)'s window (captured spend / provider bill). `NaN` when the last check produced no rate, and on every proxy with a database where the check is not configured or `LITELLM_ENABLE_EXPERIMENTAL_SPEND_RECONCILIATION` is not set to `true` <SinceVersion v="1.114.2" />. Labels: `"api_provider"` |
 
 ### Deployment State 
 | Metric Name          | Description                          |
@@ -498,6 +499,8 @@ Use this for LLM API Error monitoring and tracking remaining rate limits and tok
 | `litellm_deployment_cooled_down`             | Number of times a deployment has been cooled down by LiteLLM load balancing logic. Labels: `"litellm_model_name", "model_id", "api_base", "api_provider", "exception_status"` |
 | `litellm_deployment_successful_fallbacks`           | Number of successful fallback requests from primary model -> fallback model. Labels: `"requested_model", "fallback_model", "hashed_api_key", "api_key_alias", "team", "team_alias", "exception_status", "exception_class", "model_id"` |
 | `litellm_deployment_failed_fallbacks`               | Number of failed fallback requests from primary model -> fallback model. Labels: `"requested_model", "fallback_model", "hashed_api_key", "api_key_alias", "team", "team_alias", "exception_status", "exception_class", "model_id"` |
+
+For a streamed request, both fallback counters move when the fallback's stream ends, not when it starts. A fallback whose stream finishes, or whose client stops reading it, counts in `litellm_deployment_successful_fallbacks`. A fallback whose stream breaks partway, or sends the client an error event on `/v1/messages` or `/v1/responses`, counts in `litellm_deployment_failed_fallbacks`. Requests that are not streamed are counted when the fallback call returns.
 
 ## Request Counting Metrics
 

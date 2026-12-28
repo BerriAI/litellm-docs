@@ -52,6 +52,8 @@ LiteLLM preserves Azure's structured `innererror` filter breakdown inside `error
 
 LiteLLM normalizes Azure's structured error codes (`content_filter`, `content_policy_violation`, and inner codes `ResponsibleAIPolicyViolation` / `ContentFiltered`) as well as Azure safety-system error phrases (`content_filter_policy` and filter messages) into `litellm.ContentPolicyViolationError` (HTTP `400`, subclass of `litellm.BadRequestError`). It populates `e.provider_specific_fields` with `inner_error`, legacy `innererror`, and `azure_error`.
 
+<SinceVersion v="1.117.0" /> An image generation or image edit call on an `azure/` deployment that Azure rejects with a `400` and `code: "moderation_blocked"` also raises `litellm.ContentPolicyViolationError`, so `content_policy_fallbacks` applies to blocked image prompts. Earlier versions raised `litellm.BadRequestError`.
+
 ## Fix: inspect `provider_specific_fields` or configure `content_policy_fallbacks`
 
 Inspect `e.provider_specific_fields["innererror"]["content_filter_result"]` to log which category tripped the filter. If Azure's default filter produces false positives on domain-specific prompts (such as medical, legal, or security analysis), adjust your custom content filter in Azure AI Foundry or route `ContentPolicyViolationError` to a secondary deployment via `content_policy_fallbacks`.

@@ -22,3 +22,7 @@ general_settings:
     }
 }
 ```
+
+## Manage allowed IPs in the Admin UI
+
+A proxy admin can add and delete addresses under **Admin Settings > Security Settings > Allowed IPs**. Deleting the last address removes `allowed_ips` from the stored settings, so every IP address can reach the proxy again, and the confirmation dialog warns about this before you delete. An empty list set by hand, `allowed_ips: []`, blocks every address, the Admin UI and the master key included.

@@ -86,6 +86,7 @@ const config = {
           {from: '/docs/proxy/users', to: '/docs/proxy/budgets'},
           {from: '/docs/proxy/sync_models_github', to: '/docs/proxy/keep_prices_up_to_date'},
           {from: '/docs/proxy/custom_model_cost_map', to: '/docs/proxy/keep_prices_up_to_date'},
+          {from: ['/release_notes/v1.115.0rc1/v1-115-0-rc-1', '/release_notes/v1.115.0rc2/v1-115-0-rc-2'], to: '/release_notes/v1.115.0/v1-115-0'},
           {from: ['/release_notes/v1.114.0rc1/v1-114-0-rc-1', '/release_notes/v1.114.0rc2/v1-114-0-rc-2', '/release_notes/v1.114.0rc3/v1-114-0-rc-3'], to: '/release_notes/v1.114.0/v1-114-0'},
           {from: '/docs/proxy/fips_mode', to: '/docs/proxy/fips_image'},
           {from: ['/docs/proxy/user_management_heirarchy', '/docs/proxy/access_management/overview', '/docs/proxy/identities_and_budgets'], to: '/docs/proxy/multi_tenant_architecture'},

@@ -1,6 +1,6 @@
 ---
 title: Production Best Practices
-description: Checklist for running LiteLLM in production; configuration, sizing and workers, Redis, and database and migrations.
+description: Checklist for running LiteLLM in production; security essentials, configuration, sizing and workers, Redis, and database and migrations.
 ---
 
 import Tabs from '@theme/Tabs';
@@ -10,7 +10,7 @@ import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # Production Best Practices
 
-Work through this page before going live. It covers the production configuration, machine sizing and worker strategy, Redis, and database and migrations; each section stands alone, so you can also use it as a review checklist for an existing deployment. For how large to make the Postgres and Redis instances themselves, including instance recommendations for AWS, Azure, and GCP, see [Database Sizing](./db_sizing.md) and [Redis Sizing](./redis_sizing.md). For deeper container tuning such as alternative servers, TLS at the proxy, keepalive, and loading config from object storage, see [Server Tuning](./server_tuning.md).
+Work through this page before going live. It covers security essentials, production configuration, machine sizing and worker strategy, Redis, and database and migrations; each section stands alone, so you can also use it as a review checklist for an existing deployment. For the full security hardening checklist (RBAC, SSO/JWT, disabling environment login, Secure cookies, and upload limits), work through [Security Best Practices](./security_best_practices.md) alongside this page. For how large to make the Postgres and Redis instances themselves, including instance recommendations for AWS, Azure, and GCP, see [Database Sizing](./db_sizing.md) and [Redis Sizing](./redis_sizing.md). For deeper container tuning such as alternative servers, TLS at the proxy, keepalive, and loading config from object storage, see [Server Tuning](./server_tuning.md).
 
 <GitHubSourceCard
   items={[
@@ -29,6 +29,17 @@ Work through this page before going live. It covers the production configuration
   ]}
 />
 
+## Security
+
+Work through these baseline controls before sending production traffic. For the complete hardening guide, see [Security Best Practices](./security_best_practices.md).
+
+- **Keep the gateway off the public internet.** Deploy LiteLLM on a private network (VPC or VNet) behind an internal load balancer, private ingress, or VPN, and keep PostgreSQL and Redis on private subnets with no public endpoints. If external clients must reach it, place a reverse proxy or API gateway with IP allowlists or mTLS in front, restrict exposed routes, and keep the Admin UI off the public edge. See [Restrict network access](./security_best_practices.md#5-restrict-network-access) and [Cloud Deployments](./deploy/cloud/overview.md).
+- **Set `trusted_proxy_ranges` for sign-in rate limiting.** Configure `general_settings.trusted_proxy_ranges` to your load balancer or ingress CIDR ranges (or `[]` if clients connect directly) so per-IP Admin UI sign-in rate limiting works. See [Limit failed Admin UI sign-in attempts](./security_best_practices.md#limit-failed-admin-ui-sign-in-attempts).
+- **Disable environment credential login and public API docs.** Create individual `proxy_admin` accounts (or connect SSO), set `disable_env_credential_login: true`, and set `NO_DOCS="True"` and `NO_OPENAPI="True"` so `/` and `/openapi.json` are not exposed without auth. See [Disable environment credential login](./security_best_practices.md#disable-environment-credential-login-to-the-admin-ui) and [Disable API documentation](./security_best_practices.md#9-disable-api-documentation-in-production).
+- **Store master and salt keys in a secret manager.** Set `LITELLM_MASTER_KEY` and `LITELLM_SALT_KEY` via your secret store, not `config.yaml`; do not change the salt key after adding models. See [Set a master key](#set-a-master-key), [Set the salt key](#set-the-salt-key), and [Protect secrets and review audit logs](./security_best_practices.md#6-protect-secrets-and-review-audit-logs).
+- **Pin and verify releases.** Deploy an immutable version tag or image digest and verify the image signature before rollout. See [Run a supported stable release](./security_best_practices.md#2-run-a-supported-stable-release), [image verification](./docker_image_security.md), and the [Upgrade Guide](./upgrade_guide.md).
+- **Limit stored and exported content.** For sensitive workloads, keep prompt storage and message logging off, redact callbacks, and set retention on spend logs and backups. See [callback redaction](./logging.md#redact-messages-response-content), [spend-log storage](./ui_logs.md), and [Add guardrails](./security_best_practices.md#8-add-guardrails-for-sensitive-workloads-optional).
+
 ## Configuration
 
 ### Set a master key
@@ -37,15 +48,6 @@ The master key is the proxy admin credential: it authenticates admin API calls a
 
 ```bash
 export LITELLM_MASTER_KEY="sk-<long-random-value>"
-```
-
-### Set trusted proxy ranges
-
-Failed Admin UI sign-ins are limited per source address (see [security best practices](./security_best_practices.md#limit-failed-admin-ui-sign-in-attempts)). That limit only runs when the proxy knows which address is the client, so set `general_settings.trusted_proxy_ranges` to the CIDR ranges of the load balancer or ingress in front of LiteLLM, or to `[]` if clients connect directly. Left unset, the proxy warns at startup and only the weaker per-username limit applies.
-
-```yaml
-general_settings:
-  trusted_proxy_ranges: ["10.0.0.0/8"]   # or [] when clients connect directly
 ```
 
 ### Turn on alerting
@@ -71,7 +73,7 @@ Above roughly 1000 requests per second, also route these writes through Redis wi
 
 ### Tune config reload across pods
 
-With `store_model_in_db: true`, each pod keeps itself in sync with config added at runtime (models, credentials, guardrails, general settings, etc.) by polling the database on a background job. There is no cross-pod push; a pod converges within one polling interval of a change. That interval defaults to 30 seconds and is tunable, so if you need faster convergence you can lower it, and if you run many pods against a busy database you can raise it to shed load.
+With `store_model_in_db: true`, each pod keeps itself in sync with config added at runtime (models, credentials, guardrails, general settings, etc.) by polling the database on a background job. There is no cross-pod push; a pod converges within one polling interval of a change. That interval defaults to 30 seconds and is tunable, so if you need faster convergence you can lower it, and if you run many pods against a busy database you can raise it to shed load. The same interval sets how often a pod re-reads a [config stored in a bucket](./configs#bucket-config-changes-reload-without-a-restart).
 
 ```yaml
 general_settings:
@@ -131,14 +133,6 @@ litellm_settings:
 ```bash
 export LITELLM_LOG="ERROR"
 ```
-
-### Limit stored and exported content
-
-For sensitive workloads, keep message logging and prompt storage off, send operational metadata only to approved destinations, and check exception logs, callbacks, caches, and backups separately. Set retention for each store and test exports with synthetic markers. See [callback redaction](./logging.md#redact-messages-response-content), [spend-log storage](./ui_logs.md), and [Security Best Practices](./security_best_practices.md).
-
-### Pin and verify releases
-
-Verify the image signature, approve the artifact, and deploy an immutable digest through your release pipeline. Keep provider egress and deployment permissions under your control. See [image verification](./docker_image_security.md) and [Security Best Practices](./security_best_practices.md). Follow the [Upgrade Guide](./upgrade_guide.md) to test compatibility, preserve serving capacity, drain requests, and prepare rollback.
 
 ### Disable load_dotenv
 
@@ -308,15 +302,19 @@ Point your Service and Ingress at `app: litellm-serving` only, so the worker tak
 
 ## Redis
 
-Run Redis (7.0 or newer) as soon as you run more than one proxy instance. The image uses `REDIS_HOST`, `REDIS_PORT`, and `REDIS_PASSWORD` to coordinate pods. The chart's `redis` values set these variables. `general_settings.coordination_redis` settings override these variables. Enable response caching separately as shown below. See [What Needs Redis](./redis_requirements.md) for the features that depend on it.
+Run Redis (7.0 or newer) as soon as you run more than one proxy instance. The image uses `REDIS_HOST`, `REDIS_PORT`, and `REDIS_PASSWORD` to coordinate pods. The chart's `redis` values set these variables. [`general_settings.coordination_redis`](./coordination_redis.md) settings override these variables. Enable response caching separately as shown below. See [What Needs Redis](./redis_requirements.md) for the features that depend on it.
 
 ```yaml
+general_settings:
+  coordination_redis:
+    host: os.environ/REDIS_HOST
+    port: os.environ/REDIS_PORT
+    password: os.environ/REDIS_PASSWORD
+
 router_settings:
   routing_strategy: simple-shuffle # (default) - recommended for best performance
-  redis_host: os.environ/REDIS_HOST
-  redis_port: os.environ/REDIS_PORT
-  redis_password: os.environ/REDIS_PASSWORD
 
+# Optional: LLM response cache
 litellm_settings:
   cache: True
   cache_params:
@@ -325,6 +323,8 @@ litellm_settings:
     port: os.environ/REDIS_PORT
     password: os.environ/REDIS_PASSWORD
 ```
+
+`general_settings.coordination_redis` is the Redis every pod shares for key, user, and team rate limits, parallel request limits, the spend transaction buffer, the pod lock, and shared health checks. The router picks it up automatically for its own load-balancing state (cooldowns, usage-based routing), so `router_settings.redis_host`, `redis_port`, and `redis_password` are only needed when you want routing state on a different instance. The LLM response cache stays separate under `litellm_settings.cache` and `cache_params`, and enabling it is optional.
 
 Keep the default `simple-shuffle` routing strategy for high-traffic deployments; usage-based routing adds Redis lookups to the request path. For how much Redis to provision and which managed offering to pick on each cloud, see [Redis Sizing](./redis_sizing.md).
 
@@ -337,7 +337,7 @@ general_settings:
   use_redis_transaction_buffer: true
 ```
 
-Monitor it with the `litellm_pod_lock_manager_size` Prometheus metric (which pod holds the flush lock) and the `litellm_in_memory_spend_update_queue_size` / `litellm_redis_spend_update_queue_size` gauges (spend updates waiting in memory and in Redis; the `_daily_` variants track per-user daily aggregates). If you see `Got exception from REDIS No connection available` under load, raise `max_connections` in your Redis `cache_params`.
+Monitor it with the `litellm_pod_lock_manager_size` Prometheus metric (which pod holds the flush lock) and the `litellm_in_memory_spend_update_queue_size` / `litellm_redis_spend_update_queue_size` gauges (spend updates waiting in memory and in Redis; the `_daily_` variants track per-user daily aggregates). If you see `Got exception from REDIS No connection available` under load, raise `max_connections` on the [coordination Redis](./coordination_redis.md), which the buffer uses independently of the response cache.
 
 ## Database and migrations
 

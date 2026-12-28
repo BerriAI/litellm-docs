@@ -44,10 +44,10 @@ export function PricingCard() {
           ))}
         </div>
         <div className={s.chips}>
-          <span className={s.chip}>Batch 50% off</span>
-          <span className={s.chip}>US-only inference 1.1x</span>
+          <span className={s.chip}>Claude API batch 50% off</span>
+          <span className={s.chip}>Claude API inference_geo: "us" 1.1x</span>
           <span className={s.chip}>Bedrock us. profiles +10%</span>
-          <span className={s.chipOff}>No fast mode on Opus 5.6 yet</span>
+          <span className={s.chipOff}>Opus 5.6 fast mode not listed for Claude API or Bedrock</span>
         </div>
       </div>
       <figcaption className={s.cap}>

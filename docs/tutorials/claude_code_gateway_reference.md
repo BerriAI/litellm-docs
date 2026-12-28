@@ -18,7 +18,7 @@ The flow will work with any SSO provider that LiteLLM supports (Google, Microsof
 
 ## How it works
 
-Claude Code reads the gateway URL from the managed settings file, pulls the gateway's OAuth discovery document and then asks the developer once to trust the gateway. It then kicks off an [OAuth device authorization](https://www.rfc-editor.org/rfc/rfc8628) flow: the terminal displays a short code and opens the browser to LiteLLM's sign in. The developer signs in via their identity provider or the Admin UI login form <SinceVersion v="1.114.0" />, selects a team if they are on more than one <SinceVersion v="1.109.0" /> and there is no [default team](#set-a-default-team-for-gateway-sign-in) configured, and confirms the code. At this point Claude Code (which has been polling the token endpoint) has received a LiteLLM CLI token and a refresh token. The CLI token is a JWT scoped to the developer's user and team and is valid for 24 hours by default. Claude Code will then use the refresh token to renew the CLI token prior to it expiring so a developer who continues to use Claude Code won't be sent back to the browser (see [Session lifetime and sign-out](#session-lifetime-and-sign-out)). Both tokens are stored, the managed settings are fetched using the CLI token and every inference request is then sent to `/claude_code_gateway/v1/messages` with the CLI token as the bearer token. Under the hood the gateway is reusing the proxy's existing [CLI SSO device flow](../proxy/cli_sso) so anything that works for `lite login` (SSO providers, team membership, model access, budgets) will work here.
+Claude Code reads the gateway URL from the managed settings file, pulls the gateway's OAuth discovery document and then asks the developer once to trust the gateway. It then kicks off an [OAuth device authorization](https://www.rfc-editor.org/rfc/rfc8628) flow: the terminal displays a short code and opens the browser to LiteLLM's sign in. The developer signs in via their identity provider or the Admin UI login form <SinceVersion v="1.114.0" />, selects a team if they are on more than one <SinceVersion v="1.109.0" /> and there is no [default team](#set-a-default-team-for-gateway-sign-in) configured, and confirms the code. At this point Claude Code (which has been polling the token endpoint) has received a LiteLLM CLI token and a refresh token. The CLI token is a LiteLLM credential that the proxy encrypts, scoped to the developer's user and team and valid for 24 hours by default. It has no identity provider claims, and [a custom callback reads the developer](#identify-the-developer-in-a-custom-callback) from the fields that the proxy populates instead. Claude Code will then use the refresh token to renew the CLI token prior to it expiring so a developer who continues to use Claude Code won't be sent back to the browser (see [Session lifetime and sign-out](#session-lifetime-and-sign-out)). Both tokens are stored, the managed settings are fetched using the CLI token and every inference request is then sent to `/claude_code_gateway/v1/messages` with the CLI token as the bearer token. Under the hood the gateway is reusing the proxy's existing [CLI SSO device flow](../proxy/cli_sso) so anything that works for `lite login` (SSO providers, team membership, model access, budgets) will work here.
 
 ## 1. Turn the gateway on
 
@@ -61,6 +61,8 @@ Two optional settings control the flow. `LITELLM_CLI_JWT_EXPIRATION_HOURS` is th
 If you have more than one worker or replica then the browser leg and the terminal polling can end up on different processes and the sign in state will be stored in the proxy's CLI SSO cache. The record of which refresh tokens have been used and which have been revoked is also stored in the proxy cache and a process that has never seen that record will accept a refresh token that has already been rotated or revoked by another process. Configure Redis (`REDIS_HOST`, `REDIS_PORT` and `REDIS_PASSWORD` in the environment or `general_settings.coordination_redis`) so that the cache is shared, or run a single worker. When Redis is unreachable a renewal or sign out will return `503 temporarily_unavailable` rather than guess and Claude Code will simply keep using the session token it has and will renew again later.
 
 ### Set a default team for gateway sign-in
+
+<SinceVersion v="1.115.0" />
 
 Set `general_settings.claude_code_gateway.default_team_id` to the ID of an existing LiteLLM team. On the next gateway device code sign in the browser will show the team name rather than the team dropdown. The user will still go through with the verification code. LiteLLM will then bind the session to that team and attribute spend to it. Omit `default_team_id` to maintain the existing team selection behavior.
 
@@ -213,7 +215,7 @@ From there Claude Code just carries on with its normal first run prompts (the se
 
 Claude Code stores the session token in conjunction with the refresh token. 5 minutes prior to the session token expiring (the default is 24 hours) it will post the refresh token to the token endpoint and store the new session token and refresh token it receives in return. This means that a developer who is using Claude Code continuously won't get sent back to the browser. Each refresh token is single use and is valid for 14 days. Each renewal results in a new refresh token being issued so a session will ultimately expire after 14 days if no renewal occurs and Claude Code will then be asking for `/login` when the session token it holds expires. Two Claude Code terminals on the same machine will share the stored credentials but will each renew independently. The second terminal to renew will present the refresh token that the first one has already rotated (one or more `400`s on `/claude_code_gateway/oauth/token` in the proxy's access log) and will be rejected, it will then go on to use the credential that the first terminal saved.
 
-Every renewal re-reads the developer's user record and team membership in LiteLLM. If you deactivate or delete the user in LiteLLM or remove them from the team that the session was issued for then the next renewal will be refused with `400 invalid_grant`. Claude Code will then ask for `/login` once the current session token has expired (within `LITELLM_CLI_JWT_EXPIRATION_HOURS`). A deleted user's requests to `/claude_code_gateway/v1/messages` will be answered with `401` immediately, before that session token expires. De-provisioning a developer at the identity provider alone will not end a session in progress as the renewal checks the user and team state in LiteLLM rather than in the identity provider. The session will therefore continue to renew until 14 days have passed without a renewal. You must also deactivate the user in LiteLLM to end the session sooner.
+Every request and every renewal re-reads the developer's user record and team membership in LiteLLM. If you remove them from the team that the session was issued for then their next request to `/claude_code_gateway/v1/messages` is answered with `403`. If you delete the user or deactivate an internal user via SCIM then it's answered with `401`. If you deactivate or delete the user in LiteLLM or remove them from the team then the next renewal is refused with `400 invalid_grant` and Claude Code then asks for `/login` once the current session token has expired (within `LITELLM_CLI_JWT_EXPIRATION_HOURS`). See [End a user's session as an admin](../proxy/cli_sso#end-a-users-session-as-an-admin) for the cache delay on a proxy without Redis for coordination and what brings a session back. De-provisioning a developer at the identity provider alone will not end a session in progress as the renewal checks the user and team state in LiteLLM rather than in the identity provider. The session will therefore continue to renew until 14 days have passed without a renewal. You must also deactivate the user in LiteLLM to end the session sooner.
 
 `/logout` sends the session token and the refresh token to `POST /claude_code_gateway/oauth/revoke`, the `revocation_endpoint` from the discovery document and then removes the stored credential. Revoking the refresh token effectively terminates that sign-in as all the refresh tokens that have been rotated from it (whichever party currently has it) will be rejected from that point onwards. The session token itself is self-contained and is not revoked at all, it just continues to be valid until it expires.
 
@@ -299,6 +301,62 @@ Claude Code applies it the next time a dev signs in or starts a session and `/mo
 ## 5. Telemetry
 
 In sessions signed in via `/login`, Claude Code sends its OpenTelemetry exports (OTLP over HTTP - gRPC is not supported on gateway sessions) to the gateway rather than to a locally configured `OTEL_EXPORTER_OTLP_ENDPOINT` (unless a managed setting tells it to point at some other collector). The `env` block above turns the exporters on and points them at the proxy which serves `POST /claude_code_gateway/v1/metrics`, `/v1/logs` and `/v1/traces` (all of which are authenticated with the same token) and which responds with `200`. The proxy currently receives these exports and just drops them. All per-request usage, spend and logs are coming from the proxy's own logging on `/claude_code_gateway/v1/messages` rather than from the OTLP stream. If you're already collecting Claude Code telemetry then set `OTEL_EXPORTER_OTLP_ENDPOINT` in the managed settings to point at your collector instead.
+
+## Identify the developer in a custom callback
+
+On every gateway request the proxy takes the session token and turns it into the same `UserAPIKeyAuth` object that a virtual key would get. That `UserAPIKeyAuth` is then populated for the developer who signed in. A [custom callback](../observability/custom_callback.md) will read the developer out of that object, which proxy hooks such as `async_pre_call_hook` will receive as `user_api_key_dict`.
+
+| Field | Value on a gateway session |
+|---|---|
+| `user_id` | The developer's LiteLLM user ID |
+| `user_email` | The email on that user, or `None` |
+| `user_role` | That user's current role |
+| `team_id` | The team the session was issued for, or `None` |
+| `team_alias` | That team's alias, or `None` |
+| `is_session_token` | `True` |
+| `key_alias` | `cli-session-<user_id>` |
+| `request_route` | `/claude_code_gateway/v1/messages` |
+| `jwt_claims` | `None` |
+
+`user_email` and `user_role` are taken from the developer's user record on every request, so a change to email or role will be reflected without a new `/login`. A proxy with a single worker will see the change on the next request. With multiple workers or pods, each one will read the user from its own cached copy, which will reload from the database within 60 seconds by default (`general_settings.user_api_key_cache_ttl`). If the proxy has a coordination Redis (whether that's set in `general_settings.coordination_redis`, pulled from a Redis response cache or built from the `REDIS_*` env vars) then a change via `/user/update` will be seen by all workers on their next request <SinceVersion v="1.108.0" />. `team_id` and `team_alias` remain on the team that was selected at sign-in for as long as the session renews and are `None` for a developer who is on no team.
+
+`user_email` is `None` in the case where the user has no email, for a proxy admin on releases prior to 1.112.0, and when the proxy can't read the user from the database (in which case `user_role` will also remain at its sign-in value). `user_id` is always set, so fall back to that. `end_user_id` is not the developer, as on a Claude Code request it will be the `metadata.user_id` that Claude Code sends.
+
+`is_session_token` is how a callback tells a session token (e.g. a Claude Code session's) apart from an API key. `False` is for a virtual key, for the master key, and for a request from the Admin UI playground. A `lite login` session is the same kind of credential and also reads `True`, as can other credentials the proxy will mint for a signed-in user. So `is_session_token` on its own doesn't tell you whether the request came via the gateway. Check `request_route` for that. The session doesn't record how the developer signed in (e.g. via an identity provider or the Admin UI login form).
+
+If `general_settings.user_header_mappings` maps a header to `internal_user`, a request that carries that header will have that header's user in `user_id` and in the logged `user_api_key_user_id`. `user_email`, `user_role`, `key_alias` and the team fields will remain those of the developer who signed in. A callback which needs that developer regardless of what the header says will read `authenticated_user_id` <SinceVersion v="1.116.0" /> (which will be that developer's user ID). Read it as an attribute, as `model_dump()` omits it. Prior to 1.116.0, on a request where `is_session_token` is `True` and `key_alias` reads `cli-session-<user_id>`, that user ID will be the developer who signed in.
+
+This callback prints who sent each request on a signed-in session.
+
+```python title="gateway_identity.py"
+from litellm.integrations.custom_logger import CustomLogger
+
+
+class GatewayIdentity(CustomLogger):
+    async def async_pre_call_hook(self, user_api_key_dict, cache, data, call_type):
+        if user_api_key_dict.is_session_token:
+            print(
+                f"{user_api_key_dict.user_email} ({user_api_key_dict.user_id}) "
+                f"on team {user_api_key_dict.team_alias} via {user_api_key_dict.request_route}"
+            )
+        return data
+
+
+proxy_handler_instance = GatewayIdentity()
+```
+
+```yaml title="config.yaml"
+litellm_settings:
+  callbacks: gateway_identity.proxy_handler_instance
+```
+
+Each request from a developer logged into Claude Code as `ana@example.com` on team `platform-dev` will print this line. A single prompt can in fact generate multiple requests. With a header mapping the ID in parentheses is the header's user.
+
+```text
+ana@example.com (dev-ana) on team platform-dev via /claude_code_gateway/v1/messages
+```
+
+A logging callback such as `async_log_success_event` gets the same developer in `kwargs["standard_logging_object"]["metadata"]` as `user_api_key_user_id`, `user_api_key_user_email`, `user_api_key_team_id`, `user_api_key_team_alias` and `user_api_key_request_route`. That metadata has no `is_session_token` field. `user_api_key_alias` reads `cli-session-<user_id>` on a session, but a virtual key can be given the same alias, so a callback which has to distinguish between a session and a key will read `is_session_token` in a proxy hook such as `async_pre_call_hook`.
 
 ## Deployment topologies
 

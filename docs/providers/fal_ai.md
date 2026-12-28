@@ -20,6 +20,10 @@ Fal AI provides fast, scalable access to state-of-the-art image generation model
 | Provider Doc | [Fal AI Documentation ↗](https://fal.ai/models) |
 | Supported Operations | [`/images/generations`](#image-generation) |
 
+:::info Pass-through route access
+<SinceVersion v="1.114.0" /> Non-admin virtual keys calling the `/fal_ai` pass-through route must have `/fal_ai` listed in `allowed_passthrough_routes` on the key or its team, or the proxy returns `403`. See [Restricting Keys and Teams to Routes](../proxy/pass_through.md#restricting-keys-and-teams-to-routes).
+:::
+
 ## Setup
 
 ### API Key

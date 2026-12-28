@@ -156,6 +156,9 @@ curl -L -X POST 'http://0.0.0.0:4000/rerank' \
 | ------------------ | ----------- | ----------------------------------------------- |
 | `query`            | `str`       | The query to rerank the documents against       |
 | `documents`        | `list[str]` | The documents to rerank                         |
+| `top_n`            | `int`       | <SinceVersion v="1.115.0" /> Return at most this many results. Omit it to return every result. |
+
+<SinceVersion v="1.115.0" /> Results are sorted by descending relevance score. Use each result's `index` to find the original document instead of assuming that results preserve input order.
 
 
 ### Provider-specific parameters
