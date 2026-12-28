@@ -363,7 +363,7 @@ See the [Pillar Security documentation](../proxy/guardrails/pillar_security.md) 
 
 ### Example: Opami Protect
 
-[Opami Protect](https://opami.ai) uses the Generic Guardrail API to replace names, emails and other private details with placeholders before the model call.
+[Opami Protect](https://opami.ai) uses the Generic Guardrail API. On the routes where LiteLLM runs guardrails, it replaces names, emails and other private details it detects with placeholders before the model call.
 
 ```yaml
 guardrails:

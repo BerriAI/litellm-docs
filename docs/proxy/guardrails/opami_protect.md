@@ -1,16 +1,16 @@
 ---
 title: "Opami Protect Guardrails on LiteLLM AI Gateway"
 sidebar_label: "Opami Protect"
-description: "Replace names, emails and other private details with placeholders before the LLM call with Opami Protect on the LiteLLM AI Gateway, via the Generic Guardrail API."
+description: "On the routes where LiteLLM runs guardrails, replace names, emails and other private details with placeholders before the LLM call with Opami Protect on the LiteLLM AI Gateway, via the Generic Guardrail API."
 ---
 
 # Opami Protect
 
 {/* keep-version-note */}
 
-[Opami Protect](https://opami.ai) integrates with [LiteLLM Proxy](https://docs.litellm.ai) via the [Generic Guardrail API](https://docs.litellm.ai/docs/adding_provider/generic_guardrail_api). It replaces names, emails, tax numbers and other private details with placeholders such as `[PERSON_1]` before the text reaches the model. No code is needed in LiteLLM.
+[Opami Protect](https://opami.ai) integrates with [LiteLLM Proxy](https://docs.litellm.ai) via the [Generic Guardrail API](https://docs.litellm.ai/docs/adding_provider/generic_guardrail_api). On the routes where LiteLLM runs guardrails, it replaces names, emails, tax numbers and other private details it detects with placeholders such as `[PERSON_1]` before the text reaches the model. No code is needed in LiteLLM.
 
-New accounts get 1 million characters free (a €1.00 credit). [Get an API key at opami.ai](https://opami.ai).
+New accounts get up to 1 million characters free (a €1.00 credit). [Get an API key at opami.ai](https://opami.ai).
 
 It does not catch everything and we show exactly how much on [OpamiBench](https://bench.opami.ai/opamibench/). Placeholders are pseudonymisation, not anonymity: anything the detector misses stays in the text, and the rest of the text can still identify a person.
 
@@ -36,6 +36,8 @@ guardrails:
       additional_provider_specific_params:
         model: protect-v1
 ```
+
+If the API key is missing, LiteLLM starts anyway: chat and pass-through requests are refused, but token-counting requests send the text as typed.
 
 ### 3. Start LiteLLM Gateway
 
@@ -84,7 +86,7 @@ The other `litellm_params` (`api_base`, `api_key`, `mode`, `default_on`) are the
 
 ## Failure behaviour
 
-The guardrail fails closed. If the Opami Protect API cannot be reached or returns an error, LiteLLM refuses the request and nothing reaches the model.
+On the routes where LiteLLM runs guardrails, the guardrail fails closed. If the Opami Protect API cannot be reached or returns an error, on those routes LiteLLM refuses the request and nothing reaches the model. Token-counting requests go to the provider unchecked, and so do other routes where LiteLLM runs no guardrail, and the documents LiteLLM itself finds for `file_search`.
 
 Leave `num_retries` at `0`: a retried call is a second, billed call to Opami Protect.
 
