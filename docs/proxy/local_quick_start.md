@@ -9,6 +9,8 @@ import TabItem from '@theme/TabItem';
 
 # Local Quickstart (No Docker or Database)
 
+<SinceVersion v="1.117.0" />
+
 Run LiteLLM locally as a standalone Python process on `127.0.0.1:4000` with no `config.yaml`, no Docker, and no Postgres. `litellm --local` discovers provider API keys from your shell environment and locally pulled Ollama models, serves them on one loopback endpoint (`/v1/messages`, `/v1/responses`, and `/v1/chat/completions`), and pairs with `lite <agent> --local` to connect coding agents to any discovered model.
 
 ## 1. Start the local proxy
