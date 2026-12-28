@@ -183,6 +183,8 @@ lite claude --skip-verify --resume
 
 To pin the model, pass the agent's own model flag (`lite claude --model my-proxy-model`, `lite codex -m my-proxy-model`, or `lite copilot --model my-proxy-model`) or export the variable the agent reads (`ANTHROPIC_MODEL` / `ANTHROPIC_SMALL_FAST_MODEL` for Claude Code, `COPILOT_MODEL` for Copilot CLI); the wrapper preserves anything you already set. Whatever model the agent requests must exist on the proxy, since requests land on the proxy's `/v1/messages` (Anthropic) or `/v1/chat/completions` and `/v1/responses` (OpenAI) endpoints.
 
+To run against a zero-config local proxy with no Docker or database, pass `--local` (and optionally `--local-port <port>`) to `lite claude`, `lite codex`, `lite opencode`, `lite copilot`, or `lite up`. `lite` attaches to an already-running `litellm --local` instance, or auto-spawns one when `litellm[proxy]` is installed, and opens an interactive model picker when no `--model` is passed. See [Local Quickstart](./local_quick_start.md).
+
 ### The `lite login` credential
 
 The token minted by `lite login` is a short-lived, per-session agent credential, not a managed virtual key. It is scoped to the user and team you authenticated as, inherits that user's and team's models and budgets, and is enforced on the proxy exactly like a virtual key on the same team (guardrails, routing, logging, spend). Spend is tracked against the shared team and user budgets, so running several agents (or logging in more than once) does not give each session its own budget; they all draw down the same team and user allowance, and there is no separate per-session cap.

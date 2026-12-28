@@ -517,7 +517,7 @@ A read replica takes the same key under `database.reader`, and it requires the w
 ### --local
    - **Default:** `False`
    - **Type:** `bool` (Flag)
-   - No-op flag kept for backwards compatibility.
+   - Starts the proxy in zero-config, DB-free local coding-agent mode on `127.0.0.1` (default port `4000`). Discovers provider API keys from environment variables and locally pulled Ollama models at `127.0.0.1:11434/api/tags`, generates an ephemeral `0600` config referencing `os.environ/<KEY>`, ignores inherited database/config env vars unless `--config` is passed, and refuses non-loopback `--host` values unless `LITELLM_MASTER_KEY` is set. Pairs with `lite <agent> --local` and `lite up --local`. See [Local Quickstart](./local_quick_start.md).
    - **Usage:** 
      ```shell
      litellm --local

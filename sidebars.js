@@ -474,6 +474,7 @@ const sidebars = {
       items: [
         { type: "doc", id: "proxy/docker_quick_start", label: "Quickstart (Docker)" },
         { type: "doc", id: "proxy/quick_start", label: "Quickstart (litellm CLI)" },
+        { type: "doc", id: "proxy/local_quick_start", label: "Quickstart (Local / Coding Agents)" },
         { type: "doc", id: "proxy/keep_prices_up_to_date", label: "Keep Model Prices Up to Date" },
         { type: "doc", id: "benchmarks", label: "Benchmarks" },
         { type: "html", value: "Set up", className: "sidebar-group-label", defaultStyle: true },
