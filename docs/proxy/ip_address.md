@@ -27,7 +27,7 @@ general_settings:
 
 The servers LiteLLM starts with (uvicorn and gunicorn) take the client address from `X-Forwarded-For` on connections from `127.0.0.1` unless the `FORWARDED_ALLOW_IPS` environment variable says otherwise. A reverse proxy on the same host needs this to pass the real client address, but it also means anything that connects from that host can choose the address `allowed_ips` sees.
 
-When `allowed_ips` is set on the proxy or on a virtual key, `FORWARDED_ALLOW_IPS` is not set, and `general_settings.use_x_forwarded_for` is not `true`, each worker logs one warning at startup that says this. Set `FORWARDED_ALLOW_IPS=127.0.0.1,::1` if a reverse proxy on the same host fronts LiteLLM, or set it to an empty value to trust no forwarder. Either value also silences the warning.
+When `allowed_ips` is set on the proxy or on a virtual key, `FORWARDED_ALLOW_IPS` is not set, and `general_settings.use_x_forwarded_for` is not `true`, each worker logs one warning that says this, the first time it checks a request against the list. Set `FORWARDED_ALLOW_IPS=127.0.0.1,::1` if a reverse proxy on the same host fronts LiteLLM, or set it to an empty value to trust no forwarder. Either value also silences the warning.
 
 ## Manage allowed IPs in the Admin UI
 
