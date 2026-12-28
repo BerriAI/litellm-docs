@@ -10,6 +10,12 @@ keywords: [gateway permissions, custom roles, mcp admin, guardrail permissions]
 
 Roles give a person only the permissions they need for MCP servers and guardrails. They don't have to become a proxy admin.
 
+:::info[Beta]
+
+Roles are in [beta](../../development_stages.md#beta) and off by default, so nothing changes until you [turn them on](#turn-roles-on). Details may still change between releases.
+
+:::
+
 <EnterpriseFeature>
 
 You need a license to create a role, to add permissions to one and to give one. Without a license, roles that people already hold keep working, and you can still remove permissions, take roles away and delete roles nobody holds.
@@ -18,19 +24,32 @@ You need a license to create a role, to add permissions to one and to give one. 
 
 Roles add to what a person can already do. They sit next to the [proxy, organization and team roles](../access_control.md), which stay as they are.
 
-## Built-in roles
+## Turn roles on
 
-You can give these as they are. You can't edit or delete them.
+Upgrade every proxy that shares the database first. Then set `enable_roles` in your config and restart the proxy:
 
-| Role | ID | What the person can do |
-|---|---|---|
-| MCP Viewer | `mcp-viewer` | See every MCP server and its tools |
-| MCP Operator | `mcp-operator` | See servers, their connection settings and toolsets. Run health checks and change rate limits |
-| MCP Auditor | `mcp-auditor` | See servers, their connection settings and toolsets. Run health checks, read everyone's tool calls and see who changed what |
-| MCP Security Reviewer | `mcp-security-reviewer` | See servers, their connection settings and toolsets. Run health checks, and approve or reject submitted servers |
-| MCP Admin | `mcp-admin` | Every MCP permission below |
+```yaml
+general_settings:
+  enable_roles: true
+```
 
-## Permissions for custom roles
+The **Roles** tab then shows up under **Internal Users** for proxy admins. While the setting is off, the role endpoints answer 404 and any roles you already gave have no effect.
+
+## Templates
+
+No role exists until a proxy admin creates one, so the **Roles** tab starts empty. LiteLLM ships five templates to start from. A template grants nothing and can't be given to a person.
+
+| Template | What a role made from it lets the person do |
+|---|---|
+| MCP Viewer | See every MCP server and its tools |
+| MCP Operator | See servers, their connection settings and toolsets. Run health checks and change rate limits |
+| MCP Auditor | See servers, their connection settings and toolsets. Run health checks, read everyone's tool calls and see who changed what |
+| MCP Security Reviewer | See servers, their connection settings and toolsets. Run health checks, and approve or reject submitted servers |
+| MCP Admin | Every MCP permission below |
+
+A saved role is an ordinary role. You can edit it, and delete it once nobody holds it. It doesn't follow its template, so permissions that a later release adds to a template don't reach roles you already saved.
+
+## Permissions
 
 Trusted permissions give real power over the gateway, so grant them with care.
 
@@ -55,36 +74,36 @@ Trusted permissions give real power over the gateway, so grant them with care.
 | `guardrail.create` | Add guardrails that run inside the gateway | Yes |
 | `guardrail.update` | Change when a guardrail runs and what it blocks | Yes |
 | `guardrail.delete` | Delete a guardrail | |
-| `guardrail.approve` | Approve or reject a guardrail someone else submitted | |
+| `guardrail.approve` | Approve or reject a guardrail someone else submitted, and see its address | |
 
 Approving or rejecting a submitted server needs both `mcp.submission.read` and `mcp.submission.decide`. To change a server from the dashboard, a role also needs `mcp.server.read`.
 
+## Create and edit a role in the dashboard
+
+Sign in as a proxy admin. Open **Internal Users → Roles** and click **Create Role**. Under **Start from**, pick **Blank** or a template. A template fills in the name, description and permissions, and you can change any of them before you click **Save**.
+
+![The Create Role form with Start from set to MCP Operator and its name, description and permissions filled in](../../../img/roles_create.png)
+
+The same tab lists the roles you saved. Use the menu on a row to view, edit or delete one.
+
+![The Roles tab listing two saved roles, MCP Auditor and MCP Operator](../../../img/roles_tab.png)
+
 ## Give and take roles in the dashboard
 
-Sign in as a proxy admin. Open **Internal Users**, select the person, find the **Roles** card and click **Add Role**. To take a role away, click the trash icon next to it.
+Once a role exists, open **Internal Users**, select the person, find the **Roles** card and click **Add Role**. To take a role away, click the trash icon next to it.
 
 ![The Roles card on a user's page with the Add Role menu open](../../../img/roles_add_to_user.png)
 
-## Make and edit a custom role
-
-Open **Internal Users → Roles** and click **Create Role**. Give it a name, choose the permissions and click **Save**.
-
-![The Create Role form with a name and three permissions selected](../../../img/roles_create.png)
-
-The same tab lists every role. Use the menu on a row to view, edit or delete a custom role.
-
-![The Roles tab listing a custom role and the built-in roles](../../../img/roles_tab.png)
-
 ## Use the API
 
-Only a proxy admin can call these endpoints. List the roles and every permission:
+Only a proxy admin can call these endpoints. List your saved roles (`roles`), the templates (`templates`) and every permission (`permissions`):
 
 ```bash
 curl http://localhost:4000/management/v1/roles \
   -H "Authorization: Bearer <your-master-key>"
 ```
 
-Create a custom role. The response has its `role_id` and `version`:
+Create a role. The response has its `role_id` and `version`. To create one from a template, send that template's `name`, `description` and `permissions`:
 
 ```bash
 curl -X POST http://localhost:4000/management/v1/roles \
@@ -139,13 +158,13 @@ A role counts when its holder is signed in, for example to the dashboard, with t
 
 Roles don't apply yet to people your proxy recognizes through [custom auth](../custom_auth.md) or a header set by an auth proxy such as oauth2-proxy.
 
-### Upgrade every proxy before you give the first role
+### Turn roles on for every proxy that shares the database
 
-Only a proxy admin can invite someone who holds a role. Older versions don't check this, so upgrade every proxy that shares the database first.
+Only a proxy admin can invite someone who holds a role. A proxy that runs an older version, or has roles off, doesn't check this.
 
 ### Send a new invitation if a mailed link stops working
 
-A person you invited by email may see "Invitation link has expired" if you give them a role before they sign up. This happens when the email went out before the upgrade, or when your proxy has only been used with the master key and nobody has signed in to the dashboard yet. Create a new invitation for them.
+A person you invited by email may see "Invitation link has expired" if you give them a role before they sign up. This happens when the email went out before you turned roles on, or when someone other than a proxy admin sent it. Create a new invitation for them.
 
 ### Changes apply on the next request
 
