@@ -523,6 +523,11 @@ Expected response (other fields omitted)
 
 Each entry has the same shape as `guardrail_information` in the [`StandardLoggingPayload`](../logging_spec#standardloggingguardrailinformation). `guardrail_information` is `[]` when no guardrail ran for the request. Only the exact JSON boolean `true` enables it; `"true"` or `1` are treated as off. Streaming responses do not carry the field. Any `keyword`, `snippet`, `match`, or `regex` values inside `guardrail_response` are returned as `"[REDACTED]"` so masked content is never echoed back to the caller
 
+:::note[Guardrail results and actions your application runs]
+
+A `guardrail_information` entry with `"guardrail_status": "success"` records that the guardrail ran and allowed the request or response it checked. If your application then executes a function or tool itself, for example writing to another system, that entry does not show whether your application authorized the action or whether the external write succeeded. Check authorization and the outcome of the action in your application. Controls for tool calls made through the gateway, such as tool permissions, are a separate topic.
+:::
+
 ### Expose to your users **(Enterprise)**
 
 Follow this simple workflow to implement and tune guardrails:
