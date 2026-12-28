@@ -54,13 +54,17 @@ model_list:
     litellm_params:
       model: dashscope/qwen-plus
       api_key: os.environ/DASHSCOPE_API_KEY
-      api_base: https://dashscope.aliyuncs.com/compatible-mode/v1
+      # Set api_base for your key region (or use DASHSCOPE_API_BASE):
+      # China/Beijing: https://dashscope.aliyuncs.com/compatible-mode/v1
+      # International: https://dashscope-intl.aliyuncs.com/compatible-mode/v1
+      api_base: os.environ/DASHSCOPE_API_BASE
 
   - model_name: kimi-k3
     litellm_params:
       model: moonshot/kimi-k3
       api_key: os.environ/MOONSHOT_API_KEY
-      api_base: https://api.moonshot.cn/v1
+      # China: https://api.moonshot.cn/v1 | International: https://api.moonshot.ai/v1
+      api_base: os.environ/MOONSHOT_API_BASE
 
   - model_name: glm-4.7
     litellm_params:
@@ -76,7 +80,9 @@ docker run \
   -e LITELLM_MASTER_KEY="$LITELLM_MASTER_KEY" \
   -e DEEPSEEK_API_KEY="$DEEPSEEK_API_KEY" \
   -e DASHSCOPE_API_KEY="$DASHSCOPE_API_KEY" \
+  -e DASHSCOPE_API_BASE="$DASHSCOPE_API_BASE" \
   -e MOONSHOT_API_KEY="$MOONSHOT_API_KEY" \
+  -e MOONSHOT_API_BASE="$MOONSHOT_API_BASE" \
   -e ZAI_API_KEY="$ZAI_API_KEY" \
   -p 127.0.0.1:4000:4000 \
   docker.litellm.ai/berriai/litellm:main-stable \
