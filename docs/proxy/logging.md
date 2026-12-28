@@ -352,7 +352,7 @@ LiteLLM.Info: "no-log request, skipping logging"
 
 #### Keep metrics and spend for `no-log` requests
 
-By default, a request sent with `"no-log": true` skips every logging callback, so it is missing from metrics, traces, and spend tracking. Set `no_log_mode: redact` to keep reporting these requests with the prompt and the response hidden.
+By default, a request sent with `"no-log": true` skips every logging callback, so it is missing from metrics, traces, and your other logging tools. Set `no_log_mode: redact` to keep reporting these requests with the prompt and the response hidden.
 
 ```yaml
 litellm_settings:
