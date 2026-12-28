@@ -16,16 +16,16 @@ A dataset is a collection of examples you can test your agent against. Save usef
 
 ## Save your first case
 
-You need access to a [recorded trace](./first-trace.md) and permission to edit datasets. No analysis model is required to save cases
+You need access to a [recorded trace](./first-trace.md) and proxy admin access to edit datasets. No analysis model is required to save cases. Saving needs **Settings > Background analysis > Run analysis for** set to **Agent development only** or **Both experiences**. See [Background analysis](./index.md#background-analysis)
 
-Open **Traces**, select a run, and choose **Add to dataset**. Choose an existing dataset or create one with a descriptive name. Review the captured conversation before saving
+In the Developer view, open **Traces**, select a run, open the menu next to **Copy for agent**, and choose **Add run to dataset**. Choose an existing dataset or create one with a descriptive name. Review the captured conversation before saving
 
-Open **Datasets** and select the dataset. Each row is a case. Open a row to review its conversation and expected response. Use the **Source** tab or **Open source trace** to return to the recorded run
+Open **Datasets** and select the dataset. Each row is a case. Open a row to review its conversation and expected response. Open the **Source** tab and choose **Open source trace** to return to the recorded run
 
 Write an expected response that captures the behavior you want to preserve. For a failed order lookup, that might be: “Explain that the order service is unavailable and offer a handoff.” The captured reply is what the agent actually said; the expected response is your reference for future tests
 
 ## Reuse the cases
 
-Dataset edits create revisions. [Evals](./evals.md) pin a revision so a comparison uses a fixed set of cases. Choose **Export JSONL** to download the cases for your own tooling, or use **Model optimizations > New optimization > Offline** to compare models on the saved data
+Dataset edits create revisions. Each [eval](./evals.md) run records the revision it used, and Lens compares runs only on the same revision. An eval started with a registered endpoint is pinned to the revision shown. An eval saved through **Advanced setup** uses the latest revision when it runs. Choose **Export JSONL** to download the cases for your own tooling, or use **Model optimizations > New optimization > Offline** to compare models on the saved data
 
 If the list is empty, choose **Choose a trace** to save a case. The list includes every dataset you can access. If a case lacks captured input or output, inspect its source trace and fix [content capture](./first-trace.md) before relying on it as a test

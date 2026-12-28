@@ -111,7 +111,13 @@ Start proxy
 $ litellm
 ```
 
-The proxy will now all logs in json format.
+The proxy now writes all logs in JSON format.
+
+Each line has a top-level `severity` field with the same value as `level`. Google Cloud Logging, which Cloud Run uses, reads `severity` as the entry's severity, so severity filters and log-based alerts match the log level.
+
+```json showLineNumbers
+{"message": "...", "level": "ERROR", "severity": "ERROR", "timestamp": "...", "component": "LiteLLM Proxy", "logger": "..."}
+```
 
 ## Request Correlation IDs
 
@@ -129,7 +135,7 @@ If neither of those explicit headers is present, `trace_id`/`session_id` fall ba
 Example log line with `json_logs: true`:
 
 ```json showLineNumbers
-{"message": "...", "level": "INFO", "timestamp": "...", "trace_id": "2a5cbcfa-ccdf-493c-858b-eb8e9b07f32c", "session_id": "user-123-session-1"}
+{"message": "...", "level": "INFO", "severity": "INFO", "timestamp": "...", "trace_id": "2a5cbcfa-ccdf-493c-858b-eb8e9b07f32c", "session_id": "user-123-session-1"}
 ```
 
 Example log line without `json_logs` (plaintext):

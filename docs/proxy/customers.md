@@ -2,7 +2,7 @@
 title: Customer Management and end-user tracking
 sidebar_label: Quickstart
 description: Track customer and end-user spend, set budgets, and view usage by organization, team, and member. Available from LiteLLM v1.111.
-keywords: [customer management, customer tracking, end user tracking, end-user tracking, end_user, enduser, customer usage, customer spend, customer budgets, per-user budgets]
+keywords: [customer management, customer tracking, end user tracking, end-user tracking, end_user, enduser, customer usage, customer spend, customer budgets, per-user budgets, customers, customer spend tracking]
 ---
 
 # Customer Management
@@ -20,6 +20,12 @@ Send your customer's identity with each request using your existing application 
 | Member | An individual end user, such as Alice, with their own allowance. |
 
 These customer records are separate from LiteLLM's internal organizations, teams, and users. If you use `user`, `x-litellm-customer-id`, `x-litellm-end-user-id`, or `/customer/*`, see [moving from legacy end-user tracking](#moving-from-legacy-end-user-tracking). Those APIs remain supported.
+
+:::info Customers are not internal users
+
+A customer header or `user` value never makes a request run as an internal user, even when it matches an internal user's ID. See [Customers and internal users](./multi_tenant_architecture.md#customers-vs-internal-users).
+
+:::
 
 ## Before you start
 

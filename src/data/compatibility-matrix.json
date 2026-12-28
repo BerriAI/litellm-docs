@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "generated_at": "2026-10-21T06:11:27Z",
-  "litellm_version": "v1.106.1",
-  "claude_code_version": "2.1.302",
+  "generated_at": "2026-12-27T06:31:03Z",
+  "litellm_version": "v1.115.1",
+  "claude_code_version": "2.1.358",
   "providers": [
     "anthropic",
     "bedrock_invoke",
@@ -15,40 +15,6 @@
     "vertex_ai_gpt"
   ],
   "features": [
-    {
-      "id": "basic_messaging_non_streaming",
-      "name": "Basic messaging (non-streaming)",
-      "providers": {
-        "anthropic": {
-          "status": "pass"
-        },
-        "bedrock_invoke": {
-          "status": "pass"
-        },
-        "bedrock_converse": {
-          "status": "pass"
-        },
-        "vertex_ai": {
-          "status": "pass"
-        },
-        "azure": {
-          "status": "pass"
-        },
-        "openai": {
-          "status": "not_tested"
-        },
-        "azure_openai": {
-          "status": "pass"
-        },
-        "bedrock_mantle": {
-          "status": "not_tested"
-        },
-        "vertex_ai_gpt": {
-          "status": "not_applicable",
-          "reason": "GCP Vertex AI does not offer OpenAI's closed-weight GPT-5.6 family (Sol / Terra / Luna); Model Garden carries only the open-weight gpt-oss MaaS models. Convert this column's cells to live tests if Google adds the GPT-5.6 models."
-        }
-      }
-    },
     {
       "id": "basic_messaging_streaming",
       "name": "Basic messaging (streaming)",
@@ -69,17 +35,17 @@
           "status": "pass"
         },
         "openai": {
-          "status": "not_tested"
+          "status": "pass"
         },
         "azure_openai": {
           "status": "pass"
         },
         "bedrock_mantle": {
-          "status": "not_tested"
+          "status": "pass"
         },
         "vertex_ai_gpt": {
           "status": "not_applicable",
-          "reason": "GCP Vertex AI does not offer OpenAI's closed-weight GPT-5.6 family (Sol / Terra / Luna); Model Garden carries only the open-weight gpt-oss MaaS models. Convert this column's cells to live tests if Google adds the GPT-5.6 models."
+          "reason": "GCP Vertex AI does not offer OpenAI's closed-weight GPT-6 family (Sol / Terra / Luna / Astra); Model Garden carries only the open-weight gpt-oss MaaS models. Convert this column's cells to live tests if Google adds the GPT-6 models."
         }
       }
     },
@@ -103,17 +69,17 @@
           "status": "pass"
         },
         "openai": {
-          "status": "not_tested"
+          "status": "pass"
         },
         "azure_openai": {
           "status": "pass"
         },
         "bedrock_mantle": {
-          "status": "not_tested"
+          "status": "pass"
         },
         "vertex_ai_gpt": {
           "status": "not_applicable",
-          "reason": "GCP Vertex AI does not offer OpenAI's closed-weight GPT-5.6 family (Sol / Terra / Luna); Model Garden carries only the open-weight gpt-oss MaaS models. Convert this column's cells to live tests if Google adds the GPT-5.6 models."
+          "reason": "GCP Vertex AI does not offer OpenAI's closed-weight GPT-6 family (Sol / Terra / Luna / Astra); Model Garden carries only the open-weight gpt-oss MaaS models. Convert this column's cells to live tests if Google adds the GPT-6 models."
         }
       }
     },
@@ -236,17 +202,17 @@
           "status": "pass"
         },
         "openai": {
-          "status": "not_tested"
+          "status": "pass"
         },
         "azure_openai": {
           "status": "pass"
         },
         "bedrock_mantle": {
-          "status": "not_tested"
+          "status": "pass"
         },
         "vertex_ai_gpt": {
           "status": "not_applicable",
-          "reason": "GCP Vertex AI does not offer OpenAI's closed-weight GPT-5.6 family (Sol / Terra / Luna); Model Garden carries only the open-weight gpt-oss MaaS models. Convert this column's cells to live tests if Google adds the GPT-5.6 models."
+          "reason": "GCP Vertex AI does not offer OpenAI's closed-weight GPT-6 family (Sol / Terra / Luna / Astra); Model Garden carries only the open-weight gpt-oss MaaS models. Convert this column's cells to live tests if Google adds the GPT-6 models."
         }
       }
     },
@@ -429,7 +395,7 @@
           "status": "pass"
         },
         "vertex_ai": {
-          "status": "not_tested"
+          "status": "pass"
         },
         "azure": {
           "status": "pass"
@@ -462,10 +428,10 @@
           "status": "pass"
         },
         "vertex_ai": {
-          "status": "not_tested"
+          "status": "pass"
         },
         "azure": {
-          "status": "not_tested"
+          "status": "pass"
         },
         "openai": {
           "status": "not_tested"
@@ -520,19 +486,19 @@
       "name": "Long context (1M)",
       "providers": {
         "anthropic": {
-          "status": "not_tested"
+          "status": "pass"
         },
         "bedrock_invoke": {
-          "status": "not_tested"
+          "status": "pass"
         },
         "bedrock_converse": {
-          "status": "not_tested"
+          "status": "pass"
         },
         "vertex_ai": {
-          "status": "not_tested"
+          "status": "pass"
         },
         "azure": {
-          "status": "not_tested"
+          "status": "pass"
         },
         "openai": {
           "status": "not_tested"

@@ -1,12 +1,12 @@
 ---
 title: Use your Claude subscription with Claude Code
-sidebar_label: Claude subscription
+sidebar_label: Claude Ultra and other subscriptions
 description: Connect Claude Code to LiteLLM with your Claude subscription. Configure the proxy, create a virtual key, sign in, and verify usage.
 ---
 
 # Use your Claude subscription with Claude Code
 
-Send Claude Code requests through LiteLLM using your own Claude Pro, Max, Team, or Enterprise subscription. LiteLLM applies access controls, budgets, and guardrails and records usage. Claude Code keeps your login and refreshes it.
+Send Claude Code requests via LiteLLM using either Claude Ultra or any other Claude subscription that includes Claude Code. LiteLLM will apply the access controls, budgets, and guardrails and will record the usage. Claude Code will keep your login and refresh it for you.
 
 ## Prerequisites
 

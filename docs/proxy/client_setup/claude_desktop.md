@@ -1,4 +1,5 @@
 ---
+keywords: [claude desktop, claude desktop virtual keys]
 title: Claude Desktop & Cowork with virtual keys
 ---
 

@@ -16,6 +16,7 @@ Use this to give users an accurate list of models available behind provider endp
 - Eden AI
 - Bedrock
 - OpenRouter
+- [CoreWeave Serverless Inference](../providers/coreweave.md#discover-models-through-the-proxy) (`coreweave/*` and `wandb/*`)
 
 ### Usage
 
@@ -149,6 +150,33 @@ litellm_settings:
 ```
 
 The listing signs with the deployment's AWS credentials (keys, `aws_role_name`, `aws_profile_name`, web identity, or the default chain), or with a Bedrock API key (`api_key` or `AWS_BEARER_TOKEN_BEDROCK`), and needs two IAM permissions the invoke path does not: `bedrock:ListInferenceProfiles` and `bedrock:ListFoundationModels`. It calls the Bedrock control plane (`bedrock.<region>.amazonaws.com`), not the runtime endpoint, so a VPC that only exposes `bedrock-runtime` needs a `bedrock` interface endpoint too. When the permissions are missing or the control plane does not answer, the deployment adds nothing to `/v1/models` and the proxy logs `Error getting valid models` on each listing call
+
+### Private or FIPS control-plane endpoint
+
+<SinceVersion v="1.117.0" />
+
+Set `aws_bedrock_control_plane_endpoint` on the deployment to list through a VPC interface endpoint or a FIPS endpoint rather than `bedrock.<region>.amazonaws.com`. If that endpoint fails, returns no models, or is not an absolute `http(s)` URL then discovery will log a warning and fall back to the regional host. A typo in the endpoint will therefore never result in `/v1/models` being emptied.
+
+Set `aws_bedrock_control_plane_regional_fallback: false` when no Bedrock call may leave for the regional host (e.g. on a FIPS-only network). Discovery will then only list through the configured endpoint and a failing or malformed endpoint will add nothing to `/v1/models` (the proxy will log `Error getting valid models`).
+
+```yaml
+model_list:
+  - model_name: bedrock/*
+    litellm_params:
+      model: bedrock/*
+      aws_region_name: us-east-1
+      aws_bedrock_control_plane_endpoint: https://bedrock-fips.us-east-1.amazonaws.com
+      aws_bedrock_control_plane_regional_fallback: false
+
+litellm_settings:
+  check_provider_endpoint: true
+```
+
+A deployment that signs with a Bedrock API key only lists through the regional host. With `aws_bedrock_control_plane_regional_fallback: false` and an endpoint set it lists nothing. Without an endpoint the setting makes no difference at all.
+
+The setting covers the model listing for the deployment that sets it. Chat through that deployment still goes to `bedrock-runtime.<region>.amazonaws.com` unless `aws_bedrock_runtime_endpoint` is pointing it at your FIPS or VPC runtime endpoint as well, and a key or team allowed `bedrock/*` that matches no deployment of that name will list through the regional host using the proxy's own AWS credentials.
+
+Add the setting only once every proxy serving the deployment runs a release that has it. An older proxy won't know the key and will send it to Bedrock which will then reject all the requests for that deployment with a 400.
 
 ## OpenRouter
 

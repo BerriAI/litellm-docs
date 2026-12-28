@@ -96,7 +96,7 @@ general_settings:
     user_id_upsert: false
 ```
 
-Provision each operator through [user management](../users.md). Match the local `user_id` to the exchanged token's `sub` and assign the local role needed for the management APIs. Control plane roles do not grant data plane permissions.
+Provision each operator through [user management](../identity_provisioning.md). Match the local `user_id` to the exchanged token's `sub` and assign the local role needed for the management APIs. Control plane roles do not grant data plane permissions.
 
 | Data plane environment variable | Default | Purpose |
 | --- | --- | --- |
@@ -147,6 +147,45 @@ dataplanes:
 ```
 
 Store the YAML registry in a Secret and set `CONTROL_PLANE_DATAPLANES_FILE` to its mounted path. Registry values are literal and do not expand `os.environ/` references.
+
+### Deploy with Helm
+
+For a standalone control plane with a static registry, create these Secrets in the release namespace. Store the registry under the `dataplanes.yaml` key of `control-plane-dataplanes` and the Enterprise license under the `LITELLM_LICENSE` key of `control-plane-license`. The example generates a master key. To reuse an existing key, set `masterKey.secretName` and `masterKey.secretKey` to its Secret and key instead.
+
+```yaml title="control-plane-values.yaml"
+image:
+  tag: "1.112.0"
+controlPlane:
+  enabled: true
+  dataplanesSecretName: control-plane-dataplanes
+  envSecrets:
+    - control-plane-license
+masterKey:
+  secretName: ""
+  generate: true
+gateway:
+  enabled: false
+  config:
+    create: false
+backend:
+  enabled: false
+ui:
+  enabled: false
+monolith:
+  enabled: false
+migrationJob:
+  enabled: false
+```
+
+Use a chart version that exposes `controlPlane.enabled` and set `image.tag` to `1.112.0` or later. Helm rejects older version tags. If you use a custom tag or a pinned digest, verify that the image supports `--control-plane`. Install the chart and forward the Service to check its health.
+
+```bash
+helm install litellm oci://ghcr.io/berriai/litellm/chart/litellm -f control-plane-values.yaml
+kubectl port-forward svc/litellm-litellm-control-plane 4000:4000
+curl http://localhost:4000/healthz
+```
+
+The chart mounts the Secret and sets `CONTROL_PLANE_DATAPLANES_FILE` for you. Restart the pods after changing the registry. Each pod runs one worker; set `controlPlane.replicaCount` to scale. This install needs no PostgreSQL, Redis, or migration Job.
 
 ### Runtime configuration
 

@@ -1,186 +1,44 @@
-import Image from '@theme/IdealImage';
-import Tabs from '@theme/Tabs';
-import TabItem from '@theme/TabItem';
+---
+title: Team budgets
+description: Cap everything a LiteLLM team spends across its keys, projects and members with max_budget, and see who can set it and how it fits under an organization.
+---
 
-# Setting Team Budgets
+# Team budgets
 
-To cap spend for a specific coding tool across a team or for one member, set [Per AI tool limits](./ai_tool_budgets.md).
+{/* keep-version-note */}
 
-## Pre-Requisites
+A team budget caps everything spent on requests scoped to the team, in USD. Proxy admins and admins of the team's organization set it, and team admins can change it when a proxy admin allows it.
 
-- You must set up a Postgres database (e.g. Supabase, Neon, etc.)
+## How it works
 
+Every request scoped to the team counts toward it. That covers any key with the team's `team_id` whoever owns it, service account and [project](./project_management.md) keys included, and JWT or SSO sessions that act for the team. Once the team's spend goes over `max_budget`, every request scoped to the team fails until the budget resets or someone raises it.
 
-## Default Budget for Auto-Generated JWT Teams
+The team budget sits below the [organization budget](./organization_budgets.md) and above the [team member](./team_member_budgets.md), project and [key](./key_budgets.md) budgets inside it. Each one is checked on its own, so a member or key with room left is still blocked once the team runs out. See [Budget precedence](./access_management/inheritance.md#budgets).
 
-When using JWT authentication with `team_id_upsert: true`, you can automatically assign a default budget to any newly created team.
+A team in an organization cannot get a `max_budget` above the organization's. A caller who is not a proxy admin cannot create a team outside an organization with a `max_budget` above their own personal `max_budget`.
 
-This is configured in `default_team_settings` in your `config.yaml`.
+Team admins change the cap only when `general_settings.team_admin_editable_team_fields` lists `max_budget`, and raise it only when the list also has `raise_max_budget`. They can never remove the cap or change `budget_duration`. See [Choosing what team admins can edit](./access_control.md#choosing-what-team-admins-can-edit).
 
-**Example:**
-```yaml
-# in your config.yaml
+## Set a budget {#add-budgets-to-teams}
 
-litellm_jwtauth:
-  team_id_upsert: true
-  team_id_jwt_field: "team_id"
-  # ... other jwt settings
-
-litellm_settings:
-  default_team_settings: 
-    - team_id: "default-settings"
-      max_budget: 100.0
-```
-Track spend, set budgets for your Internal Team
-
-
-## Setting Monthly Team Budgets
-
-### 1. Create a team 
-- Set `max_budget=000000001` ($ value the team is allowed to spend)
-- Set `budget_duration="1d"` (How frequently the budget should update)
-
-<Tabs>
-
-<TabItem value="API" label="API">
-
-Create a new team and set `max_budget` and `budget_duration`
-```shell
-curl -X POST 'http://0.0.0.0:4000/team/new' \
-     -H "Authorization: Bearer $LITELLM_API_KEY" \
-     -H 'Content-Type: application/json' \
-     -d '{
-            "team_alias": "QA Prod Bot", 
-            "max_budget": 0.000000001, 
-            "budget_duration": "1d"
-        }' 
+```bash
+curl -X POST "$LITELLM_BASE_URL/team/new" \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"team_alias": "<team-alias>", "max_budget": 500, "budget_duration": "1mo"}'
 ```
 
-Response
-```shell
-{
- "team_alias": "QA Prod Bot",
- "team_id": "de35b29e-6ca8-4f47-b804-2b79d07aa99a",
- "max_budget": 0.0001,
- "budget_duration": "1d",
- "budget_reset_at": "2024-06-14T22:48:36.594000Z"
-}  
-```
-</TabItem>
+In the Admin UI, select **Create Team** on the **Teams** page and fill in **Max Budget (USD)** and **Reset Budget**, or change them later with **Edit Settings** on the team's **Settings** tab.
 
-<TabItem value="UI" label="Admin UI">
-<Image img={require('../../img/create_team_gif_good.gif')} />
+## Fields
 
-</TabItem>
+| Field | Where it is set | What it does |
+| --- | --- | --- |
+| `max_budget` | `/team/new`, `/team/update` | Cap in USD on the team's combined spend. `null` removes it. |
+| `budget_duration` | `/team/new`, `/team/update` | How often the team's spend resets, such as `1mo`. Without it the budget never resets. |
+| `soft_budget` | `/team/new`, `/team/update` | Alert threshold below `max_budget` that never blocks. See [Soft budgets and budget alerts](./budget_alerts.md). |
+| `team_member_budget` | `/team/new`, `/team/update` | Default cap for each member. See [Team member budgets](./team_member_budgets.md). |
+| `team_info.spend`, `team_info.budget_reset_at` | `GET /team/info?team_id=<team_id>` response | Team spend in the current period and when it resets. |
+| `litellm_remaining_team_budget_metric` | [Prometheus](./prometheus.md#team---budget) | Remaining budget per team, next to `litellm_team_max_budget_metric` and `litellm_team_budget_remaining_hours_metric`. |
 
-
-</Tabs>
-
-Possible values for `budget_duration`
-
-| `budget_duration` | When Budget will reset |
-| --- | --- |
-| `budget_duration="1s"` | every 1 second |
-| `budget_duration="1m"` | every 1 min |
-| `budget_duration="1h"` | every 1 hour |
-| `budget_duration="1d"` | every 1 day |
-| `budget_duration="30d"` | every 1 month |
-
-
-### 2. Create a key for the `team`
-
-Create a key for Team=`QA Prod Bot` and `team_id="de35b29e-6ca8-4f47-b804-2b79d07aa99a"` from Step 1 
-
-<Tabs>
-
-<TabItem value="api" label="API">
-
-**The Budget for Team="QA Prod Bot" budget will apply to this team**
-
-```shell
-curl -X POST 'http://0.0.0.0:4000/key/generate' \
-     -H "Authorization: Bearer $LITELLM_API_KEY" \
-     -H 'Content-Type: application/json' \
-     -d '{"team_id": "de35b29e-6ca8-4f47-b804-2b79d07aa99a"}'
-```
-
-Response
-
-```shell
-{"team_id":"de35b29e-6ca8-4f47-b804-2b79d07aa99a", "key":"YOUR_LITELLM_VIRTUAL_KEY"}
-```
-</TabItem>
-
-<TabItem value="UI" label="Admin UI">
-<Image img={require('../../img/create_key_in_team.gif')} />
-</TabItem>
-
-</Tabs>
-
-### 3. Test It
-
-Use the key from step 2 and run this Request twice
-<Tabs>
-
-<TabItem value="api" label="API">
-
-```shell
-curl -X POST 'http://0.0.0.0:4000/chat/completions' \
-     -H 'Authorization: Bearer YOUR_LITELLM_VIRTUAL_KEY' \
-     -H 'Content-Type: application/json' \
-     -d ' {
-           "model": "llama3",
-           "messages": [
-             {
-               "role": "user",
-               "content": "hi"
-             }
-           ]
-         }'
-```
-
-On the 2nd response - expect an HTTP 422 with the following error
-
-```shell
-{
- "error": {
-   "message": "Budget has been exceeded! Team=de35b29e-6ca8-4f47-b804-2b79d07aa99a Current cost: 3.5e-06, Max budget: 1e-09",
-   "type": "budget_exceeded",
-   "param": null,
-   "code": "422"
- }
-}
-```
-
-To return 429 instead, set `budget_exceeded_status_code: 429` under `litellm_settings` in your config.yaml
-
-</TabItem>
-
-<TabItem value="UI" label="Admin UI">
-<Image img={require('../../img/test_key_budget.gif')} />
-</TabItem>
-</Tabs>
-
-## Advanced
-
-### Prometheus metrics for `remaining_budget`
-
-[More info about Prometheus metrics here](https://docs.litellm.ai/docs/proxy/prometheus)
-
-You'll need the following in your proxy config.yaml
-
-```yaml
-litellm_settings:
-  success_callback: ["prometheus"]
-  failure_callback: ["prometheus"]
-```
-
-Expect to see this metric on prometheus to track the Remaining Budget for the team
-
-```shell
-litellm_remaining_team_budget_metric{team_alias="QA Prod Bot",team_id="de35b29e-6ca8-4f47-b804-2b79d07aa99a"} 9.699999999999992e-06
-```
-
-## See Also
-
-- [Per-model TPM/RPM for teams](./users.md#set-rate-limits) - Set rate limits per model for all keys in a team
+[Budget features](./budgets.md#budget-features) lists which scopes support windows, rollover, alerts and the rest.
