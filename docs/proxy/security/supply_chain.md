@@ -131,7 +131,9 @@ def main() -> int:
             if rel.startswith(ALLOWED_COMPILED_PREFIXES) or rel.endswith(ALLOWED_COMPILED_SUFFIXES):
                 compiled += 1
                 continue
-            gpath = git_root / KNOWN_PATH_MAPPINGS.get(rel, rel)
+            gpath = git_root / rel
+            if not gpath.exists() and rel in KNOWN_PATH_MAPPINGS:
+                gpath = git_root / KNOWN_PATH_MAPPINGS[rel]
             if not gpath.exists():
                 unexpected.append(rel)
             elif p.read_bytes() != gpath.read_bytes():
