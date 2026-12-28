@@ -2052,6 +2052,7 @@ const sidebars = {
             "migrate/from-tensorzero",
             "compare/litellm-vs-bifrost",
             "compare/litellm-vs-openrouter",
+            "compare/litellm-vs-new-api",
           ],
         },
         "sdk_custom_pricing",
