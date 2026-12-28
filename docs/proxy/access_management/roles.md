@@ -51,9 +51,9 @@ A saved role is an ordinary role. You can edit it, and delete it once nobody hol
 
 ## Permissions
 
-Trusted permissions give real power over the gateway, so grant them with care.
+Sensitive permissions give real power over the gateway, so grant them with care.
 
-| Permission | What it allows | Trusted |
+| Permission | What it allows | Sensitive |
 |---|---|---|
 | `mcp.server.read` | See every MCP server and its tools, without connection settings | |
 | `mcp.server.config.read` | See a server's host, header names and sign-in settings | |
@@ -64,19 +64,22 @@ Trusted permissions give real power over the gateway, so grant them with care.
 | `mcp.server.create` | Add and import remote servers, and test any address the gateway can reach | Yes |
 | `mcp.server.delete` | Delete a server | |
 | `mcp.toolset.read` | See every toolset | |
-| `mcp.toolset.write` | Create, change and delete toolsets | Yes |
+| `mcp.toolset.create` | Create a toolset | Yes |
+| `mcp.toolset.update` | Change a toolset's name, description and tools | Yes |
+| `mcp.toolset.delete` | Delete a toolset | |
 | `mcp.submission.read` | See submitted servers and their addresses | |
-| `mcp.submission.decide` | Approve or reject a server someone else submitted | |
+| `mcp.submission.approve` | Approve or reject a server someone else submitted | |
 | `mcp.logs.read` | See everyone's tool calls, without arguments or results | |
 | `mcp.audit.read` | See who changed MCP servers and toolsets | |
-| `guardrail.read` | See every guardrail and submission, without settings | |
+| `guardrail.read` | See every guardrail, without settings | |
 | `guardrail.test` | Run any saved guardrail | Yes |
 | `guardrail.create` | Add guardrails that run inside the gateway | Yes |
 | `guardrail.update` | Change when a guardrail runs and what it blocks | Yes |
 | `guardrail.delete` | Delete a guardrail | |
-| `guardrail.approve` | Approve or reject a guardrail someone else submitted, and see its address | |
+| `guardrail.submission.read` | See submitted guardrails and their addresses | |
+| `guardrail.submission.approve` | Approve or reject a guardrail someone else submitted | |
 
-Approving or rejecting a submitted server needs both `mcp.submission.read` and `mcp.submission.decide`. To change a server from the dashboard, a role also needs `mcp.server.read`.
+Approving or rejecting a submission needs both permissions: `mcp.submission.read` and `mcp.submission.approve` for a server, `guardrail.submission.read` and `guardrail.submission.approve` for a guardrail. To change a server from the dashboard, a role also needs `mcp.server.read`.
 
 ## Create and edit a role in the dashboard
 
