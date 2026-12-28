@@ -26,15 +26,6 @@ Published version tags (`vX.Y.Z`) are intended to remain immutable; rolling cont
 
 Production release approval is configured for a dedicated account bound to a physical device, no day-to-day engineering account holds GitHub organization ownership, and organization audit logs stream to Splunk with alerting on owner activity, policy overrides, and credential exposure. Enterprise-level no-bypass rulesets remain tracked as an open milestone on the [post-October 21 commitment tracker](/blog/security-changes-after-oct-21-2026#commitments-and-dates).
 
-## Known compromised releases
-
-Never install or deploy the following releases:
-
-| Release | Channel | Compromised artifacts and notes | Advisory |
-| --- | --- | --- | --- |
-| `1.82.7`, `1.82.8` | PyPI | Uploaded with stolen maintainer PyPI credentials (`1.82.8` injected `litellm_init.pth`; `1.82.7` modified `proxy_server.py`). | [March 2026 advisory](/blog/security-update-march-2026) |
-| `1.107.0` | PyPI, Docker | Built by the authorized release workflow from a lookalike fork; Docker index digest `sha256:1bbcb1443bc962e45f5aad53fe3d2c30600e0379715fb6c664cdd3ac126c339e`. Rolling tags `latest`, `main-latest`, and `main-stable` were also repointed during the exposure window (2026-10-21 11:39 to 14:20 UTC). | [October 21 attack-chain post](/blog/security-incident-oct-21-2026-attack-chain) |
-
 ## Artifact verification summary
 
 | Artifact | Supported range | Signing / Attestation | Identity enforced by CLI | Verification tool |
@@ -236,6 +227,15 @@ Note that `cosign verify` checks the Sigstore signature against the release work
 :::warning[Releases published before November 15, 2026]
 Older releases use key-based cosign signatures rather than keyless verification. Releases from October 24 to November 15, 2026 use the rotated key from commit `e82a3c6`. Trust signatures from the earlier pre-rotation key (`0112e53`) only on images published before `v1.107.0` on October 21, 2026 at 11:46 UTC. See the [Docker Image Security Guide](../docker_image_security.md) for legacy key fingerprints, Kubernetes Sigstore Policy Controller manifests, and CI/CD admission gates.
 :::
+
+## Known compromised releases
+
+Never install or deploy the following releases:
+
+| Release | Channel | Compromised artifacts and notes | Advisory |
+| --- | --- | --- | --- |
+| `1.82.7`, `1.82.8` | PyPI | Uploaded with stolen maintainer PyPI credentials (`1.82.8` injected `litellm_init.pth`; `1.82.7` modified `proxy_server.py`). | [March 2026 advisory](/blog/security-update-march-2026) |
+| `1.107.0` | PyPI, Docker | Built by the authorized release workflow from a lookalike fork; Docker index digest `sha256:1bbcb1443bc962e45f5aad53fe3d2c30600e0379715fb6c664cdd3ac126c339e`. Rolling tags `latest`, `main-latest`, and `main-stable` were also repointed during the exposure window (2026-10-21 11:39 to 14:20 UTC). | [October 21 attack-chain post](/blog/security-incident-oct-21-2026-attack-chain) |
 
 ## Hardening program and live status
 
