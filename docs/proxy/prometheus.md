@@ -500,6 +500,8 @@ Use this for LLM API Error monitoring and tracking remaining rate limits and tok
 | `litellm_deployment_successful_fallbacks`           | Number of successful fallback requests from primary model -> fallback model. Labels: `"requested_model", "fallback_model", "hashed_api_key", "api_key_alias", "team", "team_alias", "exception_status", "exception_class", "model_id"` |
 | `litellm_deployment_failed_fallbacks`               | Number of failed fallback requests from primary model -> fallback model. Labels: `"requested_model", "fallback_model", "hashed_api_key", "api_key_alias", "team", "team_alias", "exception_status", "exception_class", "model_id"` |
 
+For a streamed request, both fallback counters move when the fallback's stream ends, not when it starts. A fallback whose stream finishes, or whose client stops reading it, counts in `litellm_deployment_successful_fallbacks`. A fallback whose stream breaks partway, or sends the client an error event on `/v1/messages` or `/v1/responses`, counts in `litellm_deployment_failed_fallbacks`. Requests that are not streamed are counted when the fallback call returns.
+
 ## Request Counting Metrics
 
 | Metric Name          | Description                          |
