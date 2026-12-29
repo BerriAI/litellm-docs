@@ -79,7 +79,7 @@ Opami Protect: the API answered with status 401, so the request was not sent to 
 
 ## What is hidden and restored
 
-The guardrail treats the text values of a request that go on to the model provider as text to check: messages, system and developer prompts, input items, prompts, tool definitions, tool arguments and tool results, `stop`, metadata, `user`, `safety_identifier`, `extra_body` and fields it does not know. The model provider gets labels in place of what the detector finds. A text with `\u` escapes is checked with those characters written out, and that checked text is what the model gets. A JSON text of this kind is written anew, so a repeated key keeps its last value only.
+The guardrail treats the text values of a request that go on to the model provider as text to check: messages, system and developer prompts, input items, prompts, tool definitions, tool arguments and tool results, `stop`, metadata, `user`, `safety_identifier`, `extra_body` and fields it does not know. The model provider gets labels in place of what the detector finds. A text with `\u` escapes is checked with those characters written out. The model gets it as typed when nothing is hidden in it, and written out, with labels, when something is. A JSON text that contains `\u` is the exception: it is always rewritten, which keeps only the last value of a repeated key and can round long decimals.
 
 These stay as they are and are not checked:
 
@@ -133,7 +133,9 @@ Where a request cannot be checked safely, the guardrail refuses it with an error
 - An `extra_body` that is not an object, or one that holds `headers`, `default_headers`, `extra_headers`, `extra_query`, `provider_specific_header`, `proxy_server_request`, `secret_fields`, server-side sign-in credentials such as workload identity fields, or a second `extra_body`.
 - A request that nests text too deep, or a JSON text that hiding a value would break.
 
-A vector store or a tool that this proxy would run is refused also when the request does not name it: when `litellm_params` of the model, `default_litellm_params` of the router, a fallback or a prompt template adds it. Do not set them on a model that this guardrail protects. Where the model or router settings add it, the request is checked first, so its text is billed and the log holds it with labels. A LiteLLM health check of such a model is refused too, so the model shows as unhealthy.
+A vector store or a tool that this proxy would run is refused also when the request does not name it: when `litellm_params` of the model, `default_litellm_params` of the router or a fallback adds it. Do not set them on a model that this guardrail protects. Where the model or router settings add it, the request is checked first, so its text is billed and the log holds it with labels. A LiteLLM health check of such a model is refused too, so the model shows as unhealthy.
+
+Only prompt templates that LiteLLM applies before the check are covered. The text and tools of a later one, such as a template set on the model in `litellm_params`, are not checked.
 
 With `default_on: true` the first of these applies to all traffic. Only five route types can be opted out, in `unprotected_route_types`: `embeddings`, `images`, `audio`, `rerank` and `moderations`. Files, batches, vector stores, evals, pass-through routes, Responses compaction and `generateContent` stay refused.
 
