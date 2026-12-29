@@ -1617,6 +1617,8 @@ Size for the total number of waiting requests across deployments and workers. Te
 | NO_SWAGGER | <SinceVersion v="1.112.0" /> Set to `true` to disable Swagger UI unless `SWAGGER_URL` is set.
 | NON_LLM_CONNECTION_TIMEOUT | Timeout in seconds for non-LLM service connections. Default is 15
 | OAUTH_TOKEN_INFO_ENDPOINT | Endpoint for OAuth token info retrieval
+| OPAMI_API_KEY | <SinceVersion v="1.117.0" /> API key for the Opami Protect guardrail
+| OPAMI_BASE_URL | <SinceVersion v="1.117.0" /> Base URL of the Opami Protect API. Default is https://api-protect.opami.ai
 | OPENAI_BASE_URL | Base URL for OpenAI API
 | OPENAI_API_BASE | Base URL for OpenAI API. Default is https://api.openai.com/
 | OPENAI_API_KEY | API key for OpenAI services
