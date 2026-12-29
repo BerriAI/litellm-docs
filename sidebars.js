@@ -2372,6 +2372,7 @@ const providersSidebar = {
     "providers/snowflake",
     "providers/soniox",
     "providers/stability",
+    "providers/straitly",
     "providers/streamlake",
     "providers/strands_decider",
     "providers/synthetic",
