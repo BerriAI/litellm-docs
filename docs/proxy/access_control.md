@@ -158,6 +158,35 @@ An org admin manages one or more organizations. They can create teams within the
 
 **Who should be an org admin:** Department leads or managers who need to manage multiple teams.
 
+#### Require organization membership for team members
+
+<SinceVersion v="1.117.0" />
+
+By default, team membership and organization membership are independent, so a user can be on an organization's team without being a member of the organization. Set `strict_organization_membership` to keep the two in line:
+
+```yaml
+general_settings:
+  strict_organization_membership: true
+```
+
+With it on, the result of adding a user to an organization's team depends on who adds them:
+
+| Caller | User is already in the organization | User is not in the organization |
+| --- | --- | --- |
+| Proxy admin | Added to the team | Added to the team and to the organization as `internal_user` |
+| Org admin of that organization | Added to the team | Added to both, unless the user belongs only to organizations this admin does not manage, which returns 403 |
+| Team admin, or a user joining an available team | Added to the team | 403, and nobody is added |
+
+The same rule applies when you create a team with members or create users in bulk. SSO sign-in, SCIM user updates and default teams act as a proxy admin, so they add the user to the organization too. To change the role of somebody who joined this way, call `/organization/member_update`, since `/organization/member_add` returns 400 for an existing member.
+
+Turning the setting on does not change teams that already exist. To add the missing memberships for one team, a proxy admin can send `/team/update` with that team's `organization_id`.
+
+:::warning
+
+JWT team assignment, SCIM group push, LDAP sync and Claude Code SSO enrolment do not apply this rule yet. A user they put on an organization's team can still be outside the organization.
+
+:::
+
 ---
 
 ### Team Admin - Team Level Access
