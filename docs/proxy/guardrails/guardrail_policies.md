@@ -357,6 +357,8 @@ policy_attachments:
 
 A request carrying the `strict-opt-in` tag runs only `strict-guardrail`. A request without it runs only `standard-guardrail`, and its `matched_via` in `/policies/resolve` and the Policy Simulator is prefixed with `default:` (for example `default:scope:*`). A default attachment still honors `teams`, `keys`, `models` and `tags`, so `teams: [finance], default: true` applies only to finance requests that matched nothing else. Attachments without `default` behave exactly as before.
 
+A default steps aside only for an override that runs on the same hook. When both policies are [pipeline](./policy_flow_builder.md) policies whose guardrails run only on their pipeline's `mode`, a default on `pre_call` stays on for a request that matched a non-default `post_call` pipeline, so a team that adds its own output check keeps the default input check. A policy without a pipeline counts as running on every hook, so it switches off every default in its scope. To keep skipping every default, attach a policy without a pipeline to the override's scope too. <SinceVersion v="1.117.0" />
+
 The same field is accepted by `POST /policies/attachments`, returned from `GET /policies/attachments/list`, and exposed as a Default switch in the Admin UI create-attachment form plus a Default column in the Attachments tab.
 
 ## Policy Flow Builder

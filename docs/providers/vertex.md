@@ -21,7 +21,8 @@ Gemini Enterprise Agent Platform (formerly Vertex AI) is Google Cloud's fully-ma
 | Provider Route on LiteLLM | `vertex_ai/` |
 | Link to Provider Doc | [Gemini Enterprise Agent Platform (formerly Vertex AI) ↗](https://cloud.google.com/products/gemini-enterprise-agent-platform) |
 | Base URL | 1. Regional endpoints<br/>`https://{vertex_location}-aiplatform.googleapis.com/`<br/>2. Global endpoints (limited availability)<br/>`https://aiplatform.googleapis.com/`|
-| Supported Operations | [`/chat/completions`](#sample-usage), `/completions`, [`/embeddings`](#embedding-models), [`/audio/speech`](/docs/providers/vertex_speech), [`/audio/transcriptions`](/docs/providers/vertex_transcription), [`/fine_tuning`](#fine-tuning-apis), [`/batches`](/docs/providers/vertex_batch), [`/files`](/docs/providers/vertex_batch), `/images`, [`/rerank`](#rerank-api) |
+| Supported Operations | [`/chat/completions`](#sample-usage), `/completions`, [`/embeddings`](#embedding-models), [`/audio/speech`](/docs/providers/vertex_speech), [`/audio/transcriptions`](/docs/providers/vertex_transcription), [`/fine_tuning`](#fine-tuning-apis), [`/batches`](/docs/providers/vertex_batch), [`/files`](/docs/providers/vertex_batch), `/images`, [`/rerank`](#rerank-api), [`/decisions`, `/systemone`](/docs/decisions#vertex-ai) |
+| Error Guides | [429 RESOURCE_EXHAUSTED](/docs/errors/vertex-ai/resource-exhausted), [403 PERMISSION_DENIED & Auth](/docs/errors/vertex-ai/permission-denied), [400 INVALID_ARGUMENT](/docs/errors/vertex-ai/invalid-argument), [404 NOT_FOUND](/docs/errors/vertex-ai/not-found) |
 
 :::info[Vertex AI is now Gemini Enterprise Agent Platform]
 Google renamed Vertex AI to Gemini Enterprise Agent Platform (Agent Platform for short) in 2026. It is a brand rename only: the API host (`{vertex_location}-aiplatform.googleapis.com`), the model IDs, GCP authentication, and the request and response shapes are unchanged, so LiteLLM keeps `vertex_ai/` as the provider route. Nothing changes in your `model_list`, credentials, routing, or cost tracking. Google's [name change table](https://docs.cloud.google.com/gemini-enterprise-agent-platform/vertex-ai-name-changes) maps each old product name to its new one.
@@ -1971,7 +1972,7 @@ curl --location 'https://0.0.0.0:4000/v1/chat/completions' \
 
 #### Using Gemini Pro Vision
 
-Call `{{gemini_pro}}` in the same input/output format as OpenAI [`gpt-4-vision`](https://docs.litellm.ai/docs/providers/openai#openai-vision-models)
+Call `{{gemini_pro}}` in the same input/output format as [OpenAI vision models](https://docs.litellm.ai/docs/providers/openai#openai-vision-models)
 
 LiteLLM Supports the following image types passed in `url`
 - Images with Cloud Storage URIs - gs://cloud-samples-data/generative-ai/image/boats.jpeg
@@ -3037,6 +3038,8 @@ print(response)
 
 ### Usage
 
+Vertex AI tunes the Gemini 3 models only in the `us` and `eu` multi-region locations so set `vertex_location` to one of those.
+
 #### 1. Add `finetune_settings` to your config.yaml
 ```yaml
 model_list:
@@ -3050,7 +3053,7 @@ model_list:
 finetune_settings:
   - custom_llm_provider: "vertex_ai"
     vertex_project: "adroit-crow-413218"
-    vertex_location: "us-central1"
+    vertex_location: "us"
     vertex_credentials: "/Users/ishaanjaffer/Downloads/adroit-crow-413218-a956eef1a2a8.json"
 ```
 
@@ -3062,8 +3065,8 @@ finetune_settings:
 ```python
 ft_job = await client.fine_tuning.jobs.create(
     model="{{gemini_flash}}",                  # Vertex model you want to fine-tune
-    training_file="gs://cloud-samples-data/ai-platform/generative_ai/sft_train_data.jsonl",                 # file_id from create file response
-    extra_headers={"custom-llm-provider": "vertex_ai"}, # tell litellm proxy which provider to use
+    training_file="gs://cloud-samples-data/ai-platform/generative_ai/gemini/text/sft_train_data.jsonl",                 # file_id from create file response
+    extra_body={"custom_llm_provider": "vertex_ai"}, # tell litellm proxy which provider to use
 )
 ```
 </TabItem>
@@ -3074,10 +3077,10 @@ ft_job = await client.fine_tuning.jobs.create(
 curl http://localhost:4000/v1/fine_tuning/jobs \
     -H "Content-Type: application/json" \
     -H "Authorization: Bearer $LITELLM_API_KEY" \
-    -H "custom-llm-provider: vertex_ai" \
     -d '{
     "model": "{{gemini_flash}}",
-    "training_file": "gs://cloud-samples-data/ai-platform/generative_ai/sft_train_data.jsonl"
+    "training_file": "gs://cloud-samples-data/ai-platform/generative_ai/gemini/text/sft_train_data.jsonl",
+    "custom_llm_provider": "vertex_ai"
     }'
 ```
 </TabItem>
@@ -3097,13 +3100,13 @@ Set hyper_parameters, such as `n_epochs`, `learning_rate_multiplier` and `adapte
 
 ft_job = client.fine_tuning.jobs.create(
     model="{{gemini_flash}}",                  # Vertex model you want to fine-tune
-    training_file="gs://cloud-samples-data/ai-platform/generative_ai/sft_train_data.jsonl",                 # file_id from create file response
+    training_file="gs://cloud-samples-data/ai-platform/generative_ai/gemini/text/sft_train_data.jsonl",                 # file_id from create file response
     hyperparameters={
         "n_epochs": 3,                      # epoch_count on Vertex
         "learning_rate_multiplier": 0.1,    # learning_rate_multiplier on Vertex
         "adapter_size": "ADAPTER_SIZE_ONE"  # type: ignore, vertex specific hyperparameter
     },
-    extra_headers={"custom-llm-provider": "vertex_ai"},
+    extra_body={"custom_llm_provider": "vertex_ai"},
 )
 ```
 </TabItem>
@@ -3114,10 +3117,10 @@ ft_job = client.fine_tuning.jobs.create(
 curl http://localhost:4000/v1/fine_tuning/jobs \
     -H "Content-Type: application/json" \
     -H "Authorization: Bearer $LITELLM_API_KEY" \
-    -H "custom-llm-provider: vertex_ai" \
     -d '{
     "model": "{{gemini_flash}}",
-    "training_file": "gs://cloud-samples-data/ai-platform/generative_ai/sft_train_data.jsonl",
+    "training_file": "gs://cloud-samples-data/ai-platform/generative_ai/gemini/text/sft_train_data.jsonl",
+    "custom_llm_provider": "vertex_ai",
     "hyperparameters": {
         "n_epochs": 3,
         "learning_rate_multiplier": 0.1,

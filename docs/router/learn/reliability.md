@@ -163,7 +163,9 @@ The failure handler decides whether a failure cools the deployment down. It runs
 two checks: first on the failure itself, then on the deployment's recent
 history. A 404 from looking up a response id, a video or a background poll never
 counts against the deployment, since it says nothing about the deployment's
-health.
+health. Neither does a 404 whose body carries a model access
+`litellm_error_type`, which another LiteLLM proxy sends when it refuses the caller
+the model.
 
 ![How a failure on a deployment leads to a cooldown: the skip and counting
 checks, then either the allowed_fails counter or the last 60 seconds error-rate

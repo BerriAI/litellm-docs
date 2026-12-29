@@ -72,6 +72,8 @@ asyncio.run(completion())
 - `async_post_call_success_hook` - Access user data + modify responses
 - `async_pre_call_hook` - Modify requests before sending
 
+Proxy hooks take the caller as `user_api_key_dict`. For a developer signed in via the Claude Code gateway or `lite login`, [Identify the developer in a custom callback](../tutorials/claude_code_gateway_reference.md#identify-the-developer-in-a-custom-callback) will list the fields that name them.
+
 ### Per-Attempt Deployment Hooks
 
 `async_log_success_event` and `async_log_failure_event` are documented as request-level hooks: each is meant to fire once per logical client request. The per-attempt deployment hooks below are a different contract entirely: each one is guaranteed to fire once for every real deployment call, including the original attempt, every retry, and every fallback step, with no dedup logic involved. Reach for these, not the request-level hooks, whenever you need a signal per deployment attempt rather than per logical request; a Prometheus-style per-deployment counter or a circuit breaker keyed on individual attempt failures is exactly what these are for.

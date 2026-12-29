@@ -307,8 +307,8 @@ Multiple connection attempts failed. All failures were:
 ____ TestChatCompletionsThroughput.test_sustains_throughput_slo_under_load _____
 
 self = <test_chat_completions_throughput_e2e.TestChatCompletionsThroughput object at 0x7f081de9ad50>
-client = LoadClient(proxy=ProxyClient(transport=SplitTransport(data=HttpTransport(base_url='http://internal-k8s-litellm-litellm...='sk-640fc15fce76484546d43452c51f97a3242b06861f74ef85', request_timeout=60.0)), poll_timeout=120.0, poll_interval=5.0))
-load_key = 'sk-nTphwEj24d1m5_-7iHLbag'
+client = LoadClient(proxy=ProxyClient(transport=SplitTransport(data=HttpTransport(base_url='http://internal-k8s-litellm-litellm...='sk-REDACTED', request_timeout=60.0)), poll_timeout=120.0, poll_interval=5.0))
+load_key = 'sk-REDACTED'
 
     @pytest.mark.covers("reliability.perf.throughput.under_slo")
     def test_sustains_throughput_slo_under_load(self, client: LoadClient, load_key: str) -> None:

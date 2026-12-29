@@ -132,9 +132,17 @@ const WORD_PATTERNS = [
   [/\bunlock(s|ed|ing)? (the|your|its) (power|potential)\b/i, "say what it does"],
 ];
 
+const MARKDOWN_FILE = /\.mdx?$/;
+const CODE_OR_TEXT_FILE = /\.(?:[cm]?jsx?|tsx?|py|ya?ml|sh|sql|log|txt|csv|html|json)$/;
+const SYNCED_API_REFERENCE = /(?:^|[\\/])static[\\/]openapi\.json$/;
+const PERSONAL_DATA = /[\w.%+-]+@[\w-]+\.[\w.-]+|\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}|\bsk-[\w-]{16,}/;
+
 function collectFiles(target) {
   const stat = fs.statSync(target);
-  if (!stat.isDirectory()) return /\.mdx?$/.test(target) ? [target] : [];
+  if (!stat.isDirectory()) {
+    if (SYNCED_API_REFERENCE.test(target)) return [];
+    return MARKDOWN_FILE.test(target) || CODE_OR_TEXT_FILE.test(target) ? [target] : [];
+  }
   const out = [];
   for (const entry of fs.readdirSync(target, { withFileTypes: true })) {
     if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
@@ -220,13 +228,8 @@ function findSecretErrorOnLine(line) {
   return null;
 }
 
-function checkContent(content, file = "<input>") {
-  const lines = content.split("\n");
+function pemErrors(content, lines, file) {
   const errors = [];
-  const warnings = [];
-  let inFence = false;
-  let inFrontmatter = lines[0] === "---";
-
   // Check multiline (and single-line \n-escaped) PEM private key blocks anywhere in the file.
   PEM_PRIVATE_KEY_PATTERN.lastIndex = 0;
   let pemMatch;
@@ -241,6 +244,24 @@ function checkContent(content, file = "<input>") {
         "credential-shaped literal (private key block): replace key material with ... or a file path/env var",
     });
   }
+  return errors;
+}
+
+function credentialErrors(content, lines, file) {
+  const lineErrors = lines.flatMap((line, idx) => {
+    const message = findSecretErrorOnLine(line);
+    return message ? [{ file, lineNo: idx + 1, line, redactLine: true, message }] : [];
+  });
+  return [...pemErrors(content, lines, file), ...lineErrors];
+}
+
+function checkContent(content, file = "<input>", { credentialsOnly = CODE_OR_TEXT_FILE.test(file) } = {}) {
+  const lines = content.split("\n");
+  if (credentialsOnly) return { errors: credentialErrors(content, lines, file), warnings: [] };
+  const errors = pemErrors(content, lines, file);
+  const warnings = [];
+  let inFence = false;
+  let inFrontmatter = lines[0] === "---";
 
   lines.forEach((line, idx) => {
     const lineNo = idx + 1;
@@ -298,15 +319,15 @@ function checkContent(content, file = "<input>") {
   return { errors, warnings };
 }
 
-function checkFile(file) {
-  return checkContent(fs.readFileSync(file, "utf8"), file);
+function checkFile(file, options) {
+  return checkContent(fs.readFileSync(file, "utf8"), file, options);
 }
 
 function report(items, label) {
   console.log(`\n${label} (${items.length}):`);
   for (const item of items) {
     console.log(`  ${item.file}:${item.lineNo}  ${item.message}`);
-    if (!item.redactLine) {
+    if (!item.redactLine && !PERSONAL_DATA.test(item.line)) {
       console.log(`    ${item.line.trim().slice(0, 160)}`);
     }
   }
@@ -315,6 +336,7 @@ function report(items, label) {
 function main() {
   const args = process.argv.slice(2);
   const strict = args.includes("--strict");
+  const credentialsOnly = args.includes("--credentials-only");
   const showWarnings = strict || args.includes("--warnings");
   const targets = args.filter((a) => !a.startsWith("--"));
   const roots = targets.length ? targets : ["docs"];
@@ -323,12 +345,12 @@ function main() {
   const errors = [];
   const warnings = [];
   for (const file of files) {
-    const result = checkFile(file);
+    const result = checkFile(file, credentialsOnly ? { credentialsOnly } : undefined);
     errors.push(...result.errors);
     warnings.push(...result.warnings);
   }
 
-  console.log(`Checked ${files.length} markdown files in: ${roots.join(", ")}`);
+  console.log(`Checked ${files.length} files in: ${roots.join(", ")}`);
   if (showWarnings && warnings.length) report(warnings, "Vocabulary warnings");
   if (errors.length) report(errors, "Errors");
 

@@ -271,14 +271,12 @@ ws.on("open", function open() {
 ws.on("message", function incoming(message) {
     const data = JSON.parse(message);
     if (data.type === "error") {
-        // Guardrail block is sent as an error event before the connection closes
-        console.error("Guardrail error:", data.error.message);
+        console.error(data.error.type, data.error.message);
     }
 });
 
 ws.on("close", function close(code, reason) {
     console.log("Closed:", code, reason.toString());
-    // code 1011 = blocked by guardrail at pre_call
 });
 ```
 
@@ -299,23 +297,25 @@ async def main():
             import json
             data = json.loads(msg)
             if data["type"] == "error":
-                print("Guardrail blocked:", data["error"]["message"])
-                break
+                print(data["error"]["type"], data["error"]["message"])
 
 asyncio.run(main())
 ```
 
-When a guardrail blocks the request, the proxy sends an `error` event over the WebSocket and then closes the connection:
+When a guardrail blocks a message or a spoken turn, the proxy sends an `error` event over the WebSocket:
 
 ```json
 {
     "type": "error",
     "error": {
-        "type": "guardrail_error",
-        "message": "Guardrail blocked this request: <reason>"
+        "type": "guardrail_violation",
+        "message": "<block reason>",
+        "code": "content_policy_violation"
     }
 }
 ```
+
+On OpenAI the session will stay open after a block. A `litellm_content_filter` guardrail can close it instead (with `on_violation: end_session` or `end_session_after_n_fails`), but a Bedrock guardrail will ignore both of those settings. See [Realtime API Guardrails](/docs/proxy/guardrails/realtime_guardrails) for what a block does on Bedrock Nova Sonic and what happens when a guardrail itself fails.
 
 ## Logging
 

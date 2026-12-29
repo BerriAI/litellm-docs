@@ -26,7 +26,7 @@ Each Slack, Teams, webhook or SMTP alert sends once per scope, event and destina
 | Scope | What alerts |
 | --- | --- |
 | Whole proxy | `litellm_settings.max_budget` when 15% is left and once spent, by Slack, Teams and webhook |
-| Organization | Slack, Teams and webhook when a request is refused over `max_budget`. An organization's `soft_budget` sends nothing |
+| Organization | [Emails at percentages of `max_budget`](./email.md#organization-budget-thresholds-and-recipients) <SinceVersion v="1.115.0" />, and Slack, Teams, and webhook when a request is refused over `max_budget`. An organization's `soft_budget` sends nothing |
 | Team | Emails at percentages of `max_budget` <SinceVersion v="1.112.0" />, the legacy [team soft budget](#team-soft-budget-alerts), which also sends `threshold_crossed` once 15% is left, and Slack, Teams and webhook when a request is refused over `max_budget` |
 | Team member | Emails at percentages of the member's budget <SinceVersion v="1.105.0" />. Once spend reaches the lowest percentage, also Slack, Teams and webhook when 15% is left and once spent |
 | Project | `soft_budget` by Slack, Teams, webhook and email, and Slack, Teams and webhook when a request is refused over `max_budget` |
@@ -46,7 +46,7 @@ No other scope sends budget alerts.
 | `alert_to_webhook_url` | `general_settings` | Maps `budget_alerts` to its own Slack channel. See [Alerting](./alerting.md#map-slack-channels-to-alert-type) |
 | `alerting_args.budget_alert_ttl` | `general_settings` | Seconds before the same Slack, Teams, webhook or SMTP alert can repeat, 86400 by default |
 | `soft_budget` | `/key/generate`, `/key/update`, `/project/new`, `/project/update`, `/tag/new`, `/tag/update`, `PUT /access_group/{access_group}/budget`, and `/team/new` or `/team/update` for a [team soft budget](#team-soft-budget-alerts) | The spend in USD that sends a soft budget alert |
-| `metadata.max_budget_alert_emails` | Key or team. In the Admin UI, **Budget Alert Thresholds** in the key form and **Team Budget Alerts** in the team's settings | Maps whole-number percentages of `max_budget` to recipients |
+| `metadata.max_budget_alert_emails` | Key, team, or organization. In the Admin UI, **Budget Alert Thresholds** in the key form and **Team Budget Alerts** in the team's settings | Maps whole-number percentages of `max_budget` to recipients |
 | `metadata.team_member_max_budget_alert_emails` | Team | Maps percentages of each member's budget in the team to extra recipients |
 | `default_key_max_budget_alert_emails` | `litellm_settings` | A percentage map every key inherits |
 | `EMAIL_BUDGET_ALERT_MAX_SPEND_ALERT_PERCENTAGE` | Environment | The one email threshold of a key that no percentage map covers, 0.8 by default |

@@ -18,6 +18,7 @@ sidebar_label: "Routing Strategies"
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 
 # Router - Load Balancing
@@ -35,10 +36,26 @@ If you want a server to load balance across different LLM APIs, use our [LiteLLM
 
 :::
 
+<GitHubSourceCard
+  items={[
+    {
+      title: 'Router Implementation',
+      path: 'litellm/router.py',
+      description: 'Inspect load balancing, retries, cooldowns, and fallback execution in the core Router class.',
+      href: 'https://github.com/BerriAI/litellm/blob/main/litellm/router.py',
+    },
+    {
+      title: 'Routing Strategies',
+      path: 'litellm/router_strategy',
+      description: 'Explore latency-based, usage-based, cost-based, and tag-based deployment selection strategies.',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/router_strategy',
+    },
+  ]}
+/>
+
 
 ## Load Balancing
 (s/o [@paulpierre](https://www.linkedin.com/in/paulpierre/) and [sweep proxy](https://docs.sweep.dev/blogs/openai-proxy) for their contributions to this implementation)
-[**See Code**](https://github.com/BerriAI/litellm/blob/main/litellm/router.py)
 
 ### Quick Start
 
@@ -1226,6 +1243,7 @@ This is useful when you have multiple regional copies of the same model (e.g. Az
 - Not triggered for `ContextWindowExceededError` or `ContentPolicyViolationError`, which keep their dedicated fallback paths.
 - Async-only: honored by `router.acompletion()` and other async entrypoints. The sync `router.completion()` path falls through to regular fallbacks.
 - Cooldowns still apply: a deployment that crosses `allowed_fails` is cooled down independently of weighted failover.
+- Not triggered for a file, batch, video, character, or container create the provider may already have (e.g. one that timed out), which is [sent once](./proxy/reliability.md#creates-that-time-out-are-sent-once).
 
 **Order vs. weight**
 
@@ -1404,7 +1422,7 @@ Defaults:
 - allowed_fails: not set
 - cooldown_time: 5s (`DEFAULT_COOLDOWN_TIME_SECONDS` in constants.py)
 
-With no `allowed_fails`, the router uses the rules in [When are deployments cooled down?](#when-are-deployments-cooled-down). Setting any value in `router_settings` of your config.yaml or in `Router(...)`, 3 included, makes the router count failures instead. A deployment then cools down once it fails more than that many calls within `cooldown_time`, and a 429, 401 or 404 counts toward that limit instead of cooling the deployment down at once. A value saved from the Admin UI or `/config/update` counts only when it is not 3, since the Admin UI saves the default back with every change. Before v1.109.0, the router treated an explicit 3 as unset and kept using those rules.
+With no `allowed_fails` the router uses the rules in [When are deployments cooled down?](#when-are-deployments-cooled-down). If you set any value in `router_settings` of your config.yaml or in `Router(...)` (3 included) then the router will count failures instead. A deployment will then cool down once it has failed more than that many calls in `cooldown_time`. A 429, 401 or 404 will count towards that limit rather than cooling the deployment down at once (the only exception being another LiteLLM proxy's model access 404 as described in [When are deployments cooled down?](#when-are-deployments-cooled-down), which will never count). A value saved from the Admin UI or `/config/update` will only count if it is not 3, as the Admin UI saves the default back with every change. Prior to v1.109.0 the router would treat an explicit 3 as unset and would continue to use those rules.
 
 **Set Per Model**
 
@@ -1499,6 +1517,8 @@ When `allowed_fails` and `allowed_fails_policy` are not set, the router cools do
 | **Rate Limiting (429)** | Immediate on 429 response | 5 seconds (default) |
 | **High Failure Rate** | >50% failures in current minute | 5 seconds (default) |
 | **Non-Retryable Errors** | 401 (Auth), 404 (Not Found), 408 (Timeout) | 5 seconds (default) |
+
+A 404 from another LiteLLM proxy that just refused the caller the model (that is to say its body's `litellm_error_type` is a model access type such as `team_model_access_denied`, also when another proxy in between passed that body on) doesn't in any way cool the deployment down <SinceVersion v="1.117.0" /> as it tells you nothing about the health of the deployment. A LiteLLM proxy will return that 404 on its Anthropic routes from 1.117.0 and a 403 prior to that, so when one proxy is sending requests on to another over those routes, you need to upgrade the proxy that is sending the requests first. An older sending proxy will cool the deployment down on the newer proxy's 404, which then effectively blocks all other callers of that deployment for the duration of the cooldown.
 
 During cooldown, the specific deployment is temporarily removed from the available pool, while other healthy deployments continue serving requests.
 
@@ -1629,6 +1649,8 @@ stops a deployment `num_retries: N` from being applied twice and turning one req
 A Gemini image request on `/images/generations` or `/images/edits` (whether it's called via Gemini or Vertex AI) that is refused comes back as a 400 `ContentPolicyViolationError` and one that comes back with no image comes back as a 422 `UnprocessableEntityError` <SinceVersion v="1.113.0" />. Neither of those errors is retried under `num_retries` and a `RetryPolicy` no longer retries them either (regardless of what count it sets) <SinceVersion v="1.115.0" /> as each retry is another call that the provider will normally bill for. In a group with no `order` levels, no weighted failover and no fallbacks the request will make one call per image it asks for and return the error. On the 1.108.x LTS line the same two errors are raised in the releases from `v1.108.19` but a `RetryPolicy` will still retry them.
 
 Other routing will of course carry on with the request and each stage is another upstream call. An answer with no image will skip the other deployments at its [`order`](#deployment-ordering-priority) level and proceed to the next level, then to `fallbacks`. With [weighted failover](#weighted-failover) on, in a group without `order` levels it will go up to `max_fallbacks` of the other deployments in the group (even though `num_retries` and `RetryPolicy` won't retry it). With `order` levels, weighted failover only comes into play at the very end as that section makes clear. A refusal will bypass weighted failover and simply go to [`content_policy_fallbacks`](./proxy/reliability.md#content-policy-violation-fallback) if the group has them, otherwise to the next `order` level and then `fallbacks`. Through `/chat/completions` a Gemini image model which returns only text will return a normal response.
+
+A file/batch/video/character/container create that the provider may already have (e.g. one that timed out) will never be retried, whatever `num_retries` or `RetryPolicy` says. See [Creates that time out are sent once](./proxy/reliability.md#creates-that-time-out-are-sent-once).
 
 [**See All Exception Types**](https://github.com/BerriAI/litellm/blob/ccda616f2f881375d4e8586c76fe4662909a7d22/litellm/types/router.py#L436)
 
