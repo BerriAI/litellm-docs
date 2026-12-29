@@ -9,7 +9,7 @@ import TabItem from '@theme/TabItem';
 |-------|-------|
 | Description | APIKO is an AI API gateway with one OpenAI-compatible endpoint and one key for text, image and video models from multiple providers. LiteLLM supports its chat models. |
 | Provider Route on LiteLLM | `apiko/` |
-| Link to Provider Doc | [APIKO Documentation ↗](https://apiko.app/docs) |
+| Link to Provider Doc | [APIKO Documentation ↗](https://apiko.app/docs/introduction) |
 | Base URL | `https://api.apiko.app/v1` |
 | Supported Operations | [`/chat/completions`](#usage---litellm-python-sdk) |
 
@@ -23,11 +23,13 @@ The live catalog with prices and availability is at [apiko.app/models](https://a
 
 | Model | Provider |
 |-------|----------|
+| `apiko/gpt-6.3-astra` | OpenAI |
+| `apiko/claude-opus-5-6` | Anthropic |
+| `apiko/claude-sonnet-5-6` | Anthropic |
+| `apiko/deepseek-v4.1-flash-1214` | DeepSeek |
 | `apiko/deepseek-v4-pro` | DeepSeek |
-| `apiko/gpt-6-luna` | OpenAI |
-| `apiko/claude-haiku-5-5` | Anthropic |
-| `apiko/gemini-3.6-flash` | Google |
-| `apiko/glm-5.3-flash` | Zhipu |
+| `apiko/gemini-4-neon` | Google |
+| `apiko/grok-4.7` | xAI |
 
 ## Required Variables
 
