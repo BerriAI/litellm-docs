@@ -485,7 +485,7 @@ function expandMultiline(block) {
     };
     const title = field('title');
     if (!title) continue;
-    const to = field('to');
+    const to = field('to') || field('href');
     const text = field('text') || field('description');
     const href = to ? (to.startsWith('/') ? SITE + to : to) : null;
     const more = field('more');
@@ -497,7 +497,15 @@ function expandMultiline(block) {
       }`,
     );
   }
-  return items.length ? items.join('\n') + '\n' : '';
+  if (items.length) return items.join('\n') + '\n';
+  const title = JSX_ATTR(block, 'title');
+  const to = JSX_ATTR(block, 'to') || JSX_ATTR(block, 'href');
+  if (title && to) {
+    const href = to.startsWith('/') ? SITE + to : to;
+    const text = JSX_ATTR(block, 'text') || JSX_ATTR(block, 'description');
+    return `- [${clean(title)}](${href})${text ? `: ${clean(text)}` : ''}\n`;
+  }
+  return '';
 }
 
 function mdxToMarkdown(raw) {

@@ -13,7 +13,7 @@ import TabItem from '@theme/TabItem';
 |-------|-------|
 | Description | Gemini speech-to-text on Vertex AI and Chirp 3 speech-to-text on Google Cloud Speech-to-Text via the OpenAI `/v1/audio/transcriptions` endpoint, and Chirp streaming speech-to-text via `/v1/realtime` |
 | Provider Route on LiteLLM | `vertex_ai/gemini-3.5-transcribe-preview` (batch), `vertex_ai/chirp_3` ([batch](#chirp-3-transcription) and [realtime](#chirp-realtime-transcription)) |
-| Supported OpenAI Params | `language`, `response_format` (`json`, `text`) |
+| Supported OpenAI Params | `language`, `keywords` (Gemini transcribe models), `response_format` (`json`, `text`) |
 
 Through the AI Gateway, `response_format: text` currently returns the same JSON body as `json` for every model on this page, so an OpenAI SDK client that asks for `text` gets that JSON as a string.
 
@@ -94,6 +94,8 @@ print(response.text)
 ## Supported Params
 
 For Gemini transcribe models, `language` accepts two-letter codes or BCP-47 tags and is normalized to BCP-47 before being sent to Gemini. `response_format` supports `json` (default) and `text`; Gemini transcription on Vertex AI returns no word timestamps, so `verbose_json`, `srt`, and `vtt` are rejected with a 400 unless `drop_params` is set, in which case they are dropped and the plain transcript is returned.
+
+`keywords` takes a string or a list of strings and is sent to the Gemini transcribe models as `customVocabulary`. This helps the model with the spelling of product names and other non-standard terms. LiteLLM will send at most 1,000 terms and will stop sending terms once the total length of the terms exceeds 10,000 characters. It will also skip over any entries that are blank or not text. Vertex AI will omit passages from long recordings more frequently when a vocabulary is set and its response will not indicate that it has done so. LiteLLM will therefore send a recording longer than 30 minutes without the keywords. It reads the length from the MP3, WAV and other containers that the `soundfile` library can open. Audio whose length it can't read (e.g. M4A) will retain its keywords. Split a long recording into parts of 30 minutes or less to ensure the keywords are present on each part.
 
 ## Usage and Cost Tracking
 

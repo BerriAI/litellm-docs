@@ -202,6 +202,7 @@ Restrict mounted credentials to the runtime user. If you use a read-only root fi
 
 ## Further reading
 
+- [Supply-Chain Security](./security/supply_chain.md) covers PyPI PEP 740 verification, wheel-vs-tag checks, and LiteLLM's full release hardening posture.
 - [CI/CD v2 announcement](https://docs.litellm.ai/blog/ci-cd-v2-improvements) explains LiteLLM's signing infrastructure.
 - [Keyless signing](/blog/security-incident-oct-21-2026#keyless-signing) in the October 21, 2026 incident post explains the move away from a stored key.
 - [Image signing announcement](https://github.com/BerriAI/litellm/discussions/48242) lists which releases are signed with which key.

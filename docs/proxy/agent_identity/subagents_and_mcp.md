@@ -6,7 +6,7 @@ description: Configure multi-agent delegation with Okta token exchange, upstream
 
 # Subagents and MCP
 
-<SinceVersion v="1.114.0" />
+Microsoft Entra per-user MCP OAuth <SinceVersion v="1.105.0" /> · Okta agent chains and ID-JAG <SinceVersion v="1.114.0" />
 
 This guide is for platform administrators who already have a working Okta or Microsoft Entra agent in LiteLLM. Use the following table to see which sections apply to your identity provider:
 

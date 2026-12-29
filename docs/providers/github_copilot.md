@@ -561,6 +561,6 @@ GitHub App deployments always send the installation token as `Authorization` and
 
 Chat Completions and Responses set `X-Initiator` to `user` or `agent` based on message roles. They also add a vision-request header with value `true` when the request includes images.
 
-Anthropic Messages sets `openai-intent: messages-proxy`, `x-interaction-type: messages-proxy` and `x-github-api-version: 2026-06-01`. It sets `anthropic-version: 2023-06-01` if the request doesn't provide one.
+Anthropic Messages sets `openai-intent: messages-proxy`, `x-interaction-type: messages-proxy` and `x-github-api-version: 2026-06-01`, and a request's `extra_headers` or a deployment's `headers` cannot change these three. It sets `anthropic-version: 2023-06-01` if the request doesn't provide one.
 
 </details>
