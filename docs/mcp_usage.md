@@ -13,7 +13,7 @@ This document covers how to use LiteLLM as an MCP Gateway. You can see how to us
 
 ### Connect once with `/mcp`
 
-You don't need one client entry per MCP server. Point any MCP client at `/mcp` with a LiteLLM key and it gets the tools from every server that key can access, each tool name prefixed with its server name (for example `github_mcp-search_issues`).
+You don't need one client entry per MCP server. Point any MCP client at `/mcp` with a LiteLLM key and it gets the tools from every server that key can access, each tool name prefixed with its server name (for example `github_mcp-search_issues`). If your client connects to one server and needs the original names, see [Remove the server name from tool names](./mcp_config_reference#remove-the-server-name-from-tool-names).
 
 ```json title="One entry for every MCP server the key can access" showLineNumbers
 {

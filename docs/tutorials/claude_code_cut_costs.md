@@ -128,7 +128,7 @@ Learn more: [MCP Tool Search](../mcp_tool_search).
 
 ## 5. Auto routing
 
-Send every request to the smallest model that can handle it, so cheap requests never touch the expensive model. LiteLLM ships three flavors: Semantic (embedding match), Complexity (rule-based, zero external call), and Adaptive (learns from live traffic, beta).
+Send every request to the smallest model that can handle it, so cheap requests never touch the expensive model. LiteLLM ships three flavors: Semantic (embedding match), Complexity (rule-based, zero external call), and Adaptive (learns from live traffic).
 
 Complexity router is the fastest to set up. Point Claude Code at `smart-router` and it classifies each request into a tier:
 

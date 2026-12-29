@@ -361,7 +361,7 @@ Once a backend is configured with its preset, each request shows up in that tool
 
 #### What Arize renders
 
-Open your Arize project; the trace appears under the project named by `ARIZE_PROJECT_NAME`. The `openinference` mapper stamps the OpenInference vocabulary onto the LLM-call span alongside the canonical `gen_ai.*` keys, so Arize reads its native schema without dropping the canonical ones.
+Open your Arize project; the trace appears under the project named by `ARIZE_PROJECT_NAME`, or by `arize_project_name` on a team or key that has its own Arize credentials (see [Send a team's or key's traces to its own project](./arize_integration#send-a-teams-or-keys-traces-to-its-own-project)). The `openinference` mapper stamps the OpenInference vocabulary onto the LLM-call span alongside the canonical `gen_ai.*` keys, so Arize reads its native schema without dropping the canonical ones.
 
 #### Attributes added by the `openinference` mapper
 
@@ -675,6 +675,7 @@ Response, usage, cost, identity:
 | `litellm.cost.total` | on success |
 | `litellm.cost.input`, `output`, `cache_read`, `cache_creation`, `tool_usage` | when the source reported the breakdown |
 | `litellm.cost.original`, `discount_amount`, `discount_percent`, `margin_fixed_amount`, `margin_percent`, `margin_total_amount` | when reported |
+| `litellm.used_client_oauth_token` | on the proxy (`true` when the call went to Anthropic with the caller's own OAuth token, such as a Claude Code subscription, and `false` when it used the deployment's credentials) |
 
 Status and errors:
 
@@ -691,7 +692,11 @@ Status and errors:
 
 **MCP tool-call span**: `gen_ai.operation.name=execute_tool`, `mcp.method.name`, `mcp.session.id`, `gen_ai.tool.name`, `litellm.mcp.server.name`, `litellm.call_id`, `litellm.cost.total`. `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result` are gated by the same content-capture setting as prompt content.
 
-**Root HTTP server span**: the HTTP semconv keys `http.request.method`, `http.route`, `http.response.status_code`, `url.path`, stamped by the FastAPI instrumentation (not by any of LiteLLM's mappers).
+**Root HTTP server span**: the HTTP semconv keys `http.request.method`, `http.route`, `http.response.status_code`, `url.path`, stamped by the FastAPI instrumentation (not by any of LiteLLM's mappers). It also carries the [request identity](#request-identity-on-every-span) attributes and any `spend_logs_metadata` keys you list in [`server_span_metadata_keys`](#spend-logs-metadata-on-the-server-span).
+
+#### Which guardrails ran {#which-guardrails-ran}
+
+v2 has no `metadata.applied_guardrails` attribute. Each guardrail run that LiteLLM records is an `execute_guardrail <name>` span under the server span, with `litellm.guardrail.name`, `litellm.guardrail.mode` and `litellm.guardrail.status`. Many built-in guardrails also list themselves in the `x-litellm-applied-guardrails` response header. A custom guardrail that records neither leaves no sign that it ran.
 
 Each vendor preset also composes one vendor-specific mapper on top of these canonical keys, so the destination reads the trace in its native schema. Those per-vendor tables live under the matching [Seeing your traces](#seeing-your-traces) tab.
 
@@ -873,6 +878,63 @@ Identity is attached right after the key is authenticated, and the root HTTP ser
 
 Datastore spans also set `litellm.metadata.table_name` and `litellm.metadata.db_operation` themselves. Those two come from the span mapper, not from `baggage_metadata_keys`, so they appear whatever the allowlist holds.
 
+## Spend logs metadata on the server span {#spend-logs-metadata-on-the-server-span}
+
+<SinceVersion v="1.117.0" /> List `spend_logs_metadata` keys in `server_span_metadata_keys` to copy them onto the request's root HTTP server span. Nothing is copied by default.
+
+```yaml title="config.yaml"
+litellm_settings:
+  callbacks: ["otel"]
+
+callback_settings:
+  otel:
+    server_span_metadata_keys:
+      - spend_logs_metadata.cost_center
+      - spend_logs_metadata.guardrail_decision
+```
+
+Each listed key lands on the server span, and on no other span, as `litellm.spend_logs_metadata.<key>`. The value comes from the request's `spend_logs_metadata`, whoever set it: the caller (request body or `x-litellm-spend-logs-metadata` header), the key or team's stored metadata, or a guardrail.
+
+Unlike [`baggage_metadata_keys`](#request-metadata), which reads metadata once at auth, this setting reads it after the guardrails run:
+
+| Request | Values as of |
+|---|---|
+| Non-streaming | After the post-call guardrails, before the response is sent |
+| Streaming | When the stream starts, and again after the last chunk. A post-call guardrail that runs after the stream is sent is too late |
+| Blocked or failed | When it failed, so the blocking guardrail's decision is included |
+
+For example, with the config above and a pre-call guardrail that sets `guardrail_decision` to `allow`, this request:
+
+```bash
+curl http://localhost:4000/v1/chat/completions \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gpt-4o",
+    "messages": [{"role": "user", "content": "hi"}],
+    "metadata": {"spend_logs_metadata": {"cost_center": "cc-42", "note": "not listed"}}
+  }'
+```
+
+gives a server span with `litellm.spend_logs_metadata.cost_center = "cc-42"` and `litellm.spend_logs_metadata.guardrail_decision = "allow"`. `note` isn't listed, so it isn't sent.
+
+:::caution
+A caller can send a listed key too, and the span keeps the caller's value when no guardrail overwrites it, for example when the guardrail skipped the request. Treat a key as a guardrail's decision only when the trace has that guardrail's `execute_guardrail <name>` span ending before the server span, or set the key from a pre-call guardrail that runs before any guardrail that can block.
+:::
+
+Details:
+
+- A guardrail must write to the metadata field the route logs from: `litellm_metadata` when the request has one, for example on `/v1/messages`, and `metadata` otherwise.
+- `spend_logs_metadata.guardrail.rule` reads the nested value `{"guardrail": {"rule": "..."}}`. To read a key that contains a dot, escape it: `spend_logs_metadata.guardrail\.rule`. The attribute keeps the backslash.
+- Numbers and booleans are sent as text, such as `"3"` and `"True"`. Lists, objects and empty strings are skipped.
+- Values are sent whole. Set `OTEL_ATTRIBUTE_VALUE_LENGTH_LIMIT` if your collector refuses long values.
+- An entry not written as `spend_logs_metadata.<key>` is logged and ignored.
+- `LITELLM_OTEL_SERVER_SPAN_METADATA_KEYS` sets the same list, comma-separated. The YAML wins if both are set. Preset destinations such as `arize` and `langfuse_otel` read only the env var unless `otel` is in `callbacks` too.
+
+Routes that run the proxy's post-call step get the values: chat completions, `/v1/messages`, `/v1/responses`, embeddings, image generation, files, and batches. Pass-through routes get only what their post-call guardrails write, and MCP and realtime routes get the values only when a request fails. A request refused at auth, or sent with `no-log`, gets none.
+
+To see which guardrails ran, read the guardrail spans. See [Which guardrails ran](#which-guardrails-ran).
+
 ## Metrics
 
 Alongside traces, OTel v2 can emit GenAI **client metrics**: histograms for call latency, token usage, and cost that your backend aggregates across requests. Like the rest of OTel v2 they stay off until you turn them on.
@@ -1011,7 +1073,7 @@ This is the same key/team callback mechanism described in [Team/Key based loggin
 | Preset | Callback | Fields on the key or team | What varies per tenant |
 |---|---|---|---|
 | Langfuse | `langfuse_otel` | `langfuse_public_key`, `langfuse_secret_key`, `langfuse_host` | The Langfuse project traces land in, and the server they are sent to |
-| Arize AX | `arize` | `arize_space_id` (or the deprecated `arize_space_key`), `arize_api_key` | The Arize space |
+| Arize AX | `arize` | `arize_space_id` (or the deprecated `arize_space_key`), `arize_api_key`, optionally `arize_project_name` | The Arize space, and the project in it ([per key or team](./arize_integration#send-a-teams-or-keys-traces-to-its-own-project)) |
 | Weave (W&B) | `weave_otel` | `wandb_api_key`, `weave_project_id` | The W&B account and Weave project |
 | New Relic | `newrelic` | `newrelic_api_key`, `newrelic_region` (`us` or `eu`, default `us`) | The New Relic account and its data center |
 | SigNoz | `signoz` | `signoz_ingestion_key`, `signoz_ingestion_endpoint` | The SigNoz account, and optionally the SigNoz Cloud region or self-hosted collector it is sent to |
@@ -1228,7 +1290,7 @@ Filter LiteLLM's Redis and Postgres spans while keeping the rest of the OpenTele
 | Environment variable | YAML key under `callback_settings.otel` | What it controls |
 | --- | --- | --- |
 | `LITELLM_OTEL_EXCLUDED_SERVICES` | `excluded_services` | Datastores to exclude, including within requests. Use `redis,postgres` in env or a YAML list. Defaults to empty. |
-| `LITELLM_OTEL_EXCLUDED_SERVICES_SCOPE` | `excluded_services_scope` | `tenant` (default): key/team destinations only. `operator`: proxy-wide exporters only. `all`: both. |
+| `LITELLM_OTEL_EXCLUDED_SERVICES_SCOPE` | `excluded_services_scope` | <SinceVersion v="1.115.0" /> `tenant` (default): key/team destinations only. `operator`: proxy-wide exporters only. `all`: both. |
 | `LITELLM_OTEL_EMIT_BACKGROUND_SERVICE_SPANS` | `emit_background_service_spans` | Independently set to `false` to suppress standalone service and job spans, including post-response roots, for both operator and tenant. Defaults to `true`. |
 
 For example, exclude Redis and Postgres from both destinations:
@@ -1270,6 +1332,7 @@ All values are environment variables. Boolean flags accept `true`/`false`.
 | `LITELLM_OTEL_BAGGAGE_PROMOTED_KEYS` | see [Settings](#settings) | Identity attributes stamped on every span, comma-separated. Also `callback_settings.otel.baggage_promoted_keys`. |
 | `LITELLM_OTEL_BAGGAGE_METADATA_KEYS` | see [Settings](#settings) | Request-metadata keys stamped as `litellm.metadata.<key>`, comma-separated. Also `callback_settings.otel.baggage_metadata_keys`. |
 | `LITELLM_OTEL_BAGGAGE_TEAM_METADATA_KEYS` | none | Team-metadata sub-keys stamped in `litellm.team.metadata`, comma-separated. Also `callback_settings.otel.baggage_team_metadata_keys`. |
+| `LITELLM_OTEL_SERVER_SPAN_METADATA_KEYS` | none | `spend_logs_metadata.<key>` entries stamped on the server span as `litellm.spend_logs_metadata.<key>`, comma-separated. Also `callback_settings.otel.server_span_metadata_keys`. See [Spend logs metadata on the server span](#spend-logs-metadata-on-the-server-span). |
 | `MAPPER_NAMES` | `genai` | Attribute vocabularies written on each span, comma-separated, for example `genai,openinference`. Also `callback_settings.otel.mapper_names` in config.yaml. See [Attribute conventions](#attribute-conventions) and [OpenInference tool calls and metadata](#openinference-tool-calls-and-metadata). |
 
 The full set of keys on each span kind is in [Span attributes](#span-attributes).

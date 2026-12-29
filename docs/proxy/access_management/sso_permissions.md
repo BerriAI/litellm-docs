@@ -145,6 +145,8 @@ For custom role assignment after sign-in, use a [custom SSO handler](../custom_s
 
 For OIDC providers (Okta, Google, Generic SSO), you can pull a claim from the token returned by your identity provider into the user's `team_ids`. On every SSO login, LiteLLM reads that claim and adds the user as a member of each matching team.
 
+To sync team membership from LDAP groups on a schedule, see [LDAP team sync](../ldap_sync.md).
+
 ### Step 1: Point LiteLLM at the claim containing the team ids
 
 ```yaml showLineNumbers title="config.yaml"

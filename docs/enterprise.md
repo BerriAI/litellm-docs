@@ -6,6 +6,7 @@ description: LiteLLM Enterprise is the open-source AI Gateway plus SSO, audit lo
 
 import {EnterpriseHero, TierStack} from '@site/src/components/Conversion/Enterprise';
 import {Tiles, SalesBand} from '@site/src/components/Conversion';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 <EnterpriseHero />
 
@@ -14,6 +15,23 @@ import {Tiles, SalesBand} from '@site/src/components/Conversion';
 Enterprise is a license key on the same Gateway image you may already run. Nothing to migrate: each layer includes everything below it.
 
 <TierStack />
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'Enterprise Gateway Modules',
+      path: 'litellm/enterprise',
+      description: 'Review the enterprise hooks, UI modules, and licensing built on the open-source gateway.',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/enterprise',
+    },
+    {
+      title: 'Unified Gateway Releases',
+      path: 'BerriAI/litellm/releases',
+      description: 'Track version tags, signed container images, and changelogs shared by OSS and Enterprise.',
+      href: 'https://github.com/BerriAI/litellm/releases',
+    },
+  ]}
+/>
 
 ## What changes for your organization
 
@@ -95,7 +113,7 @@ Every license includes a shared Slack Connect channel with the engineering team,
 
 ## Version support
 
-LiteLLM supports the four most recent stable minor lines, and Enterprise and open source share one image and one version number. See [Version support](/docs/enterprise/version_support). This policy is paused during the [LTS pilot](/docs/enterprise/lts_pilot).
+LiteLLM supports the four most recent stable minor lines, and Enterprise and open source share one image and one version number. See [Version support](/docs/enterprise/version_support).
 
 ## FAQ
 
@@ -167,7 +185,7 @@ Pricing is based on usage. [Contact us](https://enterprise.litellm.ai/demo) for 
 
 </summary>
 
-Use [Auto Sync New Models](./proxy/sync_models_github.md) to pull the latest pricing and context-window data from GitHub on demand or on a schedule, with no restart required. Trigger a manual sync with `POST /reload/model_cost_map`, or schedule periodic syncs with `POST /schedule/model_cost_map_reload?hours=6`.
+Use [scheduled price reloads](./proxy/keep_prices_up_to_date.md) to pull the latest pricing and context-window data from GitHub on demand or on a schedule, with no restart required. Trigger a manual sync with `POST /reload/model_cost_map`, or schedule periodic syncs with `POST /schedule/model_cost_map_reload?hours=6`.
 
 </details>
 

@@ -16,7 +16,9 @@ Ask your gateway administrator to apply the Skills Hub database migrations. You 
 
 ## Upload a skill
 
-Set the name and description at the top of [`SKILL.md`](./api.md#upload-or-import). To import a public GitHub or skills.sh skill, choose **Import URL**. To upload your own files, follow these steps.
+To [import a GitHub skill once](./github_import.md) or add a skills.sh link, choose **Add from URL** and **Store a copy in LiteLLM**. Older dashboards call this **Import URL**.
+
+To upload your own files, set the name and description at the top of [`SKILL.md`](./api.md#upload-or-import). Then follow these steps.
 
 1. ZIP `SKILL.md` with the files your skill needs. Put `SKILL.md` at the archive root or inside one top-level folder. Limit the ZIP to 10 MiB.
 2. Select **Register your skill** (**Add Skill** in earlier releases), choose **Upload ZIP**, then select your file.
