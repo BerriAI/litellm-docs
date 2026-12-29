@@ -72,7 +72,7 @@ Only successful requests are recorded, so a request that failed does not appear 
 
 The first line of each upload is the conversation's usage: prompt, completion and total tokens, the models it used and the number of requests, summed from what LiteLLM computed for each request. The cost is the sum of the costs LiteLLM knew. A request on a model LiteLLM has no price for adds tokens but no cost, so an unknown price never shows up as a free call, and a conversation with no known cost carries none.
 
-Conversations are held in memory until they are sent. Images, files and audio are replaced with a placeholder, and long tool output is cut, as each request is recorded, so the buffer holds what will be uploaded rather than every request as sent. Its total size is capped by `CORVEIL_MAX_BUFFERED_BYTES`, and the number of conversations it holds at 5000.
+Conversations are held in memory until they are sent. Images, video, audio and files, including links to them, are replaced with a placeholder, and long tool output is cut, as each request is recorded, so the buffer holds what will be uploaded rather than every request as sent. Its total size is capped by `CORVEIL_MAX_BUFFERED_BYTES`, and the number of conversations it holds at 5000.
 
 ### A session that continues after it was sent
 
