@@ -224,7 +224,7 @@ general_settings:
   key_expiry_alert_days: 7
 ```
 
-`key_expiry_alert_days` applies to every key that has an expiry date and an owner with an email, including keys created before you set it. The owner gets one email when the key has that many days or fewer left. The proxy reads the value on each run, so a change through the Admin UI or `/config/field/update` applies without a restart.
+`key_expiry_alert_days` applies to every key that has an expiry date and an owner with an email, including keys created before you set it. The only exception is Admin UI session keys. The owner gets one email when the key has that many days or fewer left. The proxy reads the value on each run, so a change through the Admin UI or `/config/field/update` applies without a restart.
 
 To use a different window for one key, set `key_expiry_alert_days` in its metadata. This also works when the global value is unset, so you can opt in single keys.
 
