@@ -4,6 +4,8 @@ import Image from '@theme/IdealImage';
 
 # Clientside LLM Credentials 
 
+For a shared deployment that uses each customer's Bedrock API key, see [Customer BYOK (Bring Your Own Key)](./customer_byok.md).
+
 
 ### Pass User LLM API Keys, Fallbacks
 Allow your end-users to pass their model list, api base, OpenAI API key (any LiteLLM supported provider) to make requests 
