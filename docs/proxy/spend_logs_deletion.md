@@ -143,12 +143,12 @@ Spend log listings filtered by user or team (`/spend/logs/v2`, `/spend/logs/ui` 
 
 Using the same period for spend logs and daily usage does not avoid this. LiteLLM checks one day before the start of the range, so with both set to `30d`, a listing of the last 30 days still reaches a deleted day and reads all 30 days of logs. Keep daily usage a few days longer than spend logs instead:
 
-| `maximum_spend_logs_retention_period` | `maximum_daily_spend_retention_period` | Listing the last 30 days by user or team |
-| --- | --- | --- |
-| `30d` | `30d` | Slower |
-| `30d` | `35d` | Normal speed |
-| `90d` | `35d` | Normal speed, but a range over the last 90 days is slower |
-| `90d` | `95d` | Normal speed, and so is a range over the last 90 days |
+| Spend log period | Daily usage period | Listing the last 30 days | Listing the last 90 days |
+| --- | --- | --- | --- |
+| `30d` | `30d` | Slower | Slower |
+| `30d` | `35d` | Normal speed | Slower |
+| `90d` | `35d` | Normal speed | Slower |
+| `90d` | `95d` | Normal speed | Normal speed |
 
 A range that starts before the daily usage period is always slower, even when the spend logs from those days are gone too. A shorter spend log period limits how many logs that slower read has to go through. If a listing times out, pick a shorter date range.
 
