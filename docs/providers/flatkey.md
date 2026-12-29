@@ -1,14 +1,14 @@
 ---
 title: "Flatkey API with LiteLLM: Python SDK and Gateway"
 sidebar_label: "Flatkey"
-description: "Call DeepSeek, GLM, Kimi, Qwen and MiniMax models on Flatkey from the LiteLLM Python SDK or AI Gateway, with streaming, tool calls and cost tracking."
+description: "Call the text models of Flatkey, an AI infrastructure platform, from the LiteLLM Python SDK or AI Gateway, with streaming, tool calls and cost tracking."
 ---
 
 # Flatkey
 
 <SinceVersion v="1.117.0" />
 
-[Flatkey](https://flatkey.ai) is an AI API gateway: one key and one prepaid balance for models from many makers. Use the `flatkey/` prefix with a model ID from Flatkey's model list.
+[Flatkey](https://flatkey.ai) is an AI infrastructure platform: one key and one prepaid balance for image (Nano Banana 3, GPT Image), video (Seedance, Kling) and text models. This provider covers the text models. Use the `flatkey/` prefix with a model ID from Flatkey's model list.
 
 ## Overview
 
