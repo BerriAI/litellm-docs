@@ -23,7 +23,7 @@ general_settings:
   maximum_daily_tag_spend_retention_period: "90d"
 
   # Optional: permanently delete per-day usage rows of users, teams, organizations, agents,
-  # customer members and the global total older than this. Use 30d or longer, and read the warning below first
+  # customer members and the global total older than this. Use 30d or longer, and a few days longer than the spend log period
   maximum_daily_spend_retention_period: "90d"
 
   # Optional: set how frequently cleanup should run - default is daily
@@ -101,19 +101,61 @@ A run prunes these tables, each on the cutoff implied by its retention setting:
 
 `maximum_daily_spend_retention_period` prunes the per-day usage rows that back the Usage pages and the daily activity APIs, such as `/user/daily/activity`, `/team/daily/activity`, `/organization/daily/activity` and `/agent/daily/activity`. It follows the same day rule as the tag setting: rows whose day is strictly older than the day the period reaches back to are deleted, and the horizon day itself is kept. It has no schedule of its own. It runs inside the cleanup job above, on that job's schedule, lock, batch size and run budget, and with the setting unset none of these tables is ever touched. Sharing the run budget means the spend log rule gets less time per run once this is on, which `maximum_spend_logs_cleanup_run_budget` offsets. A large backlog drains over several runs, at most `maximum_spend_logs_cleanup_max_batches` batches per table per run, and until it is gone old days stay readable with some of their rows already deleted.
 
-**Set the period to 30 days or longer.** Several reports and alerts always look back 30 days or to the start of the month, and a shorter period makes them undercount without an error. Use `35d` or longer if you list spend logs by user or team over the last 30 days, so those listings stay fast. Upgrade every proxy pod before you turn the setting on.
+**Recommended:** set `maximum_daily_spend_retention_period` to `30d` or longer, and at least 5 days longer than `maximum_spend_logs_retention_period`. For example, keep spend logs for `30d` and daily usage for `35d`. Upgrade every proxy pod before you turn the setting on.
 
 :::danger This deletes usage data for good
 
-Turning this setting on permanently deletes all per-day usage data older than the retention period for users, teams, organizations, agents, customer members and the proxy-wide global total. There is no dry run and no undo, and a value set through `/config/update` starts deleting on the next cleanup run without a restart. Every feature that reads this data loses the older days. That includes the Usage pages and the daily activity APIs, manual CloudZero and Vantage or FOCUS export backfills of an older period, Slack per-user spend alerts and other reports that look back over recent days, and key owner recovery, which reads the user rows. A few reports compare these rows against data that is not pruned, so they read wrong for pruned days instead of going empty: the spend capture rate reads low and can alert, the caller breakdown of `/gateway/errors/activity` stops matching its totals, `model_spend` in `/project/info` shrinks from lifetime to the retained days, the Slack spend anomaly baseline shrinks, the total savings on the auto-router dashboard drop while its per-router rows stay full, and the ROI calculator divides less spend by the same merged work when its backfill is longer than the period. Two more reports cover a fixed 30 days, so they undercount only when the period is shorter than that: the per-user table of user agent analytics (`/tag/user-agent/per-user-analytics`) when no tag filter is set, and the request counts in model deprecation emails, which can also skip a person whose only requests were on deleted days. Key owner recovery can name a single owner for a key that had two. Performance alerts for users, teams and keys compare against the last seven days, so with a period shorter than a week they can fire early or stop. If you set a longer spend anomaly baseline, spend capture lookback or ROI backfill, pick a period longer than the longest of them, and export older usage first if you have to keep it. The period uses the same units as the other retention settings, where `m` means minutes and `mo` means months, so `6m` is six minutes and not six months. A period shorter than a day deletes every day before today.
+Turning this setting on permanently deletes all per-day usage data older than the retention period for users, teams, organizations, agents, customer members and the proxy-wide global total. There is no dry run and no undo, and a value set through `/config/update` starts deleting on the next cleanup run without a restart. Export older usage first if you have to keep it.
+
+The period uses the same units as the other retention settings, where `m` means minutes and `mo` means months, so `6m` is six minutes and not six months. A period shorter than a day deletes every day before today.
 
 :::
 
 Three things are left alone on purpose. Budgets are enforced from the stored spend counters on keys, users, teams and customers, so pruning does not change a spend total or a budget decision. The per-day rows of customers (end users) in `LiteLLM_DailyEndUserSpend` are not deleted, because budget resets depend on them. Tag rows follow only `maximum_daily_tag_spend_retention_period`.
 
-Before a run deletes anything it records the day it is pruning before, in one `LiteLLM_Config` row (`param_name` `daily_spend_rollups_pruned_before`), and that day only ever moves forward. It stays in place when you lengthen the period or unset it, because the deleted rows do not come back. Two readers use it. Spend log listings filtered by user or team (`/spend/logs/v2`, `/spend/logs/ui`, `/team/spend/by_user`) normally use the daily rows to find the owner's keys, and for a window that reaches days before the recorded day they skip that shortcut so the listing stays complete, including logs from keys that were deleted since. That read can be slower on a very large spend log table and answers 503 if it passes the read timeout. The check looks one day before the window's start, so with a `30d` period a "last 30 days" listing always takes the slower path. Keep the period a few days longer than the windows you list by user or team. The PTU flat cost catch-up never back-fills a day before the recorded day, so it does not recreate rows the cleanup removed.
+#### Reports and alerts that need older days
+
+A report is wrong when it looks back further than the retention period. It does not fail or show a warning. It calculates from the days that are left. Budget periods do not matter here, only how far each report looks back.
+
+For example, the Slack spend anomaly alert adds up a user's previous 7 days, divides by 7, and fires when today's spend is more than 3 times that average. A user who spends a steady $100 a day has an average of $100, so no alert fires. With a period of `1d`, only yesterday's $100 is left. The average becomes $100 / 7, about $14, and today's $100 looks like a spike even though the user's spend did not change.
+
+| Report or alert | Looks back | When the period is shorter |
+| --- | --- | --- |
+| Slack spend anomaly alert | 7 days (`spend_anomaly_baseline_days`) | The average is too low, so false alerts can fire |
+| Performance alerts for users, teams and keys | 7 days | Alerts can fire early or stop |
+| Spend capture rate check | 9 days by default (`lookback_days` plus `settle_days`) | The rate reads low and can alert |
+| Slack monthly spend alert per user | To the first day of the month | The month's total is too low, so an alert can be missed |
+| Per-user table of user agent analytics (`/tag/user-agent/per-user-analytics`) without a tag filter | 30 days | Requests, tokens and spend are too low |
+| Model deprecation emails | 30 days | Request counts are too low, and a person whose only requests were on deleted days gets no email |
+| ROI calculator | Its backfill window | Less spend is divided by the same merged work |
+| Usage pages, daily activity APIs, and CloudZero, Vantage and FOCUS export backfills | The dates you pick | Deleted days are missing |
+| Auto-router dashboard | The dates you pick | Total savings drop, while the per-router rows stay full |
+| `/gateway/errors/activity` | The dates you pick | The caller breakdown no longer adds up to its totals |
+| `model_spend` in `/project/info` | The project's lifetime | Covers only the days you keep, whatever the period is |
+| Key owner recovery | All days | Can find no owner, or name one owner for a key that had two |
+
+If you raise the anomaly baseline, the spend capture lookback or the ROI backfill, keep a period longer than the longest of them.
+
+#### Spend log listings by user or team
+
+Spend log listings filtered by user or team (`/spend/logs/v2`, `/spend/logs/ui` and `/team/spend/by_user`) get slower when their date range reaches deleted days. Spend logs have no index on user or team, so LiteLLM normally reads the daily usage rows to find which keys the user or team used, then fetches only those keys' logs through an index. Once the daily rows are deleted, that list of keys can miss keys that were deleted since, and their logs would disappear from the listing. LiteLLM then skips the shortcut and reads every log in the date range. The listing stays complete, but on a very large spend log table it can take much longer, and it answers 503 if it passes the 30 second read timeout.
+
+Using the same period for spend logs and daily usage does not avoid this. LiteLLM checks one day before the start of the range, so with both set to `30d`, a listing of the last 30 days still reaches a deleted day and reads all 30 days of logs. Keep daily usage a few days longer than spend logs instead:
+
+| `maximum_spend_logs_retention_period` | `maximum_daily_spend_retention_period` | Listing the last 30 days by user or team |
+| --- | --- | --- |
+| `30d` | `30d` | Slower |
+| `30d` | `35d` | Normal speed |
+| `90d` | `35d` | Normal speed, but a range over the last 90 days is slower |
+| `90d` | `95d` | Normal speed, and so is a range over the last 90 days |
+
+A range that starts before the daily usage period is always slower, even when the spend logs from those days are gone too. A shorter spend log period limits how many logs that slower read has to go through. If a listing times out, pick a shorter date range.
+
+#### Upgrades and rollbacks
 
 Turn the setting on only after every proxy pod runs a version that has it. An older pod ignores the setting but shares the database, so it has neither safeguard: its listings by user or team can miss logs from deleted keys for pruned days, and its PTU catch-up writes pruned days back every night. The same holds after a rollback to an older version, because pruned rows do not come back.
+
+Before a run deletes anything it records the day it is pruning before, in one `LiteLLM_Config` row (`param_name` `daily_spend_rollups_pruned_before`), and that day only ever moves forward. It stays in place when you lengthen the period or unset it, because the deleted rows do not come back, so listings that reach those days stay slower. The PTU flat cost catch-up never back-fills a day before the recorded day, so it does not recreate rows the cleanup removed.
 
 ### Configuration Options
 
