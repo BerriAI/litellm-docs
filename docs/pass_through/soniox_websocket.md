@@ -4,6 +4,8 @@
 
 Connect to `wss://<proxy>/soniox?model=soniox-rt` via a LiteLLM virtual key that can call `soniox-rt`. Send the standard Soniox setup frame with the backend model name (e.g. `stt-rt-v6`) followed by the audio and control frames. LiteLLM provides its Soniox API key and passes on the transcript and terminal frames.
 
+Send the virtual key in the `Authorization: Bearer <key>` header, in the `x-litellm-api-key` header, or in the header that `litellm_key_header_name` names. A browser client that cannot set headers can offer the subprotocol `openai-insecure-api-key.<key>` together with a non-secret subprotocol such as `soniox`. A key sent only in the setup frame's `api_key` field is refused with HTTP 403.
+
 ```yaml
 model_list:
   - model_name: soniox-rt
@@ -26,4 +28,4 @@ Send the setup frame as the first message within 10 seconds of connecting. LiteL
 
 ## Spend and setup limits
 
-LiteLLM bills the longer of the upstream stream time (including idle time and keepalives) and the audio duration Soniox reports it processed, and records the charge when the stream ends. An open stream can therefore go over its budget before the spend is actually recorded. The native route will not allow a setup with custom context, translation or agent text as Soniox charges separately for those. An empty context string is treated as no context.
+LiteLLM bills the longer of the upstream stream time (including idle time and keepalives) and the audio duration Soniox reports it processed, and records the charge when the stream ends. An open stream can therefore go over its budget before the spend is actually recorded. A virtual key's `tpm_limit` doesn't limit Soniox streams, since a stream records no tokens. Use `rpm_limit`, a parallel request limit, or a budget instead. The native route will not allow a setup with custom context, translation or agent text as Soniox charges separately for those. An empty context string is treated as no context.
