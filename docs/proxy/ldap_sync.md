@@ -9,9 +9,9 @@ description: Sync LDAP groups to LiteLLM teams on a schedule, match existing use
 
 <EnterpriseFeature free />
 
-Keep LiteLLM team memberships aligned with selected LDAP groups. The proxy reads the directory on a schedule, creates missing teams, and adds or removes **existing LiteLLM users** from those teams. It never deletes teams or users and does not create users, change their profiles or global roles, or handle login.
+Keep LiteLLM team memberships aligned with selected LDAP groups. The proxy reads the directory on a schedule, creates missing teams, and adds or removes **existing LiteLLM users** from those teams. It never deletes teams or users and does not create users, change their profiles or global roles, or handle login. It can optionally [deactivate users whose directory account is disabled](#deactivate-users-whose-directory-account-is-disabled).
 
-Use [SCIM](../tutorials/scim_litellm.md) when your identity provider needs to provision and deprovision users as well as teams. LDAP sync pulls group membership from your directory; SCIM receives updates from your identity provider. Avoid letting both manage the same team roster.
+Use [SCIM](../tutorials/scim_litellm.md) when your identity provider needs to provision users as well as teams. LDAP sync pulls group membership from your directory; SCIM receives updates from your identity provider. Avoid letting both manage the same team roster.
 
 ## Before you start
 
@@ -50,7 +50,8 @@ general_settings:
     member_attribute: member
     user_match_attribute: mail
     litellm_match_field: user_email
-    interval_minutes: 30
+    schedule: "*/30 * * * *"
+    max_run_seconds: 600
     dry_run: true
 
 litellm_settings:
@@ -70,7 +71,7 @@ Start or restart the proxy with informational logging enabled:
 LITELLM_LOG=INFO litellm --config config.yaml --num_workers 2
 ```
 
-The first run is scheduled shortly after startup. Review the `LDAP sync` messages in the proxy's normal stdout/container logs. Dry-run messages report the team ID, whether the team would be created, and user IDs to add or remove. Matching messages count matched and unmatched users. Skipped groups and teams are logged as warnings with the reason. For example:
+The job runs on the configured UTC cron schedule rather than immediately at startup. For example, `schedule: "0 1 * * *"` runs daily at 01:00 UTC regardless of when the proxy was restarted. To test a dry run sooner, temporarily use a frequent cron expression such as `"*/5 * * * *"` and review the `LDAP sync` messages in the proxy's normal stdout/container logs. Dry-run messages report the team ID, whether the team would be created, and user IDs to add or remove. Matching messages count matched and unmatched users. Skipped groups and teams are logged as warnings with the reason. For example:
 
 ```text
 LDAP sync skipped group_dn=cn=project-delta,ou=groups,dc=example,dc=org: LDAP member is not a user entry
@@ -82,7 +83,7 @@ LDAP sync team_id=project-alpha matched_users=1 unmatched_users=1
 LDAP sync dry_run team_id=project-alpha create_team=True add=['alice'] remove=[]
 ```
 
-Confirm the roster before changing `dry_run` to `false` and restarting every replica. Only one replica syncs per interval, because the job lock lasts until one second before the interval ends. A restart soon after a run therefore applies the change at the next interval rather than immediately.
+Confirm the roster before changing `dry_run` to `false` and restarting every replica. Only one replica syncs per scheduled occurrence, because the Redis job lock lasts until one second before the next cron fire time. A restart soon after a run therefore applies the change at the next scheduled run rather than immediately.
 
 After the next successful run, check the team in the Admin UI or through the API. Set `LITELLM_PROXY_URL` to your proxy base URL without a trailing slash. For a local proxy on the default port, run the following command in a second terminal with `LITELLM_MASTER_KEY` set.
 
@@ -112,15 +113,43 @@ Use matching fields whose values are controlled by trusted administrators or you
 
 Changing the LDAP identity without updating the matching LiteLLM field makes the user unmatched. The next sync can remove that user and their team keys. By default, LiteLLM skips a populated team if no users match. Coordinate identity changes before the next run.
 
+## Deactivate users whose directory account is disabled
+
+Disabling an account in the directory stops sign-in but leaves the LiteLLM user and its keys working. Set `disabled_user_filter` to an LDAP filter that selects disabled accounts, and each run also deactivates the LiteLLM users those accounts match. The setting is off by default, and the filter depends on your directory. Active Directory marks a disabled account with bit 2 of `userAccountControl`:
+
+```yaml
+general_settings:
+  ldap_sync:
+    disabled_user_filter: "(userAccountControl:1.2.840.113556.1.4.803:=2)"
+```
+
+OpenLDAP has no standard equivalent, so use whatever attribute your directory sets, such as `(pwdAccountLockedTime=000001010000Z)` or `(employeeType=disabled)`.
+
+The job searches `user_search_base` with the filter, reads `user_match_attribute` from each user entry it returns, and matches it to `litellm_match_field` the same way it matches group members. Each matched user is deactivated the way a SCIM `active: false` update deactivates one: the user is marked inactive and every key the user owns, personal or team, is blocked and stops authenticating. The user row, its keys, its spend, and its team memberships are kept. With audit logs enabled (`litellm_settings.store_audit_logs: true`, enterprise license), each deactivation writes an audit log entry for the user, changed by `ldap_sync`. Without them users are still deactivated, with no audit entry, and the proxy logs a warning at startup.
+
+Only LiteLLM users that match a disabled directory entry are touched. Local admins, service accounts, and anyone else with no directory match are left alone, and a disabled account with no LiteLLM user never creates one. If the disabled-account search fails or returns a partial result, nobody is deactivated in that run. If two LiteLLM users match one disabled identity, both stay active and a warning is logged. If an account the filter does not select has the same `user_match_attribute` value as a disabled one, such as a rehired person whose old account kept their email, the LiteLLM user stays active and a warning is logged. Both the filter and this check only see accounts under `user_search_base`, so point it at a subtree that holds every user account. On Active Directory use an organizational unit such as `OU=People,DC=corp,DC=example,DC=org`, not the domain root: a search from the domain root returns referrals, which the job treats as an incomplete read, so the run stops and nobody is deactivated. A run deactivates at most 200 users and later runs continue with the rest. Test a new filter with `dry_run: true` first, because a filter that is too broad deactivates every user it matches in one run. With `dry_run: true`, the job logs `LDAP sync dry_run deactivate user_id=...` for each user it would deactivate and writes nothing.
+
+The sync only deactivates. Enabling the account again in the directory does not reactivate the LiteLLM user. To reactivate one, send a SCIM update that sets `active` to `true`, which also unblocks the keys the deactivation blocked. The SCIM endpoints require an enterprise license:
+
+```bash
+curl -X PATCH "$LITELLM_PROXY_URL/scim/v2/Users/<user_id>" \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"], "Operations": [{"op": "replace", "path": "active", "value": true}]}'
+```
+
+Accounts deleted from the directory are not deactivated, because a deleted entry no longer matches any filter.
+
 ## What each run does
 
 1. A worker acquires the shared Redis job lock. Other workers skip that attempt.
 2. It reads the selected groups and user identities into a directory snapshot before making membership changes.
-3. For each valid group, it finds existing LiteLLM users, then looks up the exact team ID.
-4. In dry run, it logs the proposed changes. Otherwise, it creates a missing team and reconciles memberships, preserving retained roles and revoking removed members' team keys.
-5. It logs results and keeps the lock until the interval ends, so replicas whose schedule fires later in the interval skip. Unchanged rosters do not get rewritten.
+3. With `disabled_user_filter` set, it reads the disabled accounts and deactivates the LiteLLM users they match.
+4. For each valid group, it finds existing LiteLLM users, then looks up the exact team ID.
+5. In dry run, it logs the proposed changes. Otherwise, it creates a missing team and reconciles memberships, preserving retained roles and revoking removed members' team keys.
+6. It logs results and keeps the lock until one second before the next scheduled cron tick, so replicas whose schedule fires slightly later on the same tick skip. Unchanged rosters do not get rewritten.
 
-Membership changes are transactional per team, not across the whole run. A later failure does not undo groups already committed. Each run has a time budget shorter than the Redis lease. A directory read that exceeds it makes no changes. Once writes begin, the budget is checked between teams, so a team that has started updating always finishes. Remaining teams retry at the next interval from current directory state. If the proxy shuts down during a team's update, a removed member's key can stay usable from the auth cache until `user_api_key_cache_ttl` expires, as with other key deletions.
+Membership changes are transactional per team, not across the whole run. A later failure does not undo groups already committed. Each run has a time budget of `max_run_seconds` (capped at half the Redis lease so the lock always outlives the run). A directory read that exceeds it makes no changes. Once writes begin, the budget is checked between teams, so a team that has started updating always finishes. Remaining teams retry at the next scheduled run from current directory state. If the proxy shuts down during a team's update, a removed member's key can stay usable from the auth cache until `user_api_key_cache_ttl` expires, as with other key deletions.
 
 ## Membership and failure behavior
 
@@ -162,10 +191,12 @@ All settings below belong under `general_settings.ldap_sync`.
 | `member_lookup_attribute` | `uid` | User attribute used to look up `memberUid` values. |
 | `user_match_attribute` | `mail` | LDAP user attribute holding the LiteLLM matching identity. |
 | `litellm_match_field` | `user_email` | Existing-user field: `user_email`, `user_id`, or `sso_user_id`. |
-| `interval_minutes` | `30` | Time between scheduled runs. Minimum `5` minutes. |
-| `timeout_seconds` | `30` | LDAP socket/search timeout upper bound, from 1 to 120 seconds. Short intervals can reduce the effective timeout. |
+| `schedule` | `"*/30 * * * *"` | Standard 5-field UTC crontab expression controlling when the sync runs, such as `"0 1 * * *"` for daily at 01:00 UTC. |
+| `max_run_seconds` | `600` | Maximum seconds a single sync run can spend reading and updating teams, from `1` to `86400`. Clamped to half the time until the next scheduled run so the Redis lock always outlives the run. |
+| `timeout_seconds` | `30` | LDAP socket/search timeout upper bound, from 1 to 120 seconds. Short cron intervals can reduce the effective timeout. |
 | `dry_run` | `false` | Log planned changes without writing users, teams, memberships or keys. Explicitly set true for your first run. |
 | `allow_empty_groups` | `false` | Let a group that resolves to no LiteLLM users remove every member of a populated team. By default such teams are skipped. |
+| `disabled_user_filter` | `null` | LDAP filter selecting disabled accounts under `user_search_base`, such as `(userAccountControl:1.2.840.113556.1.4.803:=2)` for Active Directory. When set, matching LiteLLM users are deactivated and their keys blocked. |
 
 ## Manage or stop the job
 

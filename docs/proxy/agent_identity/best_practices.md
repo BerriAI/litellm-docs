@@ -6,7 +6,7 @@ description: Production security practices, blocking new calls from a managed ag
 
 # Best Practices and Troubleshooting
 
-<SinceVersion v="1.114.0" />
+Microsoft Entra <SinceVersion v="1.105.0" /> · Okta <SinceVersion v="1.114.0" />
 
 This guide covers production security settings, how to block calls from a managed agent, common configuration pitfalls, and exact fixes for Okta and Microsoft Entra Agent Identity errors.
 

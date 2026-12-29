@@ -62,6 +62,27 @@ You should receive a greeting. In the dashboard, open **Logs** and find the succ
 
 Filter **Logs** with **Credential: Client OAuth token** <SinceVersion v="1.105.0" />; Request Details shows the same value. Spend-log metadata records `used_client_oauth_token=true` for subscription requests and `false` for configured credentials. For API access, query `/spend/logs/ui` with that filter and UTC `start_date` / `end_date` values in `YYYY-MM-DD HH:MM:SS` format.
 
+## Per-user connections
+
+A proxy admin can also require each developer to connect their own Claude Code client before their subscription traffic is forwarded. Each request then needs the developer's virtual key, a personal connection token issued by LiteLLM, and the subscription login Claude Code sends. This needs a proxy with a database.
+
+As a proxy admin, open **Models + Endpoints** > **LLM Credentials**, add a credential for Anthropic, and choose **Claude Code per user**. The name can only contain letters, digits, underscores, and hyphens, and the credential holds no API key or other values.
+
+Each developer signs in to the dashboard with their own LiteLLM user account, finds the credential under **Your connections**, and clicks **Connect**. The connection token is shown once. Internal users can connect, and from `v1.117.0` so can proxy admins and org admins signed in as themselves. The master key, the UI username and password login, and view-only roles get HTTP 403, since they are not one person's account. The same call through the API is `POST /credentials/{credential_name}/user_connection` with the developer's virtual key and no body; it returns `connection_token` and `base_path`.
+
+Sign in with `claude auth login`, remove any API key, auth token, and `apiKeyHelper` overrides, then point Claude Code at the credential's route with both headers on separate lines. For a credential named `personal`:
+
+```bash
+unset ANTHROPIC_AUTH_TOKEN ANTHROPIC_API_KEY
+export ANTHROPIC_BASE_URL="http://localhost:4000/anthropic/claude-code/personal"
+export ANTHROPIC_CUSTOM_HEADERS="x-litellm-api-key: Bearer sk-<your-litellm-virtual-key>
+x-litellm-claude-connection-token: <your-connection-token>"
+
+claude
+```
+
+The route accepts `POST /v1/messages` and `POST /v1/messages/count_tokens` only, and forwards them to Anthropic. A request with a missing, revoked, or another user's connection token gets HTTP 403. A request without the virtual key in `x-litellm-api-key`, with an `x-api-key` header, or without the subscription login gets HTTP 401. Clicking **Disconnect** under **Your connections** revokes the token from the next request, and **Connect** again issues a new one.
+
 ## Limits and billing {#attribution-and-cost}
 
 Your Claude plan controls model access and quota. Use the LiteLLM virtual key's user and team for gateway attribution, and Claude's admin console for subscription membership.

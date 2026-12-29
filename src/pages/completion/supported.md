@@ -4,8 +4,8 @@
 
 | Model Name       | Function Call                          | Required OS Variables                |
 |------------------|----------------------------------------|--------------------------------------|
-| gpt-4            | `completion('gpt-4', messages)`         | `os.environ['OPENAI_API_KEY']`       |
-| gpt-5-pro        | `completion('gpt-5-pro', messages)`    | `os.environ['OPENAI_API_KEY']`       |
+| gpt-5.5          | `completion('gpt-5.5', messages)`       | `os.environ['OPENAI_API_KEY']`       |
+| gpt-5.5-pro      | `completion('gpt-5.5-pro', messages)`  | `os.environ['OPENAI_API_KEY']`       |
 
 ## Azure OpenAI Chat Completion Models
 For Azure calls add the `azure/` prefix to `model`. If your azure deployment name is `gpt-v-2` set `model` = `azure/gpt-v-2`

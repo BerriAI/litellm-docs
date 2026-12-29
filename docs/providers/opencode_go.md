@@ -135,4 +135,6 @@ Existing `openai/` and `anthropic/` deployments with an OpenCode `api_base` cont
 | `api_base` | Explicit upstream base URL override. Usually omit this. |
 | `OPENCODE_GO_API_BASE` | Base URL override when `api_base` is absent. A single override must support the formats of the models you use. |
 
+Go does not read `OPENCODE_API_BASE`. That variable applies to [OpenCode Console](./opencode_console.md) models only.
+
 LiteLLM does not fall back to `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` for this provider. If authentication fails, check the Go key and subscription in Console. If a newly added model needs a different upstream protocol, update LiteLLM's model catalog or register its `supported_endpoints` and pricing through [custom model registration](../completion/token_usage.md).

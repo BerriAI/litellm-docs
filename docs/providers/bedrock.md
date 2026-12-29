@@ -6,6 +6,8 @@ description: "Call any AWS Bedrock model via LiteLLM from the Python SDK or AI G
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import QuickStartBox from '@site/src/components/QuickStartBox';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # AWS Bedrock
 ALL Bedrock models (Anthropic, Meta, Deepseek, Mistral, Amazon, etc.) are Supported
@@ -18,6 +20,30 @@ ALL Bedrock models (Anthropic, Meta, Deepseek, Mistral, Amazon, etc.) are Suppor
 | Supported OpenAI Endpoints | `/chat/completions`, `/completions`, `/embeddings`, `/images/generations`, `/v1/realtime`|
 | Rerank Endpoint | `/rerank` |
 | Pass-through Endpoint | [Supported](../pass_through/bedrock.md) |
+| Error Guides | [ThrottlingException (429)](/docs/errors/bedrock/throttling-exception), [AccessDeniedException (403)](/docs/errors/bedrock/access-denied-exception), [ValidationException (400)](/docs/errors/bedrock/validation-exception), [ServiceUnavailable & Timeouts](/docs/errors/bedrock/service-unavailable-timeout) |
+
+<QuickStartBox variant="gateway" showTitle={false} heading="Run LiteLLM locally with Bedrock" source="provider-bedrock">
+
+Start the OpenAI-compatible AI Gateway locally on `http://localhost:4000/ui`, then add your AWS Bedrock models in the Admin UI or `config.yaml`. For full proxy setup, see the [Docker Quickstart](/docs/proxy/docker_quick_start).
+
+</QuickStartBox>
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'LiteLLM GitHub Repository',
+      path: 'BerriAI/litellm',
+      description: 'Explore the open-source AI Gateway, Python SDK, and AWS Bedrock provider support.',
+      href: 'https://github.com/BerriAI/litellm',
+    },
+    {
+      title: 'Releases & Changelog',
+      path: 'BerriAI/litellm/releases',
+      description: 'Check recent Bedrock model additions, Docker image tags, and release notes.',
+      href: 'https://github.com/BerriAI/litellm/releases',
+    },
+  ]}
+/>
 
 
 LiteLLM requires `boto3` to be installed on your system for Bedrock requests
@@ -69,6 +95,29 @@ model_list:
 ```
 </TabItem>
 </Tabs>
+
+## Data retention mode for newer Claude models
+
+Some recent Anthropic models on Bedrock only run after you set your AWS account's data retention mode to `aws_review`. AWS lists Claude Fable 5, Claude Fable 5.1, Claude Fable 5.2 and Claude Opus 5.6 as models that require it. Claude models released before Claude Fable 5 do not need it. The setting lives in AWS, so LiteLLM cannot set it for you, and a LiteLLM upgrade does not change it.
+
+Until you set the mode, Bedrock rejects every request to these models with a `ValidationException`, which LiteLLM returns as a `400`:
+
+```text
+litellm.BadRequestError: BedrockException - {"message":"data retention mode 'default' is not available for this model"}
+```
+
+Set the mode with the AWS CLI in each region that LiteLLM sends requests to (the `aws_region_name` of the deployment), using credentials that are allowed to call `bedrock:PutAccountDataRetention`:
+
+```bash
+aws bedrock put-account-data-retention --mode aws_review --region us-east-1
+
+# check the current mode
+aws bedrock get-account-data-retention --region us-east-1
+```
+
+Under `aws_review`, AWS keeps the inputs and outputs of these models inside AWS for up to 30 days and can review them, because Anthropic requires human review as a condition of access. AWS does not send them to Anthropic. Models that do not require review keep their usual handling. If you already set the legacy `provider_data_share` mode, it still works and you do not need to change it.
+
+The setting applies per region and per endpoint. The bedrock-mantle endpoint that the [`bedrock_mantle/` route](./bedrock_mantle.md) uses keeps a separate setting, and a Bedrock project can override the account mode, so you can limit review to one project. If your organization cannot allow retention, ask your AWS account team about zero data retention for these models. See [Data retention](https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html) in the AWS docs for the full list of models, the mantle and project commands, and IAM controls.
 
 ## Usage
 
@@ -1237,6 +1286,8 @@ Prior to v1.111.0 (v1.108.2 on the 1.108.x LTS line) LiteLLM would pass `"auto"`
 
 The table also applies to the `bedrock/invoke/` Nova models (LiteLLM sends the tier in the `X-Amzn-Bedrock-Service-Tier` header). It applies to the `bedrock/invoke/` Qwen models and to the Ministral 3, Magistral, Devstral 2, Voxtral and Mistral Large 3 models too (the tier is in the request body as a string, first in `v1.114.0-rc.1`). <SinceVersion v="1.114.0" /> The `bedrock/invoke/` Kimi models send `service_tier` to Bedrock as is, with no table and no 400, and `drop_params` doesn't drop it up front (though the retry below still applies to them). Other `bedrock/invoke/` models (Claude and the older Mistral models such as `mistral.mistral-large-2407-v1:0` included) and the `bedrock/mantle/` and `bedrock/claude_platform/` models take no `service_tier` on `/v1/chat/completions` so they just get the usual unsupported-param 400 or it's dropped when `drop_params` is on. On `/v1/messages` LiteLLM always drops `service_tier` for Claude models on Bedrock Invoke (this is also the route that a `bedrock/` Claude model with no route prefix takes there) whilst `bedrock/mantle/` Claude models pass it through to Bedrock as is.
 
+On the [native Chat Completions route](#native-chat-completions-route), `"ultrafast"` is also sent to Bedrock as it is for any model whose [model cost map](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json) entry has `input_cost_per_token_ultrafast` (e.g. `us.openai.gpt-6.2-astra`) and the request is then billed at the ultrafast rate. All the other models on that route and all models on Converse still treat `"ultrafast"` as "any other value".
+
 `/v1/responses` calls to GPT models on Bedrock's native Responses route just pass the `service_tier` through to Bedrock as-is, so the table, the 400 and the retry below don't come into play in that case. Models on the `bedrock/openai/` imported model route also get the value as written (no table, no 400) though the retry below still applies to them.
 
 Rows of a batch uploaded via `/v1/files` are checked at upload <SinceVersion v="1.111.0" /> and on the 1.108.x LTS line at `v1.108.26`. A Nova or Claude row takes no tier and a row for an OpenAI format model (e.g. gpt-oss) takes `default`, `flex` or `priority` in any letter case, with `standard` and `standard_only` being sent as `default`. `"auto"` passes on every row, with no tier sent, and any other tier fails the upload with a 400 naming the file line, unless `drop_params` is on.
@@ -1822,13 +1873,21 @@ The trade-off is that the OpenAI-compatible endpoint has no equivalent for a few
 | `requestMetadata`, `performanceConfig`, `serviceTier`, or `outputConfig` in the request body | Converse | These Converse body fields are rejected as malformed input on the OpenAI-compatible endpoint |
 | `bedrock_request_metadata_fields` set in `litellm_settings` | Converse, for every request | LiteLLM only writes the operator's request metadata onto the Converse body |
 | Application inference profile ARN as the model | Converse | LiteLLM cannot tell from the ARN which model it fronts |
-| Function `tools` with `reasoning_effort` other than `"none"` (or unset), on a model without `"supports_bedrock_runtime_chat_completions_tools_with_reasoning": true` in the cost map (the GPT-5.6, GPT-6, and GPT-6.1 families today) | Converse | AWS only accepts function tools on Chat Completions for these models when `reasoning_effort` is `"none"`, and GPT-6.1 does not accept `"none"` at all, so its tool calls always go through Converse; GPT-OSS and Grok carry the flag and take tools with any effort |
+| Function `tools` with `reasoning_effort` other than `"none"` (or unset), on a model without `"supports_bedrock_runtime_chat_completions_tools_with_reasoning": true` in the cost map (the GPT-5.6, GPT-6, and GPT-6.1 families today) | bedrock-runtime's native Responses API for async calls (the proxy and `acompletion`) when the model lists `/v1/responses` under `supported_endpoints`, first in `v1.117.0`; Converse otherwise | AWS only accepts function tools on Chat Completions for these models when `reasoning_effort` is `"none"`, and GPT-6.1 does not accept `"none"` at all, so its tool calls never take the Chat Completions route; GPT-OSS and Grok carry the flag and take tools with any effort. See [Function tools with reasoning](#function-tools-with-reasoning) for the requests that stay on Converse |
 | `response_format` with `"type": "json_object"`, with or without LiteLLM's `response_schema` key, on any model | Converse | AWS's OpenAI-compatible endpoint answers 400 for `json_object` unless a message contains the word "json", so LiteLLM keeps Converse's handling: a `response_schema` becomes a forced `json_tool_call` tool that returns the JSON you asked for, and a schema-less `json_object` behaves as it did on Converse before |
 | A JSON schema `response_format` (`{"type": "json_schema", ...}` or a Pydantic model), on a model without `"supports_bedrock_runtime_chat_completions_response_format": true` in the cost map (GPT-OSS today) | Converse | AWS accepts `response_format` for GPT-OSS on Chat Completions but answers with free text anyway, so LiteLLM keeps the Converse emulation (a forced `json_tool_call` tool) that returns the JSON you asked for; GPT-5.6 and newer and Grok carry the flag and enforce the schema natively |
 | `stop` sequences | Converse | Converse forwards `stop` as `stopSequences`, which AWS answers with a 400 for these models, the same as before this route existed; sent natively, GPT-OSS and Grok apply `stop` to their hidden reasoning too and answer with empty content, which is worse than the error |
 | `top_k` or `additionalModelRequestFields` | Converse | Only Converse forwards these model-specific fields |
 | A `thinking` block on `/chat/completions` | Converse | The OpenAI-compatible endpoint has no `thinking` field; on `/v1/messages` LiteLLM maps `thinking` to `reasoning_effort` and the request stays native |
 | `bedrock/converse/<model>` | Converse | You asked for it explicitly |
+
+#### Function tools with reasoning
+
+From `v1.117.0`, an async call (the proxy, or `acompletion` in the SDK) that sends function `tools` with reasoning on to one of these models is sent to `https://bedrock-runtime.{region}.amazonaws.com/openai/v1/responses` and the answer is translated back to the Chat Completions shape. Earlier releases sent it to Converse. This is a breaking change for callers that read Converse-shaped details: the answer comes from AWS's Responses API instead of Converse, and the request is sent with `store: false` and `include: ["reasoning.encrypted_content"]` unless you set `store: true`, so the encrypted reasoning comes back in the response.
+
+The request stays on Converse when any of these is true: the call is the sync `completion()`; the model has a region path in its name or does not list `/v1/responses` under `supported_endpoints`; the request uses the legacy `functions` parameter, a tool that is not a function tool, or a function name outside `[a-zA-Z0-9_-]{1,64}`; it sets `n` above 1, `seed`, `presence_penalty`, `frequency_penalty`, `logprobs`, `top_logprobs`, `logit_bias`, `modalities`, `audio`, `prediction`, `web_search_options`, or `function_call`; its `extra_body` carries `previous_response_id`, `instructions`, `prompt`, `max_output_tokens`, a `prompt_cache_options.comparison_response_id`, or a key the Responses API does not take; it passes a provider-specific parameter or an `aws_bedrock_client`; or `reasoning_effort` is not a string. The other Converse rows in the table above still apply first.
+
+Bedrock's Responses endpoint also authorizes the `project/default` resource, which Converse never checks. When a principal scoped to the model and inference profile is denied on that resource, LiteLLM sends the same request again on Converse, so those principals keep working.
 
 What you'll see on the native route is that the response contains AWS's own `id` and `service_tier` fields, the tool call ids are AWS's own (`call_0` for the GPT-5.6 and newer families and Grok, `chatcmpl-tool-...` for GPT-OSS) rather than `tooluse_...`, `max_tokens` is sent as `max_completion_tokens`, the JSON schema `response_format` is sent through as you wrote it, `service_tier` follows the [Service Tier](#usage---service-tier) table with the tier sent as a string, first in `v1.114.0-rc.1` <SinceVersion v="1.114.0" /> (earlier releases send it as you wrote it), `n` greater than 1 is not supported (as on Converse), GPT-OSS reasoning comes back in `reasoning_content` (LiteLLM splits it out of the inline `<reasoning>...</reasoning>` prefix that AWS returns) without the Converse only `thinking_blocks` field, an `http(s)://` image URL in a message is downloaded by LiteLLM and sent inline as a `data:` URL as the endpoint doesn't itself fetch remote images, and Grok drops `reasoning_effort: "none"` (it always reasons) whilst `low`, `medium`, `high` and `xhigh` are all sent through.
 
@@ -2218,7 +2277,7 @@ From v1.112.0 and v1.108.16 a `POST /v1/responses` on `gpt-6.1-sol` goes to `htt
 
 The `AWS_BEDROCK_RUNTIME_ENDPOINT` env var ranks differently on each route, and its ranking against `api_base` is the same as it was prior to v1.112.0. On `/v1/responses` a deployment's own `api_base` takes precedence over it. On native Chat Completions it takes precedence over an `api_base` which is not a full `/chat/completions` URL. On Converse (including a native model's per-request fallback to Converse) it takes precedence over any `api_base`. So if the env var is set and you have a bare host such as `https://gateway.example.com` in `api_base` then your chat calls will go to the host in the env var and your Responses calls will go to `api_base`. From v1.112.0 and v1.108.16, setting `aws_bedrock_runtime_endpoint` on the deployment as in the example above will keep native Chat Completions, Converse, and `/v1/responses` all on that one host.
 
-What is different on the native route: `background` is dropped with a proxy-log warning, since bedrock-runtime rejects it and the bridge never forwarded it either. <SinceVersion v="1.113.3" /> A `web_search` tool is forwarded to bedrock-runtime with its options intact; earlier releases dropped it with a warning. Bedrock executes `web_search` when the caller's IAM role grants `bedrock-websearch:InvokeSearch`. Callers without that permission whose client sends `web_search` by default (such as Codex) receive Bedrock's 403 error, matching Bedrock Mantle. `file_search` keeps LiteLLM's emulation. Remote `http(s)` image URLs, in `input_image` blocks, in `function_call_output` lists, and in `computer_call_output` screenshots, are downloaded and inlined as data URIs, because bedrock-runtime accepts only `data:` and `s3://` images. Streaming works as on OpenAI.
+What is different on the native route: `background` is dropped with a proxy-log warning, since bedrock-runtime rejects it and the bridge never forwarded it either. <SinceVersion v="1.113.3" /> A `web_search` tool is forwarded to bedrock-runtime with its options intact; earlier releases dropped it with a warning. Bedrock executes `web_search` when the caller's IAM role grants `bedrock-websearch:InvokeSearch`. Callers without that permission whose client sends `web_search` by default (such as Codex) receive Bedrock's 403 error, matching Bedrock Mantle. <SinceVersion v="1.117.0" /> Bedrock runs `web_search` only in `us-east-1`, `us-east-2`, `us-west-2` and `us-gov-west-1`. In any other region the request fails with Bedrock's 400 error, unless `drop_params` is on, in which case LiteLLM removes the `web_search` tool and the model answers without search. `file_search` keeps LiteLLM's emulation. Remote `http(s)` image URLs, in `input_image` blocks, in `function_call_output` lists, and in `computer_call_output` screenshots, are downloaded and inlined as data URIs, because bedrock-runtime accepts only `data:` and `s3://` images. Streaming works as on OpenAI.
 
 <Tabs>
 <TabItem value="sdk" label="SDK">
@@ -2543,7 +2602,7 @@ response = embedding(
 
 ## Image Generation
 
-See [Bedrock Image Generation](./bedrock_image_gen) for using Stable Diffusion and Amazon Nova Canvas models on Bedrock.
+See [Bedrock Image Generation](./bedrock_image_gen) for using Stability AI models on Bedrock.
 
 
 ## Rerank API

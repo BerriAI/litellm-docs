@@ -121,6 +121,12 @@ $ litellm --config /path/to/config.yaml
 </TabItem>
 </Tabs>
 
+:::note
+
+A create that times out waiting for the provider's answer is not resent in any case (regardless of what LiteLLM's `num_retries` or `max_retries` says) as the provider may already have it. That applies to file uploads and batch creates <SinceVersion v="1.113.0" /> and to video and container creates <SinceVersion v="1.116.0" /> (first in `v1.116.0-rc.1`). A connect timeout is still retried as the request never actually got to the provider. Your own client can of course still re-send the create if its timeout is shorter than the proxy's. See [Creates that time out are sent once](./reliability.md#creates-that-time-out-are-sent-once).
+
+:::
+
 ### Per Service Tier Timeouts
 
 A deployment can give requests that are asking for a specific `service_tier` their own timeout. OpenAI's `flex` tier is slower than the default tier so a `timeout` sized for standard traffic will cut flex requests off too early. Set `timeout_by_service_tier` and `stream_timeout_by_service_tier` under `litellm_params`, keyed by tier name:
@@ -276,7 +282,7 @@ Two things follow from opening the response that early and both are the reasons 
 
 `AIOHTTP_KEEPALIVE_TIMEOUT` (default `15` seconds) is how long LiteLLM will keep idle pooled TCP connections open to upstream LLM providers across the whole proxy. If one provider or self-hosted gateway is closing its idle connections more aggressively than the others then lowering the global variable will penalize all the others with an excess of TCP and TLS handshakes, whereas raising it can cause stale connection errors against the more aggressive upstream.
 
-Set `keepalive_timeout` under a deployment's `litellm_params` to override the upstream idle keep-alive timeout for that deployment only. Deployments that don't have `keepalive_timeout` will continue to use `AIOHTTP_KEEPALIVE_TIMEOUT`. This setting governs outbound connection pooling to the upstream provider and is distinct from `keepalive_seconds` which sends the downstream SSE `: ping` comments to the clients during silent streaming gaps.
+<SinceVersion v="1.115.0" /> Set `keepalive_timeout` under a deployment's `litellm_params` to override the upstream idle keep-alive timeout for that deployment only. Deployments that don't have `keepalive_timeout` will continue to use `AIOHTTP_KEEPALIVE_TIMEOUT`. This setting governs outbound connection pooling to the upstream provider and is distinct from `keepalive_seconds` which sends the downstream SSE `: ping` comments to the clients during silent streaming gaps.
 
 ```yaml
 model_list:

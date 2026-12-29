@@ -106,7 +106,7 @@ curl -L -X POST 'http://0.0.0.0:4000/v1/chat/completions' \
 
 ## What Arize renders
 
-Open your Arize project; the trace appears under the project named by `ARIZE_PROJECT_NAME`. Each request shows up as a `chat <model>` span under the request root.
+Open your Arize project; the trace appears under the project named by `ARIZE_PROJECT_NAME`, or by the team's or key's own [`arize_project_name`](#send-a-teams-or-keys-traces-to-its-own-project). Each request shows up as a `chat <model>` span under the request root.
 
 The `openinference` mapper stamps the OpenInference vocabulary onto the LLM-call span alongside the canonical `gen_ai.*` keys, so Arize reads its native schema without dropping the canonical ones. That covers `llm.model_name` and `llm.provider`, the `llm.token_count.*` usage split, `llm.invocation_parameters`, the `llm.input_messages.*` and `llm.output_messages.*` message arrays when content capture is on, and `llm.tools.*` for tool definitions. See the [full attribute table](./opentelemetry_v2#seeing-your-traces) or the [OpenInference spec](https://github.com/Arize-ai/openinference/blob/main/spec/semantic_conventions.md) for the definitive vocabulary.
 
@@ -122,7 +122,7 @@ The `arize` preset names the `openinference` mapper for you, so no extra setting
 |---|---|---|
 | `ARIZE_SPACE_ID` | Yes | `ARIZE_SPACE_KEY` is the deprecated name and is still read for backward compatibility; prefer `ARIZE_SPACE_ID` in new configs |
 | `ARIZE_API_KEY` | Yes | |
-| `ARIZE_PROJECT_NAME` | No | Names the project traces land in. Nothing enforces it and spans are not rejected without it, but set it so your traces are grouped where you expect |
+| `ARIZE_PROJECT_NAME` | No | Names the project traces land in. Nothing enforces it and spans are not rejected without it, but set it so your traces are grouped where you expect. A team or key with its own Arize credentials can [pick its own project](#send-a-teams-or-keys-traces-to-its-own-project) |
 | `ARIZE_ENDPOINT` | No | gRPC endpoint, defaults to `https://otlp.arize.com/v1` |
 | `ARIZE_HTTP_ENDPOINT` | No | Use instead of `ARIZE_ENDPOINT` to export over HTTP |
 
@@ -142,6 +142,34 @@ litellm_settings:
 ### Per-team and per-key credentials {#pass-arize-spacekey-per-request}
 
 Arize supports per-request credentials, so different teams or keys can log to different Arize spaces without running separate proxies. Set `arize_space_id` and `arize_api_key` on the team or key as described in [per-key / per-team credentials](./opentelemetry_v2#per-key--per-team-credentials-multi-tenant).
+
+### Send a team's or key's traces to its own project {#send-a-teams-or-keys-traces-to-its-own-project}
+
+One Arize space can hold a project per key. Add `arize_project_name` to the `callback_vars` that carry the team's or key's own `arize_space_id` and `arize_api_key`, and that tenant's traces land in that project instead of the one `ARIZE_PROJECT_NAME` names. Two keys on the same space with different projects get separate exports, and a key that leaves the field out, or sets it to `null` or an empty string, keeps the `ARIZE_PROJECT_NAME` project.
+
+```shell
+curl -X POST 'http://localhost:4000/key/generate' \
+  -H "Authorization: Bearer $LITELLM_API_KEY" -H 'Content-Type: application/json' \
+  -d '{
+    "metadata": {
+      "logging": [{
+        "callback_name": "arize",
+        "callback_type": "success",
+        "callback_vars": {
+          "arize_space_id": "...",
+          "arize_api_key": "...",
+          "arize_project_name": "checkout-service"
+        }
+      }]
+    }
+  }'
+```
+
+Existing keys take the same field on `/key/update`, and a team sets it on `/team/<team-id>/callback`. The proxy sends the project the same way it sends `ARIZE_PROJECT_NAME`, as the `model_id` resource attribute on that tenant's export. It reads the project only from the key or team the proxy resolved at auth, so a caller cannot move its traces by putting `arize_project_name` in the request body or metadata.
+
+When the entry takes its Arize credentials from a stored credential through `litellm_credential_name`, that credential can hold `arize_project_name` too. A project set directly in the entry's `callback_vars` takes precedence over the credential's.
+
+The setting needs `LITELLM_OTEL_V2=true` and applies only together with the tenant's own Arize credentials. A key that relies on the proxy's Arize space keeps exporting to the `ARIZE_PROJECT_NAME` project. Saving it through `/key/generate`, `/key/update` or `/team/<team-id>/callback` on a callback other than `arize`, on a `failure`-only callback, on a proxy without OpenTelemetry v2, or with a value that is not a string returns an error.
 
 ### Sample a team's or key's traces {#sample-a-teams-or-keys-traces}
 

@@ -22,6 +22,16 @@ hide_table_of_contents: false
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
+:::danger[Known Issue - Admin UI on pip install]
+
+The Admin UI returns a 404 on `pip install`. Docker is not affected, and the API still works.
+
+Fixed in [`v1.114.3`](/release_notes/v1.114.3/v1-114-3). Upgrade with `pip install 'litellm[proxy]==1.114.3'`.
+
+Affected versions: 1.114.0, 1.114.1, 1.114.2, and 1.115.0. {/* keep-version-note */}
+
+:::
+
 ## Deploy this version
 
 <Tabs>

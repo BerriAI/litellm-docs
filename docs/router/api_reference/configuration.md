@@ -91,7 +91,7 @@ selection, reliability, state and health](../img/configuration-1.svg)
 | `retry_policy`, `model_group_retry_policy` | None, `{}` | retries per error type, router-wide or per group |
 | `retry_after` | 0 | minimum seconds to wait before a backoff retry |
 | `timeout`, `stream_timeout` | None | per-call timeouts. A deployment's own values win |
-| `fallbacks` | `[]` | `[{"group": ["other", ...]}]` for any error |
+| `fallbacks` | `[]` | `[{"group": ["other", ...]}]` for any error, except a create the provider may already have |
 | `context_window_fallbacks` | `[]` | the same, for `ContextWindowExceededError` |
 | `content_policy_fallbacks` | `[]` | the same, for `ContentPolicyViolationError` |
 | `default_fallbacks` | None | becomes the `"*"` entry of `fallbacks` |

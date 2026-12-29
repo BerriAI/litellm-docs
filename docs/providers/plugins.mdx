@@ -7,9 +7,9 @@ import ProviderDirectory from '@site/src/components/ProviderDirectory';
 
 # Provider Directory
 
-<SinceVersion v="1.116.0" />
+<SinceVersion v="1.117.0" />
 
-Provider plugins target LiteLLM 1.116.0. Use this guide once you install a release that includes [#59245](https://github.com/BerriAI/litellm/pull/59245). The 1.115.0 release candidate lacks plugin support.
+Provider plugins require a release that includes [#59245](https://github.com/BerriAI/litellm/pull/59245). Versions 1.116.x and earlier do not have plugin support.
 
 Browse community Python packages for the LiteLLM SDK and gateway. For built-in providers, see [All providers](./index.mdx).
 
@@ -32,7 +32,7 @@ Open a [pull request in litellm-docs](https://github.com/BerriAI/litellm-docs/co
   "maintainer": "Example Cloud team",
   "source": "https://example.com/source/v1.0.0",
   "logo": "/img/provider-plugins/examplecloud.png",
-  "litellm": "1.116.0",
+  "litellm": "1.117.0",
   "models": ["chat"],
   "features": ["Chat", "Streaming"],
   "setup": "Set EXAMPLE_API_KEY on the gateway. Example Cloud receives prompts and bills per token."
@@ -57,7 +57,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "local-wordcount"
 version = "0.1.0"
-dependencies = ["litellm>=1.116.0"]
+dependencies = ["litellm>=1.117.0"]
 
 [project.entry-points."litellm.providers.v1"]
 wordcount = "wordcount:handler"
@@ -96,3 +96,31 @@ params = dict(model="wordcount/local", messages=[{"role":"user","content":"one t
 print(litellm.completion(**params).choices[0].message.content)
 print(asyncio.run(litellm.acompletion(**params)).choices[0].message.content)
 ```
+
+## Decisions and SystemOne {#decisions}
+
+A plugin serves `/v1/systemone` and `/v1/decisions` when its handler overrides `decisions_config(model)`. Return a `BaseDecisionsConfig` for the models that answer decision questions and a `None` for the rest. LiteLLM passes the model ID without the plugin prefix. A handler which does not override the method remains chat only and LiteLLM will reject any decision requests for its models.
+
+The base config will send the SystemOne request to `<api_base>/v1/systemone` with a bearer key. A provider with that API will just set its default API base and key variable.
+
+```python
+from litellm import CustomLLM
+from litellm.llms.base_llm.decisions.transformation import BaseDecisionsConfig
+
+
+class ExampleCloudDecisions(BaseDecisionsConfig):
+    api_key_env = ("EXAMPLE_API_KEY",)
+
+    def get_default_api_base(self):
+        return "https://api.example.com"
+
+
+class ExampleCloud(CustomLLM):
+    def decisions_config(self, model):
+        return ExampleCloudDecisions() if model == "decider-1" else None
+
+
+handler = ExampleCloud()
+```
+
+List `Decisions` in the `features` of your directory entry when the plugin serves these routes.

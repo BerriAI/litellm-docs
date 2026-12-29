@@ -253,6 +253,7 @@ There are other keys you can use to specify costs for different scenarios and mo
 - `output_cost_per_token_above_200k_tokens` - Cost for output tokens when context exceeds 200k tokens  
 - `cache_creation_input_token_cost_above_200k_tokens` - Cache creation cost for large contexts
 - `cache_read_input_token_cost_above_200k_tokens` - Cache read cost for large contexts
+- `cache_creation_input_token_cost_above_1hr` - Cost for 1-hour prompt cache writes. When neither this key nor the cost map sets it, a 1-hour write bills at the higher of twice `input_cost_per_token` and 1.6 times `cache_creation_input_token_cost`, and at 0 when `cache_creation_input_token_cost` is 0
 - `input_cost_per_image` - Cost per image in multimodal requests
 - `output_cost_per_reasoning_token` - Cost for reasoning tokens (e.g., OpenAI o1 models)
 - `input_cost_per_audio_token` - Cost for audio input tokens

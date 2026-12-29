@@ -10,6 +10,8 @@ import TabItem from '@theme/TabItem';
 # Anthropic
 LiteLLM supports all the anthropic models.
 
+For common Anthropic troubleshooting and failover configs, see [529 overloaded_error](/docs/errors/anthropic/overloaded-error), [429 rate_limit_error](/docs/errors/anthropic/rate-limit-error), [400 invalid_request_error](/docs/errors/anthropic/invalid-request-error), [401 & 403 Auth Errors](/docs/errors/anthropic/authentication-error), and [Content Filtering Policy](/docs/errors/anthropic/content-filtering-policy).
+
 - `claude-haiku-5-5`
 - `claude-sonnet-5`
 - `claude-opus-5`
