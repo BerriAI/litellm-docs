@@ -112,6 +112,10 @@ Send your `docker-compose.yaml` (or the `docker run` command) in place of `value
 
 Knowing what support checks first helps you check it yourself while you wait. Undersized pods are the most common cause: compare the CPU and memory limits and the worker count against the [machine specifications](./proxy/prod.md#machine-specifications). If several pods restarted at about the same time with no OOMKill, check whether `MAX_REQUESTS_BEFORE_RESTART` is set without [jitter](./proxy/server_tuning.md#recycle-workers), which makes workers that booted together recycle together. If readiness probes failed while the process stayed up, check the database: `GET /health/readiness` returns 503 when the configured database is unreachable, see [health endpoints](./proxy/health.md#probe-endpoints). If requests timed out while CPU stayed low, look for Redis or database timeouts in the logs and check the [production settings](./proxy/prod.md) for connection limits and request timeouts.
 
+## Debugging your config
+
+When a setting in `config.yaml` does not seem to take effect, start the proxy with `litellm --config /path/to/config.yaml --detailed_debug`, or set `DETAILED_DEBUG=True` in the container, and read the debug logs from startup and from a request that misbehaves. See [debugging](./proxy/debugging.md) for the log levels and JSON logs. To check that each entry in `model_list` can reach its provider, call `GET /health` with the master key, or run `litellm --health` against a running proxy; both send a test request to every deployment and report healthy and unhealthy endpoints, see [health checks](./proxy/health.md). If spend on keys, users, or teams drops to 0 when it should not, check `budget_duration` as described in [budgets or spend reset unexpectedly](./troubleshoot/budget_reset.md).
+
 ## Support
 
 Share the collected information with the LiteLLM team on [Slack](https://www.litellm.ai/support), on [Discord](https://discord.gg/wuPM9dRgDw), or by email at [ishaan@berri.ai](mailto:ishaan@berri.ai) and [krrish@berri.ai](mailto:krrish@berri.ai). If you already have a support channel with us, post there.
