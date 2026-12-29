@@ -180,8 +180,10 @@ export async function POST(req: Request) {
     model?: string;
   };
 
-  const selectedModel =
-    model && ALLOWED_MODELS.has(model) ? model : "openai/{{openai_small}}";
+  const selectedModel = model || "openai/{{openai_small}}";
+  if (!ALLOWED_MODELS.has(selectedModel)) {
+    return new Response("Model not allowed", { status: 400 });
+  }
 
   const result = streamText({
     model: litellm.chatModel(selectedModel),
@@ -206,7 +208,11 @@ export default function ChatPage() {
   const [model, setModel] = useState("openai/{{openai_small}}");
 
   const { messages, sendMessage } = useChat({
-    transport: new DefaultChatTransport({ api: "/api/chat" }),
+    transport: new DefaultChatTransport({
+      api: "/api/chat",
+      // Replace with your app's real auth header or session cookie
+      headers: { "x-app-session": "local-dev" },
+    }),
   });
 
   return (
