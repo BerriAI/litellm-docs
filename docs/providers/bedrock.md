@@ -6,6 +6,8 @@ description: "Call any AWS Bedrock model via LiteLLM from the Python SDK or AI G
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import QuickStartBox from '@site/src/components/QuickStartBox';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # AWS Bedrock
 ALL Bedrock models (Anthropic, Meta, Deepseek, Mistral, Amazon, etc.) are Supported
@@ -19,6 +21,29 @@ ALL Bedrock models (Anthropic, Meta, Deepseek, Mistral, Amazon, etc.) are Suppor
 | Rerank Endpoint | `/rerank` |
 | Pass-through Endpoint | [Supported](../pass_through/bedrock.md) |
 | Error Guides | [ThrottlingException (429)](/docs/errors/bedrock/throttling-exception), [AccessDeniedException (403)](/docs/errors/bedrock/access-denied-exception), [ValidationException (400)](/docs/errors/bedrock/validation-exception), [ServiceUnavailable & Timeouts](/docs/errors/bedrock/service-unavailable-timeout) |
+
+<QuickStartBox variant="gateway" showTitle={false} heading="Run LiteLLM locally with Bedrock" source="provider-bedrock">
+
+Start the OpenAI-compatible AI Gateway locally on `http://localhost:4000/ui`, then add your AWS Bedrock models in the Admin UI or `config.yaml`. For full proxy setup, see the [Docker Quickstart](/docs/proxy/docker_quick_start).
+
+</QuickStartBox>
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'LiteLLM GitHub Repository',
+      path: 'BerriAI/litellm',
+      description: 'Explore the open-source AI Gateway, Python SDK, and AWS Bedrock provider support.',
+      href: 'https://github.com/BerriAI/litellm',
+    },
+    {
+      title: 'Releases & Changelog',
+      path: 'BerriAI/litellm/releases',
+      description: 'Check recent Bedrock model additions, Docker image tags, and release notes.',
+      href: 'https://github.com/BerriAI/litellm/releases',
+    },
+  ]}
+/>
 
 
 LiteLLM requires `boto3` to be installed on your system for Bedrock requests
