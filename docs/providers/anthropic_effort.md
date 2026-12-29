@@ -325,6 +325,30 @@ litellm.completion(model="anthropic/claude-opus-4-6", messages=messages, reasoni
 
 The effort parameter is supported by Claude Opus 4.6, Sonnet 4.6, and Opus 4.5. Using it with other models may result in the parameter being ignored or an error.
 
+### Dropping an unsupported effort with `drop_params`
+
+Without `drop_params`, an effort the model does not support fails with a 400, either from LiteLLM (a level the model lacks, such as `xhigh` on Sonnet 4.6) or from Anthropic (a model with no effort support, such as Haiku 4.5). With `drop_params` set on the call, on the deployment's `litellm_params`, or globally, LiteLLM leaves the effort out and sends the rest of the request, keeping `output_config.format` when it is set. This makes a fallback from an effort-capable model to one without it succeed.
+
+```python keep-model-ids
+# effort is dropped, the request succeeds
+litellm.completion(
+    model="anthropic/claude-haiku-4-5",
+    messages=messages,
+    output_config={"effort": "low"},
+    drop_params=True,
+)
+
+# xhigh is dropped on Sonnet 4.6, the request succeeds
+litellm.completion(
+    model="anthropic/claude-sonnet-4-6",
+    messages=messages,
+    output_config={"effort": "xhigh"},
+    drop_params=True,
+)
+```
+
+For a deployment whose model name LiteLLM does not know, set `base_model` in its `litellm_params` to the Claude model behind it. A call-level or deployment-level `drop_params` then uses that model to decide which effort levels to keep. This applies on Anthropic, Azure AI, Bedrock Invoke, and Vertex AI.
+
 ## Related Features
 
 - [Extended Thinking](/docs/reasoning_content) - Control Claude's reasoning process
