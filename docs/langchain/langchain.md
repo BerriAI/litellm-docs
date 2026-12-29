@@ -49,7 +49,7 @@ from langchain_core.prompts import (
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
 os.environ['ANTHROPIC_API_KEY'] = ""
-chat = ChatLiteLLM(model="{{anthropic}}", temperature=0.3)
+chat = ChatLiteLLM(model="{{anthropic}}")
 messages = [
     HumanMessage(
         content="what model are you"
@@ -211,7 +211,6 @@ os.environ['ANTHROPIC_API_KEY'] = "sk-ant-your-key-here"
 
 chat = ChatOpenAI(
     model="{{anthropic}}",
-    temperature=0.7,
     extra_body={
         "metadata": {
             "tags": ["research", "analysis", "claude-model"]

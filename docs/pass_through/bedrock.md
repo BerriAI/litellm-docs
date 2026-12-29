@@ -156,7 +156,6 @@ curl -X POST 'http://0.0.0.0:4000/bedrock/model/my-claude-model/converse' \
         }
     ],
     "inferenceConfig": {
-        "temperature": 0.5,
         "maxTokens": 100
     }
 }'
@@ -178,7 +177,6 @@ curl -X POST 'http://0.0.0.0:4000/bedrock/model/my-claude-model/converse-stream'
         }
     ],
     "inferenceConfig": {
-        "temperature": 0.7,
         "maxTokens": 200
     }
 }'
