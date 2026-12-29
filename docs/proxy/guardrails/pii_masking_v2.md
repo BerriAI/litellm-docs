@@ -308,6 +308,23 @@ guardrails:
 
 Set it below your analyzer deployment's request body limit, leaving headroom for the rest of the analyze payload (entities list, ad-hoc recognizers).
 
+### Concurrent Presidio calls
+
+By default each proxy worker sends a Presidio guardrail's analyzer and anonymizer calls one at a time, so a short request can wait behind another request's long scan. Set `presidio_concurrent_calls: true` to send them at the same time:
+
+```yaml
+guardrails:
+  - guardrail_name: "presidio-pii"
+    litellm_params:
+      guardrail: presidio
+      mode: "pre_call"
+      presidio_concurrent_calls: true  # optional, default false
+```
+
+- Calls now wait at Presidio instead of in the proxy, and that wait counts toward the guardrail's `timeout`. Under a burst, a slow analyzer can time out calls that would have waited in line before, so raise `timeout` or add analyzer capacity when you turn this on.
+- A timed-out scan in `logging_only` mode logs the unmasked text, and a timed-out scan of a streamed response sends the unmasked chunks. Leave the setting off if those must stay masked under load.
+- Each worker sends up to 100 calls per guardrail at once.
+
 ### Supported Entity Types
 
 LiteLLM Supports all Presidio entity types. See the complete list of presidio entity types [here](https://microsoft.github.io/presidio/supported_entities/).
