@@ -269,6 +269,7 @@ Use `accepted_issuers` when an MCP server takes tokens from an identity provider
 * Set `auth_type` to `true_passthrough` or `oauth_delegate`.
 * Set at least one `accepted_audiences` value.
 * Use a proxy admin key for the API. Other users can't set or see the token check fields.
+* If you run more than one proxy instance, upgrade all of them first. An older version ignores these fields on a server saved through the API, and forwards every token.
 
 #### Set the issuers
 
