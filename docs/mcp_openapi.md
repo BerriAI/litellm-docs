@@ -67,6 +67,8 @@ general_settings:
 
 For details on host matching and precedence, see [config settings](./proxy/config_settings.md#litellm_settings---reference).
 
+<SinceVersion v="1.112.9" /> When `user_url_validation` is enabled, OpenAPI tool HTTP requests also validate destination URLs against the same SSRF rules and only follow redirects that stay on the starting origin.
+
 Once tools are loaded, you'll see them in the Tool Configuration section:
 
 <Image
@@ -113,7 +115,7 @@ curl -X POST http://localhost:4000/v1/mcp/server \
   -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "name": "petstore_mcp",
+    "server_name": "petstore_mcp",
     "url": "https://petstore.swagger.io/v2",
     "spec_path": "/path/to/openapi.json",
     "tool_name_to_display_name": {

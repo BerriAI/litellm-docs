@@ -22,13 +22,13 @@
  */
 export const announcements = [
   {
-    id: 'devin_workshop_2026_12_11',
-    // Ends when the workshop ends: 11 December 2026, 12:00 PM PT (UTC-8).
-    expiresAt: '2026-12-11T20:00:00Z',
+    id: 'artifacts_workshop_2026_12_16',
+    // Ends when the workshop ends: 16 December 2026, 1:00 PM PT (UTC-8).
+    expiresAt: '2026-12-16T21:00:00Z',
     html:
-      '<a class="announcement-link" href="https://www.crowdcast.io/c/vnwm4wwgkey4" target="_blank" rel="noopener noreferrer">' +
-      '<strong>Seats are filling up for our free Moyai workshop.</strong> ' +
-      'Live on Crowdcast, Friday, Dec 11 at 11:00 AM PT. Grab your free spot &rarr;</a>',
+      '<a class="announcement-link" href="https://www.crowdcast.io/c/94g282zoqseg" target="_blank" rel="noopener noreferrer">' +
+      '<strong>Live today: the LiteLLM Artifacts workshop.</strong> ' +
+      'Free on Crowdcast at 12:00 PM PT. Save your spot &rarr;</a>',
   },
   {
     id: 'decisions_api_2026_10',

@@ -118,6 +118,9 @@ jobs:
           node-version: 24
       - run: npm run test:writing
       - run: node scripts/check-writing-style.js docs blog release_notes
+      - name: Reject credentials in src and static
+        if: ${{ !cancelled() }}
+        run: node scripts/check-writing-style.js --credentials-only src static
   structure:
     runs-on: ubuntu-latest
     steps:
@@ -125,7 +128,7 @@ jobs:
       - name: Check for retired master-key prefix
         run: |
           status=0
-          git grep -nI -F -- "sk-12""34" || status=$?
+          git grep -nI -F -o -- "sk-12""34" || status=$?
           if [ "$status" -eq 0 ]; then
             echo "Retired master-key prefix found"
             exit 1
@@ -140,6 +143,7 @@ jobs:
       - run: python3 scripts/test_docs_models.py
       - run: python3 scripts/test_check_docs_version_note.py
       - run: python3 scripts/test_check_docs_author_person.py
+      - run: python3 scripts/test_check_docs_example_pii.py
       - run: python3 scripts/test_lens_cli_dataset.py
       - run: python3 scripts/check-docs.py docs
       - name: Require a version badge on new pages and config settings
@@ -150,3 +154,9 @@ jobs:
           git fetch --no-tags --depth=1 origin "$BASE_SHA"
           python3 scripts/check-docs.py docs --base="$BASE_SHA" --only=version-missing
       - run: python3 scripts/check-docs.py blog release_notes --only=card-missing,card-too-long,author-person
+      - name: Reject real email addresses, phone numbers and keys added to examples
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: |
+          base_sha="$(git cat-file -p HEAD | awk '/^parent /{print $2; exit}')"
+          git fetch --no-tags --depth=1 origin "$base_sha"
+          python3 scripts/check-docs.py docs blog release_notes src static --base="$base_sha" --only=example-pii

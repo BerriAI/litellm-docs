@@ -6,10 +6,28 @@ import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import NavigationCards from '@site/src/components/NavigationCards';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # Run the proxy with litellm CLI
 
 Install LiteLLM as a Python package and start the proxy with the `litellm` command. To run it in a container instead, see [Quickstart (Docker)](./docker_quick_start).
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'Starter proxy_config.yaml',
+      path: 'litellm/proxy/proxy_config.yaml',
+      description: 'Inspect a reference proxy configuration file directly in the repository.',
+      href: 'https://github.com/BerriAI/litellm/blob/main/litellm/proxy/proxy_config.yaml',
+    },
+    {
+      title: 'Quickstart Docker Compose',
+      path: 'docker-compose.quickstart.yml',
+      description: 'View the containerized proxy and PostgreSQL quickstart stack on GitHub.',
+      href: 'https://github.com/BerriAI/litellm/blob/main/litellm/deploy/docker/docker-compose.quickstart.yml',
+    },
+  ]}
+/>
 
 :::tip Looking for the `lite` command?
 

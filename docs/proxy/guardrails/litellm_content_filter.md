@@ -55,7 +55,7 @@ After creating the guardrail, navigate to "Test Playground" to test it. Select t
 
 Test examples:
 - **Blocked keyword test**: Entering "hi blue" will trigger the block since we set "blue" as a blocked keyword
-- **Pattern detection test**: Entering "Hi ishaan@berri.ai" will trigger the email pattern detector
+- **Pattern detection test**: Entering "Hi bob@example.com" will trigger the email pattern detector
 
 <Image img={require('../../../img/add_guard5.gif')} alt="Test guardrail in playground" />
 

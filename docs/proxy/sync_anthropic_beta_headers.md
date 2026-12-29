@@ -124,5 +124,5 @@ curl -X DELETE "https://your-proxy-url/schedule/anthropic_beta_headers_reload" \
 
 ## Related
 
-- [Model Cost Map Sync](./sync_models_github.md) - Auto-sync model pricing data
+- [Keep Model Prices Up to Date](./keep_prices_up_to_date.md) - Auto-sync model pricing data
 - [Anthropic Beta Headers](../providers/anthropic.md) - Using Anthropic beta features

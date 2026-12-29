@@ -46,12 +46,10 @@ curl "http://localhost:4000/v1/agents" \
 
 Response:
 ```json title="Response" showLineNumbers
-{
-  "agents": [
-    {"agent_id": "agent-123", "name": "Support Agent"},
-    {"agent_id": "agent-456", "name": "Sales Agent"}
-  ]
-}
+[
+  {"agent_id": "agent-123", "agent_name": "Support Agent"},
+  {"agent_id": "agent-456", "agent_name": "Sales Agent"}
+]
 ```
 
 </TabItem>

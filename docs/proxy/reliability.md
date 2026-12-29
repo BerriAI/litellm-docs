@@ -357,7 +357,7 @@ litellm_settings:
   fallbacks: [{"zephyr-beta": ["{{openai_small}}"]}] 
 ```
 
-**Covers all errors (429, 500, etc.)**
+**Covers all errors (429, 500, etc.)** with the caveat that a file, batch, video, character, or container create which the provider may already have is never retried, and file and batch creates will never fall back to another model group. See [Creates that time out are sent once](#creates-that-time-out-are-sent-once).
 
 **Set via config**
 ```yaml
@@ -392,6 +392,22 @@ router_settings:
   allowed_fails: 3 # cooldown a deployment once it fails more than 3 calls within cooldown_time
   cooldown_time: 30 # (in seconds) how long a deployment stays in cooldown
 ```
+
+### Creates that time out are sent once
+
+<SinceVersion v="1.113.0" />
+
+Sending a chat completion twice will cost you a second answer. Sending a create twice, however, could result in two billed copies at the provider. So if a create fails in a way that would mean the provider may already have it, LiteLLM will just send it once. That covers `POST /v1/files` and `POST /v1/batches`, plus video creates on `POST /v1/videos` and its remix, edit, extension, and character paths, and `POST /v1/containers` <SinceVersion v="1.116.0" /> (first in `v1.116.0-rc.1`). All other creates (including image generation) are still retried after a timeout. For one of these creates LiteLLM will skip `num_retries`, `retry_policy`, the [order-based fallback](./load_balancing.md#how-order-based-fallback-works) to the next `order`, and [weighted failover](../routing.md#weighted-failover). A video or container create will also skip `fallbacks`. File and batch creates will never fall back to another model group at all.
+
+The provider may already have created the item when LiteLLM timed out waiting for a response, when the connection dropped after the request was sent out, or when the provider returned a 504 without `x-should-retry: true`, or a 408 or 5xx with `x-should-retry: false`. If the provider returns a 200 for a file or batch create and LiteLLM can't parse it then it will still send it again with no header or note. LiteLLM will still retry and fall back as normal when the failure doesn't suggest that the provider made the create (e.g. refused connection, connect timeout, 429, 500, 502, or 503). On OpenAI and Azure the deployment will only re-send a file or batch create with `max_retries` if the failure was one that never reached the provider (e.g. refused connection, connect timeout) or if the response contains `x-should-retry: true` or, in the absence of that header, a 408, 409, 429, or 5xx other than 504.
+
+With `enable_loadbalancing_on_batch_endpoints` on, a batch file whose rows name a model group is uploaded to every healthy deployment at the group's lowest `order`. Once any one of them has made the file the router won't send the upload to the group again even if another deployment answers 429.
+
+The proxy returns the error with an `x-should-retry: false` header (which the OpenAI SDKs interpret as "do not retry") and then adds a note to `error.message` that the provider may have already created it. LiteLLM never got the new object's id back so you need to check whether the first create actually went through before you send it again. [Creates that may already exist](./error_reference.md#creates-that-may-already-exist) has a list of each note and where to look.
+
+LiteLLM can't stop your own client sending the create again. The OpenAI SDKs will resend a request where their own timeout expires before the proxy has a chance to respond and will also resend one that gets a 504 without the header from a load balancer in front of the proxy. So either give the client a longer timeout than the proxy has, or set `max_retries=0` on the client for creates.
+
+In the Python SDK the `litellm.Router`, `litellm.acreate_file`, and `litellm.acreate_batch` on OpenAI and Azure all send a create once in the same way, with only the proxy adding the header and the note.
 
 ### Fallback to Specific Model ID
 
