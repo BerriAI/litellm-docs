@@ -12,6 +12,8 @@ const GA4_EVENTS = new Set([
   'enterprise_request_accepted',
 ]);
 
+const GA4_DESTINATIONS = ['G-K7K215ZVNC', 'G-G3LG9H6J6B'];
+
 // Direct Google Ads conversion labels (AW-18664912132).
 const GOOGLE_ADS_CONVERSIONS = {
   docs_install_copied: 'AW-18664912132/F5xpCOGfgdgdEITqj8RF',
@@ -30,7 +32,7 @@ function ga4Params(props) {
 
 // PostHog and gtag are loaded in production only (posthog-docusaurus and the
 // classic preset's gtag); this is a no-op in dev and when a blocker removes
-// them. gtag sends each event to every configured GA4 property.
+// them. GA4 events are scoped to GA4_DESTINATIONS so they do not route to AW-.
 export function track(event, props = {}) {
   if (typeof window === 'undefined') return;
   const payload = {path: window.location.pathname, ...props};
@@ -49,7 +51,10 @@ export function track(event, props = {}) {
   }
   if (!GA4_EVENTS.has(event)) return;
   try {
-    window.gtag?.('event', event, ga4Params(payload));
+    window.gtag?.('event', event, {
+      ...ga4Params(payload),
+      send_to: GA4_DESTINATIONS,
+    });
   } catch {
     // analytics must never break the page
   }
