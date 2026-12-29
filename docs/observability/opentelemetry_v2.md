@@ -665,6 +665,7 @@ Response, usage, cost, identity:
 |---|---|
 | `gen_ai.response.id`, `gen_ai.response.model` | on success |
 | `gen_ai.response.finish_reasons` | on success (string array) |
+| `gen_ai.response.cached` | `true` when the reply came from the LiteLLM response cache; not set on a cache miss |
 | `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens` | on success |
 | `gen_ai.input.messages`, `gen_ai.output.messages` | content capture on |
 | `gen_ai.system_instructions` | content capture on, when a system prompt is present |
