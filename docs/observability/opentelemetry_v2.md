@@ -693,7 +693,25 @@ Status and errors:
 
 **MCP tool-call span**: `gen_ai.operation.name=execute_tool`, `mcp.method.name`, `mcp.session.id`, `gen_ai.tool.name`, `litellm.mcp.server.name`, `litellm.call_id`, `litellm.cost.total`. `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result` are gated by the same content-capture setting as prompt content.
 
-**Root HTTP server span**: the HTTP semconv keys `http.request.method`, `http.route`, `http.response.status_code`, `url.path`, stamped by the FastAPI instrumentation (not by any of LiteLLM's mappers). It also carries the [request identity](#request-identity-on-every-span) attributes and any `spend_logs_metadata` keys you list in [`server_span_metadata_keys`](#spend-logs-metadata-on-the-server-span).
+**Root HTTP server span**: the HTTP semconv keys `http.method`, `http.route`, `http.status_code`, `http.target`, stamped by the FastAPI instrumentation (not by any of LiteLLM's mappers). To get the current OpenTelemetry names instead, set [`OTEL_SEMCONV_STABILITY_OPT_IN=http`](#http-attribute-names). The span also carries the [request identity](#request-identity-on-every-span) attributes and any `spend_logs_metadata` keys you list in [`server_span_metadata_keys`](#spend-logs-metadata-on-the-server-span).
+
+#### HTTP attribute names on the server span {#http-attribute-names}
+
+The FastAPI instrumentation uses the older OpenTelemetry HTTP names by default. Set this variable on the proxy and restart it to switch the server span to the current names:
+
+```shell
+OTEL_SEMCONV_STABILITY_OPT_IN=http
+```
+
+| Default | With `OTEL_SEMCONV_STABILITY_OPT_IN=http` |
+|---|---|
+| `http.method` | `http.request.method` |
+| `http.status_code` | `http.response.status_code` |
+| `http.target` | `url.path` |
+| `http.scheme` | `url.scheme` |
+| `http.route` | `http.route` |
+
+The new names replace the old ones, so update any query that reads the old names when you set it. The variable takes a comma-separated list, so add `http` to any value you already set.
 
 #### Which guardrails ran {#which-guardrails-ran}
 
@@ -1316,6 +1334,7 @@ All values are environment variables. Boolean flags accept `true`/`false`.
 | `OTEL_ENVIRONMENT_NAME` | none | `deployment.environment` resource attribute (e.g. `production`). |
 | `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` | `no_content` | Prompt/response capture: `no_content`, `span_only`, `event_only`, `span_and_event`. |
 | `OTEL_PYTHON_FASTAPI_EXCLUDED_URLS` | health/metrics/UI routes | Comma-separated paths to exclude from tracing (substring match). Set to `""` to trace everything. |
+| `OTEL_SEMCONV_STABILITY_OPT_IN` | none | Set to `http` to put the current HTTP names, such as `http.response.status_code`, on the server span. See [HTTP attribute names](#http-attribute-names). |
 | `LITELLM_OTEL_INTEGRATION_ENABLE_METRICS` | `false` | Also emit the GenAI client metrics (duration, token usage, cost, streaming timings). See [Metrics](#metrics). |
 | `OTEL_METRIC_EXPORT_INTERVAL` | `5000` | How often metrics are exported, in milliseconds. See [How often metrics are exported](#how-often-metrics-are-exported). |
 | `LITELLM_OTEL_LEGACY_COMPAT` | `true` | Also emit attributes under the older Traceloop key names. See [Attribute conventions](#attribute-conventions). |
