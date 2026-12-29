@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # MCP OAuth Passthrough
 
 Some MCP servers run their own OAuth issuer and expect the client (Claude Code, Cursor, ChatGPT, etc.) to authenticate directly against it. For those servers LiteLLM can let the client's own upstream token flow through instead of minting, storing, or refreshing anything itself.
@@ -225,7 +228,9 @@ Because admission runs, the full LiteLLM permission model applies on top of what
 
 ## Validating forwarded token audiences and scopes {#validating-forwarded-token-audiences-and-scopes}
 
-By default, `true_passthrough` and `oauth_delegate` forward opaque and JWT bearer tokens without inspecting them. To verify forwarded JWTs at the LiteLLM proxy before calling an upstream MCP server, set `accepted_audiences` (and optionally scope checks) on the server in `config.yaml`, along with `JWT_PUBLIC_KEY_URL` and `JWT_ISSUER` in the proxy environment.
+By default, `true_passthrough` and `oauth_delegate` forward opaque and JWT bearer tokens without inspecting them. To verify forwarded JWTs at the LiteLLM proxy before calling an upstream MCP server, set `accepted_audiences` (and optionally scope checks) on the server. You can set these fields in `config.yaml`, or through `POST` and `PUT /v1/mcp/server` <SinceVersion v="1.118.0" />.
+
+LiteLLM checks each token against the issuers it trusts for the whole proxy: `JWT_ISSUER` and `JWT_PUBLIC_KEY_URL` in the proxy environment, or `litellm_jwtauth.issuers`. To trust different issuers on one server, [set `accepted_issuers`](#accepted-issuers).
 
 ```yaml title="config.yaml" showLineNumbers
 mcp_servers:
@@ -245,12 +250,86 @@ mcp_servers:
 
 | Field | Required | Description |
 |-------|----------|-------------|
-| `accepted_audiences` | Required to enable checks | List of allowed `aud` values. LiteLLM verifies the JWT signature, `iss`, `exp`, and `aud` via `JWT_PUBLIC_KEY_URL` and `JWT_ISSUER`. |
+| `accepted_audiences` | Required to enable checks | List of allowed `aud` values. LiteLLM verifies the JWT signature, `iss`, `exp`, and `aud`. |
+| `accepted_issuers` | No | <SinceVersion v="1.118.0" /> The only issuers this server accepts tokens from. Requires `accepted_audiences`. See [Choose the issuers for one server](#accepted-issuers). |
 | `accepted_scopes` | No | Any-of scope check; the token must carry at least one listed scope. Requires `accepted_audiences`. |
 | `required_scopes` | No | All-of scope check; the token must carry every listed scope. Requires `accepted_audiences`. |
 | `scopes_jwt_field` | No | Custom claim name or dotted path for scope lookup (for example `roles` or `https://example.com/roles`). Defaults to `scope` and `scp`. |
 
 When checks are configured on a server, LiteLLM rejects missing, malformed, expired, or wrong-audience tokens with HTTP `401` and rejects tokens missing required or accepted scopes with HTTP `403` (including `WWW-Authenticate: Bearer error="insufficient_scope"`) without calling the upstream server. Servers that omit `accepted_audiences` keep existing opaque-token passthrough behavior.
+
+### Choose the issuers for one server {#accepted-issuers}
+
+<SinceVersion v="1.118.0" />
+
+Use `accepted_issuers` when an MCP server takes tokens from an identity provider that the rest of your proxy doesn't use, such as a partner's. LiteLLM then forwards only tokens from the issuers you list. It refuses every other token with HTTP `401`, including tokens from your proxy-wide issuers.
+
+#### Before you begin
+
+* Set `auth_type` to `true_passthrough` or `oauth_delegate`.
+* Set at least one `accepted_audiences` value.
+* Use a proxy admin key for the API. Other users can't set or see the token check fields.
+
+#### Set the issuers
+
+<Tabs>
+<TabItem value="config" label="config.yaml">
+
+```yaml title="config.yaml" showLineNumbers
+mcp_servers:
+  billing:
+    url: "https://mcp.example.com/billing"
+    auth_type: oauth_delegate
+    accepted_audiences:
+      - "api://billing-mcp"
+    accepted_issuers:
+      - issuer: "https://partner-idp.example.com"
+        jwks_url: "https://partner-idp.example.com/keys"
+```
+
+</TabItem>
+<TabItem value="api" label="API">
+
+```bash
+curl -X POST "$LITELLM_PROXY_URL/v1/mcp/server" \
+  -H "Authorization: Bearer $LITELLM_ADMIN_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "server_name": "billing",
+    "url": "https://mcp.example.com/billing",
+    "transport": "http",
+    "auth_type": "oauth_delegate",
+    "accepted_audiences": ["api://billing-mcp"],
+    "accepted_issuers": [
+      {
+        "issuer": "https://partner-idp.example.com",
+        "jwks_url": "https://partner-idp.example.com/keys"
+      }
+    ]
+  }'
+```
+
+To change the list later, send the full new list to `PUT /v1/mcp/server` with the `server_id`.
+
+</TabItem>
+</Tabs>
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `issuer` | Yes | The exact `iss` value in the token, including any trailing slash. |
+| `jwks_url` | No | Where LiteLLM reads the issuer's public keys. If you leave it out, LiteLLM uses the `jwks_url` of the same issuer in `litellm_jwtauth.issuers`, then the issuer's OpenID Connect discovery document. An issuer that isn't an HTTP or HTTPS URL needs a `jwks_url`. |
+
+Listing an issuer here doesn't let its users sign in to LiteLLM. If you set `litellm_jwtauth.custom_validate`, it also runs on these tokens.
+
+:::warning[Removing the last issuer]
+
+If you clear `accepted_issuers`, the server goes back to your proxy-wide issuers. It doesn't refuse every token.
+
+:::
+
+#### If the issuer is down
+
+LiteLLM can't check a token when it can't read the issuer's keys, so it doesn't forward the token. `GET /mcp-rest/tools/list` returns HTTP `503`. On `/mcp`, a tool list fails with `Every MCP server in scope failed` and a tool call fails with `Tool <name> not found`. Servers that use other issuers keep working, and the proxy log names the server and the cause. After the issuer is back, calls can fail for up to 30 more seconds.
 
 ## Team attribution on passthrough servers {#team-attribution-on-passthrough-servers}
 
