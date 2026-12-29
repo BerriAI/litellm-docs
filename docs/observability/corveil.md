@@ -5,6 +5,8 @@ description: "Send each conversation that passes through the LiteLLM AI Gateway 
 ---
 # Corveil
 
+<SinceVersion v="1.117.0" />
+
 LiteLLM can send the conversations your proxy handles to [Corveil](https://corveil.com). The callback groups requests into conversations by LiteLLM's session id, and once a conversation has been quiet for a while it uploads the transcript. Corveil turns each one into an agent session in your workspace. Requests still go straight to your providers, and the callback only reads a copy of each log after the response is sent.
 
 ## Overview
@@ -55,7 +57,7 @@ You can enable the callback from the admin UI instead of `config.yaml`. Your dep
 |----------|----------|---------|-------------|
 | `CORVEIL_API_KEY` | Yes, unless every person is in `CORVEIL_KEYS_BY_EMAIL` | | Corveil API key. Conversations are credited to its owner. Without it, only conversations from people listed in `CORVEIL_KEYS_BY_EMAIL` are sent |
 | `CORVEIL_URL` | No | `https://corveil.io` | Corveil endpoint |
-| `CORVEIL_KEYS_BY_EMAIL` | No | | JSON object of email to Corveil key, such as `{"alice@acme.com": "sk-citadel-..."}`. A conversation made with a LiteLLM virtual key whose user email is listed is sent with that person's own key. Emails match in any case |
+| `CORVEIL_KEYS_BY_EMAIL` | No | | JSON object of email to Corveil key, such as `{"alice@example.com": "sk-citadel-..."}`. A conversation made with a LiteLLM virtual key whose user email is listed is sent with that person's own key. Emails match in any case |
 | `CORVEIL_SESSION_IDLE_SECONDS` | No | `900` | Seconds a conversation must be quiet before it is sent |
 | `CORVEIL_MIN_USER_TURNS` | No | `2` | Conversations with fewer messages in the `user` role are not sent. Tool results that a client sends as `user` messages, as Claude Code does, count too. When a session continues after it was sent, only the messages in its new part count (see [below](#a-session-that-continues-after-it-was-sent)) |
 | `CORVEIL_TEAMS` | No | | Comma-separated LiteLLM team ids or aliases. When set, only their traffic is sent |
@@ -142,7 +144,7 @@ curl -s http://0.0.0.0:4000/v1/chat/completions \
 Within 75 seconds of the last request (60 seconds of quiet, then the next check; the callback checks for quiet conversations every quarter of the idle period, at least every 5 and at most every 60 seconds), the proxy logs a line like this, and nothing leaves your network:
 
 ```log
-corveil: dry run, would send conversation 7f3c...-9b1e04d27a6c (LiteLLM user alice@acme.com): 4 turns, 48210 tokens, cost $0.3127 as LiteLLM reports it, 8312 bytes gzipped, {...}
+corveil: dry run, would send conversation 7f3c...-9b1e04d27a6c (LiteLLM user alice@example.com): 4 turns, 48210 tokens, cost $0.3127 as LiteLLM reports it, 8312 bytes gzipped, {...}
 ```
 
 A request without a session id logs `corveil: requests that name no session are not sent to Corveil` instead, and a conversation with fewer than `CORVEIL_MIN_USER_TURNS` user messages logs nothing.
