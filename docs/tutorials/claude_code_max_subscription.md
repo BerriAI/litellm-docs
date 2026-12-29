@@ -68,7 +68,7 @@ A proxy admin can also require each developer to connect their own Claude Code c
 
 As a proxy admin, open **Models + Endpoints** > **LLM Credentials**, add a credential for Anthropic, and choose **Claude Code per user**. The name can only contain letters, digits, underscores, and hyphens, and the credential holds no API key or other values.
 
-Each developer signs in to the dashboard as an internal user, finds the credential under **Your connections**, and clicks **Connect**. The connection token is shown once. The same call through the API is `POST /credentials/{credential_name}/user_connection` with the developer's virtual key and no body; it returns `connection_token` and `base_path`.
+Each developer signs in to the dashboard with their own LiteLLM user account, finds the credential under **Your connections**, and clicks **Connect**. The connection token is shown once. Internal users can connect, and from `v1.117.0` so can proxy admins and org admins signed in as themselves. The master key, the UI username and password login, and view-only roles get HTTP 403, since they are not one person's account. The same call through the API is `POST /credentials/{credential_name}/user_connection` with the developer's virtual key and no body; it returns `connection_token` and `base_path`.
 
 Sign in with `claude auth login`, remove any API key, auth token, and `apiKeyHelper` overrides, then point Claude Code at the credential's route with both headers on separate lines. For a credential named `personal`:
 
