@@ -863,7 +863,7 @@ docker compose up
 
 <TabItem value="continue-dev" label="ContinueDev">
 
-Continue-Dev brings ChatGPT to VSCode. See how to [install it here](https://continue.dev/docs/quickstart).
+Continue-Dev brings ChatGPT to VSCode. See how to [install it here](https://docs.continue.dev/quickstart).
 
 In the [config.py](https://continue.dev/docs/reference/Models/openai) set this as your default model.
 ```python

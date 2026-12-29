@@ -8,7 +8,7 @@ import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
 # Github
-https://github.com/marketplace/models
+https://github.com/marketplace?category=github-models
 
 :::tip
 

@@ -104,6 +104,6 @@ uv run --no-project python main.py
 
 ## Related Resources
 
-- [Claude Agent SDK Documentation](https://github.com/anthropics/anthropic-agent-sdk)
+- [Claude Agent SDK Documentation](https://github.com/anthropics/claude-agent-sdk-python)
 - [LiteLLM Proxy Quick Start](../proxy/quick_start)
 - [Complete Cookbook Example](https://github.com/BerriAI/litellm/tree/89a6b5fbb26b632ef0faf633b0d3cf317d73deaa/cookbook/anthropic_agent_sdk)
