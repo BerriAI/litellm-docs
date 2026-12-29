@@ -67,7 +67,9 @@ curl -L -X POST 'http://0.0.0.0:4000/v1/indexes' \
 
 This is a virtual index. Every call on `/azure_ai/indexes/dall-e-4/...` reaches the Azure index `real-index-name-2`, so developers call the virtual name. Responses such as `@odata.context` still name `real-index-name-2`.
 
-Available from v1.117.0. On earlier versions the proxy sent the virtual name to Azure, so these calls reached an Azure index named `dall-e-4`.
+<SinceVersion v="1.117.0" />
+
+On earlier versions the proxy sent the virtual name to Azure, so these calls reached an Azure index named `dall-e-4`.
 
 :::info Upgrading from an earlier version
 
