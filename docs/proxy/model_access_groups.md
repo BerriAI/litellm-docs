@@ -265,7 +265,7 @@ A team admin can add a team model to an access group through `model_info.access_
 :::warning[Database Models Only]
 Access group management APIs only work with models stored in the database (added via `/model/new`). 
 
-Models defined in `config.yaml` cannot be managed through these APIs and must be configured directly in the config file.
+Models defined in `config.yaml` cannot be managed through these APIs and must be configured directly in the config file. Admins can still [list the groups they belong to](#groups-defined-in-configyaml).
 :::
 
 Use the access group management endpoints to dynamically create, update, and delete access groups without restarting the proxy.
@@ -344,8 +344,11 @@ curl -X GET 'http://localhost:4000/access_group/production-models/info' \
 ```json showLineNumbers title="Response"
 {
   "access_group": "production-models",
-  "model_names": ["{{openai_large}}", "{{anthropic}}"],
-  "deployment_count": 2
+  "model_names": ["{{anthropic}}", "{{openai_large}}"],
+  "deployment_count": 2,
+  "budget_writable": true,
+  "spend": 0.0,
+  "budget": null
 }
 ```
 
@@ -415,6 +418,31 @@ curl -X PUT 'http://localhost:4000/access_group/production-models/update' \
 ```
 
 The API key from Step 4 now automatically has access to `{{gemini_flash}}` without any changes to the key itself.
+
+### Groups defined in config.yaml
+
+`GET /access_group/list` and `GET /access_group/{access_group}/info` read only models stored in the database by default, so a group whose models are all in `config.yaml` is left out of the list and returns 404 from `/info`. Add `?scope=expand` to either call to include the deployments from `config.yaml`, merged with the stored ones.
+
+```bash showLineNumbers title="Get a Group Defined in config.yaml"
+curl -X GET 'http://localhost:4000/access_group/late-group/info?scope=expand' \
+  -H "Authorization: Bearer $LITELLM_API_KEY"
+```
+
+**Response:**
+```json showLineNumbers title="Response"
+{
+  "access_group": "late-group",
+  "model_names": ["z-model-56", "z-model-57", "z-model-58", "z-model-59", "z-model-60"],
+  "deployment_count": 5,
+  "budget_writable": false,
+  "spend": 0.0,
+  "budget": null
+}
+```
+
+Only proxy admins and view-only admins get the `config.yaml` deployments. Any other caller gets stored models only. Any other `scope` value returns 400 with `Invalid scope parameter. Only 'expand' is currently supported. Received: <value>`.
+
+With `scope=expand`, `budget_writable` is `false` when the group has no stored model. Such a group [cannot take a budget](model_access_group_budgets.md#1-put-a-model-in-an-access-group).
 
 ### Budgets
 

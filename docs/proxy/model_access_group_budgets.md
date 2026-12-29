@@ -17,6 +17,12 @@ This is the budget to reach for when the spend you care about belongs to the mod
 
 Add `model_info.access_groups` to a deployment, either in `config.yaml` or through `/model/new`.
 
+:::warning
+
+The budget calls need at least one model in the group that is stored in the database, added through `POST /model/new` or the dashboard. For a group defined only in `config.yaml`, they return 404 with `Access group 'premium' not found`.
+
+:::
+
 <Tabs>
 
 <TabItem value="config" label="config.yaml">
@@ -70,6 +76,8 @@ curl -X PUT 'http://0.0.0.0:4000/access_group/premium/budget' \
 | `budget_id` | string | No | Link an existing budget instead of creating one |
 
 At least one of these is required. The call is idempotent, so sending it again replaces the group's budget rather than stacking a second one.
+
+In the dashboard, the **Model Access Group Budgets** tab lists groups defined in `config.yaml` for proxy admins too. **Set budget** and **Clear budget** are turned off for a group that has no stored model.
 
 ### 3. Grant a key the group
 
