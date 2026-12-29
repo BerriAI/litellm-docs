@@ -139,11 +139,13 @@ If you raise the anomaly baseline (`spend_anomaly_baseline_days`), the spend cap
 
 #### Spend log listings by user or team
 
-Spend log listings filtered by user or team (`/spend/logs/v2`, `/spend/logs/ui` and `/team/spend/by_user`) get slower when their date range reaches deleted days. Spend logs have no index on user or team, so LiteLLM normally reads the daily usage rows to find which keys the user or team used, then fetches only those keys' logs through an index. Once the daily rows are deleted, that list of keys can miss keys that were deleted since, and their logs would disappear from the listing. LiteLLM then skips the shortcut and reads every log in the date range. The listing stays complete, but on a very large spend log table it can take much longer, and it answers 503 if it passes the 30 second read timeout.
+Spend log listings filtered by user or team (`/spend/logs/v2`, `/spend/logs/ui` and `/team/spend/by_user`) get slower when their date range reaches deleted days. Spend logs have no index on user or team, so LiteLLM normally reads the daily usage rows to find which keys the user or team used, then fetches only those keys' logs through an index. Once the daily rows are deleted, that list of keys can miss keys that were deleted since, and their logs would disappear from the listing. LiteLLM then skips the shortcut and reads every log in the date range. The listing stays complete, but it takes longer, and it answers 503 if it passes the 30 second read timeout.
 
-Using the same period for spend logs and daily usage does not avoid this. LiteLLM checks one day before the start of the range, so with both set to `30d`, a listing of the last 30 days still reaches a deleted day and reads all 30 days of logs. Keep daily usage a few days longer than spend logs instead:
+The cost depends on how many logs the range holds and on whether Postgres has them in memory. In a test with 6 million logs over 30 days (200,000 a day, 11 GB without stored prompts), listing one typical user's last 30 days took 3.6 seconds instead of 0.07 with the table in memory. Read from a disk at about 120 MB/s, it took about 100 seconds instead of 5, which is past the timeout. Short ranges are not affected: with a period of `30d`, the Logs page presets, which go up to 7 days, stay fast.
 
-| Spend log period | Daily usage period | Listing the last 30 days | Listing the last 90 days |
+Using the same period for spend logs and daily usage does not avoid this. LiteLLM checks one day before the start of the range, so with both set to `30d`, a listing that starts 30 days ago still reaches a deleted day and reads all 30 days of logs. Keep daily usage a few days longer than spend logs instead:
+
+| Spend log period | Daily usage period | From 30 days ago | From 90 days ago |
 | --- | --- | --- | --- |
 | `30d` | `30d` | Slower | Slower |
 | `30d` | `35d` | Normal speed | Slower |
