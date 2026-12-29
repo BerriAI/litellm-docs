@@ -177,3 +177,21 @@ model_list:
       api_key: "" 
       supports_system_message: False # KEY CHANGE
 ```
+
+### Jarbird
+
+[Jarbird](https://jarbird.com) is an OpenRouter-compatible router. Use the `openai/` prefix with `api_base` set to `https://jarbird.com/api/v1`.
+
+```python
+import os
+from litellm import completion
+
+response = completion(
+    model="openai/anthropic/claude-sonnet-5.6",
+    api_base="https://jarbird.com/api/v1",
+    api_key=os.environ["JARBIRD_API_KEY"],
+    messages=[{"role": "user", "content": "hello"}],
+    # optional, pins sensitive calls to OpenRouter: https://jarbird.com/safety/
+    extra_body={"provider": {"zdr": True}},
+)
+```
