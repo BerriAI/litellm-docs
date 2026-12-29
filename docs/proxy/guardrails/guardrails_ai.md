@@ -9,11 +9,11 @@ import TabItem from '@theme/TabItem';
 
 # Guardrails AI
 
-Use Guardrails AI ([guardrailsai.com](https://www.guardrailsai.com/)) to add checks to LLM output.
+Use Guardrails AI ([guardrailsai.com](https://github.com/guardrails-ai/guardrails)) to add checks to LLM output.
 
 ## Pre-requisites
 
-- Setup Guardrails AI Server. [quick start](https://www.guardrailsai.com/docs/getting_started/guardrails_server)
+- Setup Guardrails AI Server. [quick start](https://github.com/guardrails-ai/guardrails#guardrails-server)
 
 ## Usage
 

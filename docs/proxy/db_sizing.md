@@ -52,7 +52,7 @@ See [Cloud SQL machine specifications](https://docs.cloud.google.com/sql/docs/po
 | 5K to 10K | `D16ds_v5` | 16 | 64 GiB |
 | 10K to 20K | `D32ds_v5` | 32 | 128 GiB |
 
-See [Azure compute options](https://learn.microsoft.com/en-us/azure/postgresql/compute-storage/concepts-compute). Use [Premium SSD v2](https://learn.microsoft.com/en-us/azure/postgresql/configure-maintain/concepts-storage) and [zone-redundant high availability](https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-high-availability). The built-in [PgBouncer](https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-pgbouncer) provides connection pooling on port `6432`.
+See [Azure compute options](https://learn.microsoft.com/en-us/azure/postgresql/compute-storage/concepts-compute). Use [Premium SSD v2](https://learn.microsoft.com/en-us/azure/postgresql/configure-maintain/concepts-storage) and [zone-redundant high availability](https://learn.microsoft.com/en-us/azure/postgresql/concepts-high-availability). The built-in [PgBouncer](https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-pgbouncer) provides connection pooling on port `6432`.
 
 ## Capacity planning
 

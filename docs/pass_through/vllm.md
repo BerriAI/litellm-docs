@@ -23,7 +23,7 @@ Supports **ALL** VLLM Endpoints (including streaming).
 
 ## Quick Start
 
-Let's call the VLLM [`/score` endpoint](https://vllm.readthedocs.io/en/latest/api_reference/api_reference.html)
+Let's call the VLLM [`/score` endpoint](https://docs.vllm.ai/en/latest/api/reference/score.html)
 
 1. Add a VLLM hosted model to your LiteLLM Proxy 
 

@@ -307,7 +307,7 @@ To use the passthrough API, you need a simple REST client. Copy this `milvus_res
 ```python
 """
 Simple Milvus REST API v2 Client
-Based on: https://milvus.io/api-reference/restful/v2.6.x/
+Based on: https://milvus.io/api-reference/restful/v2.6.x/About.md
 """
 
 import requests
@@ -382,7 +382,7 @@ class MilvusRESTClient:
     """
     Simple Milvus REST API v2 Client
 
-    Reference: https://milvus.io/api-reference/restful/v2.6.x/
+    Reference: https://milvus.io/api-reference/restful/v2.6.x/About.md
     """
 
     def __init__(self, uri: str, token: str, db_name: str = "default"):
