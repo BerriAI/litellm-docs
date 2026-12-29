@@ -50,19 +50,40 @@ v1 stamps team and key identity onto each span with explicit per-span code. v2 p
 
 v1 sets a successful span's status to `OK`. v2 leaves it `UNSET`, the semantic-convention default that matches the FastAPI server span, and sets `ERROR` only on a genuine error. An alert keyed on status `OK` should switch to counting non-error spans.
 
+### Cost attribute names
+
+v1 puts the cost breakdown on the LLM span as `gen_ai.cost.*`. v2 sends it as `litellm.cost.*` and never sends the old names, even with `LITELLM_OTEL_LEGACY_COMPAT=true`. A panel or alert that reads `gen_ai.cost.total_cost` goes empty without an error, so update these queries when you turn v2 on.
+
+| v1 | v2 |
+|---|---|
+| `gen_ai.cost.total_cost` | `litellm.cost.total` |
+| `gen_ai.cost.input_cost` | `litellm.cost.input` |
+| `gen_ai.cost.output_cost` | `litellm.cost.output` |
+| `gen_ai.cost.cache_read_cost` | `litellm.cost.cache_read` |
+| `gen_ai.cost.cache_creation_cost` | `litellm.cost.cache_creation` |
+| `gen_ai.cost.tool_usage_cost` | `litellm.cost.tool_usage` |
+| `gen_ai.cost.original_cost` | `litellm.cost.original` |
+| `gen_ai.cost.discount_amount` | `litellm.cost.discount_amount` |
+| `gen_ai.cost.discount_percent` | `litellm.cost.discount_percent` |
+| `gen_ai.cost.margin_fixed_amount` | `litellm.cost.margin_fixed_amount` |
+| `gen_ai.cost.margin_percent` | `litellm.cost.margin_percent` |
+| `gen_ai.cost.margin_total_amount` | `litellm.cost.margin_total_amount` |
+
+Any other `gen_ai.cost.*` key, such as `gen_ai.cost.reasoning_cost`, has no `litellm.cost.*` replacement on the v2 LLM span.
+
 ### More than one collector
 
 v1 has no list of collectors. Exporting to a second one from LiteLLM itself takes a Python handler per collector with `skip_set_global=True` on the extra ones, and only the first handler receives the proxy's root, auth and database spans, so the other collectors get LLM spans whose parent never arrives. v2 reads the collectors from `callback_settings.otel.exporters` in config.yaml and sends each one the complete trace; see [Send to more than one collector](./opentelemetry_v2#send-to-more-than-one-collector). When you switch, put every collector in that list, the first handler's included even if it came from `OTEL_ENDPOINT`, because the list replaces `OTEL_ENDPOINT` for traces. Then add `otel` to `litellm_settings.callbacks`, which the list needs before it is read, and drop the Python handlers. v1 ignores the list, so it does nothing until `LITELLM_OTEL_V2` is on.
 
 ## Keep the old attribute names during the cutover
 
-v2 ships with a legacy-compatibility mapper on by default (`LITELLM_OTEL_LEGACY_COMPAT=true`) that emits the same data under the older Traceloop key names (`gen_ai.system`, `gen_ai.usage.prompt_tokens`, `gen_ai.usage.completion_tokens`, `llm.is_streaming`, and so on) alongside the canonical keys. This is what makes a gradual migration possible: turn v2 on and your dashboards that read the old token-count and provider keys keep working. Migrate each query to the canonical `gen_ai.*` keys at your own pace, then set `LITELLM_OTEL_LEGACY_COMPAT=false` to drop the duplicates.
+v2 ships with a legacy-compatibility mapper on by default (`LITELLM_OTEL_LEGACY_COMPAT=true`) that emits the same data under the older Traceloop key names (`gen_ai.system`, `gen_ai.usage.prompt_tokens`, `gen_ai.usage.completion_tokens`, `llm.is_streaming`, and so on) alongside the canonical keys. This is what makes a gradual migration possible: turn v2 on and your dashboards that read the old token-count and provider keys keep working. It does not cover cost: `gen_ai.cost.*` is not sent on v2, so move those queries to the [new cost names](#cost-attribute-names) at the switch. Migrate each query to the canonical `gen_ai.*` keys at your own pace, then set `LITELLM_OTEL_LEGACY_COMPAT=false` to drop the duplicates.
 
 ## A safe rollout
 
 1. Enable v2 in staging with `LITELLM_OTEL_V2=true`, leaving `legacy_compat` on (the default).
 2. Confirm traces arrive and the tree looks right: one server span per request, the LLM-call span beneath it, guardrails as siblings.
-3. Update dashboards and alerts for the changed span names and the success-status change.
+3. Update dashboards and alerts for the changed span names, the [cost attribute names](#cost-attribute-names) and the success-status change.
 4. Migrate attribute queries from the legacy key names to the canonical `gen_ai.*` keys.
 5. Set `LITELLM_OTEL_LEGACY_COMPAT=false` and confirm nothing breaks.
 6. Roll out to production.
