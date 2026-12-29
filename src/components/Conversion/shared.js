@@ -12,6 +12,12 @@ const GA4_EVENTS = new Set([
   'enterprise_request_accepted',
 ]);
 
+// Direct Google Ads conversion labels (AW-18664912132).
+const GOOGLE_ADS_CONVERSIONS = {
+  docs_install_copied: 'AW-18664912132/F5xpCOGfgdgdEITqj8RF',
+  docs_github_clicked: 'AW-18664912132/DWsRCMaZgdgdEITqj8RF',
+};
+
 // GA4 drops parameter values over 100 characters.
 function ga4Params(props) {
   const out = {};
@@ -33,6 +39,14 @@ export function track(event, props = {}) {
   } catch {
     // analytics must never break the page
   }
+  const adsSendTo = GOOGLE_ADS_CONVERSIONS[event];
+  if (adsSendTo) {
+    try {
+      window.gtag?.('event', 'conversion', {send_to: adsSendTo});
+    } catch {
+      // analytics must never break the page
+    }
+  }
   if (!GA4_EVENTS.has(event)) return;
   try {
     window.gtag?.('event', event, ga4Params(payload));
@@ -47,8 +61,10 @@ export function useCopy(timeout = 1800) {
   useEffect(() => () => clearTimeout(timer.current), []);
   const copy = useCallback(
     async (text) => {
+      let ok = false;
       try {
         await navigator.clipboard.writeText(text);
+        ok = true;
       } catch {
         const el = document.createElement('textarea');
         el.value = text;
@@ -57,12 +73,18 @@ export function useCopy(timeout = 1800) {
         el.style.opacity = '0';
         document.body.appendChild(el);
         el.select();
-        document.execCommand('copy');
+        try {
+          ok = Boolean(document.execCommand('copy'));
+        } catch {
+          ok = false;
+        }
         el.remove();
       }
+      if (!ok) return false;
       setCopied(true);
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setCopied(false), timeout);
+      return true;
     },
     [timeout],
   );
