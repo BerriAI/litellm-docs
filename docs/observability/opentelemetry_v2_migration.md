@@ -50,6 +50,30 @@ v1 picks a vendor attribute flavor from the callback name through a branch in it
 
 v1 stamps team and key identity onto each span with explicit per-span code. v2 promotes a small allowlist of identity values into OpenTelemetry Baggage once, and a span processor copies them onto every span. This is usually invisible to dashboards, since the resulting keys (`litellm.team.id`, `litellm.api_key.hash`, and so on) are the same idea; the difference is that the set is now an explicit, configurable allowlist. See [Identity baggage](/docs/observability/opentelemetry_v2).
 
+### Names legacy compat does not cover
+
+`LITELLM_OTEL_LEGACY_COMPAT=true` does not send the v1 names below, so a query that reads one goes empty without an error. Move these queries when you turn v2 on.
+
+| v1 | v2 |
+|---|---|
+| `litellm.model_group` | `gen_ai.request.model`, which holds the model group name on v2 and the provider's model name on v1 |
+| `metadata.<key>` | `litellm.metadata.<key>`, only for the keys listed in [`LITELLM_OTEL_BAGGAGE_METADATA_KEYS`](./opentelemetry_v2#request-metadata) |
+| `error.code` | `litellm.provider.error.code` |
+| `error.llm_provider` | `litellm.provider.error.llm_provider` |
+
+Legacy compat does send `gen_ai.system`, but with the v2 provider value, the same one as `gen_ai.provider.name`. Update any filter on these values:
+
+| v1 `gen_ai.system` | v2 `gen_ai.system` |
+|---|---|
+| `azure` | `azure.ai.openai` |
+| `azure_ai` | `azure.ai.inference` |
+| `bedrock` | `aws.bedrock` |
+| `gemini` | `gcp.gemini` |
+| `vertex_ai` | `gcp.vertex_ai` |
+| `mistral` | `mistral_ai` |
+| `watsonx` | `ibm.watsonx.ai` |
+| `xai` | `x_ai` |
+
 ### Success status
 
 v1 sets a successful span's status to `OK`. v2 leaves it `UNSET`, the semantic-convention default that matches the FastAPI server span, and sets `ERROR` only on a genuine error. An alert keyed on status `OK` should switch to counting non-error spans.
