@@ -51,7 +51,7 @@ SparkRay model IDs include the publisher and task path, such as `deepseek/v4.1-f
 | `sparkray/deepseek/v4.1-flash/chat` | 1M | 0.091 | 0.0026 | 0.364 | images, tools, reasoning |
 | `sparkray/deepseek/v4-pro/chat` | 1M | 0.9504 | 0.03168 | 2.8512 | tools, reasoning |
 | `sparkray/deepseek/v4-flash/chat` | 1M | 0.063 | 0.00675 | 0.252 | tools, reasoning |
-| `sparkray/alibaba/qwen-4-max/chat` | 1M | 1.85 | 0.185 | 5.50 | images, tools, reasoning |
+| `sparkray/alibaba/qwen-4-max/chat` | 1M | 1.85 | 0.095 | 5.50 | images, tools, reasoning, cache writes at $2.30/1M |
 | `sparkray/alibaba/qwen-4-35b-a3b/chat` | 1M | 0.076 | 0.0038 | 0.4558 | images, tools, reasoning |
 | `sparkray/zai/glm-5.3/chat` | 1M | 0.84 | 0.156 | 2.64 | tools, reasoning |
 | `sparkray/zai/glm-5.3-flash/chat` | 1M | 0.15 | 0.03 | 0.50 | images, video, tools |
