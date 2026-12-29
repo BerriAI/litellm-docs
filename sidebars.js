@@ -1828,6 +1828,7 @@ const sidebars = {
             "search/searxng",
             "search/linkup",
             "search/serper",
+            "search/thordata",
             "search/you_com",
             "search/apiserpent",
             "search/agentcore",
