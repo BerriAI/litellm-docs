@@ -880,7 +880,7 @@ Datastore spans also set `litellm.metadata.table_name` and `litellm.metadata.db_
 
 ## Spend logs metadata on the server span {#spend-logs-metadata-on-the-server-span}
 
-<SinceVersion v="1.116.0" /> To put a `spend_logs_metadata` value on the request's root HTTP server span, list its key in `server_span_metadata_keys`. Nothing is added by default.
+<SinceVersion v="1.117.0" /> To put a `spend_logs_metadata` value on the request's root HTTP server span, list its key in `server_span_metadata_keys`. Nothing is added by default.
 
 ```yaml title="config.yaml"
 litellm_settings:
