@@ -125,10 +125,11 @@ For example, the Slack spend anomaly alert adds up a user's previous 7 days, div
 | Performance alerts | 7 days | Alerts can fire early or stop |
 | Spend capture rate | 9 days by default | The rate reads low and can alert |
 | Slack monthly spend alert | To the first day of the month | The month's total is too low, so an alert can be missed |
-| User agent analytics | 30 days | The per-user table is too low when no tag filter is set |
+| User agent analytics | 30 days | The per-user table is too low when no tag filter is set, and a user whose only requests were on deleted days is not listed |
 | Model deprecation emails | 30 days | Request counts are too low, and a person whose only requests were on deleted days gets no email |
 | ROI calculator | Its backfill window | Less spend is divided by the same merged work |
 | Usage pages and APIs | The dates you pick | Deleted days are missing |
+| Spend Per User Within Team | The dates you pick | Deleted days are missing when the card loads from daily usage |
 | Cost export backfills | The dates you pick | CloudZero, Vantage and FOCUS exports miss the deleted days |
 | Auto-router dashboard | The dates you pick | Total savings drop, while the per-router rows stay full |
 | Gateway error activity | The dates you pick | The caller breakdown no longer adds up to its totals |
@@ -139,7 +140,7 @@ If you raise the anomaly baseline (`spend_anomaly_baseline_days`), the spend cap
 
 #### Spend log listings by user or team
 
-Spend log listings filtered by user or team (`/spend/logs/v2`, `/spend/logs/ui` and `/team/spend/by_user`) get slower when their date range reaches deleted days. Spend logs have no index on user or team, so LiteLLM normally reads the daily usage rows to find which keys the user or team used, then fetches only those keys' logs through an index. Once the daily rows are deleted, that list of keys can miss keys that were deleted since, and their logs would disappear from the listing. LiteLLM then skips the shortcut and reads every log in the date range. The listing stays complete, but it takes longer, and it answers 503 if it passes the 30 second read timeout.
+Spend log listings filtered by user or team (`/spend/logs/v2` and `/spend/logs/ui`) get slower when their date range reaches deleted days. So does the Spend Per User Within Team card (`/team/spend/by_user`) on versions where it still loads from spend logs. Spend logs have no index on user or team, so LiteLLM normally reads the daily usage rows to find which keys the user or team used, then fetches only those keys' logs through an index. Once the daily rows are deleted, that list of keys can miss keys that were deleted since, and their logs would disappear from the listing. LiteLLM then skips the shortcut and reads every log in the date range. The listing stays complete, but it takes longer, and it answers 503 if it passes the 30 second read timeout.
 
 The cost depends on how many logs the range holds and on whether Postgres has them in memory. In a test with 6 million logs over 30 days (200,000 a day, 11 GB without stored prompts), listing one typical user's last 30 days took 3.6 seconds instead of 0.07 with the table in memory. Read from a disk at about 120 MB/s, it took about 100 seconds instead of 5, which is past the timeout. Short ranges are not affected: with a period of `30d`, the Logs page presets, which go up to 7 days, stay fast.
 
