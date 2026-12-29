@@ -121,20 +121,21 @@ For example, the Slack spend anomaly alert adds up a user's previous 7 days, div
 
 | Report or alert | Looks back | When the period is shorter |
 | --- | --- | --- |
-| Slack spend anomaly alert | 7 days (`spend_anomaly_baseline_days`) | The average is too low, so false alerts can fire |
-| Performance alerts for users, teams and keys | 7 days | Alerts can fire early or stop |
-| Spend capture rate check | 9 days by default (`lookback_days` plus `settle_days`) | The rate reads low and can alert |
-| Slack monthly spend alert per user | To the first day of the month | The month's total is too low, so an alert can be missed |
-| Per-user table of user agent analytics (`/tag/user-agent/per-user-analytics`) without a tag filter | 30 days | Requests, tokens and spend are too low |
+| Slack anomaly alert | 7 days by default | The average is too low, so false alerts can fire |
+| Performance alerts | 7 days | Alerts can fire early or stop |
+| Spend capture rate | 9 days by default | The rate reads low and can alert |
+| Slack monthly spend alert | To the first day of the month | The month's total is too low, so an alert can be missed |
+| User agent analytics | 30 days | The per-user table is too low when no tag filter is set |
 | Model deprecation emails | 30 days | Request counts are too low, and a person whose only requests were on deleted days gets no email |
 | ROI calculator | Its backfill window | Less spend is divided by the same merged work |
-| Usage pages, daily activity APIs, and CloudZero, Vantage and FOCUS export backfills | The dates you pick | Deleted days are missing |
+| Usage pages and APIs | The dates you pick | Deleted days are missing |
+| Cost export backfills | The dates you pick | CloudZero, Vantage and FOCUS exports miss the deleted days |
 | Auto-router dashboard | The dates you pick | Total savings drop, while the per-router rows stay full |
-| `/gateway/errors/activity` | The dates you pick | The caller breakdown no longer adds up to its totals |
-| `model_spend` in `/project/info` | The project's lifetime | Covers only the days you keep, whatever the period is |
+| Gateway error activity | The dates you pick | The caller breakdown no longer adds up to its totals |
+| Project model spend | The project's lifetime | `model_spend` in `/project/info` covers only the days you keep, whatever the period is |
 | Key owner recovery | All days | Can find no owner, or name one owner for a key that had two |
 
-If you raise the anomaly baseline, the spend capture lookback or the ROI backfill, keep a period longer than the longest of them.
+If you raise the anomaly baseline (`spend_anomaly_baseline_days`), the spend capture window (`lookback_days` plus `settle_days`) or the ROI backfill, keep a period longer than the longest of them. The performance alerts affected are the ones for users, teams and keys.
 
 #### Spend log listings by user or team
 
