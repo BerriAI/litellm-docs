@@ -1,3 +1,8 @@
+---
+title: "Datadog LLM Observability and Logging for LiteLLM"
+sidebar_label: "Datadog"
+description: "Send LiteLLM logs, LLM Observability traces, custom metrics and cloud costs to Datadog from the AI Gateway, with message redaction and ddtrace."
+---
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -122,6 +127,24 @@ curl --location 'http://0.0.0.0:4000/chat/completions' \
 Expected output on Datadog
 
 <Image img={require('../../img/dd_small1.png')} />
+
+### Sessions
+
+<SinceVersion v="1.117.0" /> When a request carries a session id, for example in the `x-litellm-session-id` header, LiteLLM sends it as `session_id` on the LLM Observability span, so Datadog groups the calls of one conversation. A request without a session id is sent without the field. An `x-litellm-trace-id` value is not used as the session.
+
+```shell
+curl --location 'http://0.0.0.0:4000/chat/completions' \
+    --header 'Content-Type: application/json' \
+    --header 'x-litellm-session-id: my-session-1' \
+    --data '{
+    "model": "{{openai_small}}",
+    "messages": [{"role": "user", "content": "what llm are you"}]
+}'
+```
+
+### Decision calls
+
+<SinceVersion v="1.117.0" /> For [decision](../decisions) calls, the span output holds the answers the caller received, and the span metadata carries `decision_confidence` with one number per question that returned a `confidence`. The keys are the question names. If a question has no name, or two share one, the keys are the question positions (`"0"`, `"1"`). With [redaction](#redacting-messages-and-responses) on, the span carries no answers and no `decision_confidence`.
 
 ### Redacting Messages and Responses
 
@@ -307,10 +330,10 @@ LiteLLM supports customizing the following Datadog environment variables
 | `LITELLM_DD_AGENT_HOST` | Hostname or IP of DataDog agent (e.g., "localhost"). When set, logs are sent to agent instead of direct API | None | ❌ No |
 | `LITELLM_DD_AGENT_PORT` | Port of DataDog agent for log intake | "10518" | ❌ No |
 | `DD_ENV` | Environment tag for your logs (e.g., "production", "staging") | "unknown" | ❌ No |
-| `DD_SERVICE` | Service name for your logs | "litellm-server" | ❌ No |
-| `DD_LLMOBS_ML_APP` | Default ml_app name for LLM Observability (Application column). Can be overridden per-request via `metadata.ml_app`. | Falls back to `DD_SERVICE` | ❌ No |
+| `DD_SERVICE` | Service name for your logs and `ml_app` (Application column) in Datadog LLM Observability | "litellm-server" | ❌ No |
 | `DD_SOURCE` | Source name for your logs | "litellm" | ❌ No |
 | `DD_VERSION` | Version tag for your logs | "unknown" | ❌ No |
+| `DD_TAGS` | Extra `key:value` tags added to every Datadog log and LLM Observability span, separated by commas or by spaces (for example `team:platform,cost_center:engineering`). LiteLLM sends them as written, without the `request_tag:` prefix that per-request tags get. A tag whose key LiteLLM already sets (`env`, `service`, `version`, `HOSTNAME`, `POD_NAME`, and `team` when the request has a team) is skipped, so LiteLLM's value is the only one. On LLM Observability spans the request's own `user`, `key_alias` and `model_group` also replace a `DD_TAGS` value for that key | None | ❌ No |
 | `HOSTNAME` | Hostname tag for your logs | "" | ❌ No |
 | `POD_NAME` | Pod name tag (useful for Kubernetes deployments) | "unknown" | ❌ No |
 

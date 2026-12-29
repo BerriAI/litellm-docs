@@ -138,7 +138,7 @@ The full resource id (`fireworks_ai/accounts/fireworks/routers/glm-latest`) is s
 
 `auto` and `auto-instant` only use Fireworks open models, so your Fireworks API key is the only credential they need. `firerouter/auto` and `firerouter/auto-instant` behave the same way. See [Example router IDs](https://docs.fireworks.ai/nexus/firerouter#example-router-ids) for more routes
 
-The full resource path works on every LiteLLM version. The short `firerouter` IDs need v1.104.0-rc.1 or later, and the short `auto` and `auto-instant` IDs need v1.105.0 or later. On older versions a short ID is sent as a model path and Fireworks returns a 404, so use the full path there
+The full resource path works on every LiteLLM version. The short `firerouter` IDs work <SinceVersion v="1.104.0" /> (first in `v1.104.0-rc.1`), and the short `auto` and `auto-instant` IDs work <SinceVersion v="1.105.0" />. On older versions a short ID is sent as a model path and Fireworks returns a 404, so use the full path there
 
 ```yaml
 model_list:
@@ -161,7 +161,11 @@ curl -X POST http://localhost:4000/v1/chat/completions \
 
 ### Which model served the request
 
-The proxy returns the `model_name` you configured, such as `auto`, in the response `model` field. On the SDK, a non-streaming `completion()` reports the served model in `response.model`, for example `fireworks_ai/glm-5p3-flash`. A streamed response keeps the requested router ID in `model` and puts the served model in `response._hidden_params["provider_response_model"]`
+The proxy returns the `model_name` you configured, such as `auto`, in the response `model` field. On the SDK, a non-streaming `completion()` reports the served model in `response.model`, for example `fireworks_ai/glm-5p3-flash`. A streamed response keeps the requested router ID in `model` and puts the served model in `response._hidden_params["provider_response_model"]`.
+
+<SinceVersion v="1.113.2" /> Successful FireRouter calls on chat completions, `/v1/messages`, and `/v1/responses` record the served model from Fireworks' `x-firerouter-served-model` response header in `SpendLogs` and `StandardLoggingPayload` (`model`), while `model_group` keeps the configured router alias such as `auto`. The value is logged as the bare header string, for example `glm-5p3-flash`, whereas a direct call to the same model logs its full `fireworks_ai/accounts/fireworks/models/...` path, so per-model spend views show two names when you use both routes. `/v1/completions` (text completions), failed or blocked requests, and Prometheus spend metrics keep the router name. Per-model budgets (`model_max_budget`) on direct FireRouter calls still count against the requested router model name.
+
+<SinceVersion v="1.112.9" /> FireRouter calls through `/v1/messages`, `generateContent`, `streamGenerateContent`, and `/v1beta/interactions` return the `llm_provider-x-firerouter-served-model` and `llm_provider-x-firerouter-trace-id` response headers on both streaming and non-streaming requests, matching `/v1/chat/completions` and `/v1/responses`.
 
 ### Closed-model credentials
 
@@ -207,7 +211,9 @@ response = completion(
 
 ### Cost tracking
 
-LiteLLM prices each request off the model Fireworks reports it routed to, so a router has no price of its own. Fireworks-hosted models are billed at Fireworks rates, and closed models (for example a Claude turn) are billed at that provider's own list price. The charges land on two vendor bills, Fireworks for open models and Anthropic or OpenAI for closed ones, but LiteLLM spend logs and budgets add both up under the one model group
+<SinceVersion v="1.113.2" /> When Fireworks returns `usage.cost` (as on FireRouter calls), LiteLLM records that reported amount as the final spend as is on both streaming and non-streaming calls, without applying `cost_discount_config` or `cost_margin_config` on top. Those responses omit the `x-litellm-response-cost-discount-amount`, `x-litellm-response-cost-margin-amount`, and `x-litellm-response-cost-margin-percent` headers, and the input and output split in the cost breakdown is estimated from the cost map ratio while the total equals `usage.cost`. Caller-set custom prices still override `usage.cost`, and direct Fireworks model calls (which do not return `usage.cost`) keep cost map pricing, discounts, margins, and custom prices.
+
+When a Fireworks router response does not carry `usage.cost`, LiteLLM prices each request off the model Fireworks reports it routed to, so a router has no price of its own. Fireworks-hosted models are billed at Fireworks rates, and closed models (for example a Claude turn) are billed at that provider's own list price. The charges land on two vendor bills, Fireworks for open models and Anthropic or OpenAI for closed ones, but LiteLLM spend logs and budgets add both up under the one model group.
 
 ## Usage with LiteLLM Proxy 
 
@@ -440,7 +446,7 @@ curl http://0.0.0.0:4000/v1/responses \
 
 Multi-turn tool calling works the same way it does against Fireworks directly: send back the `function_call_output` items together with the `previous_response_id` Fireworks returned, and Fireworks continues the conversation server-side
 
-`developer` input items are sent to Fireworks as `system` messages, since Fireworks' Responses API has no developer role on models such as kimi-k3 and qwen3.8. A model whose chat template needs the system message first (qwen3.8) still rejects a developer item placed after the first input item, the same way it does when called directly
+`developer` input items are not sent to Fireworks as messages, since Fireworks' Responses API has no developer role on models such as kimi-k3 and qwen3.8. LiteLLM folds the request's `instructions`, the leading `system` and `developer` items and every later text `developer` item into the top-level `instructions` field, so a model whose chat template needs the system message first (qwen3.8) accepts a developer item placed after the first input item. A deployment that declares `supports_mid_conversation_system: true` in its own `model_info` gets each `developer` item as a `system` item in place instead. The same request through the chat completions bridge (`use_chat_completions_api: true`) follows the [developer role](../completion/developer_role.md) rules, which move a later `developer` message only for a model that declares `supports_mid_conversation_system: false`.
 
 ## Document Inlining 
 
@@ -655,6 +661,17 @@ We support ALL Fireworks AI models, just set `fireworks_ai/` as a prefix when se
 | gpt-oss-120b | `completion(model="fireworks_ai/gpt-oss-120b", messages)` |
 
 The table above is a small selection of popular models. For the full, current list of models and routers, see the [Fireworks model library](https://fireworks.ai/models).
+
+## Latest model aliases
+
+<SinceVersion v="1.109.0" />
+
+`fireworks_ai/<family>-latest` names follow a model family as LiteLLM moves them to newer models, so your application keeps one model string. Use them like any other Fireworks AI model name. LiteLLM sends Fireworks AI the current target model and bills at that model's price. See [Latest model aliases](../model_latest_aliases.md) for how aliases work and the full list across providers.
+
+| Alias | Model family |
+| --- | --- |
+| `fireworks_ai/kimi-latest` | Kimi |
+| `fireworks_ai/minimax-latest` | MiniMax |
 
 ## Supported Embedding Models
 

@@ -37,20 +37,22 @@ function isExternal(src) {
   return /^(https?:)?\/\//.test(src);
 }
 
-function Cover({image, Hero}) {
+function Cover({image, Hero, alt}) {
   const resolved = useBaseUrl(typeof image === 'string' ? image : '');
   if (!image && !Hero) return null;
   const src = typeof image === 'string' && !isExternal(image) ? resolved : image;
   return (
     <div className={styles.cover}>
-      {Hero ? <Hero /> : <img src={src} alt="" />}
+      {Hero ? <Hero /> : <img src={src} alt={alt} fetchpriority="high" decoding="async" />}
     </div>
   );
 }
 
 function Author({author, imageURL}) {
   const {name, title, url} = author;
-  const avatar = imageURL ? <img src={imageURL} alt="" className={styles.avatar} /> : null;
+  const avatar = imageURL ? (
+    <img src={imageURL} alt="" width={34} height={34} loading="lazy" className={styles.avatar} />
+  ) : null;
   const label = <b>{name}</b>;
   return (
     <span className={styles.author}>
@@ -75,11 +77,11 @@ function Author({author, imageURL}) {
   );
 }
 
-export function PostByline({horizontal = false}) {
+export function PostByline({horizontal = false, className}) {
   const {metadata, assets} = useBlogPost();
   const authorImages = assets.authorsImageUrls || [];
   return (
-    <div className={clsx(styles.page, styles.immersiveByline, horizontal && styles.horizontalByline)}>
+    <div className={clsx(styles.page, styles.immersiveByline, horizontal && styles.horizontalByline, className)}>
       <div className={styles.inner}>
         <span className={styles.published}>
           Published: <time dateTime={metadata.date}>{formatDate(metadata.date)}</time>
@@ -157,8 +159,9 @@ function BlogPostPageContent({children, Hero}) {
                       ))}
                     </div>
                   )}
-                  <h1 className={styles.title}>{title}</h1>
-                  <Cover image={coverImage} Hero={Hero} />
+                  <h1 className={clsx(styles.title, frontMatter.subtitle && styles.titleWithSubtitle)}>{title}</h1>
+                  {frontMatter.subtitle && <p className={styles.subtitle}>{frontMatter.subtitle}</p>}
+                  <Cover image={coverImage} Hero={Hero} alt={frontMatter.image_alt ?? title} />
                 </div>
               </header>
 

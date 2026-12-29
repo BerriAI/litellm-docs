@@ -41,6 +41,7 @@ These headers are useful for clients to understand the current rate limit status
 | `x-litellm-attempted-retries` | int | Number of retry attempts made |
 | `x-litellm-max-retries` | int | Configured `num_retries`, only sent when at least one retry was attempted |
 | `x-litellm-attempted-fallbacks` | int | Number of fallback attempts made |
+| `x-litellm-fallback-reason` | string | Why the proxy left the requested model, only sent when a local rate limit caused the fallback. `rate_limit:<scope>`, where the scope is the limit that rejected the requested model, for example `rate_limit:model_per_key` or `rate_limit:model_per_end_user`, or `rate_limit:model_saturation_fallback` when a key or team with `router_settings.fallback_on_saturation` left a model that reached the dynamic rate limiter's saturation threshold |
 
 `max_fallbacks` is not returned as a response header
 
@@ -84,6 +85,8 @@ model_list:
 | `x-litellm-model-id` | `7c9f2a1b3d8e4f0a2c6b5d9e1f3a7b8c` | Which deployment row; use with `/v1/model/info?litellm_model_id=...`. |
 | Response body `model` | often `my-chat-model` | Often restamped to match the client; upstream id stays in config. |
 
+To return the upstream model name instead of the requested alias across all deployments, set `general_settings.return_raw_model_name: true` <SinceVersion v="1.114.0" />. LiteLLM strips only the provider prefix it added itself, so an upstream model name that already contains a slash stays unchanged.
+
 ### Auto-routed requests
 
 For a request to an [auto router](./auto_routing.md), the body `model` is the router alias the client called and the headers above still name the deployment that answered. Clients that cannot read response headers, including streaming consumers, can set `return_raw_model_name` on the router to get the picked tier in the body `model` field instead; see [reading the picked model from the response](./auto_routing.md#reading-the-picked-model-from-the-response).
@@ -112,7 +115,7 @@ These headers are available on streaming and non-streaming requests to `/v1/chat
 | `x-litellm-attempted-retries` | `0` | Retries. |
 | `x-litellm-attempted-fallbacks` | `1` | Fallbacks to another deployment. |
 | `x-litellm-call-id` | `019b2c4d-e5f6-7890-abcd-ef1234567890` | Logs / tracing. |
-| `x-litellm-version` | `1.55.3` | Version. |
+| `x-litellm-version` | `1.55.3` {/* keep-version-note */} | Version. |
 | `x-litellm-model-api-base` | `https://api.openai.com/v1` | Provider base (no query string). |
 
 ## Response headers from LLM providers

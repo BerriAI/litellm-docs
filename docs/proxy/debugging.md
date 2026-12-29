@@ -111,7 +111,13 @@ Start proxy
 $ litellm
 ```
 
-The proxy will now all logs in json format.
+The proxy now writes all logs in JSON format.
+
+Each line has a top-level `severity` field with the same value as `level`. Google Cloud Logging, which Cloud Run uses, reads `severity` as the entry's severity, so severity filters and log-based alerts match the log level.
+
+```json showLineNumbers
+{"message": "...", "level": "ERROR", "severity": "ERROR", "timestamp": "...", "component": "LiteLLM Proxy", "logger": "..."}
+```
 
 ## Request Correlation IDs
 
@@ -129,7 +135,7 @@ If neither of those explicit headers is present, `trace_id`/`session_id` fall ba
 Example log line with `json_logs: true`:
 
 ```json showLineNumbers
-{"message": "...", "level": "INFO", "timestamp": "...", "trace_id": "2a5cbcfa-ccdf-493c-858b-eb8e9b07f32c", "session_id": "user-123-session-1"}
+{"message": "...", "level": "INFO", "severity": "INFO", "timestamp": "...", "trace_id": "2a5cbcfa-ccdf-493c-858b-eb8e9b07f32c", "session_id": "user-123-session-1"}
 ```
 
 Example log line without `json_logs` (plaintext):
@@ -174,12 +180,54 @@ $ litellm
 Expected Output: 
 
 ```bash showLineNumbers
-# no info statements
+# no info log lines
 ```
+
+Startup messages still print, since `LITELLM_LOG` does not filter them. See [Suppress Startup Output](#suppress-startup-output).
+
+## Per-facility log levels
+
+<SinceVersion v="1.117.0" />
+
+Set a different log level for each part of the proxy with the top-level `logging_settings` block in `config.yaml`. `level` applies to every facility without a level of its own, and `facilities` sets one facility at a time. Levels are `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL`. A facility with no level, and no `level` to fall back on, keeps the level it has without the block.
+
+```yaml showLineNumbers title="config.yaml"
+litellm_settings:
+  json_logs: true
+
+logging_settings:
+  level: WARNING
+  facilities:
+    access: INFO
+    router: DEBUG
+```
+
+| Facility | What it logs |
+|----------|--------------|
+| `access` | One line per HTTP request or WebSocket connection. Off unless it gets a level |
+| `database` | Database reads and writes |
+| `proxy` | The proxy server, such as auth and request handling |
+| `router` | Routing, retries, fallbacks and cooldowns |
+| `sdk` | The LiteLLM SDK calls the proxy makes to providers |
+| `server` | The web server's own loggers, such as `uvicorn` and `uvicorn.error` |
+
+`--debug`, `--detailed_debug` and `LITELLM_LOG` can only make the `database`, `proxy`, `router` and `sdk` facilities more verbose than their configured level. They never make a facility quieter, and they leave `access` and `server` at their configured level.
+
+With `json_logs: true`, each record from one of these facilities carries a `facility` field, so a log pipeline can filter on it.
+
+### Structured access log
+
+Giving `access` a level, directly or through `level`, turns on LiteLLM's own access log and turns off the web server's access line. Each request is logged once, at `INFO`, with the caller attached:
+
+```json
+{"message": "127.0.0.1 \"POST /v1/chat/completions\" 200 583.297ms user_id=default_user_id", "level": "INFO", "severity": "INFO", "timestamp": "2026-01-15T10:00:00.000000", "duration_ms": 583.297, "client_ip": "127.0.0.1", "method": "POST", "path": "/v1/chat/completions", "route": "/v1/chat/completions", "status": 200, "user_agent": "curl/7.81.0", "user_id": "default_user_id", "call_id": "7fe9c166-a639-44ae-917c-04f8fc904aa2", "facility": "access", "component": "LiteLLM Proxy.access", "logger": "access_log_middleware.py:341"}
+```
+
+A record also carries `key_alias`, `key_hash`, `end_user_id`, `team_id`, `team_alias`, `org_id`, `error_type` and `otel_trace_id` when the request has them. Paths listed in `LITELLM_DISABLE_ACCESS_LOG_PATHS` are left out.
 
 ## Suppress Startup Output
 
-At startup the proxy prints messages outside its logger, such as the banner, the feedback box, the model list, `Setting Cache on Proxy` and the Search Tools list. `LITELLM_LOG` does not filter them. To turn them all off, set `LITELLM_SUPPRESS_STARTUP_OUTPUT` in your env:
+At startup the proxy prints messages outside its logger, such as the banner, the feedback box, the model list, `Setting Cache on Proxy` and the Search Tools list. `LITELLM_LOG` does not filter them. To turn them off, set `LITELLM_SUPPRESS_STARTUP_OUTPUT` in your env:
 
 ```bash showLineNumbers
 export LITELLM_SUPPRESS_STARTUP_OUTPUT="true"
@@ -193,9 +241,9 @@ litellm_settings:
     suppress_startup_output: true
 ```
 
-Only `true` turns it on. Log lines still show at the level `LITELLM_LOG` sets, in plaintext or JSON.
+Only `true` turns it on. When the proxy loads its config from an S3 or GCS bucket, use the env var, since the CLI prints its own startup lines before it reads the yaml. The setting does not cover the plain-text `query-engine` line that Prisma prints once per worker, even with JSON logs on. Log lines still show at the level `LITELLM_LOG` sets, in plaintext or JSON. A few startup warnings that need action, such as an ignored or deprecated CLI flag, still print whatever `LITELLM_LOG` is set to. Other warnings follow `LITELLM_LOG`. With JSON logs on, those startup warnings are `WARNING` records on stdout, whether or not this setting is on. <SinceVersion v="1.109.0" />
 
-When stdout is not a terminal, for example in a container, or when `NO_COLOR` is set, the startup messages and plaintext log lines carry no ANSI color codes, so a log pipeline stores plain text. Available from v1.108.0.
+When stdout is not a terminal, for example in a container started without a TTY, or when `NO_COLOR` is set to any non-empty value, plaintext log lines carry no ANSI color codes, so a log pipeline stores plain text. The startup messages and color codes inside a log message are plain too. <SinceVersion v="1.109.0" />
 
 ## Common Errors 
 

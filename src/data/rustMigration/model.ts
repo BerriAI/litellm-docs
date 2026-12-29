@@ -95,7 +95,7 @@ export function buildModel(catalog: CatalogInput): Model {
       fail(`plans need unique nonempty ids: ${id}`);
     }
     planIds.add(id);
-    if (label.length === 0) {
+    if (label.length === 0 || (typeof label === 'string' && !label.trim())) {
       fail(`${id} needs a label`);
     }
     if (isoDay(date, id) !== date || date <= after) {
@@ -112,15 +112,29 @@ export function buildModel(catalog: CatalogInput): Model {
         work.planned.push({id, date, level: LEVEL_INDEX.get(level)!});
       }
     }
-    return {kind: 'plan', key: `plan:${id}`, id, date, label: label.join(', '), terms: [...label], route, description};
+    return {
+      kind: 'plan', key: `plan:${id}`, id, date,
+      label: typeof label === 'string' ? label : label.join(', '),
+      terms: typeof label === 'string' ? [] : [...label],
+      route, description,
+    };
   });
 
   const goals = catalog.goals.map(({components: ids, ...goal}): Goal => {
-    if (isoDay(goal.endsOn, goal.id) !== goal.endsOn || goal.endsOn <= after) {
-      fail(`${goal.id} needs to end after ${after}: ${goal.endsOn}`);
+    const latest = RELEASES.at(-1)!.date;
+    if (goal.endsOn !== undefined && (isoDay(goal.endsOn, goal.id) !== goal.endsOn || goal.endsOn <= latest)) {
+      fail(`${goal.id} needs to end after ${latest}: ${goal.endsOn}`);
     }
     if (new Set(ids).size !== ids.length) {
       fail(`${goal.id} lists a component twice`);
+    }
+    for (const target of goal.targets ?? []) {
+      if (isoDay(target.date, goal.id) !== target.date || target.date > latest) {
+        fail(`${goal.id} targets need a past day, on or before ${latest}: ${target.date}`);
+      }
+      if (!(target.percent > 0 && target.percent <= 100)) {
+        fail(`${goal.id} target ${target.date} needs a percent in (0, 100]: ${target.percent}`);
+      }
     }
     const components = ids.map(id => {
       const component = componentsById.get(id);
