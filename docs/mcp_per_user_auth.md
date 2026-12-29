@@ -96,7 +96,7 @@ curl -X POST "http://localhost:4000/key/generate" \
 
 `mcp_auth_profiles` maps a server ID to an account `id`. The server ID must also be present in the key's `mcp_servers` and an unknown account returns `400`. The account is selected at the time the key is created; `/key/update` will not accept `mcp_auth_profiles`. A key with no entry for a server will use the server's own `auth_type` credential.
 
-`GET /key/info` and `GET /key/list` return the map as `object_permission.mcp_auth_profiles` to a proxy admin or a view-only proxy admin. Other callers get the response without it. Leave `mcp_auth_profiles` out when you send a key you read back to `/key/update`.
+`GET /key/info` and `GET /key/list` return the map as `object_permission.mcp_auth_profiles` to a proxy admin or a view-only proxy admin. All the other callers just get the response without it. Don't include `mcp_auth_profiles` when you're sending a key back to `/key/update`.
 
 Accounts are stored encrypted. `auth_profiles` on `PUT /v1/mcp/server` will replace the list and an account sent without its secret will retain the stored one. If an account is removed whilst a key still names it then that key's tool calls will fail until the account is added back.
 
