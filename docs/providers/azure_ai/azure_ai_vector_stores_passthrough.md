@@ -67,6 +67,14 @@ curl -L -X POST 'http://0.0.0.0:4000/v1/indexes' \
 
 This is a virtual index. Every call on `/azure_ai/indexes/dall-e-4/...` reaches the Azure index `real-index-name-2`, so developers call the virtual name. Responses such as `@odata.context` still name `real-index-name-2`.
 
+Available from v1.117.0. On earlier versions the proxy sent the virtual name to Azure, so these calls reached an Azure index named `dall-e-4`.
+
+:::info Upgrading from an earlier version
+
+If you created an Azure index under the virtual name (`dall-e-4` here) and loaded documents into it, calls on the virtual name stop reaching it after the upgrade and reach `real-index-name-2` instead. Before upgrading, either point `vector_store_index` at the index that holds your documents, or re-upload the documents so they are in `real-index-name-2`.
+
+:::
+
 ### 4. Create the index schema.
 
 Run this with the master key. Only a proxy admin key can create, update, or delete an index, and a developer key gets `403`.
