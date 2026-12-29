@@ -311,7 +311,8 @@ guardrails:
 - `BLOCK` entities fail the request only when they appear in the newest `user` message.
 - `MASK` entities are masked only in the newest `user` message. Older messages, tool results that come after the newest `user` message, and earlier tool call arguments reach the model as the client sent them. Since the client resends its own raw history, PII from an earlier turn reaches the model unmasked on later turns. Leave the flag off when every turn must be masked.
 - Model responses are still scanned in full.
-- When there is no `user` message, Presidio scans the whole request as before.
+- On `/v1/responses`, `reasoning` input items never count as the newest `user` message.
+- When there is no `user` message, or LiteLLM can't tell which scanned text came from which message, Presidio scans the whole request as before. On `/v1/messages` that can happen when an earlier assistant reply has more than one text block.
 
 ### Large content chunking
 
