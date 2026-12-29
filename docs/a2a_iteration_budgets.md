@@ -35,7 +35,7 @@ When creating an agent in the LiteLLM Admin UI:
 4. Set **Max Iterations** to cap the number of LLM calls per session
 5. Set **Max Budget Per Session ($)** to cap spend per session
 
-The trace-id flags are stored on the agent's `litellm_params`. Budget controls (`max_iterations`, `max_budget_per_session`) are stored in the virtual key's metadata.
+The trace-id flags and budget controls (`max_iterations`, `max_budget_per_session`) are stored on the agent's `litellm_params`.
 
 ## Configuring via API
 
@@ -174,7 +174,7 @@ After 25 calls or $5 spent within this session, subsequent requests will receive
 {
   "error": {
     "message": "Session budget exceeded for session session-abc-123. Current spend: $5.0032, max_budget_per_session: $5.00.",
-    "type": "budget_exceeded",
+    "type": "throttling_error",
     "code": 429
   }
 }

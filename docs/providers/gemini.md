@@ -1,8 +1,16 @@
+---
+title: "Gemini API with LiteLLM: Google AI Studio Setup"
+sidebar_label: "Google AI Studio"
+description: "Call Gemini on Google AI Studio from the Python SDK or AI Gateway with thinking levels, TTS, transcription, Google Search, code execution and context caching."
+---
+
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
 # Gemini - Google AI Studio
+
+Google AI Studio is Google's managed platform for building with Gemini models; LiteLLM calls them with the `gemini/` prefix and a `GEMINI_API_KEY` from the Python SDK or AI Gateway, with no GCP project needed.
 
 | Property | Details |
 |-------|-------|
@@ -46,6 +54,79 @@ response = completion(
     messages=[{"role": "user", "content": "write code for saying hi from LiteLLM"}]
 )
 ```
+
+## Decisions {#decisions}
+
+Gemini Decision 2 and Gemini Decision 1 answer yes/no, choice and rubric score questions via LiteLLM's [`/v1/decisions` and `/v1/systemone`](../decisions.md) routes <SinceVersion v="1.111.0" /> (first in `v1.111.0-rc.1`, and in `v1.108.16` on the 1.108.x LTS line). Both are $0.10 per 1M input tokens and $0 for output as they answer with probabilities rather than text.
+
+Google released Gemini Decision 2 on 15th December 2026 and LiteLLM's cost map has had its price since later that day. It operates on the same releases as Gemini Decision 1 with no upgrade as LiteLLM just passes the model name to Google as it is and reads the price from the cost map that the proxy pulls down at startup. A proxy which had loaded the cost map prior to the price being added will record all Gemini Decision 2 calls at $0, will return 400 for any of its audio or video clips and will report it as unhealthy on `/health` until it loads the map again. It does that on restart, or when an admin reloads the map with `POST /reload/model_cost_map` or [scheduled reload](../proxy/keep_prices_up_to_date.md) (both of which require the proxy to be connected to a database).
+
+Set `GEMINI_API_KEY` in the proxy environment and add that deployment to `config.yaml`.
+
+```yaml showLineNumbers
+model_list:
+  - model_name: gemini/gemini-decision-2
+    litellm_params:
+      model: gemini/gemini-decision-2
+      api_key: os.environ/GEMINI_API_KEY
+```
+
+Call the proxy with an OpenAI Decisions body
+
+```bash showLineNumbers
+curl -X POST 'http://0.0.0.0:4000/v1/decisions' \
+-H "Authorization: Bearer $LITELLM_API_KEY" \
+-H 'Content-Type: application/json' \
+-d '{
+  "model": "gemini/gemini-decision-2",
+  "input": "The mug arrived cracked.",
+  "questions": [
+    {"type": "predicate", "name": "damaged", "instructions": "Is the mug damaged?"},
+    {
+      "type": "choice",
+      "name": "action",
+      "instructions": "Choose the next action",
+      "choices": [{"value": "replace", "description": "Broken item"}, {"value": "keep", "description": "Undamaged item"}]
+    },
+    {
+      "type": "score",
+      "name": "severity",
+      "instructions": "Rate the damage",
+      "levels": [{"label": "None"}, {"label": "Severe"}]
+    }
+  ]
+}'
+```
+
+LiteLLM sends the request to Google's [Decisions API](https://aistudio.google.com/docs/decisions-api) at `/v1beta/decisions` with `x-goog-api-key` authentication. Both LiteLLM routes use the same deployment, with answers in the format of the route you call. Usage reports input tokens and zero output tokens for cost tracking
+
+The proxy uses the cost map that's bundled in its release in the following circumstances: when `LITELLM_LOCAL_MODEL_COST_MAP=True` is set, when `LITELLM_OFFLINE_MODE=true` is set on `v1.111.0` or later and when the download at startup fails (in which case it merely logs it as a warning). Pre-`v1.116.0-rc.1` releases don't have Gemini Decision 2 in their bundled map so they respond to its calls with no cost, reject its audio and video clips with a 400 (or drop them with `drop_params` on and answer without them) and report it as unhealthy on `/health`. A map loaded from `LITELLM_MODEL_COST_MAP_URL` has the same gap until its copy has Gemini Decision 2. Until you upgrade, you'll need to set the price, the mode and the clip support on the deployment and then remove those settings after the upgrade so that subsequent cost map changes do get to the deployment.
+
+```yaml showLineNumbers
+model_list:
+  - model_name: gemini/gemini-decision-2
+    litellm_params:
+      model: gemini/gemini-decision-2
+      api_key: os.environ/GEMINI_API_KEY
+      input_cost_per_token: 0.0000001
+      output_cost_per_token: 0
+    model_info:
+      mode: decisions
+      supports_audio_input: true
+      supports_video_input: true
+```
+
+Text, images and inline audio/video are supported. Each request accepts up to 16 images and 20 MiB of decoded image data in total, including remote images downloaded by LiteLLM. Message inputs preserve text and image order. Box questions return 400. PDFs and remote audio/video URLs are not mapped by LiteLLM's Decisions input schema
+
+Per-request `api_base` or `base_url` overrides require an explicit `api_key` in the same request or return 400, even when the deployment has a key. Configure custom deployment URLs with their own key to avoid sending shared Google credentials to another host
+
+### Move from Gemini Decision 1 to Gemini Decision 2
+
+A proxy with a current cost map just requires the model to be changed to `gemini/gemini-decision-2` and a proxy on the bundled map also requires the deployment settings as above. Google's [migration notes](https://aistudio.google.com/docs/decisions-api#calibration-migration) list two answers which return differently and suggest that you recalibrate every threshold when you switch versions. So re-check any cutoff your code applies to `noul`, a probability or a `confidence`, and the `threshold` on each check of a [decision model guardrail](../proxy/guardrails/decision_model.md).
+
+Yes/no answers use the full 0 to 1 range. Gemini Decision 1 returned values in the range 0.01 to 0.99. That covers `noul` on `/v1/systemone` and a predicate's `probability` on `/v1/decisions` so remove any client check that's expecting the old bounds. A yes/no `confidence` on `/v1/systemone` is the max of `noul` and (1 minus `noul`) so it still never goes below 0.5 but can now get to 1.0 rather than being capped at 0.99.
+
+The `score` answer's `confidence` now reflects how tightly the level probabilities cluster around `score` (Gemini Decision 1 returned the highest level probability). A gate tuned on Gemini Decision 1 confidence values will need new cutoffs derived from your own labeled examples of traffic. If you want to keep the old measure then just read the highest level probability in the answer's `probabilities` rather than `confidence`. On `/v1/decisions` that is the largest entry `probability` and on `/v1/systemone` it is the largest value.
 
 ## Supported OpenAI Params
 - temperature
@@ -341,17 +422,37 @@ The model still thinks and `usage.completion_tokens_details.reasoning_tokens` is
 
 ## Usage - `service_tier`
 
-LiteLLM propagates OpenAI's `service_tier` parameter to Gemini, and also extracts it from the response headers (`x-gemini-service-tier`) into `model_response.service_tier`.
+LiteLLM maps OpenAI's `service_tier` parameter to the Gemini API (`gemini/`) and to Vertex AI (`vertex_ai/`). The Gemini API takes the tier as the `serviceTier` body field. Vertex AI answers `400` to that field, so LiteLLM sends a Vertex tier as the `X-Vertex-AI-LLM-Shared-Request-Type` header instead <SinceVersion v="1.112.0" />.
 
-| OpenAI `service_tier` | Gemini `service_tier` | Notes |
-| --------------------- | --------------------- | ----- |
-| `"auto"`              | `"priority"`          | LiteLLM maps OpenAI's `"auto"` to Gemini's `"priority"` tier, as `priority` will fall back on Gemini. |
-| `"flex"`              | `"flex"`              | Direct mapping. |
-| `"priority"`          | `"priority"`          | Direct mapping. |
-| `"default"`           | `"standard"`          | LiteLLM maps `"default"` to `"standard"`. |
-| Any other value       | Passed as-is (lowercased) | Values are case-insensitive and normalized to lowercase. |
+| OpenAI `service_tier` | `gemini/` sends | `vertex_ai/` sends |
+| --------------------- | --------------- | ------------------ |
+| `"auto"` | `serviceTier: "priority"` | No tier, so Vertex uses its standard routing |
+| `"priority"` | `serviceTier: "priority"` | `X-Vertex-AI-LLM-Shared-Request-Type: priority` |
+| `"flex"` | `serviceTier: "flex"` | `X-Vertex-AI-LLM-Shared-Request-Type: flex` |
+| `"standard"` or `"standard_only"` | `serviceTier: "standard"` | No tier |
+| `"default"` | `serviceTier: "standard"` | No tier |
+| `"unspecified"` | No tier | No tier |
+| Any other value, such as `"scale"` | `400`, or dropped under [`drop_params`](../completion/drop_params) | `400`, or dropped under `drop_params` |
 
-On the response, LiteLLM maps `"standard"` back to `"default"` for the Gemini API.
+Values are case-insensitive and may carry Google's `SERVICE_TIER_` prefix, so `"SERVICE_TIER_PRIORITY"` works the same as `"priority"`.
+
+On Vertex AI, the shared request type header alone uses any Provisioned Throughput quota first and then falls back to Priority or Flex PayGo. To skip Provisioned Throughput, also send `X-Vertex-AI-LLM-Request-Type: shared` in `extra_headers`. A header you send yourself wins over the one LiteLLM builds from `service_tier`. See [Vertex AI PayGo and Priority](../tutorials/vertex_ai_pay_go.md).
+
+```python
+import litellm
+
+response = litellm.completion(
+    model="vertex_ai/{{gemini_flash}}",
+    messages=[{"role": "user", "content": "Hello"}],
+    service_tier="priority",
+)
+
+print(response.service_tier)  # "priority" when Vertex served the request at Priority PayGo
+```
+
+The response reports the tier that served the request in `service_tier`. The Gemini API reads it from the `x-gemini-service-tier` response header and maps `"standard"` to `"default"`. Vertex AI reads it from `usageMetadata.trafficType`, where `ON_DEMAND_PRIORITY` is `"priority"`, `ON_DEMAND_FLEX`, `FLEX` and `BATCH` are `"flex"`, and any other value, such as `ON_DEMAND` or `PROVISIONED_THROUGHPUT`, is `"default"`, the tier LiteLLM bills it at.
+
+Vertex AI batch jobs run on the batch tier, so `"priority"` or `"flex"` on a Vertex batch request row answers `400`, or is dropped under `drop_params`. `"standard"`, `"default"` and `"auto"` upload with no tier.
 
 
 ## Long outputs
@@ -361,6 +462,10 @@ On a model that ends a request with a `continuationToken`, such as Gemini 4 Argo
 A request that sends no output limit is sent once and stops at Google's own per-request limit. From v1.108.0, set the env var `LITELLM_GEMINI_DEFAULT_MAX_OUTPUT_TOKENS` to an integer to give those requests a budget. It applies to chat completion, text completion and Responses API requests through the proxy or the Python SDK, and never to `/v1/messages`, which requires `max_tokens`. LiteLLM caps the budget at the model's `max_output_tokens` in the cost map, and any output limit the request already carries wins. It is not applied to a model the cost map does not list as a chat model, such as an image model, to a model whose cost map `supported_output_modalities` leaves out text, such as a Lyria music model, to a request whose `modalities` asks for anything besides text, to a request that resumes with a `continuation_token`, or to the native `:generateContent` route. A large value makes a non-streamed request run as long as the answer, so stream long answers or raise the client's timeout. The [env var reference](/docs/proxy/config_settings#environment-variables---reference) lists every case.
 
 `supports_continuation: true` in the cost map marks a model that can end a request with a `continuationToken` <SinceVersion v="1.110.0" />. It is set on `gemini/gemini-4-argon`, `vertex_ai/gemini-4-argon` and `vertex_ai/gemini-4-argon-cyber-permissive`. Read it before sending a request with `litellm.supports_continuation("gemini/gemini-4-argon")` or `litellm.get_model_info("gemini/gemini-4-argon")["supports_continuation"]`, or through the proxy at `GET /model/info` and `GET /v1/model/info`, where each deployment carries it in `model_info`, and at `GET /model_group/info`, where a model group reports `true` when any of its deployments supports it. `get_model_info` and `/model/info` return `None` (`null`) for a model the cost map leaves unflagged, so check for `true` instead of `false`. A deployment's own `model_info` in `config.yaml` or the Admin UI overrides the cost map value for that deployment only, so set `supports_continuation: true` there for a model the cost map does not flag yet. The flag only says what the model can do and does not turn continuation on or off. LiteLLM sends the request again only when it has an output limit, from `max_tokens` or `LITELLM_GEMINI_DEFAULT_MAX_OUTPUT_TOKENS`, and asks for one choice (`n` of 1), whatever the flag says. Whether a given answer was cut short still comes from the response. On `/chat/completions` that answer ends with `finish_reason: "length"` and carries `provider_specific_fields.continuation_token`, and [Long outputs](/blog/gemini-4-argon#long-outputs) shows how to send it back to continue the answer.
+
+## Interactions API and Deep Research
+
+`gemini` deployments serve Google's Interactions API natively at `/v1beta/interactions`, including agents such as `deep-research-preview-04-2026` and `deep-research-max-preview-04-2026`, background jobs, and GET, cancel and delete by ID. See [/interactions](../interactions.md) and [Managed Agents](../managed_agents.md).
 
 ## Text-to-Speech (TTS) Audio Output
 
@@ -2828,4 +2933,3 @@ LiteLLM automatically calculates costs using `output_cost_per_image_token` from 
 ```
 
 For more details, see [Google's Gemini pricing documentation](https://ai.google.dev/gemini-api/docs/pricing).
-

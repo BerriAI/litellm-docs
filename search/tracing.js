@@ -15,18 +15,53 @@ const disabled = {
 function getTracing(config) {
   if (instances.has(config)) return instances.get(config);
   let tracing = disabled;
-  if (config.tracing?.key && config.tracing?.endpoint) {
+  if (!config.tracing?.disabled && config.tracing?.key && config.tracing?.endpoint) {
     try { tracing = createTracing(config); }
-    catch { console.warn('Lens tracing is disabled. Check the tracing endpoint, protocol, and dedicated key configuration.'); }
+    catch { console.warn('Lens tracing is disabled. Check the gateway endpoint, credentials, and tracing protocol.'); }
   }
   instances.set(config, tracing);
   return tracing;
 }
 
+function gatewaySecrets(config) {
+  return [config.apiKey, config.cfAccessClientId, config.cfAccessClientSecret,
+    config.botApiKey, config.botServiceToken, config.botGateway?.cfAccessClientId,
+    config.botGateway?.cfAccessClientSecret, ...(config.websiteGatewaySecrets || [])].filter(Boolean);
+}
+
+function docsSecrets(config) {
+  const access = config.tracing?.cloudflareAccess;
+  return [...gatewaySecrets(config), ...[config.tracing?.key, ...(config.retiredTracingSecrets || []), access?.clientId, access?.clientSecret].filter(Boolean)];
+}
+
+function gatewayTracing(config, options = {}) {
+  return {
+    ...options,
+    endpoint: config.baseUrl ? `${config.baseUrl.replace(/\/+$/, '').replace(/\/v1$/, '')}/v1/traces` : undefined,
+    key: config.apiKey,
+    cloudflareAccess: config.cfAccessClientId !== undefined || config.cfAccessClientSecret !== undefined ? {
+      clientId: config.cfAccessClientId, clientSecret: config.cfAccessClientSecret,
+    } : undefined,
+  };
+}
+
+function traceHeaders({key, cloudflareAccess}) {
+  const validCredential = value => typeof value === 'string' && /^[\x21-\x7e]+$/.test(value);
+  if (!validCredential(key)) throw new Error('Invalid tracing gateway key');
+  const headers = {Authorization: `Bearer ${key}`};
+  if (cloudflareAccess) {
+    const {clientId, clientSecret} = cloudflareAccess;
+    if (!validCredential(clientId) || !validCredential(clientSecret)) throw new Error('Invalid Lens Cloudflare Access configuration');
+    headers['CF-Access-Client-Id'] = clientId;
+    headers['CF-Access-Client-Secret'] = clientSecret;
+  }
+  return headers;
+}
+
 function createTracing(config) {
   const endpoint = new URL(config.tracing.endpoint);
   if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password || endpoint.search || endpoint.hash ||
-      config.tracing.key === config.apiKey ||
+      config.tracing.endpoint !== gatewayTracing(config).endpoint || config.tracing.key !== config.apiKey ||
       (config.tracing.protocol && config.tracing.protocol !== 'http/protobuf')) {
     throw new Error('Invalid tracing configuration');
   }
@@ -36,7 +71,7 @@ function createTracing(config) {
   const {resourceFromAttributes} = require('@opentelemetry/resources');
   const exporter = new OTLPTraceExporter({
     url: endpoint.href,
-    headers: {Authorization: `Bearer ${config.tracing.key}`},
+    headers: traceHeaders(config.tracing),
     timeoutMillis: 2000,
   });
   const listeners = new Set();
@@ -52,7 +87,7 @@ function createTracing(config) {
           }
         } else {
           exportState.failedExports += 1;
-          console.warn('Lens trace export failed. Check Lens connectivity and the dedicated tracing key.');
+          console.warn('Lens trace export failed. Check gateway connectivity, credentials, and Lens forwarding.');
         }
         callback(result);
       });
@@ -68,7 +103,7 @@ function createTracing(config) {
   });
   const tracer = provider.getTracer(AGENT_NAME);
   const active = new AsyncLocalStorage();
-  const secrets = [config.apiKey, config.tracing.key].filter(Boolean);
+  const secrets = docsSecrets(config);
   const clean = value => typeof value === 'string'
     ? secrets.reduce((text, secret) => text.replaceAll(secret, '[REDACTED]'), value)
     : Array.isArray(value) ? value.map(clean) : value;
@@ -143,4 +178,4 @@ function createTracing(config) {
   };
 }
 
-module.exports = {AGENT_NAME, getTracing};
+module.exports = {AGENT_NAME, getTracing, docsSecrets, gatewaySecrets, gatewayTracing, traceHeaders};

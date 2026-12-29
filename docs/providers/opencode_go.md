@@ -1,6 +1,7 @@
 ---
-title: OpenCode Go
-description: Use OpenCode Go through LiteLLM with one API key, automatic model routing, session affinity, and estimated token usage costs.
+title: "OpenCode Go API with LiteLLM AI Gateway"
+sidebar_label: "OpenCode Go"
+description: "Use OpenCode Go through LiteLLM with one API key, automatic API format selection, session affinity, and estimated token usage costs."
 ---
 
 # OpenCode Go
@@ -133,5 +134,7 @@ Existing `openai/` and `anthropic/` deployments with an OpenCode `api_base` cont
 | `OPENCODE_API_KEY` | Default OpenCode API key. |
 | `api_base` | Explicit upstream base URL override. Usually omit this. |
 | `OPENCODE_GO_API_BASE` | Base URL override when `api_base` is absent. A single override must support the formats of the models you use. |
+
+Go does not read `OPENCODE_API_BASE`. That variable applies to [OpenCode Console](./opencode_console.md) models only.
 
 LiteLLM does not fall back to `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` for this provider. If authentication fails, check the Go key and subscription in Console. If a newly added model needs a different upstream protocol, update LiteLLM's model catalog or register its `supported_endpoints` and pricing through [custom model registration](../completion/token_usage.md).

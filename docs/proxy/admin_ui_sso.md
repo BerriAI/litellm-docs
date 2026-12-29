@@ -6,6 +6,8 @@ import TabItem from '@theme/TabItem';
 
 Sign in to the Admin UI with OpenID Connect (OIDC), the identity layer built on OAuth 2.0. For SAML providers, use [SAML SSO](./saml_sso.md).
 
+For the **LiteLLM Gateway integration in the Okta Integration Network (OIN)**, follow the [Okta OIN setup guide](./okta_oin.md). It covers the catalog app, deployment configuration, IdP- and SP-initiated sign-in, Just-In-Time provisioning, and XAA resource access.
+
 <EnterpriseFeature feature="SSO">From v1.76.0, SSO is free for up to 5 users. Beyond that, an enterprise license is required.</EnterpriseFeature>
 
 ## How it works
@@ -34,6 +36,8 @@ Choose your provider and register `<PROXY_BASE_URL>/sso/callback` as its sign-in
 
 <Tabs>
 <TabItem value="okta" label="Okta SSO">
+
+Use the [Okta OIN setup guide](./okta_oin.md) for the LiteLLM Gateway catalog integration. The steps below configure a custom Okta OIDC application.
 
 #### Video Walkthrough
 
@@ -138,6 +142,17 @@ MICROSOFT_CLIENT_SECRET="<client-secret>"
 MICROSOFT_TENANT="<tenant-id>"
 ```
 
+<SinceVersion v="1.112.7" />
+
+`MICROSOFT_CLIENT_SECRET` can also live in your [secret manager](../secret_managers/overview.md) instead of the environment. With a readable `key_management_system` configured, LiteLLM reads the secret from the manager first, for sign-in, the callback, setup checks, and MCP token refresh, and falls back to the environment variable when the manager does not return it. If you set `hosted_keys`, include `MICROSOFT_CLIENT_SECRET` in it. Google and generic OIDC client secrets are still read from the environment only.
+
+```yaml
+general_settings:
+  key_management_system: aws_secret_manager
+  key_management_settings:
+    hosted_keys: ["MICROSOFT_CLIENT_SECRET"]
+```
+
 For custom endpoints, see [Microsoft endpoint overrides](#microsoft-endpoint-overrides).
 
 - Set Redirect URI on your App Registration on [Azure portal](https://portal.azure.com/)
@@ -212,11 +227,7 @@ PROXY_LOGOUT_URL="https://www.google.com"
 
 ### Okta security settings {#step-4-configure-okta-security-settings}
 
-**GENERIC_CLIENT_STATE** is recommended for Okta to prevent CSRF attacks:
-
-```bash
-GENERIC_CLIENT_STATE="random-string"
-```
+Leave `GENERIC_CLIENT_STATE` unset. LiteLLM generates a random state for each UI login. With `GENERIC_CLIENT_USE_PKCE=true`, a fixed state makes logins that happen at the same time overwrite each other's PKCE verifier and fail.
 
 **PKCE (Proof Key for Code Exchange).** If your Okta application is configured to require PKCE, enable it by setting:
 
@@ -237,6 +248,26 @@ MICROSOFT_USERINFO_ENDPOINT="https://your-custom-graph-api.com/v1.0/me"
 ```
 
 If these are not set, the default Microsoft endpoints are used based on your tenant.
+
+### Microsoft federated credentials
+
+LiteLLM can sign employees in to the Admin UI without a client secret. Keep the app registration's redirect URI, `MICROSOFT_TENANT` and `MICROSOFT_CLIENT_ID`, add a [federated credential](https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation) to the app registration, then pick the source of the client assertion with `MICROSOFT_CLIENT_AUTH_METHOD`. The default is `client_secret`, so existing deployments keep working unchanged, and you can remove `MICROSOFT_CLIENT_SECRET` once a federated method is selected.
+
+| Where the proxy runs | `MICROSOFT_CLIENT_AUTH_METHOD` | Proxy setting | Federated credential on the app registration |
+| --- | --- | --- | --- |
+| Kubernetes pod | `projected_token` | `AZURE_FEDERATED_TOKEN_FILE` is the path of the projected service account token | Issuer is the cluster's OIDC issuer URL, subject is `system:serviceaccount:<namespace>:<service-account>` and audience matches the projected token, normally `api://AzureADTokenExchange` |
+| Azure host with a user-assigned managed identity, public cloud | `managed_identity` | `MICROSOFT_MANAGED_IDENTITY_CLIENT_ID` is the client ID of the identity attached to the host | Issuer is `https://login.microsoftonline.com/<tenant-id>/v2.0`, subject is the identity's object (principal) ID and audience is `api://AzureADTokenExchange` |
+
+```shell
+MICROSOFT_CLIENT_ID="<client-id>"
+MICROSOFT_TENANT="<tenant-id>"
+MICROSOFT_CLIENT_AUTH_METHOD="managed_identity"
+MICROSOFT_MANAGED_IDENTITY_CLIENT_ID="<managed-identity-client-id>"
+```
+
+The proxy reads the projected token file again on every sign-in, so Kubernetes token rotation needs no restart. On AKS clusters that use identity bindings, the default file carries a different audience, so project a second token with the `api://AzureADTokenExchange` audience and point `AZURE_FEDERATED_TOKEN_FILE` at it. A managed identity must be user-assigned and in the same tenant as the app registration, and sovereign clouds are not supported for this method yet. Both methods send the assertion only to an HTTPS token endpoint.
+
+Issuer, subject and audience are matched exactly and case-sensitively, and Entra accepts a wrong value when the credential is created, so a mismatch only shows up at sign-in. The browser then gets a generic error and the proxy log has the HTTP status and the AADSTS error codes. Employee roles and teams still come from the employee's own sign-in. Background refresh of delegated MCP tokens still needs secret-based Microsoft SSO.
 
 ### Microsoft identity attributes
 
@@ -262,7 +293,6 @@ GENERIC_USER_FIRST_NAME_ATTRIBUTE="first_name"
 GENERIC_USER_LAST_NAME_ATTRIBUTE="last_name"
 GENERIC_USER_PROVIDER_ATTRIBUTE="provider"
 GENERIC_USER_EXTRA_ATTRIBUTES="department,employee_id,manager" # comma-separated list of additional fields to extract from SSO response
-GENERIC_CLIENT_STATE="some-state" # if the provider needs a state parameter
 GENERIC_INCLUDE_CLIENT_ID="false" # some providers enforce that the client_id is not in the body
 GENERIC_SCOPE="openid profile email" # default scope openid is sometimes not enough to retrieve basic user info like first_name and last_name located in profile scope
 ```
@@ -346,4 +376,4 @@ Open `/fallback/login` to sign in with a username and password while SSO is enab
 - [SSO permissions](./access_management/sso_permissions.md): sign-in restrictions, roles, team membership, and key creation.
 - [CLI sign-in](./cli_sso.md): sign in from a command-line client.
 - [Custom SSO](./custom_sso.md): customize the sign-in integration.
-- [Customize UI branding](./ui/ui_edit_logo.md): logos and color themes.
+- [Customize UI branding](./ui/ui_edit_logo.md): logos and favicon.

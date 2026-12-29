@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 324" width="960" height="324" role="img" aria-labelledby="title desc">
+  <title id="title">GitHub settings for the skills environment</title>
+  <desc id="desc">Allow deployments from the main branch. Store the gateway URL as a variable and the LiteLLM member key as a secret.</desc>
+  <rect width="960" height="324" rx="8" fill="#fbfcfe"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#18334b">
+    <text x="30" y="46" font-weight="bold">Settings  /  Environments  /  skills</text>
+    <g fill="#fff" stroke="#c7d6e3" stroke-width="1.5">
+      <rect x="26" y="70" width="908" height="66" rx="7"/>
+      <rect x="26" y="150" width="908" height="66" rx="7"/>
+      <rect x="26" y="230" width="908" height="66" rx="7"/>
+    </g>
+    <text x="46" y="111">Deployment branches and tags</text>
+    <text x="46" y="191">Environment variables</text>
+    <text x="46" y="271">Environment secrets</text>
+    <g font-family="monospace" font-size="21" font-weight="bold" fill="#1554a4">
+      <text x="396" y="111">main</text>
+      <text x="396" y="191">LITELLM_URL</text>
+      <text x="396" y="271">LITELLM_API_KEY</text>
+    </g>
+    <g fill="#415e78" font-size="20">
+      <text x="640" y="111">Branch rule</text>
+      <text x="640" y="191">https://litellm.example.com</text>
+      <text x="640" y="271">LiteLLM member key</text>
+    </g>
+  </g>
+</svg>
