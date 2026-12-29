@@ -467,10 +467,11 @@ response = litellm.completion(
 These fields can be accessed via `response.choices[0].message.reasoning_content` and `response.choices[0].message.thinking_blocks`.
 
 - `reasoning_content` - str: The reasoning content from the model. Returned across all providers.
-- `thinking_blocks` - Optional[List[Dict[str, str]]]: A list of thinking blocks from the model. Only returned for Anthropic models.
-  - `type` - str: The type of thinking block.
+- `thinking_blocks` - Optional[List[Dict[str, Any]]]: A list of thinking blocks from the model. Only returned for Anthropic models.
+  - `type` - str: The type of thinking block (`thinking` or `redacted_thinking`).
   - `thinking` - str: The thinking from the model.
   - `signature` - str: The signature delta from the model.
+  - `text_offset` - Optional[int]: <SinceVersion v="1.114.3" /> Character offset in `content` where a thinking block appeared when Claude writes thinking after text in the same turn (returned on Anthropic, Vertex AI, Azure AI Foundry, Bedrock Invoke, and Bedrock Converse). Clients rebuilding an assistant message from streaming deltas must preserve `text_offset` and resend `thinking_blocks` unmodified alongside the original string `content`; LiteLLM strips `text_offset` before sending the request upstream.
 
 
 
@@ -578,6 +579,8 @@ curl http://0.0.0.0:4000/v1/responses \
 Claude 4.6+ reject the legacy shape with `400 "thinking.type.enabled" is not supported for this model. Use "thinking.type.adaptive" and "output_config.effort" to control thinking behavior.` LiteLLM only emits the adaptive shape for models its model map knows support it, so hitting this error usually means the model is newer than your LiteLLM install. Opus 4.8 routed through Bedrock, Vertex AI, or Azure AI works <SinceVersion v="1.89.0" /> ([PR #29702](https://github.com/BerriAI/litellm/pull/29702))
 
 :::
+
+<SinceVersion v="1.114.3" /> When Claude writes thinking after text in the same turn (for example before a tool call), `/v1/responses` returns separate `reasoning` and `message` items in the order Claude wrote them (such as `reasoning`, `message`, `reasoning`, `message`, `function_call`) instead of collapsing them into a single `reasoning` and `message` pair. Replay those output items in the order returned so thinking signatures stay valid on the next turn. Structured JSON answers (`text.format`) stay in a single `message` item.
 
 ## Checking if a model supports reasoning
 
