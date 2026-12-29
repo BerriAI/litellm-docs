@@ -162,6 +162,36 @@ litellm_settings:
   disable_add_user_agent_to_request_tags: true
 ```
 
+## Keep Tags Low-Cardinality
+
+Use tags for values that repeat, such as an app, a team, or an environment. LiteLLM stores daily spend per tag in `LiteLLM_DailyTagSpend`, with at least one row for each distinct tag per day. A tag that is unique per request, such as a request ID, adds at least one row for every request, so the table grows with traffic and Tag Usage queries have more to read.
+
+Send per-request IDs in [`spend_logs_metadata`](./cost_tracking.md#custom-spend-log-metadata), which stores them with the spend log and adds no rows to `LiteLLM_DailyTagSpend`:
+
+```json
+{
+  "metadata": {
+    "tags": ["app:support-bot", "env:prod"],
+    "spend_logs_metadata": {"request_id": "a1b2c3"}
+  }
+}
+```
+
+To find tags with too many distinct values, group them by prefix. This query reads the whole table, so run it at a quiet time:
+
+```sql
+SELECT CASE WHEN tag LIKE '%:%' THEN split_part(tag, ':', 1)
+            ELSE '(no prefix)' END AS prefix,
+       count(*) AS row_count,
+       count(DISTINCT tag) AS distinct_tags
+FROM "LiteLLM_DailyTagSpend"
+GROUP BY 1
+ORDER BY distinct_tags DESC
+LIMIT 20;
+```
+
+A prefix with thousands of distinct tags and only a few rows for each usually holds per-request IDs. To delete old rows on a schedule, set [`maximum_daily_tag_spend_retention_period`](./spend_logs_deletion.md). It applies to every tag, and Tag Usage can no longer show the deleted days.
+
 ## Spend Logs
 
 The tag from the model config appears in `LiteLLM_SpendLogs`:
