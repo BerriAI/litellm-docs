@@ -746,6 +746,12 @@
       "embeddings"
     ]
   },
+  "providers/popnow": {
+    "prefix": "popnow",
+    "capabilities": [
+      "chat"
+    ]
+  },
   "providers/predibase": {
     "prefix": "predibase",
     "capabilities": [
