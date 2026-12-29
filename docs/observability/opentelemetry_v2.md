@@ -696,7 +696,7 @@ Status and errors:
 
 #### Which guardrails ran {#which-guardrails-ran}
 
-v2 has no `metadata.applied_guardrails` attribute, on the server span or on any other span. To see which guardrails ran on a request, read its guardrail spans. Each guardrail run that LiteLLM records is one `execute_guardrail <name>` span under the server span, with the guardrail's name in `litellm.guardrail.name`, when it ran in `litellm.guardrail.mode`, and its outcome in `litellm.guardrail.status`. Many built-in guardrails also name themselves in the response's `x-litellm-applied-guardrails` header. A custom guardrail that records neither, for example one whose hook passes without logging its result, leaves no sign that it ran.
+v2 has no `metadata.applied_guardrails` attribute. Each guardrail run that LiteLLM records is an `execute_guardrail <name>` span under the server span, with `litellm.guardrail.name`, `litellm.guardrail.mode` and `litellm.guardrail.status`. Many built-in guardrails also list themselves in the `x-litellm-applied-guardrails` response header. A custom guardrail that records neither leaves no sign that it ran.
 
 Each vendor preset also composes one vendor-specific mapper on top of these canonical keys, so the destination reads the trace in its native schema. Those per-vendor tables live under the matching [Seeing your traces](#seeing-your-traces) tab.
 
@@ -880,7 +880,7 @@ Datastore spans also set `litellm.metadata.table_name` and `litellm.metadata.db_
 
 ## Spend logs metadata on the server span {#spend-logs-metadata-on-the-server-span}
 
-<SinceVersion v="1.117.0" /> To put a `spend_logs_metadata` value on the request's root HTTP server span, list its key in `server_span_metadata_keys`. Nothing is added by default.
+<SinceVersion v="1.117.0" /> List `spend_logs_metadata` keys in `server_span_metadata_keys` to copy them onto the request's root HTTP server span. Nothing is copied by default.
 
 ```yaml title="config.yaml"
 litellm_settings:
@@ -893,17 +893,17 @@ callback_settings:
       - spend_logs_metadata.guardrail_decision
 ```
 
-Each listed key goes on the server span as `litellm.spend_logs_metadata.<key>`, and on no other span. The value is read from the request's `spend_logs_metadata` wherever it came from: the request body, the `x-litellm-spend-logs-metadata` header, the key or team's stored metadata, or a guardrail that writes it while the request runs. A caller can send any listed key too, so the span shows the caller's value when no guardrail overwrote it before the span was stamped, for example when the guardrail skipped the request or never ran because an earlier guardrail blocked it. Read a listed key as a guardrail's decision only when the trace has that guardrail's `execute_guardrail <name>` span and that span ended before the server span did, or write the decision from a pre-call guardrail that runs before every guardrail that can block.
+Each listed key lands on the server span, and on no other span, as `litellm.spend_logs_metadata.<key>`. The value comes from the request's `spend_logs_metadata`, whoever set it: the caller (request body or `x-litellm-spend-logs-metadata` header), the key or team's stored metadata, or a guardrail.
 
-[`baggage_metadata_keys`](#request-metadata) reads the request once, when the key is authenticated, so it can't see a value a guardrail writes later. This setting reads the value after the guardrails that run before the response is sent:
+Unlike [`baggage_metadata_keys`](#request-metadata), which reads metadata once at auth, this setting reads it after the guardrails run:
 
-| Request | The span has the values as of |
+| Request | Values as of |
 |---|---|
-| Non-streaming | The end of the post-call guardrails, before the response is sent |
-| Streaming | The start of the stream, after the pre-call and during-call guardrails, and again after the last chunk, so a value a guardrail writes while the stream runs is included. A post-call guardrail that runs after the response is sent is too late, and a value the caller sent for the same key stays on the span |
-| Blocked by a guardrail, or failed | The moment it failed, so the decision that blocked it is included |
+| Non-streaming | After the post-call guardrails, before the response is sent |
+| Streaming | When the stream starts, and again after the last chunk. A post-call guardrail that runs after the stream is sent is too late |
+| Blocked or failed | When it failed, so the blocking guardrail's decision is included |
 
-With the config above, a pre-call guardrail that sets `spend_logs_metadata.guardrail_decision` to `allow` on this request:
+For example, with the config above and a pre-call guardrail that sets `guardrail_decision` to `allow`, this request:
 
 ```bash
 curl http://localhost:4000/v1/chat/completions \
@@ -916,13 +916,22 @@ curl http://localhost:4000/v1/chat/completions \
   }'
 ```
 
-gives a server span with `litellm.spend_logs_metadata.cost_center = "cc-42"` and `litellm.spend_logs_metadata.guardrail_decision = "allow"`. `note` is not listed, so it is not sent.
+gives a server span with `litellm.spend_logs_metadata.cost_center = "cc-42"` and `litellm.spend_logs_metadata.guardrail_decision = "allow"`. `note` isn't listed, so it isn't sent.
 
-A guardrail must write to the metadata field the route logs from: `litellm_metadata` when the request data has one, for example on `/v1/messages`, and `metadata` otherwise.
+:::caution
+A caller can send a listed key too, and the span keeps the caller's value when no guardrail overwrites it, for example when the guardrail skipped the request. Treat a key as a guardrail's decision only when the trace has that guardrail's `execute_guardrail <name>` span ending before the server span, or set the key from a pre-call guardrail that runs before any guardrail that can block.
+:::
 
-Use a dotted path for a nested value: `spend_logs_metadata.guardrail.rule` reads `{"guardrail": {"rule": "..."}}`, so a request that sends the literal key `{"guardrail.rule": "..."}` can't stand in for the nested value a guardrail writes. To read a key that holds a dot, escape the dot: `spend_logs_metadata.guardrail\.rule` reads the literal key `guardrail.rule`, and the attribute keeps the backslash. Numbers and booleans are sent as text, for example `"3"` and `"True"`, and lists, objects and empty strings are skipped. Values are sent whole, so set the OpenTelemetry SDK's `OTEL_ATTRIBUTE_VALUE_LENGTH_LIMIT` to cap the length of every span attribute if a collector refuses very long values. Write each entry as `spend_logs_metadata.<key>`. An entry in another form or one that is not a string is logged and ignored. A string setting is read as a comma-separated list, like the env var, `null` as an empty list, and any other setting that is not a list is logged and ignored. You can also set the list with `LITELLM_OTEL_SERVER_SPAN_METADATA_KEYS`, comma-separated. The YAML wins if both are set. Preset destinations such as `arize` and `langfuse_otel` read only the env var unless `otel` is in `callbacks` too.
+Details:
 
-The values are stamped wherever the proxy runs its post-call step, which covers chat completions, `/v1/messages`, `/v1/responses`, embeddings, image generation, files, and batches, and on a request that fails after auth. A pass-through route's span carries at most the values its post-call guardrails write, and MCP and realtime routes don't get them on a successful request. A request refused at auth, or one sent with `no-log`, gets none of them.
+- A guardrail must write to the metadata field the route logs from: `litellm_metadata` when the request has one, for example on `/v1/messages`, and `metadata` otherwise.
+- `spend_logs_metadata.guardrail.rule` reads the nested value `{"guardrail": {"rule": "..."}}`. To read a key that contains a dot, escape it: `spend_logs_metadata.guardrail\.rule`. The attribute keeps the backslash.
+- Numbers and booleans are sent as text, such as `"3"` and `"True"`. Lists, objects and empty strings are skipped.
+- Values are sent whole. Set `OTEL_ATTRIBUTE_VALUE_LENGTH_LIMIT` if your collector refuses long values.
+- An entry not written as `spend_logs_metadata.<key>` is logged and ignored.
+- `LITELLM_OTEL_SERVER_SPAN_METADATA_KEYS` sets the same list, comma-separated. The YAML wins if both are set. Preset destinations such as `arize` and `langfuse_otel` read only the env var unless `otel` is in `callbacks` too.
+
+Routes that run the proxy's post-call step get the values: chat completions, `/v1/messages`, `/v1/responses`, embeddings, image generation, files, and batches. Pass-through routes get only what their post-call guardrails write, and MCP and realtime routes get the values only when a request fails. A request refused at auth, or sent with `no-log`, gets none.
 
 To see which guardrails ran, read the guardrail spans. See [Which guardrails ran](#which-guardrails-ran).
 
