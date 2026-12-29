@@ -344,6 +344,13 @@
       "chat"
     ]
   },
+  "providers/bitsrun": {
+    "prefix": "openai",
+    "capabilities": [
+      "chat",
+      "embeddings"
+    ]
+  },
   "providers/black_forest_labs": {
     "prefix": "black_forest_labs",
     "capabilities": [
