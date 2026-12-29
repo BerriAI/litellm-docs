@@ -1,4 +1,5 @@
 ---
+keywords: [litellm proxy, ai gateway overview, llm gateway]
 id: gateway_overview
 title: LiteLLM AI Gateway
 sidebar_label: LiteLLM Gateway
@@ -11,6 +12,7 @@ import QuickStartBox from '@site/src/components/QuickStartBox';
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # LiteLLM AI Gateway
 
@@ -23,6 +25,23 @@ Your applications send requests to the gateway. The gateway sends each request t
 When the command completes, open the Admin UI at `http://localhost:4000/ui`. For each step, refer to the [Quickstart](/docs/proxy/docker_quick_start).
 
 </QuickStartBox>
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'Gateway Source Code',
+      path: 'litellm/proxy',
+      description: 'Inspect the FastAPI gateway server, auth middleware, and management endpoints.',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/proxy',
+    },
+    {
+      title: 'Starter config.yaml',
+      path: 'simple_config.yaml',
+      description: 'Copy a minimal working proxy YAML configuration from the repository.',
+      href: 'https://github.com/BerriAI/litellm/blob/main/litellm/proxy/example_config_yaml/simple_config.yaml',
+    },
+  ]}
+/>
 
 ## What the gateway does
 
@@ -44,7 +63,7 @@ The pages in this section follow the steps of a new deployment. Do the steps in 
 | 2. Add models and providers | Add the models that your users can call. Add MCP tools and agents if necessary. | [Model management](/docs/proxy/model_management), [Providers](/docs/providers) |
 | 3. Connect clients | Set the gateway URL and a virtual key in your applications and coding tools. | [Client setup](/docs/proxy/client_setup/overview) |
 | 4. Set up authentication | Add virtual keys. Connect your identity provider for single sign-on. | [Virtual keys](/docs/proxy/virtual_keys), [Admin UI SSO](/docs/proxy/admin_ui_sso) |
-| 5. Track spend and set budgets | Assign costs to teams and projects. Set budgets and rate limits. | [Spend tracking](/docs/proxy/cost_tracking), [Budgets](/docs/proxy/users) |
+| 5. Track spend and set budgets | Assign costs to teams and projects. Set budgets and rate limits. | [Spend tracking](/docs/proxy/cost_tracking), [Budgets](/docs/proxy/budgets) |
 
 ## Call the gateway
 

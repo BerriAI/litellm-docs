@@ -1,4 +1,5 @@
 ---
+keywords: [litellm integrations list, integration directory]
 title: Integrations
 sidebar_label: Overview
 ---
@@ -13,9 +14,101 @@ This section covers integrations with various tools and services that can be use
 
 ---
 
+## AI Coding Tools {#ai-tools}
+
+Connect coding tools and AI apps to the LiteLLM Gateway.
+
+<NavigationCards
+columns={3}
+items={[
+  {
+    icon: <Logo src="/img/integrations/anthropic.png" />,
+    title: "Claude Code",
+    description: "Use LiteLLM with Claude Code.",
+    to: "/docs/integrations/coding_tools/claude_code",
+  },
+  {
+    icon: <Logo src="/img/cloud-agent-workshop/codex.svg" />,
+    title: "Codex",
+    description: "Connect the Codex CLI to LiteLLM.",
+    to: "/docs/integrations/coding_tools/codex",
+  },
+  {
+    icon: <Logo src="/img/integrations/opencode.png" />,
+    title: "OpenCode",
+    description: "Open source coding assistant.",
+    to: "/docs/integrations/coding_tools/opencode",
+  },
+  {
+    icon: <Logo src="/img/integrations/github-copilot.png" />,
+    title: "GitHub Copilot",
+    description: "GitHub Copilot integration.",
+    to: "/docs/integrations/coding_tools/github_copilot",
+  },
+  {
+    icon: <Logo src="/img/integrations/cursor.png" />,
+    title: "Cursor",
+    description: "AI code editor integration.",
+    to: "/docs/integrations/coding_tools/cursor",
+  },
+  {
+    icon: <Logo src="/img/integrations/openwebui.png" />,
+    title: "OpenWebUI",
+    description: "Connect your self-hosted chat interface to LiteLLM.",
+    to: "/docs/integrations/coding_tools/openwebui",
+  },
+  {
+    icon: <Logo src="/img/integrations/anthropic.png" />,
+    title: "Claude Desktop & Cowork",
+    description: "Connect Claude Desktop and Cowork to your gateway.",
+    to: "/docs/integrations/coding_tools/claude_desktop_cowork",
+  },
+  {
+    icon: <Logo src="/img/integrations/openclaw.png" />,
+    title: "OpenClaw",
+    description: "Connect your OpenClaw assistant to LiteLLM.",
+    to: "/docs/integrations/coding_tools/openclaw",
+  },
+  {
+    icon: <Logo src="/img/integrations/google.png" />,
+    title: "Gemini CLI",
+    description: "Connect the Gemini CLI to LiteLLM.",
+    to: "/docs/integrations/coding_tools/gemini_cli",
+  },
+  {
+    icon: <Logo src="/img/integrations/qwen.png" />,
+    title: "Qwen Code CLI",
+    description: "Connect the Qwen Code CLI to LiteLLM.",
+    to: "/docs/integrations/coding_tools/qwen_code_cli",
+  },
+  {
+    icon: <Logo src="/img/integrations/retool.png" />,
+    title: "Retool Assist",
+    description: "Connect Retool Assist to LiteLLM.",
+    to: "/docs/integrations/coding_tools/retool_assist",
+  },
+]}
+/>
+
+---
+
 ## Observability
 
 Track, debug, and analyze LLM calls with observability platforms.
+
+<NavigationCards
+columns={1}
+items={[
+  {
+    icon: <Logo src="/img/brand/litellm-monogram-blue.svg" />,
+    title: "LiteLLM Lens (Native)",
+    description: "Recommended for tracing AI sessions, investigating failures, and tracking spend by user and team.",
+    to: "/docs/proxy/lens",
+  },
+]}
+/>
+
+### Other observability options
 
 <NavigationCards
 columns={3}
@@ -161,7 +254,7 @@ items={[
     to: "/docs/proxy/guardrails/openai_moderation",
   },
   {
-    icon: <Logo src="/img/integrations/litellm.png" />,
+    icon: <Logo src="/img/brand/litellm-monogram-blue.svg" />,
     title: "Secret Detection",
     description: "Prevent credential leaks.",
     to: "/docs/proxy/guardrails/secret_detection",
@@ -187,70 +280,22 @@ Define and enforce usage policies across your LLM deployment.
 columns={3}
 items={[
   {
-    icon: <Logo src="/img/integrations/litellm.png" />,
+    icon: <Logo src="/img/brand/litellm-monogram-blue.svg" />,
     title: "Guardrail Policies",
     description: "Policy-based guardrail rules.",
     to: "/docs/proxy/guardrails/guardrail_policies",
   },
   {
-    icon: <Logo src="/img/integrations/litellm.png" />,
+    icon: <Logo src="/img/brand/litellm-monogram-blue.svg" />,
     title: "Policy Flow Builder",
     description: "Visual policy configuration.",
     to: "/docs/proxy/guardrails/policy_flow_builder",
   },
   {
-    icon: <Logo src="/img/integrations/litellm.png" />,
+    icon: <Logo src="/img/brand/litellm-monogram-blue.svg" />,
     title: "Policy Templates",
     description: "Pre-built policy templates.",
     to: "/docs/proxy/guardrails/policy_templates",
-  },
-]}
-/>
-
----
-
-## AI Tools
-
-Connect LiteLLM to AI-powered coding and productivity tools.
-
-<NavigationCards
-columns={3}
-items={[
-  {
-    icon: <Logo src="/img/integrations/openwebui.png" />,
-    title: "OpenWebUI",
-    description: "Self-hosted ChatGPT-style interface.",
-    to: "/docs/tutorials/openweb_ui",
-  },
-  {
-    icon: <Logo src="/img/integrations/anthropic.png" />,
-    title: "Claude Code",
-    description: "Use LiteLLM with Claude Code.",
-    to: "/docs/tutorials/claude_responses_api",
-  },
-  {
-    icon: <Logo src="/img/integrations/cursor.png" />,
-    title: "Cursor",
-    description: "AI code editor integration.",
-    to: "/docs/tutorials/cursor_integration",
-  },
-  {
-    icon: <Logo src="/img/integrations/github-copilot.png" />,
-    title: "GitHub Copilot",
-    description: "GitHub Copilot integration.",
-    to: "/docs/tutorials/github_copilot_integration",
-  },
-  {
-    icon: <Logo src="/img/integrations/opencode.png" />,
-    title: "OpenCode",
-    description: "Open source coding assistant.",
-    to: "/docs/tutorials/opencode_integration",
-  },
-  {
-    icon: <Logo src="/img/integrations/retool.png" />,
-    title: "Retool Assist",
-    description: "Retool AI assistant.",
-    to: "/docs/tutorials/retool_assist",
   },
 ]}
 />
@@ -313,13 +358,13 @@ Manage, version, and deploy prompts.
 columns={3}
 items={[
   {
-    icon: <Logo src="/img/integrations/litellm.png" />,
+    icon: <Logo src="/img/brand/litellm-monogram-blue.svg" />,
     title: "LiteLLM Prompt Management",
     description: "Built-in prompt management.",
     to: "/docs/proxy/litellm_prompt_management",
   },
   {
-    icon: <Logo src="/img/integrations/litellm.png" />,
+    icon: <Logo src="/img/brand/litellm-monogram-blue.svg" />,
     title: "Custom Prompt Management",
     description: "Bring your own prompt store.",
     to: "/docs/proxy/custom_prompt_management",
@@ -343,7 +388,7 @@ Use AI agents to manage your LiteLLM deployment: create users, teams, keys, mode
 columns={1}
 items={[
   {
-    icon: <Logo src="/img/integrations/litellm.png" />,
+    icon: <Logo src="/img/brand/litellm-monogram-blue.svg" />,
     title: "LiteLLM Skills",
     description: "Manage LiteLLM via Claude Code: create keys, teams, models, and more using natural language commands.",
     to: "/docs/tutorials/claude_code_skills",

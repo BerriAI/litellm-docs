@@ -116,6 +116,8 @@ router_settings:
 
 `rpm` and `tpm` can be set at the top level of the deployment, inside `litellm_params`, or inside `model_info`. `rpd`, `tpd` and `daily_reset_time` go inside `litellm_params`.
 
+<SinceVersion v="1.115.0" /> Deployment TPM counts cached input tokens by default. Set `tpm_counts_cached_tokens: false` under a deployment's `litellm_params` to leave prompt cache reads out of its TPM usage. Cache writes and output tokens still count. This setting does not change the proxy's [caller rate limits](./rate_limits.md).
+
 ### How It Works
 
 | Limit Type | Enforcement | Accuracy |
@@ -157,6 +159,8 @@ router_settings:
   redis_port: 6379
   redis_password: your-password
 ```
+
+`router_settings` Redis holds the router's own load-balancing state, including model-level rate limits, cooldowns, and usage-based routing counters; key, user, and team rate limits use the [coordination Redis](./coordination_redis) instead, and the router falls back to it when it has no Redis of its own.
 
 
 :::info
@@ -245,6 +249,8 @@ curl -X POST 'http://0.0.0.0:4000/chat/completions' \
 ## Load Balancing using multiple litellm instances (Kubernetes, Auto Scaling)
 
 LiteLLM Proxy supports sharing rpm/tpm shared across multiple litellm instances, pass `redis_host`, `redis_password` and `redis_port` to enable this. (LiteLLM will use Redis to track rpm/tpm usage )
+
+This covers the router's deployment-level state. Rate limits on virtual keys, users, and teams are tracked on the [coordination Redis](./coordination_redis), configured under `general_settings.coordination_redis`.
 
 Example config
 
@@ -360,7 +366,7 @@ model_list:
 
 ### How order-based fallback works
 
-When a request to an `order=1` deployment fails (connection error, 404, 429, etc.), the router automatically tries `order=2` deployments, then `order=3`, and so on. Each order level gets its own set of retries before escalating to the next.
+If a request to an `order=1` deployment fails (connection error, 404, 429 etc.) the router will automatically attempt `order=2` deployments, then `order=3`, etc. Each order level has its own number of retries before it escalates to the next. A file, batch, video, character, or container create the provider may already have (e.g. one which timed out) is neither retried nor sent to the next level, see [Creates that time out are sent once](./reliability.md#creates-that-time-out-are-sent-once).
 
 If all order levels are exhausted, the router falls through to any configured [model-level fallbacks](./reliability.md).
 
@@ -453,7 +459,9 @@ router_settings:
 
 This ensures requests containing encrypted content are routed to the deployment that created them, while other requests continue to load balance normally.
 
-When that deployment is not in the healthy pool for a follow-up (it is cooled down, it was removed, or the turn was routed to another model group) and no deployment has the same `api_base` and `api_key`, LiteLLM drops the encrypted reasoning from the request, keeps the rest of the conversation, forwards it to a healthy deployment, and logs a router warning, so the turn succeeds with fresh reasoning instead of failing
+When that deployment is not in the healthy pool for a follow-up (it is cooled down, it was removed, or the turn was routed to another model group) and no deployment has the same `api_base` and `api_key`, LiteLLM drops the encrypted reasoning from the request, keeps the rest of the conversation, forwards it to a healthy deployment, and logs a router warning, so the turn succeeds with fresh reasoning instead of failing. Endpoints that share one provider organization but differ in `api_base`, such as regional endpoints of one OpenAI organization, keep the reasoning when they set the same `model_info.encrypted_content_boundary` <SinceVersion v="1.110.0" />; see [declaring a shared encryption boundary](../response_api.md#declaring-a-shared-encryption-boundary)
+
+A retry follows the same rule once the pinned deployment has failed an earlier attempt of that request, even with cooldowns disabled. After a server error, a 429, or a connection error from the deployment that produced the reasoning, the next retry goes to a deployment on the same encryption boundary, or to a healthy deployment with the encrypted reasoning dropped, and the retry of a stream that failed early does the same <SinceVersion v="1.110.0" />. The pin holds only when the request's `previous_response_id` was issued by that deployment, since the stored response lives there.
 
 A fallback hop does the same whether or not the check is on. An order-based hop to the next `order`, a configured `fallbacks` hop to another model group, and the retry of a Responses stream that broke mid-stream each drop the encrypted reasoning the hop target cannot decrypt and keep the summaries, with no per-deployment switch. Keep the check on for an ordered group of two providers all the same: it marks each reasoning item with the deployment that produced it, so a turn dispatched straight to `order: 2` while `order: 1` is cooled down (no hop, so no hop strip) drops the reasoning too, and the turn after a hop keeps the reasoning of the deployment that answers it instead of paying one failed call first
 

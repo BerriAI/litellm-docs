@@ -256,6 +256,10 @@ curl -i http://localhost:4000/v1/chat/completions \
 </TabItem>
 </Tabs>
 
+### Team admins and access groups
+
+A team admin can add a team model to an access group through `model_info.access_groups` only when no model outside their team is in that group. Their team's own groups and new group names work. Adding a group that a proxy-wide model or another team's model is already in returns HTTP 403 with `param: "access_groups"`, and a proxy admin has to add the model to that group instead. For a team admin, `access_groups` must be a list of group names. Keeping or removing a model's existing groups is always allowed.
+
 ## Managing Access Groups via API
 
 :::warning[Database Models Only]
@@ -418,7 +422,7 @@ A group can also carry one shared budget that every key granted the group draws 
 
 ### API Reference - Access Group Management
 
-For complete API documentation including all endpoints, parameters, and response schemas, see the [Access Group Management API Reference](https://docs.litellm.ai/api-reference/#/model%20management/create_model_group_access_group_new_post).
+For complete API documentation including all endpoints, parameters, and response schemas, see the [Access Group Management API Reference](https://docs.litellm.ai/api-reference/#tag/model~20management/create_model_group_access_group_new_post).
 
 ## Managing Access Groups via UI
 

@@ -18,6 +18,7 @@ sidebar_label: "Routing Strategies"
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 
 # Router - Load Balancing
@@ -35,10 +36,26 @@ If you want a server to load balance across different LLM APIs, use our [LiteLLM
 
 :::
 
+<GitHubSourceCard
+  items={[
+    {
+      title: 'Router Implementation',
+      path: 'litellm/router.py',
+      description: 'Inspect load balancing, retries, cooldowns, and fallback execution in the core Router class.',
+      href: 'https://github.com/BerriAI/litellm/blob/main/litellm/router.py',
+    },
+    {
+      title: 'Routing Strategies',
+      path: 'litellm/router_strategy',
+      description: 'Explore latency-based, usage-based, cost-based, and tag-based deployment selection strategies.',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/router_strategy',
+    },
+  ]}
+/>
+
 
 ## Load Balancing
 (s/o [@paulpierre](https://www.linkedin.com/in/paulpierre/) and [sweep proxy](https://docs.sweep.dev/blogs/openai-proxy) for their contributions to this implementation)
-[**See Code**](https://github.com/BerriAI/litellm/blob/main/litellm/router.py)
 
 ### Quick Start
 
@@ -445,7 +462,7 @@ Picks the deployment with the lowest response time.
 
 It caches, and updates the response times for deployments based on when a request was sent and received from a deployment.
 
-[**How to test**](https://github.com/BerriAI/litellm/blob/main/tests/local_testing/test_lowest_latency_routing.py)
+[**How to test**](https://github.com/BerriAI/litellm/blob/main/tests/unit/router_strategy/test_lowest_latency.py)
 
 ```python
 from litellm import Router 
@@ -595,7 +612,7 @@ print(response)
 
 Picks a deployment with the least number of ongoing calls, it's handling.
 
-[**How to test**](https://github.com/BerriAI/litellm/blob/main/tests/local_testing/test_least_busy_routing.py)
+[**How to test**](https://github.com/BerriAI/litellm/blob/main/tests/unit/router_strategy/test_least_busy.py)
 
 ```python
 from litellm import Router 
@@ -968,9 +985,13 @@ Routing groups can be updated via `Router.update_settings(routing_groups=[...])`
 
 ## Session Affinity (Sticky Sessions)
 
-Pin every request of a conversation to the deployment that served its first request. Session affinity is a router pre-call check: it runs before the routing strategy picks a deployment and narrows the candidates to the pinned one, so it works with every strategy on this page (`simple-shuffle`, `least-busy`, `usage-based-routing-v2`, `latency-based-routing`, `cost-based-routing`) and with routing groups.
+Pin every request of a conversation to the deployment that served its first request. Session affinity is a router pre-call check: it runs before the routing strategy picks a deployment and narrows the candidates to the pinned one. It works when the top-level `routing_strategy` is `simple-shuffle`, `least-busy`, `usage-based-routing-v2`, `latency-based-routing`, or `cost-based-routing`, and then also inside routing groups of any strategy but `priority`. It also works under `lar1`, which only supports async calls.
 
 Use it when the deployments behind a model group do not share state, for example provider-side prompt caching, or when a conversation has to stay in one region.
+
+:::warning[Where session affinity applies]
+Session affinity applies to proxy requests on the LLM API routes, such as `/v1/chat/completions`, `/v1/responses`, and `/v1/embeddings`, and to the async Router methods, such as `acompletion`, `aresponses`, and `aembedding`. Pass-through routes that name a router model, such as `/bedrock/model/<model>/converse`, apply it too, but the relay routes `/vllm`, `/azure`, `/azure_ai`, and `/nvidia_nim` don't carry the session id, so only `deployment_affinity` applies there. Vertex AI pass-through picks a deployment without either check. The sync Router methods, such as `completion`, `responses`, and `embedding`, skip it, so the same session id can land on a different deployment on every call. A top-level `routing_strategy` of `usage-based-routing` (the legacy v1 strategy) also skips it on every call, the proxy and every routing group included. So does a custom strategy set with `router.set_custom_routing_strategy`, unless its async method picks from what `router.select(model, request_kwargs, kind="healthy")` returns, as `lar1` does. These rules hold for `deployment_affinity` and for the Responses API checks `responses_api_deployment_check` and `encrypted_content_affinity` too. Inside a `priority` routing group, `session_affinity` and `deployment_affinity` never pin, while the Responses API checks still do. To keep a session on one deployment from the SDK, call the async method under one of the top-level strategies above.
+:::
 
 <Tabs>
 <TabItem value="proxy" label="Proxy">
@@ -989,7 +1010,7 @@ model_list:
       api_base: https://westus.openai.azure.com
 
 router_settings:
-  routing_strategy: simple-shuffle          # any strategy
+  routing_strategy: simple-shuffle          # any strategy but usage-based-routing (v1)
   optional_pre_call_checks: ["session_affinity"]
   deployment_affinity_ttl_seconds: 3600     # optional, default 3600
 ```
@@ -1023,7 +1044,7 @@ router = Router(
             "litellm_params": {"model": "azure/{{openai_large}}", "api_key": "...", "api_base": "https://westus.openai.azure.com"},
         },
     ],
-    routing_strategy="simple-shuffle",                 # any strategy
+    routing_strategy="simple-shuffle",                 # any strategy but usage-based-routing (v1)
     optional_pre_call_checks=["session_affinity"],
     deployment_affinity_ttl_seconds=3600,              # optional, default 3600
 )
@@ -1094,6 +1115,8 @@ Traffic mirroring allows you to "mimic" production traffic to a secondary (silen
 Set `order` in `litellm_params` to prioritize deployments. Lower values = higher priority. When multiple deployments share the same `order`, the routing strategy picks among them.
 
 When a request to an `order=1` deployment fails (connection error, 404, 429, etc.), the router automatically tries `order=2` deployments, then `order=3`, and so on. Each order level gets its own set of retries before escalating to the next. If all order levels are exhausted, the router falls through to any configured fallbacks.
+
+Context window errors use a matching `context_window_fallbacks` rule before later orders. When no rule matches the requested group, later orders and then generic fallbacks remain available, even if another group has a context window rule. Content policy errors keep their separate fallback handling. See [context error fallback precedence](./proxy/reliability.md#context-error-fallback-precedence) for the decision table and a complete configuration.
 
 A hop to a deployment that cannot decrypt the failed deployment's encrypted reasoning (another provider, or another API key) drops those reasoning items and keeps their summaries, so the hop answers instead of failing with `invalid_encrypted_content`; see [fallbacks](./proxy/reliability.md#explanation)
 
@@ -1214,16 +1237,17 @@ This is useful when you have multiple regional copies of the same model (e.g. Az
 **Behavior**
 
 - Only active when `routing_strategy="simple-shuffle"` (the default).
-- On a retryable failure, the failing deployment ID is excluded and a new deployment is picked from the remaining peers in the same model group, respecting `weight` / `rpm` / `tpm`.
+- On a failed provider call, the failing deployment ID is excluded and a new deployment is picked from the remaining peers in the same model group, respecting `weight` / `rpm` / `tpm`.
 - Exclusions accumulate across hops: each retry adds the previous failure to the exclusion set, so a deployment that just failed is never picked again in the same request chain.
 - Capped by `max_fallbacks` (default `5`).
 - Not triggered for `ContextWindowExceededError` or `ContentPolicyViolationError`, which keep their dedicated fallback paths.
 - Async-only: honored by `router.acompletion()` and other async entrypoints. The sync `router.completion()` path falls through to regular fallbacks.
 - Cooldowns still apply: a deployment that crosses `allowed_fails` is cooled down independently of weighted failover.
+- Not triggered for a file, batch, video, character, or container create the provider may already have (e.g. one that timed out), which is [sent once](./proxy/reliability.md#creates-that-time-out-are-sent-once).
 
 **Order vs. weight**
 
-If the same group also uses `order`, the order filter runs **before** the weighted pick. So weighted failover re-picks only among the deployments in the current minimum-order tier. Promotion to the next order tier happens through the existing order-based fallback path.
+If the same group also uses `order`, a failed request goes straight to the next order level, and the other deployments at its own level are not tried. Weighted failover runs only once no later order level and no `fallbacks` are left, and then it picks from the lowest order level, so a deployment that already failed there can be called again.
 
 **Config**
 
@@ -1398,7 +1422,7 @@ Defaults:
 - allowed_fails: not set
 - cooldown_time: 5s (`DEFAULT_COOLDOWN_TIME_SECONDS` in constants.py)
 
-With no `allowed_fails`, the router uses the rules in [When are deployments cooled down?](#when-are-deployments-cooled-down). Setting any value in `router_settings` of your config.yaml or in `Router(...)`, 3 included, makes the router count failures instead. A deployment then cools down once it fails more than that many calls within `cooldown_time`, and a 429, 401 or 404 counts toward that limit instead of cooling the deployment down at once. A value saved from the Admin UI or `/config/update` counts only when it is not 3, since the Admin UI saves the default back with every change. Before v1.109.0, the router treated an explicit 3 as unset and kept using those rules.
+With no `allowed_fails` the router uses the rules in [When are deployments cooled down?](#when-are-deployments-cooled-down). If you set any value in `router_settings` of your config.yaml or in `Router(...)` (3 included) then the router will count failures instead. A deployment will then cool down once it has failed more than that many calls in `cooldown_time`. A 429, 401 or 404 will count towards that limit rather than cooling the deployment down at once (the only exception being another LiteLLM proxy's model access 404 as described in [When are deployments cooled down?](#when-are-deployments-cooled-down), which will never count). A value saved from the Admin UI or `/config/update` will only count if it is not 3, as the Admin UI saves the default back with every change. Prior to v1.109.0 the router would treat an explicit 3 as unset and would continue to use those rules.
 
 **Set Per Model**
 
@@ -1493,6 +1517,8 @@ When `allowed_fails` and `allowed_fails_policy` are not set, the router cools do
 | **Rate Limiting (429)** | Immediate on 429 response | 5 seconds (default) |
 | **High Failure Rate** | >50% failures in current minute | 5 seconds (default) |
 | **Non-Retryable Errors** | 401 (Auth), 404 (Not Found), 408 (Timeout) | 5 seconds (default) |
+
+A 404 from another LiteLLM proxy that just refused the caller the model (that is to say its body's `litellm_error_type` is a model access type such as `team_model_access_denied`, also when another proxy in between passed that body on) doesn't in any way cool the deployment down <SinceVersion v="1.117.0" /> as it tells you nothing about the health of the deployment. A LiteLLM proxy will return that 404 on its Anthropic routes from 1.117.0 and a 403 prior to that, so when one proxy is sending requests on to another over those routes, you need to upgrade the proxy that is sending the requests first. An older sending proxy will cool the deployment down on the newer proxy's 404, which then effectively blocks all other callers of that deployment for the duration of the cooldown.
 
 During cooldown, the specific deployment is temporarily removed from the available pool, while other healthy deployments continue serving requests.
 
@@ -1619,6 +1645,12 @@ stops a deployment `num_retries: N` from being applied twice and turning one req
 - Use `AllowedFailsPolicy` to set a custom number of `allowed_fails`/minute before cooling down a deployment
 
 `RetryPolicy` takes one field per error type (`AuthenticationErrorRetries`, `TimeoutErrorRetries`, `RateLimitErrorRetries`, `ContentPolicyViolationErrorRetries`, `BadRequestErrorRetries`, `NotFoundErrorRetries`, `InternalServerErrorRetries`, `ServiceUnavailableErrorRetries`) plus `DefaultRetries` for every error none of those cover. The most specific field wins: `NotFoundErrorRetries` governs any 404 answer, whatever exception class the provider's error body mapped to, `BadRequestErrorRetries` then covers a 4xx the provider reported as an invalid request, and `DefaultRetries` applies last. A field left unset defers to the next one, so a policy that only sets `DefaultRetries` retries 404s too; set `NotFoundErrorRetries: 0` to leave them alone.
+
+A Gemini image request on `/images/generations` or `/images/edits` (whether it's called via Gemini or Vertex AI) that is refused comes back as a 400 `ContentPolicyViolationError` and one that comes back with no image comes back as a 422 `UnprocessableEntityError` <SinceVersion v="1.113.0" />. Neither of those errors is retried under `num_retries` and a `RetryPolicy` no longer retries them either (regardless of what count it sets) <SinceVersion v="1.115.0" /> as each retry is another call that the provider will normally bill for. In a group with no `order` levels, no weighted failover and no fallbacks the request will make one call per image it asks for and return the error. On the 1.108.x LTS line the same two errors are raised in the releases from `v1.108.19` but a `RetryPolicy` will still retry them.
+
+Other routing will of course carry on with the request and each stage is another upstream call. An answer with no image will skip the other deployments at its [`order`](#deployment-ordering-priority) level and proceed to the next level, then to `fallbacks`. With [weighted failover](#weighted-failover) on, in a group without `order` levels it will go up to `max_fallbacks` of the other deployments in the group (even though `num_retries` and `RetryPolicy` won't retry it). With `order` levels, weighted failover only comes into play at the very end as that section makes clear. A refusal will bypass weighted failover and simply go to [`content_policy_fallbacks`](./proxy/reliability.md#content-policy-violation-fallback) if the group has them, otherwise to the next `order` level and then `fallbacks`. Through `/chat/completions` a Gemini image model which returns only text will return a normal response.
+
+A file/batch/video/character/container create that the provider may already have (e.g. one that timed out) will never be retried, whatever `num_retries` or `RetryPolicy` says. See [Creates that time out are sent once](./proxy/reliability.md#creates-that-time-out-are-sent-once).
 
 [**See All Exception Types**](https://github.com/BerriAI/litellm/blob/ccda616f2f881375d4e8586c76fe4662909a7d22/litellm/types/router.py#L436)
 

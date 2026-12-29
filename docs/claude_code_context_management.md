@@ -5,32 +5,32 @@ sidebar_label: Claude Code - Context Management
 
 # Claude Code - Context Management
 
-LiteLLM supports Anthropic's `context_management` beta on Anthropic and on many other providers. Where a provider has no native support, an **in-gateway polyfill** applies the edits.
+LiteLLM supports the Anthropic `context_management` beta on Anthropic and on a number of other providers. Where a provider has no native support an **in-gateway polyfill** will apply the edits.
 
-When you send a request to `/v1/messages` (or via `litellm.anthropic.messages.*`) with a `context_management` spec, LiteLLM handles it in one of these ways depending on where the request is routed:
+When you send a request to `/v1/messages` (or via `litellm.anthropic.messages.*`) with a `context_management` spec, LiteLLM deals with it in one of the following ways depending on where the request is sent:
 
 | Routing path | How context_management is applied |
 |---|---|
-| **Anthropic API**, and Claude on Bedrock Invoke, Vertex AI, Azure AI, and Databricks | Passed through to the provider, which applies edits natively. On Azure AI, LiteLLM drops the `compact-2026-01-12` beta header, so Azure answers `compact_20260112` with a 400 |
-| **OpenAI Responses API** (`openai/*` models, and a few Responses-only deployments of other providers, such as `perplexity/perplexity/sonar`) | `compact_20260112` becomes the Responses API's native compaction. Every other edit, such as `clear_tool_uses_20250919`, runs in the **in-gateway polyfill** |
-| **Other providers that LiteLLM calls through their own `/v1/messages` endpoint** (DeepSeek, Tencent, MiniMax, BigModel, EdenAI, DashScope's Anthropic endpoint, Claude on GitHub Copilot and Bedrock Mantle, …) | Passed through as sent. LiteLLM runs no polyfill and does not check the edits, so the provider decides what to do with them |
-| **Any other provider** (OpenAI chat completions, xAI, Gemini, Azure, Bedrock Converse, Bedrock non-Anthropic, …) | **In-gateway polyfill** - LiteLLM applies the edits to the message array before forwarding |
+| **Anthropic API**, and Claude on Bedrock Invoke, Vertex AI, Azure AI and Databricks | Passed on to the provider who apply the edits natively. On Azure AI LiteLLM strips the `compact-2026-01-12` beta header so Azure responds to `compact_20260112` with a 400. On Bedrock Invoke LiteLLM only passes through `clear_tool_uses_20250919` and `compact_20260112` as edits and strips the rest. On the other routes LiteLLM strips the `clear_thinking_20251015` edit in [some cases](#clear_thinking_20251015-without-thinking) where the request is sent out without thinking. |
+| **OpenAI Responses API** (`openai/*` models and a few Responses-only deployments of other providers such as `perplexity/perplexity/sonar`) | `compact_20260112` becomes the native compaction of the Responses API. All other edits (e.g. `clear_tool_uses_20250919`) run in **in-gateway polyfill** |
+| **Other providers that LiteLLM calls through their own `/v1/messages` endpoint** (DeepSeek, Tencent, MiniMax, BigModel, EdenAI, DashScope's Anthropic endpoint, Claude on GitHub Copilot and Bedrock Mantle, …) | Passed through as sent. LiteLLM runs no polyfill and makes no edit checks so it's up to the provider what they do with them. The only exception is `clear_thinking_20251015` which LiteLLM strips in [some cases](#clear_thinking_20251015-without-thinking) where the request is simply sent out without thinking |
+| **Any other provider** (OpenAI chat completions, xAI, Gemini, Azure, Bedrock Converse, Bedrock non-Anthropic, …) | **In-gateway polyfill** - LiteLLM applies the edits to the message array prior to forwarding |
 
-Claude on Databricks <SinceVersion v="1.109.0" /> is passed through for endpoint names that start with `databricks-claude-` or `system.ai.claude-`. Any other Databricks endpoint name runs the polyfill. DashScope's Anthropic endpoint <SinceVersion v="1.109.0" /> is passed through when the deployment's `api_base` points at it. A deployment whose `model_info.supported_endpoints` lists `/v1/messages` is passed through as sent, whatever its provider.
+Claude on Databricks <SinceVersion v="1.109.0" /> is passed through for any endpoint names that begin with `databricks-claude-` or `system.ai.claude-`. All other Databricks endpoint names go through the polyfill. DashScope's Anthropic endpoint <SinceVersion v="1.109.0" /> is passed through if the deployment's `api_base` is pointing at it. A deployment whose `model_info.supported_endpoints` lists `/v1/messages` is passed through as sent regardless of provider.
 
-On `openai/*` models, `clear_tool_uses_20250919` runs in the gateway on `/v1/messages` and on `/v1/messages/count_tokens` <SinceVersion v="1.109.0" />, so the count matches the history that `/v1/messages` sends. Earlier versions drop the edit on this path without a warning.
+On `openai/*` models `clear_tool_uses_20250919` runs in the gateway on `/v1/messages` and on `/v1/messages/count_tokens` <SinceVersion v="1.109.0" /> so the count matches the history that `/v1/messages` sends. Earlier versions drop the edit on that path without a warning.
 
-An `openai/*` request with `stop_sequences` goes through chat completions instead, where both edits run in the polyfill. So does every `openai/*` request when the proxy runs with `LITELLM_USE_CHAT_COMPLETIONS_URL_FOR_ANTHROPIC_MESSAGES=true`.
+An `openai/*` request with an `stop_sequences` goes via chat completions (in which case both the edits run in the polyfill). So too does every `openai/*` request when the proxy is running with `LITELLM_USE_CHAT_COMPLETIONS_URL_FOR_ANTHROPIC_MESSAGES=true`.
 
-Where the polyfill runs, you write your Claude Code tool loop once and pass `context_management` as you normally would, whichever model is behind the proxy.
+Where the polyfill is running you just write your Claude Code tool loop once and pass `context_management` as you normally would (whichever model is sitting behind the proxy).
 
 ## Supported Edit Types
 
 | Edit type | Status | What it does |
 |---|---|---|
-| `clear_tool_uses_20250919` | ✅ **Supported** | Clears old `tool_result` content from conversation history when a trigger threshold is met, keeping only the most recent `N` tool results intact |
-| `clear_thinking_20251015` | ❌ Coming soon | Clears extended-thinking blocks from history |
-| `compact_20260112` | ✅ **Supported** | Summarisation edit - LiteLLM calls a configured summary model, injects the summary as a system prefix, and returns a `compaction` block in the response. On the OpenAI Responses API path, OpenAI compacts instead |
+| `clear_tool_uses_20250919` | ✅ **Supported** | Removes the old `tool_result` content from the conversation history when a trigger threshold is reached. Only the most recent `N` tool results are retained intact. |
+| `clear_thinking_20251015` | ❌ Coming soon | Clears the extended thinking blocks from history. The polyfill just skips it and logs no warning. See [how LiteLLM handles it on other routes](#clear_thinking_20251015-without-thinking) |
+| `compact_20260112` | ✅ **Supported** | Summarisation edit - LiteLLM makes a call to a configured summary model, injects the summary as a system prefix and returns a `compaction` block in the response. On the OpenAI Responses API path OpenAI compacts instead. |
 
 ## How It Works
 
@@ -88,7 +88,7 @@ Claude Code client
                     Claude Code client
 ```
 
-On the OpenAI Responses API path, LiteLLM sends `compact_20260112` to OpenAI as the Responses API's own compaction setting, and every other edit takes the right branch.
+On the OpenAI Responses API path LiteLLM sends `compact_20260112` to OpenAI as the Responses API's own compaction setting and every other edit takes the correct branch.
 
 ## Usage
 
@@ -316,22 +316,22 @@ If the request does **not** include a `compact_20260112` edit but the message hi
 | `keep.type` | No | `"tool_uses"` | Must be `"tool_uses"` |
 | `keep.value` | No | `3` | Number of most-recent tool results to preserve |
 | `clear_at_least.type` | No | - | Must be `"input_tokens"` |
-| `clear_at_least.value` | No | - | Clear old tool uses in batches that each free at least this many tokens |
+| `clear_at_least.value` | No | - | Clear old tool uses in batches each of which frees at least this many tokens |
 | `exclude_tools` | No | - | Tool names whose uses are never cleared |
-| `clear_tool_inputs` | No | `false` | `true`, or a list of tool names, to also empty the `input` of each cleared `tool_use` |
+| `clear_tool_inputs` | No | `false` | `true` (or a list of tool names) to also empty the `input` of each cleared `tool_use` |
 
-> **Hard floor:** regardless of `keep`, LiteLLM's polyfill never clears the most recently completed `tool_result` - the one the model is about to reply to.
+> **Hard floor:** regardless of `keep`, LiteLLM's polyfill will never clear the most recently completed `tool_result` (the one the model is about to respond to).
 
-`clear_at_least`, `exclude_tools` and `clear_tool_inputs` work <SinceVersion v="1.109.0" />. Earlier versions accept them and ignore them.
+`clear_at_least`, `exclude_tools` and `clear_tool_inputs` work <SinceVersion v="1.109.0" />. Previous versions will accept them and just ignore them.
 
-The polyfill accepts some values that Anthropic's API answers with a 400, so send only the values in the table. It treats a `null` `trigger` or `keep` as missing, and counts input tokens for any other `trigger.type`. A `trigger.value` that is not an integer uses `100000` for an `input_tokens` trigger and never fires a `tool_uses` trigger. Any other `keep.type`, or a `keep.value` that is not a non-negative integer, keeps 3 tool results. A `value` of `true` counts as 1.
+The polyfill will accept some of the values that Anthropic's API will return a 400 for so you should only send the values in the table. It treats a `null` `trigger` or `keep` as missing and will count input tokens for any other `trigger.type`. An `trigger.value` which is not an integer will use an `100000` for an `input_tokens` trigger and will never fire an `tool_uses` trigger. Any other `keep.type` or an `keep.value` which is not a non-negative integer will keep 3 tool results. An `value` of `true` counts as 1.
 
 The polyfill handles `clear_at_least`, `exclude_tools`, small results and malformed fields like this:
 
-- **Batches.** With `clear_at_least`, old tool uses are cleared oldest first in batches. Each batch frees at least `clear_at_least.value` tokens, counting the cleared result and the cleared input with `litellm.token_counter`. An incomplete batch waits for a later request, so the requests in between send the same history and keep hitting the prompt cache.
-- **Excluded tools.** Uses of a tool in `exclude_tools` are never cleared, and they do not count toward `keep`, a `tool_uses` trigger, or a batch.
-- **Small results.** A tool use whose result is 1 to 46 bytes of text is skipped, unless `clear_tool_inputs` covers that tool.
-- **Malformed values.** A malformed field, such as `exclude_tools: "memory"` or a `trigger` or `keep` that is not an object <SinceVersion v="1.109.0" />, gets an HTTP 400 that names the edit and the field, for example `context_management.edits.0.clear_tool_uses_20250919.trigger: Input should be an object`. With `drop_params: true`, which Claude Code and Codex requests get by default, LiteLLM drops only that field instead, uses its default, and still applies the edit and the other edits.
+- **Batches.** With `clear_at_least` the old tool uses are cleared oldest first in batches. Each batch frees at least `clear_at_least.value` tokens (the cleared result plus the cleared input with `litellm.token_counter`). An incomplete batch will simply wait for a later request so the requests in between will all have the same history and will all be hitting the prompt cache.
+- **Excluded tools.** Uses of a tool in `exclude_tools` are never cleared and they don't count towards `keep`, a `tool_uses` trigger, or a batch.
+- **Small results.** A tool use whose result is 1 to 46 bytes of text is skipped unless `clear_tool_inputs` covers that tool.
+- **Malformed values.**: a malformed field (e.g. `exclude_tools: "memory"`, `trigger` or `keep` which is not an object <SinceVersion v="1.109.0" />) results in an HTTP 400 that names both the edit and the field (e.g. `context_management.edits.0.clear_tool_uses_20250919.trigger: Input should be an object`). With `drop_params: true` (the field that Claude Code and Codex requests get by default) LiteLLM simply drops that field, uses its default and still applies the edit and the other edits.
 
 ## Responses
 
@@ -363,7 +363,7 @@ When at least one edit fires, the response includes a `context_management` field
 }
 ```
 
-If the trigger was not met (context is still small), `context_management` is **absent** from the response.
+If the trigger wasn't met (context still small) `context_management` is **absent** in the response.
 
 ### Streaming
 
@@ -409,11 +409,11 @@ data: {"type":"message_stop"}
 
 ### Per-request - omit the field
 
-Simply don't include `context_management` in the request body.
+Just don't include `context_management` in the request body.
 
 ### Per-model - `additional_drop_params`
 
-To opt a model out of the polyfill, list `context_management` in that model's `additional_drop_params`. LiteLLM will silently strip `context_management` from requests to that model instead of running the polyfill:
+To opt a model out of the polyfill, simply list `context_management` in that model's `additional_drop_params`. LiteLLM will then silently strip `context_management` from requests to that model rather than run the polyfill:
 
 ```yaml
 # proxy_server_config.yaml
@@ -431,11 +431,33 @@ import litellm
 litellm.completion(..., additional_drop_params=["context_management"])
 ```
 
-`drop_params: true` does not disable the polyfill. `context_management` is a LiteLLM-supported parameter (passed through on native `/v1/messages` endpoints, polyfilled elsewhere), so `drop_params` keeps it. Inside a `clear_tool_uses_20250919` edit that the polyfill runs, `drop_params` drops only the malformed fields, such as a `trigger` or `keep` that is not an object, and the edit runs with their defaults. On pass-through routes the edit goes to the provider as sent, so Anthropic still answers a malformed field with its own 400.
+`drop_params: true` doesn't disable the polyfill. `context_management` is a LiteLLM supported parameter (it gets passed through on native `/v1/messages` endpoints, polyfilled in all other cases) so `drop_params` will maintain it. The only exception to that is a `clear_thinking_20251015` edit on a request where the client has disabled their thinking <SinceVersion v="1.114.0" /> i.e. [below](#clear_thinking_20251015-without-thinking). Within a `clear_tool_uses_20250919` edit that the polyfill is running, `drop_params` will only drop the malformed fields (e.g. a `trigger` or `keep` that isn't an object) and the edit will proceed with those fields defaulting. On pass through routes the edit is passed to the provider as is so Anthropic will still return a 400 for a malformed field.
 
-Requests from Claude Code and Codex, found by their user agent, get `drop_params: true` by default. A request that sets `drop_params` itself, or `litellm_settings.drop_params: false` in the proxy config, turns that off. So Claude Code and Codex get the drop behavior on this page where other clients get a 400. See [Claude Code and Codex on the proxy](/docs/completion/drop_params#claude-code-and-codex-on-the-proxy).
+Requests from Claude Code and Codex (as identified by their user agent) default to `drop_params: true`. If a request sets `drop_params` itself or the proxy config sets `litellm_settings.drop_params: false` then that is turned off. So Claude Code and Codex end up with the drop behavior on this page whereas the other clients get a 400. See [Claude Code and Codex on the proxy](/docs/completion/drop_params#claude-code-and-codex-on-the-proxy).
 
-A `tool_result` text part whose `text` is not a string gets an HTTP 400 <SinceVersion v="1.109.0" />, with or without an edit, on a `/v1/messages` request that runs the polyfill and on every `/v1/messages/count_tokens` request. Where LiteLLM sends the count to Claude, as on Vertex AI and Azure AI, the 400 comes from Claude. With `drop_params: true`, LiteLLM drops that text part instead, before any edit runs.
+A `tool_result` text part whose `text` is not a string will get an HTTP 400 <SinceVersion v="1.109.0" /> (with or without an edit) on a `/v1/messages` request that runs the polyfill and on every `/v1/messages/count_tokens` request. Where LiteLLM is sending the count to Claude (as it does on Vertex AI and Azure AI) the 400 is coming from Claude. With `drop_params: true` LiteLLM just drops that text part instead, before any edit runs.
+
+## `clear_thinking_20251015` without thinking
+
+Claude answers a `clear_thinking_20251015` edit with a 400 when the request has thinking off. If a request to Claude is sent out with thinking off then LiteLLM strips that edit out and retains the other edits <SinceVersion v="1.114.0" /> in those circumstances:
+
+- LiteLLM turns off the thinking that the client requested (e.g. adaptive thinking on a model which can't do it), or on `/v1/messages` the thinking budget that LiteLLM maps from `reasoning_effort` when `max_tokens` is 1024 or less (i.e. no room for the smallest budget that Claude takes). With a larger `max_tokens` LiteLLM reduces that budget to fit and still allows the thinking and the edit. The client's own `budget_tokens` goes to Claude as sent. On chat completions a `reasoning_effort` budget that doesn't fit in `max_tokens` will still fail on the budget.
+- On `/v1/messages` a deployment pins `reasoning_effort: none` on a request which is asking for thinking (as with Claude Code requests). A request without thinking follows the `drop_params` case below as LiteLLM can't tell the difference between the pin and the client's own effort. On chat completions the client's thinking wins over the deployment's pin so both thinking and the edit are retained.
+- A complexity router tier pins `reasoning_effort: none` regardless of what thinking the client sent. LiteLLM decides for each deployment it picks, and a fallback that sets another effort keeps the edit. A model that always thinks turns `reasoning_effort: none` into between-tools thinking where it has that (that's what Claude Sonnet 5.5 does) and likewise will reject the edit with between-tools thinking so LiteLLM will just drop it. A model that always thinks and has no between-tools thinking (e.g. Claude Fable 5.2) will continue to think and keep the edit and in that case the pin itself will need `drop_params` as LiteLLM will reject `reasoning_effort: none` there without it.
+- The client turns thinking off itself with `reasoning_effort: none` or `thinking: {"type": "disabled"}`, and `drop_params` is on. Without `drop_params` Claude's 400 comes back so the client learns the edit did nothing. On chat completions `thinking: {"type": "disabled"}` sent with a `reasoning_effort` other than `none` (e.g. `high`) loses the edit even without `drop_params`.
+- A deployment's `additional_drop_params: ["thinking"]` removes the client's thinking.
+
+A request that just sends the edit through with no thinking at all and no effort whatsoever to a model that doesn't think by default will still get you the 400 from Claude, with or without `drop_params`. The only exception to that is if you're behind a router tier pinned to `reasoning_effort: none`.
+
+Other providers that LiteLLM calls via their own `/v1/messages` endpoint (e.g. DeepSeek, MiniMax, Tencent and DashScope's Anthropic endpoint) get the same removal when LiteLLM turns off the thinking the client asked for, as in the case of adaptive thinking on DeepSeek's `deepseek-chat`, when a router tier pins `reasoning_effort: none`, when a deployment drops `thinking` or when the client sends `thinking: {"type": "disabled"}` with `drop_params` on. MiniMax, Tencent and DashScope all follow the `reasoning_effort: none` cases above, DeepSeek just passes that on and keeps the edit. A model there that always thinks (e.g. BigModel's GLM 5.3) will of course keep thinking and keep the edit in all of the above cases.
+
+In all of these cases LiteLLM will log a warning each time it strips the edit, so a retried request will log one for each attempt. If the request goes out with neither thinking nor any effort (e.g. after a deployment has dropped `thinking`) the warning will suggest `model_info.thinking_on_by_default: true`. Set it for a model that thinks when the request leaves thinking out and LiteLLM will keep the edit. LiteLLM applies this to every deployment that calls that same model (not just the one it is set on) so if you have another deployment of that model that drops `thinking` it will then get Claude's 400. LiteLLM already does this for models that are marked as such in its model map (e.g. Claude Opus 5, Sonnet 5 and Haiku 5.5) and will keep the edit for a model that always thinks (e.g. Claude Opus 5.5).
+
+Bedrock behaves differently on `/v1/messages`. Bedrock Invoke doesn't accept this edit so LiteLLM strips it out there and only logs a warning in the cases listed above. If a request to Bedrock Invoke contains it then LiteLLM will turn thinking on regardless of whether the deployment is pinned to `reasoning_effort: none` or the client has sent `thinking: {"type": "disabled"}` without `drop_params`. A Claude model with adaptive thinking (e.g. Claude Sonnet 4.6) will get adaptive thinking at `low` effort and Claude Opus 4, Opus 4.1, Opus 4.5, Sonnet 4 and Sonnet 4.5 will all get a 1024 token thinking budget. LiteLLM won't turn thinking on when `max_tokens` is 1024 or less. Other models (e.g. Claude Haiku 4.5) will get neither thinking nor the edit. Bedrock Mantle turns thinking on in the same way and sends the edit with it. Where Mantle can't turn thinking back on in the cases above (i.e. the model is not one of those or `max_tokens` is 1024 or less) LiteLLM strips the edit out. A Mantle request that has neither thinking nor an effort to one of those other models (e.g. Claude Haiku 4.5) will keep the edit and get Bedrock's 400. These Mantle rules apply to `bedrock_mantle/` models. The `bedrock/mantle/` route just takes the edits that Invoke takes so it strips out this edit in the same way that Invoke does.
+
+Behind a router tier pinned to `reasoning_effort: none` both routes keep thinking off and LiteLLM removes the edit. A model that always thinks (e.g. Claude Opus 5.5) requires `drop_params` for that pin and LiteLLM then turns adaptive thinking on at `low` effort as described above and Mantle sends the edit with it. A deployment's `additional_drop_params: ["thinking"]` removes the thinking and the edit when the client sends `thinking`. On a model that thinks by default or always thinks (e.g. Claude Sonnet 5 or Opus 5.5) LiteLLM keeps the edit so Bedrock turns adaptive thinking on at `low` effort and Mantle sends the edit with it. When the client omits `thinking` the deployment has nothing to remove so LiteLLM still turns thinking on as described above and on Mantle the edit is sent too.
+
+When Claude rejects a thinking signature from another model, LiteLLM will simply retry without the thinking blocks. A request with a `clear_thinking_20251015` edit will continue to have thinking on in that retry <SinceVersion v="1.114.0" /> as Claude will reject the edit without thinking.
 
 ## Provider Support Matrix
 
@@ -452,14 +474,14 @@ A `tool_result` text part whose `text` is not a string gets an HTTP 400 <SinceVe
 | Claude on `vertex_ai/*`, and on `databricks/*` (`databricks-claude-*`, `system.ai.claude-*`) | Native pass-through | Native pass-through |
 | Claude on `azure_ai/*` | Native pass-through | Azure answers 400, since LiteLLM drops the beta header |
 | `vertex_ai/*` (other models) | Polyfill | Polyfill |
-| `deepseek/*`, `tencent/*`, `minimax/*`, `dashscope/*` on DashScope's Anthropic endpoint, and other providers with a native `/v1/messages` endpoint | Passed through as sent | Passed through as sent |
+| `deepseek/*`, `tencent/*`, `minimax/*`, `dashscope/*` on DashScope's Anthropic endpoint and other providers with a native `/v1/messages` endpoint | Passed through as sent | Passed through as sent |
 | `dashscope/*` on DashScope's OpenAI-compatible endpoint | Polyfill | Polyfill |
 | All other providers without a native `/v1/messages` endpoint | Polyfill | Polyfill |
 
 ## Notes
 
-- **`compact_20260112` requires `context_management_summary_model`** to be set in `general_settings` wherever the polyfill runs. Without it, the edit is acknowledged but no compaction is performed.
-- **Token counting** for polyfill threshold checks uses `litellm.token_counter` (tiktoken `cl100k_base` fallback for unknown models).
-- **`clear_tool_uses_20250919`** preserves the message array structure: same number of messages, same role order. Only `tool_result.content` inside matching messages is replaced with `"[Cleared by context management]"`, and the `tool_use.input` of those uses is emptied when `clear_tool_inputs` covers the tool.
-- **`compact_20260112`**, where the polyfill runs, collapses the entire prior history to a single system-prefix summary + the last user question. The `compaction` block in the response gives the Claude Code client the summary text to carry forward into the next turn.
-- The 50,000-token minimum for `compact_20260112` trigger is enforced at the proxy wherever the polyfill runs; requests with a lower value are rejected with HTTP 400.
+- **`compact_20260112` requires `context_management_summary_model`** to be set in `general_settings` in the case where the polyfill runs. Without it, the edit will be acknowledged but no compaction will occur.
+- **Token counting** for polyfill threshold checks uses `litellm.token_counter` (with tiktoken `cl100k_base` as fallback for unknown models).
+- **`clear_tool_uses_20250919`** maintains the message array structure (same number of messages, same role order). The only change is that `tool_result.content` within the matching messages is replaced with `"[Cleared by context management]"` and the `tool_use.input` of those uses is emptied when `clear_tool_inputs` covers the tool.
+- **`compact_20260112`** (the polyfill running at that point) collapses the entire prior history down to a single system prefix summary + the last user question. The `compaction` block in the response gives the Claude Code client the summary text to carry forward into the next turn.
+- The 50,000 token minimum for `compact_20260112` trigger is enforced at the proxy wherever the polyfill is running and any request with a lower value will be rejected with an HTTP 400.

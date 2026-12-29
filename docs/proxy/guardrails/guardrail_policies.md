@@ -1,8 +1,13 @@
+---
+title: "Guardrail Policies for Teams, Keys and Models"
+sidebar_label: "Guardrail Policies"
+description: "Group guardrails into policies on the LiteLLM AI Gateway and attach them globally, by model, or by team or key (Enterprise), with inheritance and defaults."
+---
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# [Beta] Guardrail Policies
+# Guardrail Policies
 
 Use policies to group guardrails and control which ones run for specific teams, keys, or models.
 
@@ -207,7 +212,7 @@ policies:
       add:
         - strict_content_filter
     condition:
-      model: "gpt-5.6.*"  # regex - matches {{openai_small}}, {{openai_large}}
+      model: "({{openai_small}}|{{openai_large}})"  # regex - matches {{openai_small}} or {{openai_large}}
 
   bedrock-compliance:
     guardrails:
@@ -351,6 +356,8 @@ policy_attachments:
 ```
 
 A request carrying the `strict-opt-in` tag runs only `strict-guardrail`. A request without it runs only `standard-guardrail`, and its `matched_via` in `/policies/resolve` and the Policy Simulator is prefixed with `default:` (for example `default:scope:*`). A default attachment still honors `teams`, `keys`, `models` and `tags`, so `teams: [finance], default: true` applies only to finance requests that matched nothing else. Attachments without `default` behave exactly as before.
+
+A default steps aside only for an override that runs on the same hook. When both policies are [pipeline](./policy_flow_builder.md) policies whose guardrails run only on their pipeline's `mode`, a default on `pre_call` stays on for a request that matched a non-default `post_call` pipeline, so a team that adds its own output check keeps the default input check. A policy without a pipeline counts as running on every hook, so it switches off every default in its scope. To keep skipping every default, attach a policy without a pipeline to the override's scope too. <SinceVersion v="1.117.0" />
 
 The same field is accepted by `POST /policies/attachments`, returned from `GET /policies/attachments/list`, and exposed as a Default switch in the Admin UI create-attachment form plus a Default column in the Attachments tab.
 
