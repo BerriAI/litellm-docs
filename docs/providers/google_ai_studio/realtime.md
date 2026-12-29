@@ -18,9 +18,10 @@ description: "Connect to the Gemini Realtime API from Google AI Studio through t
 
 ```yaml
 model_list:
-  - model_name: "gemini-2.0-flash"
+  - model_name: gemini-live
     litellm_params:
-      model: gemini/gemini-2.0-flash-live-001
+      model: gemini/gemini-3.1-flash-live-preview
+      api_key: os.environ/GEMINI_API_KEY
     model_info:
       mode: realtime
 ```
@@ -35,17 +36,17 @@ litellm --config /path/to/config.yaml
 
 ### Test 
 
-Run this script using node - `node test.js`
+Install the `ws` package, then run the script with your LiteLLM key: `LITELLM_API_KEY=sk-... node test.js`
 
 ```js
 // test.js
 const WebSocket = require("ws");
 
-const url = "ws://0.0.0.0:4000/v1/realtime?model=openai-gemini-2.0-flash";
+const url = "ws://localhost:4000/v1/realtime?model=gemini-live";
 
 const ws = new WebSocket(url, {
     headers: {
-        "api-key": `${LITELLM_API_KEY}`,
+        "api-key": process.env.LITELLM_API_KEY,
         "OpenAI-Beta": "realtime=v1",
     },
 });
@@ -53,16 +54,24 @@ const ws = new WebSocket(url, {
 ws.on("open", function open() {
     console.log("Connected to server.");
     ws.send(JSON.stringify({
-        type: "response.create",
-        response: {
-            modalities: ["text"],
-            instructions: "Please assist the user.",
-        }
+        type: "conversation.item.create",
+        item: {
+            type: "message",
+            role: "user",
+            content: [{ type: "input_text", text: "Say hello and introduce yourself in one sentence." }],
+        },
     }));
+    ws.send(JSON.stringify({ type: "response.create" }));
 });
 
 ws.on("message", function incoming(message) {
-    console.log(JSON.parse(message.toString()));
+    const event = JSON.parse(message.toString());
+    if (event.type.endsWith("audio_transcript.delta")) {
+        process.stdout.write(event.delta);
+    } else if (!event.type.endsWith("audio.delta")) {
+        console.log(event.type);
+    }
+    if (event.type === "response.done") ws.close();
 });
 
 ws.on("error", function handleError(error) {
