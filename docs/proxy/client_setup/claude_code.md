@@ -10,6 +10,12 @@ import TabItem from '@theme/TabItem';
 
 [Claude Code](https://docs.anthropic.com/en/docs/claude-code) talks to the Anthropic Messages API. LiteLLM serves that format at `/v1/messages`, so two environment variables point Claude Code at the gateway and it works against any model in your config, not just Anthropic's.
 
+:::tip Running locally without Docker or Postgres?
+
+For a zero-config local setup that auto-discovers provider keys in your shell and local Ollama models, run `litellm --local` and `lite claude --local`. See [Local Quickstart](../local_quick_start.md).
+
+:::
+
 ## Quick reference
 
 | Setting | Value |
