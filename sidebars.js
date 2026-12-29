@@ -202,6 +202,7 @@ const sidebars = {
       items: [
         { type: "doc", id: "tutorials/openai_agents_sdk", customProps: { icon: "/img/integrations/openai.png" } },
         { type: "doc", id: "tutorials/claude_agent_sdk", customProps: { icon: "/img/integrations/anthropic.png" } },
+        { type: "doc", id: "tutorials/vercel_ai_sdk", label: "Vercel AI SDK (TypeScript)" },
         { type: "doc", id: "tutorials/copilotkit_sdk", customProps: { icon: "/img/integrations/copilotkit.png" } },
         { type: "doc", id: "tutorials/google_adk", customProps: { icon: "/img/integrations/google.png" } },
         { type: "doc", id: "tutorials/google_genai_sdk", customProps: { icon: "/img/integrations/google.png" } },

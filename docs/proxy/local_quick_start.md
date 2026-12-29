@@ -127,4 +127,4 @@ If you explicitly bind a non-loopback address such as `--host 0.0.0.0`, `litellm
 
 ## When to move to the full gateway
 
-Local mode is built for single-developer coding-agent workflows with zero disk state. When you need virtual keys, team budgets, persistent spend logs, SSO, or the Admin UI, switch to [Quickstart (Docker)](./docker_quick_start) or [Quickstart (litellm CLI)](./quick_start).
+Local mode is built for single-developer coding-agent and local app workflows with zero disk state. If you are building a TypeScript or Next.js app against your local proxy, see [Vercel AI SDK (TypeScript)](../tutorials/vercel_ai_sdk). When you need virtual keys, team budgets, persistent spend logs, SSO, or the Admin UI, switch to [Quickstart (Docker)](./docker_quick_start) or [Quickstart (litellm CLI)](./quick_start).
