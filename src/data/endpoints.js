@@ -217,6 +217,7 @@ export const ENDPOINTS = [
       {label: 'DeepSeek', doc: 'search/deepseek'},
       {label: 'Microsoft Web IQ', doc: 'search/webiq'},
       {label: 'Seltz', doc: 'search/seltz'},
+      {label: 'WikiVectors', doc: 'search/wikivectors'},
     ],
     keywords: ['asearch', 'web search', 'perplexity', 'tavily'],
   },
