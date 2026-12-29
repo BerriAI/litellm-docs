@@ -33,14 +33,34 @@ The first provider's `sub` identifies a user; the second provider's `sub` identi
 
 | Field | Behavior |
 | --- | --- |
-| `issuer` | Required. Exact expected `iss` value, including its scheme and trailing slash. |
+| `issuer` | Required. Exact expected `iss` value, including its scheme and trailing slash, or `https://*.tokens.sts.global.api.aws` for AWS Outbound Identity Federation across accounts in one AWS Organization. |
 | `audience` | Expected audience. Required unless `disable_audience_validation: true` is set. |
-| `disable_audience_validation` | Explicitly skip the audience check. Cannot be combined with `audience`. |
-| `jwks_url` | Optional JWKS URL. Otherwise LiteLLM reads the issuer's OIDC discovery document and follows `jwks_uri`. |
+| `disable_audience_validation` | Explicitly skip the audience check. Cannot be combined with `audience`, `spiffe_trust_domain`, or `aws_org_id`. |
+| `jwks_url` | Optional JWKS URL. Otherwise LiteLLM reads the issuer's OIDC discovery document and follows `jwks_uri`. Cannot be set with `https://*.tokens.sts.global.api.aws`. |
+| `aws_org_id` | <SinceVersion v="1.116.0" /> AWS Organization ID (such as `o-abc1234567`) required in `claims["https://sts.amazonaws.com/"]["org_id"]` after signature and audience verification. Required when `issuer` is `https://*.tokens.sts.global.api.aws`. |
 | `spiffe_trust_domain` | <SinceVersion v="1.116.0" /> The SPIFFE trust domain this issuer signs for, such as `example.org`. When set, LiteLLM accepts only JWT-SVIDs for IDs in that domain, and this issuer's `virtual_key_claim_field` and `unregistered_jwt_client_behavior` default to `sub` and `reject` instead of the global values. See [Authenticate SPIFFE workloads](./spiffe_auth.md). |
 | Claim mappings | `user_id_jwt_field`, `user_email_jwt_field`, `team_id_jwt_field`, `team_ids_jwt_field`, `org_id_jwt_field`, and `end_user_id_jwt_field` override their global counterparts for this issuer. |
 
 Mappings omitted from an issuer entry fall back to global `litellm_jwtauth` settings. Move mappings into the issuer entries when a claim has different meanings across providers.
+
+### AWS Outbound Identity Federation across an AWS Organization {#aws-outbound-identity-federation}
+
+<SinceVersion v="1.116.0" />
+
+AWS STS `GetWebIdentityToken` issues a distinct `iss` URL per AWS account (`https://<account-slug>.tokens.sts.global.api.aws`). To accept tokens from every account in an AWS Organization without listing each account separately, configure the literal wildcard `https://*.tokens.sts.global.api.aws` with `aws_org_id` and an explicit `audience`.
+
+```yaml title="config.yaml"
+general_settings:
+  enable_jwt_auth: true
+  litellm_jwtauth:
+    issuers:
+      - issuer: "https://*.tokens.sts.global.api.aws"
+        audience: "https://litellm.example.com"
+        aws_org_id: "o-abc1234567"
+        user_id_jwt_field: "sub"
+```
+
+LiteLLM matches only single-label lowercase HTTPS hosts under `.tokens.sts.global.api.aws`, fetches OIDC discovery from the token's concrete `iss`, verifies the signature, issuer, audience, and time claims, and then requires `claims["https://sts.amazonaws.com/"]["org_id"]` to equal `aws_org_id`. Tokens missing that claim or belonging to another organization are rejected with `401`. Exact issuer entries take precedence over the wildcard if you need account-specific overrides. Mapping `user_id_jwt_field: "sub"` attributes requests to each caller's IAM role ARN (`arn:aws:iam::<account>:role/<RoleName>`).
 
 :::important
 
