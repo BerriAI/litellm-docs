@@ -1188,8 +1188,9 @@ curl http://0.0.0.0:4000/v1/chat/completions \
 from litellm import completion
 
 response = completion(
-    model="bedrock/anthropic.{{anthropic}}",
+    model="bedrock/us.amazon.nova-pro-v1:0",
     messages=[{"role": "user", "content": "What is the capital of France?"}],
+    aws_region_name="us-east-2",
     performanceConfig={"latency": "optimized"},
 )
 ```
@@ -1201,9 +1202,10 @@ response = completion(
 
 ```yaml
 model_list:
-  - model_name: bedrock-claude-3-7
+  - model_name: nova-pro
     litellm_params:
-      model: bedrock/us.anthropic.{{anthropic}}
+      model: bedrock/us.amazon.nova-pro-v1:0
+      aws_region_name: us-east-2
       performanceConfig: {"latency": "optimized"} # EITHER HERE OR ON REQUEST
 ```
 
@@ -1220,7 +1222,7 @@ curl http://0.0.0.0:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $LITELLM_KEY" \
   -d '{
-    "model": "bedrock-claude-3-7",
+    "model": "nova-pro",
     "messages": [{"role": "user", "content": "What is the capital of France?"}],
     "performanceConfig": {"latency": "optimized"} # EITHER HERE OR ON CONFIG.YAML
   }'
@@ -1228,6 +1230,32 @@ curl http://0.0.0.0:4000/v1/chat/completions \
 
 </TabItem>
 </Tabs>
+
+AWS serves latency-optimized inference for Nova Pro and Llama 3.1 70B through their `us.` cross-Region inference profiles. Check the [latency-optimized inference guide](https://docs.aws.amazon.com/bedrock/latest/userguide/latency-optimized-inference.html) for the current list before you turn it on.
+
+### Cost tracking
+
+<SinceVersion v="1.117.0" />
+
+AWS bills a latency-optimized call at a higher price than a standard one. LiteLLM bills the call at the model's latency-optimized price when Bedrock's response says it served the call optimized, and at the standard price when Bedrock fell back to standard, for example after the latency-optimized quota runs out. It reads the served latency from the Converse response, the last event of a ConverseStream, and the `X-Amzn-Bedrock-PerformanceConfig-Latency` header of an Invoke response, so this works on `/chat/completions`, `/v1/messages`, `/v1/responses`, and the `/bedrock` pass-through. Cached prompt tokens bill at the standard cache read price, since AWS lists no latency-optimized cache price.
+
+A deployment with its own prices keeps them on optimized calls. Add the two latency-optimized prices next to them to bill those calls at a different rate:
+
+```yaml
+model_list:
+  - model_name: nova-pro
+    litellm_params:
+      model: bedrock/us.amazon.nova-pro-v1:0
+      aws_region_name: us-east-2
+      performanceConfig: {"latency": "optimized"}
+    model_info:
+      input_cost_per_token: 0.0000008
+      output_cost_per_token: 0.0000032
+      input_cost_per_token_latency_optimized: 0.000001
+      output_cost_per_token_latency_optimized: 0.000004
+```
+
+With this config, a call with 1,000 prompt tokens and 200 completion tokens that Bedrock serves optimized logs a spend of $0.0018, and the same call served at standard logs $0.00144.
 
 ## Usage - Service Tier
 

@@ -263,6 +263,7 @@ There are other keys you can use to specify costs for different scenarios and mo
 - `input_cost_per_character` - Character-based pricing for some providers
 - `input_cost_per_token_priority` / `output_cost_per_token_priority` - Priority/PayGo pricing (Vertex AI Gemini, Bedrock)
 - `input_cost_per_token_flex` / `output_cost_per_token_flex` - Batch/flex pricing
+- `input_cost_per_token_latency_optimized` / `output_cost_per_token_latency_optimized` - Bedrock latency-optimized pricing, billed only when Bedrock says it served the call optimized <SinceVersion v="1.117.0" />
 - `ocr_cost_per_page` / `annotation_cost_per_page` - Per-page pricing for `/v1/ocr` calls (Mistral OCR)
 - `ocr_cost_per_page_batches` / `annotation_cost_per_page_batches` - Per-page pricing for OCR pages processed through `/v1/batches`, falling back to the synchronous per-page keys when unset. See [Batch OCR cost tracking](../providers/mistral_batches#batch-ocr-cost-tracking)
 
@@ -274,6 +275,7 @@ For providers that support multiple pricing tiers (e.g., Vertex AI PayGo, Bedroc
 
 - **Vertex AI Gemini**: Uses `usageMetadata.trafficType` (`ON_DEMAND_PRIORITY` → priority, `FLEX`/`BATCH` → flex). See [Vertex AI - PayGo / Priority Cost Tracking](../providers/vertex.md#paygo--priority-cost-tracking).
 - **Bedrock**: Uses `serviceTier` from the response. See [Bedrock - Usage - Service Tier](../providers/bedrock.md#usage---service-tier).
+- **Bedrock latency-optimized inference**: Uses the latency Bedrock reports it served (`optimized` or `standard`). See [Bedrock - Cost tracking](../providers/bedrock.md#cost-tracking).
 
 ## Zero-Cost Models (Bypass Budget Checks)
 
