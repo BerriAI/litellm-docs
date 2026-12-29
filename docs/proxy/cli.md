@@ -267,9 +267,10 @@ This sets Uvicorn's `h11_max_incomplete_event_size`, the number of bytes buffere
      litellm --model huggingface/tinyllama --api_base https://k58ory32yinf1ly0.us-east-1.aws.endpoints.huggingface.cloud
      ```
 
-### --api_version
-   - **Default:** `litellm.AZURE_DEFAULT_API_VERSION` (currently `2025-02-01-preview`)
-   - For Azure services, specify the API version.
+### --api_version <SinceVersion v="1.117.0" />
+   - **Default:** `None`. Without the flag, the proxy keeps the `AZURE_API_VERSION` you exported and sets it to `litellm.AZURE_DEFAULT_API_VERSION` (currently `2025-02-01-preview`) only when it is unset or empty.
+   - For Azure services, specify the API version. The flag wins over an exported `AZURE_API_VERSION`, including for config models that read `api_version: os.environ/AZURE_API_VERSION`.
+   - Before this version, the proxy overwrote an exported `AZURE_API_VERSION` with the default whenever the flag was not passed.
    - **Usage:** 
      ```shell
      litellm --model azure/gpt-deployment --api_version 2023-08-01 --api_base https://<your api base>"
