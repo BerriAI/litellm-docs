@@ -50,6 +50,25 @@ response = litellm.completion(
 print(response)
 ```
 
+### Model IDs that contain a slash
+
+Some OpenAI-compatible endpoints use model IDs that contain a slash or a suffix, for example `team/model:variant`. Only the leading `openai/` is the LiteLLM provider prefix. Everything after it is sent to the endpoint as the model name, so keep the full upstream ID.
+
+```python
+import os
+import litellm
+
+response = litellm.completion(
+    model="openai/team/model:variant",  # upstream model ID is team/model:variant
+    api_base="https://your-endpoint.example.com/api/v1",  # include the endpoint's API path, without /chat/completions
+    api_key=os.environ["OPENAI_COMPATIBLE_API_KEY"],
+    messages=[{"role": "user", "content": "Reply with OK."}],
+)
+print(response.choices[0].message.content)
+```
+
+This example covers Chat Completions only.
+
 ## Usage - embedding
 
 ```python
