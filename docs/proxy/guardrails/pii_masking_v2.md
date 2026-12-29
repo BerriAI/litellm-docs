@@ -289,6 +289,10 @@ guardrails:
 - `presidio_score_thresholds.<ENTITY>`: apply only to that entity
 - If both `ALL` and an entity override exist, `ALL` applies globally and the entity override takes precedence for that entity
 
+### Tool call arguments
+
+On a request, Presidio masks or blocks the arguments of earlier tool calls, such as a `function_call` or an `mcp_call` the client sends back on `/v1/responses`, only when `pii_entities_config` is set. Without it, Presidio still scans message text and tool results, and tool call arguments reach the model as the client sent them.
+
 ### Large content chunking
 
 Presidio analyzer deployments commonly cap the `/analyze` request body size (for example at 1 MB), and analyzer latency grows with payload size. LiteLLM automatically splits any single content block whose serialized `/analyze` body would exceed `presidio_analyze_chunk_size_bytes` (default: `500000` bytes, measured on the JSON-escaped form the analyzer receives) into overlapping chunks, analyzes the chunks with a bounded fan-out, and merges the detections back onto the original text, so large content blocks are masked correctly instead of failing with `HTTP 413`.

@@ -82,11 +82,12 @@ export function changesBetween(goal: Pick<Goal, 'work'>, at: At, previous: At | 
 }
 
 // A goal's progress at every published release, the last of which is the
-// latest, then where the plans should take it.
+// latest, then where the plans before its end should take it. A plan on or
+// after the goal's end is left to the goal's own point.
 export function timelineFor(goal: Goal, plans: readonly PlanPoint[] = PLANS): TimelinePoint[] {
   const points: Point[] = [
     ...RELEASES.map(({version, date}): Point => ({kind: version === CURRENT_VERSION ? 'latest' : 'release', key: version, version, date})),
-    ...plans,
+    ...plans.filter(plan => goal.endsOn === undefined || plan.date < goal.endsOn),
   ];
   return points.map(point => ({...point, percent: progressAt(goal, point)}));
 }

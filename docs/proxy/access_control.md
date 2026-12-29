@@ -2,39 +2,15 @@
 keywords: [gateway permissions, gateway rbac]
 ---
 
-import { TenancyDiagram } from '@site/src/components/CloudArchitecture';
-
 # Role-based Access Controls (RBAC)
 
 Role-based access control (RBAC) is based on Organizations, Teams and Internal User Roles
 
+Roles apply to the organizations, teams, internal users and keys described in [Identities and tenancy](./multi_tenant_architecture.md#identities), which also explains which kind of key to use.
+
 ### Video Walkthrough
 
 <iframe width="100%" height="415" src="https://www.loom.com/embed/a980e25027ad4ecc9e8db1af2777b2a2" frameBorder="0" allowFullScreen></iframe>
-
-<TenancyDiagram />
-
-
-- `Organizations` are the top-level entities that contain Teams.
-- `Team` - A Team is a collection of multiple `Internal Users`
-- `Internal Users` - users that can create keys, make LLM API calls, view usage on LiteLLM. Users can be on multiple teams.
-- `Virtual Keys` - Keys are used for authentication to the LiteLLM API. Each key can optionally be associated with a `user_id`, a `team_id`, or both:
-  - **User-only key**: Has a `user_id` but no `team_id`. Tracked individually, deleted when the user is deleted.
-  - **Team key (Service Account)**: Has a `team_id` but no `user_id`. Shared by the team, not deleted when users are removed. [Learn more about service account keys](https://docs.litellm.ai/docs/proxy/virtual_keys#service-account-keys).
-  - **User + Team key**: Has both `user_id` and `team_id`. Belongs to a specific user within a team context. Deleted when the user is removed from that team or when the user is deleted. Removed keys appear in the [Deleted Keys](./deleted_keys_teams.md) audit log.
-
-### When to Use Each Key Type
-
-| Key Type | Use Case | Spend Tracking | Lifecycle |
-|----------|----------|----------------|-----------|
-| **User-only** | Personal API keys for individual developers | Tracked to the user | Deleted when user is deleted |
-| **Team (Service Account)** | Production apps, CI/CD pipelines, shared services | Tracked to the team only | Persists even when team members leave |
-| **User + Team** | User working within a team context | Tracked to both user and team | Deleted when the user is removed from the team or deleted |
-
-**Example scenarios:**
-- Use **user-only keys** for developers testing locally
-- Use **team service account keys** for your production application that shouldn't break when employees leave
-- Use **user + team keys** when you want individual accountability within a team budget
 
 ---
 
@@ -437,7 +413,7 @@ Expected Response
 
 ### 2. Adding an `org_admin` to an Organization
 
-Create a user (ishaan@berri.ai) as an `org_admin` for the `marketing_department` Organization (from [step 1](#1-creating-a-new-organization))
+Create a user (bob@example.com) as an `org_admin` for the `marketing_department` Organization (from [step 1](#1-creating-a-new-organization))
 
 Users with the following roles can call `/organization/member_add`
 - `proxy_admin`
@@ -447,19 +423,19 @@ Users with the following roles can call `/organization/member_add`
 curl -X POST 'http://0.0.0.0:4000/organization/member_add' \
     -H "Authorization: Bearer $LITELLM_API_KEY" \
     -H 'Content-Type: application/json' \
-    -d '{"organization_id": "ad15e8ca-12ae-46f4-8659-d02debef1b23", "member": {"role": "org_admin", "user_id": "ishaan@berri.ai"}}'
+    -d '{"organization_id": "ad15e8ca-12ae-46f4-8659-d02debef1b23", "member": {"role": "org_admin", "user_id": "bob@example.com"}}'
 ```
 
-Now a user with user_id = `ishaan@berri.ai` and role = `org_admin` has been created in the `marketing_department` Organization
+Now a user with user_id = `bob@example.com` and role = `org_admin` has been created in the `marketing_department` Organization
 
-Create a Virtual Key for user_id = `ishaan@berri.ai`. The User can then use the Virtual key for their Organization Admin Operations
+Create a Virtual Key for user_id = `bob@example.com`. The User can then use the Virtual key for their Organization Admin Operations
 
 ```shell
 curl --location 'http://0.0.0.0:4000/key/generate' \
         --header "Authorization: Bearer $LITELLM_API_KEY" \
         --header 'Content-Type: application/json' \
         --data '{
-            "user_id": "ishaan@berri.ai"
+            "user_id": "bob@example.com"
     }'
 ```
 
@@ -468,8 +444,8 @@ Expected Response
 ```json
 {
   "models": [],
-  "user_id": "ishaan@berri.ai",
-  "key": "sk-7shH8TGMAofR4zQpAAo6kQ",
+  "user_id": "bob@example.com",
+  "key": "sk-your-key",
   "key_name": "sk-...o6kQ"
 }
 ```
@@ -480,7 +456,7 @@ The organization admin will use the virtual key created in [step 2](#2-adding-an
 
 ```shell
 curl --location 'http://0.0.0.0:4000/team/new' \
-    --header 'Authorization: Bearer sk-7shH8TGMAofR4zQpAAo6kQ' \
+    --header 'Authorization: Bearer sk-your-key' \
     --header 'Content-Type: application/json' \
     --data '{
         "team_alias": "engineering_team",
@@ -512,7 +488,7 @@ The organization admin can now add a team admin who will manage the `engineering
 
 ```shell
 curl -X POST 'http://0.0.0.0:4000/team/member_add' \
-    -H 'Authorization: Bearer sk-7shH8TGMAofR4zQpAAo6kQ' \
+    -H 'Authorization: Bearer sk-your-key' \
     -H 'Content-Type: application/json' \
     -d '{"team_id": "01044ee8-441b-45f4-be7d-c70e002722d8", "member": {"role": "admin", "user_id": "john@company.com"}}'
 ```
@@ -523,7 +499,7 @@ Create a Virtual Key for the team admin:
 
 ```shell
 curl --location 'http://0.0.0.0:4000/key/generate' \
-    --header 'Authorization: Bearer sk-7shH8TGMAofR4zQpAAo6kQ' \
+    --header 'Authorization: Bearer sk-your-key' \
     --header 'Content-Type: application/json' \
     --data '{"user_id": "john@company.com"}'
 ```
@@ -547,7 +523,7 @@ Now the team admin can use their key to add team members without needing to ask 
 curl -X POST 'http://0.0.0.0:4000/team/member_add' \
     -H 'Authorization: Bearer sk-TeamAdminKey123' \
     -H 'Content-Type: application/json' \
-    -d '{"team_id": "01044ee8-441b-45f4-be7d-c70e002722d8", "member": {"role": "user", "user_id": "krrish@berri.ai"}}'
+    -d '{"team_id": "01044ee8-441b-45f4-be7d-c70e002722d8", "member": {"role": "user", "user_id": "alice@example.com"}}'
 ```
 
 The team admin can also create keys for their team members:
@@ -557,7 +533,7 @@ curl --location 'http://0.0.0.0:4000/key/generate' \
     --header 'Authorization: Bearer sk-TeamAdminKey123' \
     --header 'Content-Type: application/json' \
     --data '{
-        "user_id": "krrish@berri.ai",
+        "user_id": "alice@example.com",
         "team_id": "01044ee8-441b-45f4-be7d-c70e002722d8"
     }'
 ```

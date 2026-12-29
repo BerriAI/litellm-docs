@@ -39,7 +39,8 @@ While it is off, a WebSocket client receives one `error` event that names this s
 ## When to use this?
 
 - For 90% of your use cases, you should use the [native LiteLLM OpenAI Integration](https://docs.litellm.ai/docs/providers/openai) (`/chat/completions`, `/embeddings`, `/completions`, `/images`, `/batches`, etc.)
-- Use `/openai_passthrough` to call less popular or newer OpenAI endpoints that LiteLLM doesn't fully support yet, such as `/assistants`, `/threads`, `/vector_stores`, `/responses`, and the [Agents API](#agents-api)
+- Use `/openai_passthrough` to call less popular or newer OpenAI endpoints that LiteLLM doesn't fully support yet, such as `/vector_stores`, `/responses`, and the [Agents API](#agents-api)
+- OpenAI shut down the Assistants API on August 26, 2026, and LiteLLM removed its own `/assistants` and `/threads` routes. This pass-through still forwards those paths, so they keep working when `OPENAI_API_BASE` points at an OpenAI-compatible server that serves them
 
 Simply replace `https://api.openai.com` with `LITELLM_PROXY_BASE_URL/openai_passthrough`
 
@@ -61,81 +62,6 @@ curl http://0.0.0.0:4000/openai_passthrough/v1/embeddings \
     "input": "hello world"
   }'
 ```
-
-### Assistants API
-
-#### Create OpenAI Client
-
-Make sure you do the following:
-- Point `base_url` to your `LITELLM_PROXY_BASE_URL/openai_passthrough`
-- Use your `LITELLM_API_KEY` as the `api_key`
-
-```python
-import openai
-
-client = openai.OpenAI(
-    base_url="http://0.0.0.0:4000/openai_passthrough",  # <your-proxy-url>/openai_passthrough
-    api_key="sk-anything"  # <your-proxy-api-key>
-)
-```
-
-#### Create an Assistant
-
-```python
-# Create an assistant
-assistant = client.beta.assistants.create(
-    name="Math Tutor",
-    instructions="You are a math tutor. Help solve equations.",
-    model="{{openai_large}}",
-)
-```
-
-#### Create a Thread
-```python
-# Create a thread
-thread = client.beta.threads.create()
-```
-
-#### Add a Message to the Thread
-```python
-# Add a message
-message = client.beta.threads.messages.create(
-    thread_id=thread.id,
-    role="user",
-    content="Solve 3x + 11 = 14",
-)
-```
-
-#### Run the Assistant
-```python
-# Create a run to get the assistant's response
-run = client.beta.threads.runs.create(
-    thread_id=thread.id,
-    assistant_id=assistant.id,
-)
-
-# Check run status
-run_status = client.beta.threads.runs.retrieve(
-    thread_id=thread.id,
-    run_id=run.id
-)
-```
-
-#### Retrieve Messages
-```python
-# List messages after the run completes
-messages = client.beta.threads.messages.list(
-    thread_id=thread.id
-)
-```
-
-#### Delete the Assistant
-
-```python
-# Delete the assistant when done
-client.beta.assistants.delete(assistant.id)
-```
-
 
 ### Agents API
 

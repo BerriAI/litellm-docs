@@ -36,7 +36,7 @@ Each developer connects their own account.
       title: 'Claude',
       description: 'Sign in with Claude in Claude Code.',
       listDescription: [
-        'Claude Pro, Max, Team, or Enterprise',
+        'Claude Ultra and other plans that include Claude Code',
         'Claude Code installed',
       ],
       since: '1.81.14',

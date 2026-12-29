@@ -80,6 +80,17 @@ authenticates as that user-assigned managed identity. Otherwise it falls back to
 `DefaultAzureCredential`, which covers a system-assigned managed identity, the Azure CLI, and the
 other standard azure-identity mechanisms
 
+<SinceVersion v="1.112.7" />
+
+On AKS with Workload Identity, a client ID set as `azure_client_id` or `AZURE_CLIENT_ID` makes the
+Rust Redis stores, which hold the shared virtual key cache and its cross-pod invalidations, exchange
+the pod's projected service account token with Entra for that client ID, as the Python client
+already does. This needs `AZURE_AUTHORITY_HOST`, `AZURE_TENANT_ID`, and
+`AZURE_FEDERATED_TOKEN_FILE` in the pod, which the AKS Workload Identity webhook injects, and a
+federated credential on that identity for the pod's service account. When `IDENTITY_ENDPOINT` or
+`MSI_ENDPOINT` holds a value, or one of the three variables is missing, the Rust stores ask the
+managed identity endpoint instead.
+
 ## Settings
 
 | Setting | Required | Description |

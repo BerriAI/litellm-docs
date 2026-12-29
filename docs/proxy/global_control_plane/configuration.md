@@ -96,7 +96,7 @@ general_settings:
     user_id_upsert: false
 ```
 
-Provision each operator through [user management](../users.md). Match the local `user_id` to the exchanged token's `sub` and assign the local role needed for the management APIs. Control plane roles do not grant data plane permissions.
+Provision each operator through [user management](../identity_provisioning.md). Match the local `user_id` to the exchanged token's `sub` and assign the local role needed for the management APIs. Control plane roles do not grant data plane permissions.
 
 | Data plane environment variable | Default | Purpose |
 | --- | --- | --- |

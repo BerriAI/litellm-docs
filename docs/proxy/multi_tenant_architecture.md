@@ -1,71 +1,85 @@
-import { TenancyDiagram } from '@site/src/components/CloudArchitecture';
+---
+title: Identities and tenancy
+description: What organizations, teams, projects, internal users, team members, virtual keys, service accounts and customers are in LiteLLM, and how they relate.
+keywords: [multi-tenant, multi-tenancy, tenancy, identities, organizations, teams, team members, internal users, virtual keys, service accounts, customers, end users, user management hierarchy]
+---
 
-# Multi-Tenant Architecture with LiteLLM
+# Identities and tenancy
 
-## Overview
+{/* keep-version-note */}
 
-Multi-tenancy in LiteLLM means running a single proxy that serves many distinct tenants inside your own company (organizations, teams, departments) while keeping their access, spend, and usage isolated from one another. One gateway acts as the shared entry point to every LLM provider, and every request carries the tenant context that determines which models it can reach, which budget it draws from, and where its cost lands.
+One LiteLLM proxy can serve many tenants inside your company, such as business units, teams and environments, and keep their model access, spend and administration apart. This page defines the identities behind each request and how they relate, and a proxy admin can delegate managing them through [roles](#roles).
 
-The design solves a few problems that show up whenever more than one group shares an LLM gateway. Cost has to be attributed to the right business unit rather than pooled. Access has to differ per tenant, since teams need different models, budgets, and rate limits. Administration has to be delegated, so a team lead can manage their own team without platform-wide admin rights. And the same architecture has to hold from a handful of users to tens of thousands without a redesign.
+## Identities {#identities}
 
-:::info[Open Source vs. Enterprise]
-Teams and Virtual Keys are available in open source, and Teams alone can serve as your top-level tenant boundary. Organizations and Org Admins add a further layer of hierarchy on top and are an enterprise feature ([get a 30 day trial](https://www.litellm.ai/#trial)).
-:::
+```mermaid
+flowchart TB
+  accTitle: LiteLLM identities and how they relate
+  accDescr: An organization contains teams, and a team can contain projects. An internal user joins a team as a team member. A key belongs to an internal user, a team, or both. A service account key belongs to a team and has no user. A request authenticates with one credential and can also name a customer, which is never an internal user.
+  ORG["Organization (Enterprise)"] -->|contains| TEAM["Team"]
+  TEAM -->|contains| PROJ["Project (Enterprise)"]
+  USER["Internal user"] -->|joins as| MEMBER["Team member"]
+  MEMBER -->|belongs to| TEAM
+  USER -->|owns| PKEY["Personal key"]
+  MEMBER -->|owns| TKEY["Team key"]
+  TEAM -->|owns| SAKEY["Service account key"]
+  PKEY & TKEY & SAKEY -->|authenticate| REQ["Request"]
+  REQ -.->|names| CUST["Customer (end user)"]
+  classDef default fill:#ffffff,stroke:#9ca3af,color:#111827;
+```
 
-## The Tenancy Hierarchy
+| Identity | What it is | Use it for |
+| --- | --- | --- |
+| Organization (Enterprise) | A group of teams with its own model list, budget and org admins. | A business unit or region whose teams an org admin manages. |
+| Team | A group of internal users that shares models, keys and a budget. | A project, department or environment. |
+| Project (Enterprise) | A part of one team with its own models and budget. Its keys are also keys of the team. | Separate use cases inside one team. See [Project management](./project_management.md). |
+| Internal user | A person with a LiteLLM account, such as an employee who signs in with SSO. Has one proxy role and an optional personal budget, and can belong to several teams. | Anyone who uses the Admin UI, signs in from a coding tool, or owns keys. |
+| Team member | An internal user's membership in one team, with the team role `admin` or `user` and an optional member budget. | Capping or delegating to one person inside a team. |
+| Virtual key | An API credential with its own models and limits, owned by an internal user, a team, or both. Its spend is recorded on the key and on its owner and team. | Applications and scripts. A personal key suits one developer, and a member's team key keeps individual accountability inside a team. See [Virtual keys](./virtual_keys.md) and [JWT key mapping](./jwt_key_mapping.md). |
+| Service account | A team key with no owning user, created with `/key/service-account/generate`. | Production workloads that must keep running when people leave. See [Service accounts](#service-accounts). |
+| Customer (end user) | Someone your application serves, named on each request. It has its own spend and budget and never authenticates. | Tracking and capping spend per customer of your product. See [Customers and internal users](#customers-vs-internal-users). |
 
-<TenancyDiagram />
+Teams, internal users, virtual keys, service accounts and customers work in open source. Organizations and projects need an Enterprise license, so in open source the team is the top-level tenant, and assigning the team role `admin` needs one too.
 
-LiteLLM models tenancy as four nested levels: Organizations contain Teams, Teams contain Users, and Users and Teams own Keys. Each level is a boundary for isolation and for spend attribution.
+Every request authenticates as one credential, a virtual key or an internal user's session or JWT, and that credential decides the internal user and team the request runs as, though a JWT client can pick one of its teams with the `x-litellm-team-id` header. When you create or update a team in an organization, LiteLLM rejects a team `max_budget` above the organization's and any team model the organization does not list. It compares each team with the organization on its own, so the organization's cap does not have to cover the sum of its teams' caps.
 
-- Organizations are the top-level tenant and can hold multiple teams. [API Reference](https://docs.litellm.ai/api-reference/#tag/organization~20management)
-- Teams are collections of users and can hold multiple users. [API Reference](https://docs.litellm.ai/api-reference/#tag/team~20management)
-- Users belong to teams (possibly several at once) and can own multiple keys. [API Reference](https://docs.litellm.ai/api-reference/#tag/Internal~20User~20management)
-- Keys authenticate requests and belong to a user, a team, or both. [API Reference](https://docs.litellm.ai/api-reference/#tag/key~20management)
+Deleting an internal user deletes every key they own, and removing a member from a team deletes their keys in that team, which then show up in [Deleted keys](./deleted_keys_teams.md). Service account keys survive both.
 
-### Organizations
+## Service accounts {#service-accounts}
 
-An Organization is the highest level of isolation, typically mapped to a business unit or a region. Organizations cannot see each other's data or keys, each carries its own budget and allowed-model list, and each is administered by its own org admins who manage only the teams inside it. Organizations are an enterprise feature.
+A service account is a team key with no owning user. `/key/service-account/generate` sets `user_id` to null whatever the request sends, so the key never takes on a person's role, personal budget or lifecycle. See [Service accounts](./service_accounts.md) for setup.
 
-### Teams
+A service account cannot hold an admin role. A key takes its proxy role from the user who owns it, so a key with no owner never acts as a proxy admin, and LiteLLM fixes a service account's team role to `user` in its own team. It can create or update that team's keys only where the team's [member permissions](./access_control.md#team-member-permissions) let members do so, and never for another team.
 
-A Team is a logical grouping of users who work together, and it is the primary tenant boundary in open source. A team has its own budget and rate limits, its own admins, its own model access controls, and its own service account keys for shared workloads. When a team sits inside an organization it inherits that organization's constraints and cannot exceed the org budget or reach models the org does not allow.
+For admin automation, create an internal user for the tool with the proxy role it needs, such as `proxy_admin` for proxy-wide changes or `proxy_admin_viewer` for read-only jobs. To limit it to one organization or team, add that user with the `org_admin` role through `/organization/member_add` or the team role `admin` through `/team/member_add`, which both need Enterprise. Then give the tool a key with that `user_id`. Keep this user apart from any person's account, since deleting a user deletes its keys. The master key also works, but it carries every permission and cannot be scoped.
 
-### Users
+## Customers and internal users {#customers-vs-internal-users}
 
-A User is an individual who belongs to one or more teams and creates or uses keys. Spend is tracked per user, and what a user can do is governed by their role, which ranges from a plain internal user through team and org admins up to the platform-wide proxy admin. Removing a user deletes the keys they personally own.
+A customer, also called an end user, is someone your application serves, and an internal user is someone with a LiteLLM account. Your application names the customer on each request with the [Customer Management headers](./customers.md#track-customer-spend) or the [legacy end-user fields](./legacy_end_users.md#1-make-llm-api-call-w-customer-id).
 
-### Keys (Virtual Keys)
+The `user` request parameter names a customer, never an internal user. Personal and team member budgets are checked only against the credential's user, even when a `user_header_mappings` entry with the `internal_user` role books the spend to the user its header names. This request runs as the owner of `$ALICE_KEY` and records `bob` as its customer:
 
-A Virtual Key is what authenticates a request and ties it to a tenant for spend tracking. A key can be scoped to a user, to a team (a service account key that survives member turnover), or to both. For the full breakdown of key types and when to use each, see [Service Accounts](./service_accounts.md).
+```bash
+curl "$LITELLM_BASE_URL/v1/chat/completions" \
+  -H "Authorization: Bearer $ALICE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "{{openai_small}}", "messages": [{"role": "user", "content": "Hi"}], "user": "bob"}'
+```
 
-## Roles and Delegation
+LiteLLM checks the request against every cap that applies to Alice's key and also against the customer budget for `bob`. If an internal user is also named `bob`, the request still does not run as that user, and that user's personal budget does not apply.
 
-Isolation only works if administration can be delegated along the same hierarchy. LiteLLM ships roles at two altitudes: platform-wide roles (`proxy_admin`, `proxy_admin_viewer`, `internal_user`) that apply everywhere, and scoped roles (`org_admin`, `team_admin`) that grant control over a single organization or team. A proxy admin creates organizations and assigns org admins, an org admin creates teams within their organization and assigns team admins, and a team admin manages their own team's members and keys without touching anything else, plus whichever team settings (rate limits, the budget, raising the budget) a proxy admin has enabled for team admins. That chain is what lets the platform onboard thousands of users without every change routing through a central admin. For the complete role matrix, per-role capabilities, and configurable team-member permissions, see [Access Control](./access_control.md), and for how internal users onboard and manage their own keys see [Internal User Self-Serve](./self_serve.md).
+## Roles {#roles}
 
-## Spend and Budgets
+Each internal user has one proxy role, such as `proxy_admin`, `proxy_admin_viewer` or `internal_user`. An organization membership can add `org_admin` for that organization, and each team membership has the team role `admin` or `user`. A proxy admin creates organizations and teams, an org admin manages the teams in their organization, and a team admin manages their team's members and keys. See [Role-based access controls](./access_control.md) for what each role can do. [Audit logs](./audit_logs.md) record admin changes.
 
-LiteLLM attributes spend to the relevant key, user, team and organization. Any applicable hard cap can block a request, but a team-scoped request skips the personal cap by default. See [Identities and budgets](./identities_and_budgets.md) for the caps that apply to personal keys, team keys and SSO sessions, and [Cost Tracking](./cost_tracking.md) for spend attribution and reporting.
+## Access and budgets
 
-## Common Tenancy Patterns
+[LLM access](./access_management/llm.md), [MCP access](./access_management/mcp.md) and [agent access](./access_management/agents.md) set what each identity can call. [Access groups](./access_groups.md) grant models, MCP servers and agents to many teams or keys at once, and [Access inheritance](./access_management/inheritance.md) explains how a key's access combines with its team's and owner's. [Provision identities](./identity_provisioning.md) creates users, teams and memberships from your identity provider. [Budget precedence](./access_management/inheritance.md#budgets) shows which budgets apply to each kind of request, and [Budgets](./budgets.md) lists every scope.
 
-The same four levels express several real-world shapes. These are illustrations of how the hierarchy maps onto an organization, not setup guides.
+## Common patterns
 
-### Enterprise Departments
+**Departments.** Give each department an organization with a team for each group inside it. In open source, use one team per group, without a department-wide cap or org admin.
 
-A large enterprise gives each department its own tenant. With Organizations, Engineering, Marketing, and Sales are separate organizations, each holding several teams (Backend, Frontend, ML, and so on) that manage their own budgets under a department-wide cap. In open source the same separation is expressed with teams alone (an Engineering Backend team, a Marketing Content team, and so on), trading the department-level rollup for a flatter structure. Either way each group owns its budget, department or team leads act as admins, and finance keeps cross-department cost visibility.
+**Environments.** Put production, staging and development in separate teams, so each has its own models, budget and rate limits, and development traffic cannot spend production's budget. Run production workloads on service accounts.
 
-### Environment Separation
-
-A single company separates Production, Staging, and Development into distinct teams so that experimentation cannot spend against or destabilize production. Production and staging lean on service account keys with strict rate limits and an approved model list, while development uses more permissive user keys for testing. Because each environment is its own budget and model boundary, development traffic can never draw down the production budget.
-
-## Related Documentation
-
-- [User Management Hierarchy](./user_management_heirarchy.md) - visual overview of users, teams, organizations, and budgets
-- [Access Control (RBAC)](./access_control.md) - roles, permissions, and onboarding organizations
-- [Service Accounts](./service_accounts.md) - virtual key types and shared production keys
-- [Team Budgets](./team_budgets.md) - budgets across the hierarchy
-- [Cost Tracking](./cost_tracking.md) - spend attribution and reporting
-- [Internal User Self-Serve](./self_serve.md) - how users onboard and manage their own keys
-- [Logging](./logging.md) - monitoring spend and usage with tenant context
-- [Admin UI](./ui.md) - visual dashboard for managing tenants
+**Allowance tiers.** Create a team per tier, such as $120, $240 and $1,000 a month, and set each team's `team_member_budget`. Map people into tiers from their identity provider groups, as shown in [Set monthly allowances for SSO users without SCIM](./identity_provisioning.md#set-monthly-allowances-for-sso-users-without-scim).

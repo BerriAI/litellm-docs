@@ -466,7 +466,7 @@ The maintenance pass over existing entries touched 383 of them. Cache pricing mo
 
 ## Spend Tracking, Budgets and Rate Limiting
 
-- **[Budgets and Rate Limiting](../../docs/proxy/users)**
+- **[Budgets and Rate Limiting](../../docs/proxy/budgets)**
     - Track per-window budget spend in a new `LiteLLM_BudgetWindowSpend` table and read enforcement from it by primary key, so window budget checks no longer aggregate `LiteLLM_SpendLogs` on large tables - [PR #35854](https://github.com/BerriAI/litellm/pull/35854), [PR #35887](https://github.com/BerriAI/litellm/pull/35887)
     - Add an opt-in `budget_rollover` setting that carries over-cap spend into the next window instead of forgiving it at reset, and keep the proxy starting on Python 3.11 after the rollover change - [PR #38514](https://github.com/BerriAI/litellm/pull/38514), [PR #38687](https://github.com/BerriAI/litellm/pull/38687)
     - Enforce shared budgets on model access groups: set one budget on a group via `PUT /access_group/{group}/budget` and every key using the group draws from the same pool - [PR #38784](https://github.com/BerriAI/litellm/pull/38784)

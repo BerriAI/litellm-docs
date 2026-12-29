@@ -106,6 +106,8 @@ export MAX_PAYLOAD_SIZE_FOR_DEBUG_LOG=102400
 
 Callback payloads (sent to Langfuse, etc.) include message content. Large base64 strings are automatically truncated to size placeholders in logging payloads.
 
+This covers data URIs such as inline images and files, Anthropic base64 source data, and OpenAI `input_audio` data <SinceVersion v="1.116.0" />. The provider still receives the full content, since only the copy sent to callbacks is changed.
+
 You can control the truncation threshold:
 
 ```bash
