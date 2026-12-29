@@ -11,7 +11,16 @@ import TabItem from '@theme/TabItem';
 
 <SinceVersion v="1.117.0" />
 
-Run LiteLLM locally as a standalone Python process on `127.0.0.1:4000` with no `config.yaml`, no Docker, and no Postgres. `litellm --local` discovers provider API keys from your shell environment and locally pulled Ollama models, serves them on one loopback endpoint (`/v1/messages`, `/v1/responses`, and `/v1/chat/completions`), and pairs with `lite <agent> --local` to connect coding agents to any discovered model.
+Use any coding agent with any model you already have access to, in one command, with no `config.yaml`, no Docker, and no Postgres. `litellm --local` scans your shell for provider API keys and locally pulled Ollama models, translates `/v1/messages`, `/v1/responses`, and `/v1/chat/completions` on `127.0.0.1:4000`, and pairs with `lite <agent> --local` so you can switch models interactively without hand-editing agent config files.
+
+## What you can do with it
+
+| Use case | Why it helps | Try it |
+|---|---|---|
+| **Run Claude Code on OpenAI, Gemini, DeepSeek, or OpenRouter** | Keep the Claude Code workflow while routing requests through any API key you already pay for. | `lite claude --local --model openai/{{openai_small}}` |
+| **Run Codex CLI on Anthropic Claude** | Use Codex against Claude models via automatic `/v1/responses` protocol translation. | `lite codex --local --model anthropic/{{anthropic}}` |
+| **Code locally with Ollama** | Point Claude Code, Codex, OpenCode, or Copilot CLI at models you already pulled in Ollama for private, zero-cost runs. | `lite opencode --local --model ollama/qwen2.5-coder:7b` |
+| **Switch models per session without editing configs** | Export multiple provider keys and pick any `(agent, model)` pair from an interactive terminal menu; your existing agent settings are restored on exit. | `lite claude --local` |
 
 ## 1. Start the local proxy
 
