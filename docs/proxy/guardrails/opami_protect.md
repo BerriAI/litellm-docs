@@ -79,19 +79,18 @@ Opami Protect: the API answered with status 401, so the request was not sent to 
 
 ## What is hidden and restored
 
-The guardrail treats every text value of a request that goes on to the model provider as text to check: messages, system and developer prompts, input items, prompts, tool definitions, tool arguments and tool results, `stop`, metadata, `user`, `safety_identifier`, `extra_body` and fields it does not know. The model provider gets labels in place of what the detector finds.
+The guardrail treats the text values of a request that go on to the model provider as text to check: messages, system and developer prompts, input items, prompts, tool definitions, tool arguments and tool results, `stop`, metadata, `user`, `safety_identifier`, `extra_body` and fields it does not know. The model provider gets labels in place of what the detector finds. A text with `\u` escapes is checked with those characters written out, and that checked text is what the model gets. A JSON text of this kind is written anew, so a repeated key keeps its last value only.
 
 These stay as they are and are not checked:
 
 - Roles, types, IDs, model names and function names.
+- Numbers, `true`, `false` and `null` in the JSON objects of a request. A card or phone number that is sent as a number, for example in `tool_use.input`, reaches the model as typed. A number inside a text, a JSON text included, is checked.
 - Images, audio and PDF files sent as base64 in their usual places, and binary content the model returned.
 - The names of JSON fields, for example the property names of a tool schema or the keys of a tool argument.
 - The provider credential fields that LiteLLM knows, LiteLLM's own settings, request headers, and the addresses and credentials of tool servers (`server_url`, `headers`, `authorization`, `authorization_token`). A key that you put anywhere else, for example in `metadata`, is text like any other and goes to the Opami Protect API.
 - Signed thinking blocks in assistant messages. The provider wrote and signed them, so they go back unchanged, and LiteLLM logs them as they are. The guardrail cannot verify a signature: a block that a client makes up, or replays from a provider that did not write it, passes unchecked.
 
 It restores the answer text and tool call arguments on `/v1/chat/completions`, `/v1/messages`, `/v1/responses` and `/v1/completions`, streamed or not. A label gets the spelling from your user messages. Without one it gets the spelling from the replies and tool results you can see. A detail that only the system prompt or a tool definition holds is also put back by default, so it can appear in an answer, as it can without Opami Protect. Set `restore_system_values: false` to leave its label instead. Values that only `user`, `safety_identifier` or metadata hold never come back. A label that the user typed stays as typed. Reasoning and thinking blocks keep their labels.
-
-Text that LiteLLM adds when it searches a [vector store](../../completion/knowledgebase.md) before the model call is hidden too, whether the request or your model config names the store, but with a label table of its own that starts again at 1. A label can then stand for two people, and an answer can carry the wrong name. Do not combine vector stores with this guardrail where that matters.
 
 Restoring happens in the proxy. When you call LiteLLM as a Python SDK with this guardrail set on a model, the reply keeps its labels.
 
@@ -129,9 +128,12 @@ Where a request cannot be checked safely, the guardrail refuses it with an error
   - MCP tools with `server_url: litellm_proxy`.
 
   Web search, code tools, skills and MCP servers that the model provider runs are not affected.
+- A [vector store](../../completion/knowledgebase.md) search. What it finds would get labels of its own, so one label could stand for two people and an answer could carry the wrong name. The guardrail refuses `vector_store_ids` on the request, in `extra_body` and on any tool.
 - `data_sources` that carry a key or a password, and `domain_secrets`.
 - An `extra_body` that is not an object, or one that holds `headers`, `default_headers`, `extra_headers`, `extra_query`, `provider_specific_header`, `proxy_server_request`, `secret_fields`, server-side sign-in credentials such as workload identity fields, or a second `extra_body`.
 - A request that nests text too deep, or a JSON text that hiding a value would break.
+
+A vector store or a tool that this proxy would run is refused also when the request does not name it: when `litellm_params` of the model, `default_litellm_params` of the router, a fallback or a prompt template adds it. Do not set them on a model that this guardrail protects. Where the model or router settings add it, the request is checked first, so its text is billed and the log holds it with labels. A LiteLLM health check of such a model is refused too, so the model shows as unhealthy.
 
 With `default_on: true` the first of these applies to all traffic. Only five route types can be opted out, in `unprotected_route_types`: `embeddings`, `images`, `audio`, `rerank` and `moderations`. Files, batches, vector stores, evals, pass-through routes, Responses compaction and `generateContent` stay refused.
 
@@ -177,7 +179,7 @@ The guardrail keeps nothing between requests. Each request sends its whole visib
 
 ## Logs, spend records and caching
 
-The model provider, the response cache and the stored request body get labels in place of what the detector found. A refused request is logged with what the caller sent emptied or replaced by `[withheld by Opami Protect]`.
+The model provider, the response cache and the stored request body get labels in place of what the detector found. A refused request is logged with what the caller sent emptied or replaced by `[withheld by Opami Protect]`, except one refused for what the model or router settings add, which is logged with labels.
 
 **The reply is different.** LiteLLM records the answer that the caller received, so the restored values are in your spend records, logging callbacks and traces when those store responses. If they must hold no private details, turn message logging off.
 
