@@ -35,8 +35,8 @@ const spec = {
     Result: {type: 'object', properties: {spend: {type: 'number'}}},
   }},
 };
-const operation = '/api-reference/#/key%20management/reset_key_spend';
-const inspection = '/api-reference/#/key%20management/inspect_reset';
+const operation = '/api-reference/#tag/key~20management/reset_key_spend';
+const inspection = '/api-reference/#tag/key~20management/inspect_reset';
 const call = (name, args) => ({id: name, function: {name, arguments: JSON.stringify(args)}});
 
 test('OpenAPI preserves inherited settings, overrides, schemas and recursive definitions', () => {
@@ -68,7 +68,7 @@ test('unsupported or missing API definitions fail instead of producing partial e
   assert.throws(() => extractOpenAPI({}), /OpenAPI 3/);
 });
 
-test('shared search keeps Swagger operations separate through serialization and full reads', async () => {
+test('shared search keeps Scalar operations separate through serialization and full reads', async () => {
   const {documents} = extractOpenAPI(spec);
   const index = loadIndex(JSON.stringify(createIndex(documents)));
   assert.equal(contentPage('/docs/proxy/users#budgets'), '/docs/proxy/users');
@@ -103,6 +103,9 @@ test('build outputs and reranking include isolated API operation evidence', asyn
   t.after(() => fs.rm(directory, {recursive: true, force: true}));
   await fs.writeFile(path.join(directory, 'openapi.json'), JSON.stringify(spec));
   await buildSearchIndex({outDir: directory, pages: new Map()});
+  const runtime = require('./runtime-index').loadRuntimeIndex(await fs.readFile(path.join(directory, 'search-runtime.bin')));
+  const portable = loadIndex(await fs.readFile(path.join(directory, 'search-index.json'), 'utf8'));
+  assert.deepEqual(search(runtime, 'reset key spend'), search(portable, 'reset key spend'));
   const corpus = await loadRerankCorpus(directory);
   assert.deepEqual(Object.keys(corpus.pageStructure), [operation, inspection]);
   let checked = 0;

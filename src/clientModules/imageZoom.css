@@ -9,7 +9,6 @@
   border: 0;
   border-radius: 12px;
   background: transparent;
-  cursor: zoom-out;
   overflow: visible;
 }
 
@@ -25,6 +24,66 @@
   height: auto;
   border-radius: 12px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+
+.lz-zoom__close {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  background: rgba(10, 12, 24, 0.8);
+  color: #fff;
+  font: 400 28px/1 ui-sans-serif, system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.lz-zoom__close:hover,
+.lz-zoom__close:focus-visible {
+  background: rgba(10, 12, 24, 0.95);
+  border-color: #fff;
+}
+
+/* Phones and touch screens: a full-viewport, scrollable view where the image
+   is shown wider than the screen so it can be panned and pinched. */
+.lz-zoom--touch {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border-radius: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y pinch-zoom;
+  background: rgba(5, 8, 30, 0.97);
+}
+
+/* Grid with auto margins centers a small image but, unlike center
+   alignment, never pushes an oversized one out of the scrollable area. */
+.lz-zoom--touch[open] {
+  display: grid;
+  padding: 64px 0 24px;
+}
+
+.lz-zoom--touch img {
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  cursor: zoom-in;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.lz-zoom--enlarged img {
+  cursor: zoom-out;
 }
 
 @media (prefers-reduced-motion: no-preference) {

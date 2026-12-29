@@ -227,7 +227,7 @@ The response lists only tools from servers in the `research` access group. Calli
 
 When the IdP removes a user from the group, LiteLLM removes them from the team and deletes their keys for that team. If the user is added back, they need a new team key.
 
-If callers authenticate with JWTs instead of virtual keys, the token reaches the team's MCP grant only when it resolves to the SCIM team, for example by listing its `team_id` in the claim configured as `team_ids_jwt_field`, see [Control model access with Teams](./proxy/token_auth#control-model-access-with-teams).
+If callers authenticate with JWTs instead of virtual keys, the token reaches the team's MCP grant only when it resolves to the SCIM team, for example by listing its `team_id` in the claim configured as `team_ids_jwt_field`, see [Control model access with Teams](./proxy/access_management/jwt_permissions#control-model-access-with-teams).
 
 ### Direct claim mapping is not supported
 
@@ -253,7 +253,7 @@ Key requests MCP servers not allowed by team '<team-id>': ['<server-id>']. Team 
 
 A key that is not in a team can be granted any server by a proxy admin; a non-admin caller can only grant `allow_all_keys` servers to such a key. Servers the key already holds are grandfathered on `/key/update`, so shrinking the team's list does not break existing keys until you try to add a new server.
 
-Organization, internal user, end user and agent grants sit above the key and team and only ever narrow the result further. Narrowing happens at `tools/list` time and again at `tools/call` time, so a tool outside the effective set is neither advertised nor callable.
+Organization, internal user, end user and agent grants sit above the key and team and only ever narrow the result further. The one exception is an internal user's grant under [`mcp_user_permissions_mode: additive`](./mcp_control#let-a-users-grant-add-to-the-teams), which adds to the team's grant. Narrowing happens at `tools/list` time and again at `tools/call` time, so a tool outside the effective set is neither advertised nor callable.
 
 ### Worked example
 

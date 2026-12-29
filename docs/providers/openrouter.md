@@ -1,7 +1,13 @@
+---
+title: "OpenRouter API in Python with LiteLLM"
+sidebar_label: "OpenRouter"
+description: "Call any OpenRouter model, pass transforms and route, embed text, create or edit images with Gemini image models, and reach Jev decision models via the proxy."
+---
+
 # OpenRouter
 LiteLLM supports all the text / chat / vision / embedding models from [OpenRouter](https://openrouter.ai/docs)
 
-<a target="_blank" href="https://colab.research.google.com/github/BerriAI/litellm/blob/main/cookbook/LiteLLM_OpenRouter.ipynb">
+<a target="_blank" href="https://colab.research.google.com/github/BerriAI/litellm/blob/89a6b5fbb26b632ef0faf633b0d3cf317d73deaa/cookbook/LiteLLM_OpenRouter.ipynb">
   <img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"/>
 </a>
 
@@ -92,6 +98,24 @@ response = embedding(
     input=["good morning from litellm", "this is another item"],
 )
 print(response)
+```
+
+## Text to Speech
+
+<SinceVersion v="1.115.0" />
+
+Use a speech model with the `openrouter/` prefix through the SDK or the proxy's [`POST /v1/audio/speech`](../text_to_speech.md) route. Set `OPENROUTER_API_KEY` in the environment. Pass `input` as one string and `voice` as a voice ID string supported by the model. You can also pass `response_format`, `speed`, and `instructions` where the upstream model supports them.
+
+```python
+from litellm import speech
+
+audio = speech(
+    model="openrouter/google/gemini-3.1-flash-tts-preview",
+    input="Hello from LiteLLM.",
+    voice="Kore",
+    response_format="mp3",
+)
+audio.stream_to_file("speech.mp3")
 ```
 
 ## Image Generation
@@ -304,7 +328,7 @@ OpenRouter serves TypeSafe's Jev decision models on its Decisions API, `POST htt
 
 ### Through `/v1/systemone` and `/v1/decisions`
 
-Add the model to your `model_list` with the `openrouter/` prefix. The model then goes through the router like any other deployment, so it gets load balancing, fallbacks and per-deployment keys, and you can call it with a System One body on [`/v1/systemone`](../decisions/systemone_format.md) or an OpenAI Decisions body on [`/v1/decisions`](../decisions/openai_format.md).
+Add the model to your `model_list` with the `openrouter/` prefix. The model then goes through the router like any other deployment, so it gets load balancing, fallbacks and per-deployment keys, and you can call it with a System One body on [`/v1/systemone`](../decisions.md#v1systemone) or an OpenAI Decisions body on [`/v1/decisions`](../decisions.md#v1decisions).
 
 ```yaml showLineNumbers
 model_list:
@@ -325,7 +349,7 @@ curl -X POST 'http://0.0.0.0:4000/v1/systemone' \
 }'
 ```
 
-From v1.104.3, the spend is the `usage.cost` that OpenRouter returns. LiteLLM sends it back in the `x-litellm-response-cost` header and writes it to the spend logs. Earlier releases have no price for `jev-1.14`, and `v1.105.0-rc.3` and the `v1.106.0` dev builds do not read `usage.cost` either. See [Decisions](../decisions/index.md) for the formats and the supported features.
+From v1.104.3, the spend is the `usage.cost` that OpenRouter returns. LiteLLM sends it back in the `x-litellm-response-cost` header and writes it to the spend logs. Earlier releases have no price for `jev-1.14`, and `v1.105.0-rc.3` and the `v1.106.0` dev builds do not read `usage.cost` either. See [Decisions](../decisions.md) for the formats and the supported features.
 
 ### Through the `/openrouter` pass-through
 

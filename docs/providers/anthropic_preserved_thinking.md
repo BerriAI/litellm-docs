@@ -1,3 +1,9 @@
+---
+title: "Anthropic Preserved Thinking in LiteLLM"
+sidebar_label: "Preserved Thinking Prefix Stability"
+description: "Keep Claude preserved thinking blocks valid via LiteLLM: the system prompt, tools and earlier messages must stay stable across turns, and what breaks it."
+---
+
 # Preserved Thinking Prefix Stability
 
 Claude models that preserve thinking across turns sign each thinking block and bind it to the request that produced it. When you replay the conversation with the `thinking-binding-controls-2026-08-01` beta, Anthropic checks that the part of the request ahead of the block still matches what the block was created under: the top-level `system` prompt, the `tools` list, and every message before it. A prefix that changed either drops the block (`prefix_mismatch_behavior: drop_block`, reported by Anthropic as a `thinking_dropped` entry in `input_transformations`) or rejects the request with a 400 that names the part that differs (`prefix_mismatch_behavior: error`). `cache_control` markers are left out of the comparison
@@ -58,6 +64,28 @@ The operator note is `Operator note (not from the user): the following was origi
 Some rewrites cannot be made stable because the input itself changed. A prompt template rendered with a different variable value, or a new version of the prompt, produces different leading messages, and every thinking block created under the old ones loses its binding. Keep the variables and the prompt version fixed for the life of a conversation, and put a new instruction in a fresh message at the end instead of changing a variable. The same goes for MCP servers: LiteLLM fetches the server's tool list on every request, so a server that adds, removes, or renames a tool between turns changes `tools`. Keep the tool set stable while a conversation is open, or expect the blocks to be dropped on the turn after the change
 
 If your application cannot guarantee that, prefer `prefix_mismatch_behavior: drop_block` over `error`: the request still succeeds, the model answers without its earlier reasoning, and the `thinking_dropped` entry tells you which block was affected
+
+## Conversations stored before an upgrade
+
+Claude can write a thinking block, some text, another thinking block and more text in a single turn. LiteLLM versions that include [PR #60994](https://github.com/BerriAI/litellm/pull/60994) return each thinking block at the position Claude wrote it and send it back in that order, so new turns replay cleanly on `/v1/responses` and `/v1/chat/completions`
+
+A turn that a client such as Open WebUI stored from an older LiteLLM version has no positions for its thinking blocks. When that turn holds two or more thinking blocks, LiteLLM cannot rebuild the original order, and a follow-up in that conversation returns a 400 `Invalid signature in thinking block. The block is bound to a different conversation`, even after the upgrade. Set `drop_block` on the model so Claude drops the blocks it cannot verify and answers without that earlier reasoning
+
+```yaml
+model_list:
+  - model_name: claude-opus
+    litellm_params:
+      model: anthropic/{{anthropic_large}}
+      api_key: os.environ/ANTHROPIC_API_KEY
+      thinking:
+        type: adaptive
+        block_binding:
+          prefix_mismatch_behavior: drop_block
+      extra_headers:
+        anthropic-beta: thinking-binding-controls-2026-08-01
+```
+
+The same `thinking` and `extra_headers` settings work on Vertex AI models. Leave the setting on for as long as clients can reopen conversations they stored before the upgrade
 
 ## Append-only conversations
 

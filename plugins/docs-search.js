@@ -1,8 +1,9 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const cheerio = require('cheerio');
-const {createIndex} = require('../search/engine');
-const {contentType, contentPage, versionsIn, isContentUrl} = require('../search/content');
+const {createIndex, loadIndex} = require('../search/engine');
+const {serializeRuntimeIndex} = require('../search/runtime-index');
+const {contentType, contentPage, categoryFor, versionsIn, isContentUrl} = require('../search/content');
 const {extractStructure} = require('../search/page-structure');
 const {extractOpenAPI} = require('../search/openapi');
 
@@ -11,15 +12,19 @@ function extractSections(html, url, metadata = {}) {
   const $ = cheerio.load(html);
   if (($('meta[name="robots"]').attr('content') || '').includes('noindex') || $('meta[http-equiv="refresh"]').length) return [];
   const type = metadata.type || contentType(url);
-  const article = type === 'blog' ? $('article .markdown').first() : $('.theme-doc-markdown').first();
+  const article = type === 'blog' ? $('article .markdown').first()
+    : metadata.generatedIndex ? $('[class*="generatedIndexPage"] > header').first() : $('.theme-doc-markdown').first();
   if (!article.length) return [];
   article.find('script, style, button, .hash-link, [aria-hidden="true"]').remove();
   // Prism renders code lines with <br>, which text() otherwise joins together.
   article.find('br').replaceWith('\n');
   const title = metadata.title || article.find('h1').first().text().trim() || $('title').text().replace(/\s*\|.*$/, '').trim();
   const description = metadata.description || $('meta[name="description"]').attr('content') || '';
-  const keywords = [metadata.keywords, $('meta[name="keywords"]').attr('content')].filter(Boolean).join(' ');
-  const breadcrumb = $('.breadcrumbs__item').map((_, item) => $(item).text().trim()).get().filter(Boolean).join(' / ');
+  const keywords = [...new Set([metadata.keywords, $('meta[name="keywords"]').attr('content')]
+    .flatMap(value => (value || '').split(',').map(keyword => keyword.trim())).filter(Boolean))].join(', ');
+  const breadcrumbs = $('.breadcrumbs__item').map((_, item) => $(item).text().trim()).get().filter(Boolean);
+  const breadcrumb = breadcrumbs.join(' / ');
+  const category = metadata.category || (type === 'docs' ? categoryFor(url, breadcrumbs) : undefined);
   const sections = [];
   let heading = '', anchor = '', parts = [], links = new Map();
   function flush() {
@@ -29,7 +34,8 @@ function extractSections(html, url, metadata = {}) {
       for (let offset = 0; offset < text.length; offset += 2600) {
         const chunk = text.slice(offset, offset + 3000);
         sections.push({id: `${url}#${anchor}:${sections.length}`, title, heading, description, keywords, breadcrumb,
-          type, date: metadata.date || '', version: metadata.version || '', category: metadata.category,
+          type, date: metadata.date || '', version: metadata.version || '', category,
+          ...(metadata.sdk ? {sdk: true} : {}),
           url: anchor ? `${url}#${encodeURIComponent(anchor)}` : url,
           text: chunk, snippet: chunk.replace(/\s+/g, ' ').slice(0, 240),
           ...(links.size ? {links: [...links.values()]} : {})});
@@ -38,13 +44,16 @@ function extractSections(html, url, metadata = {}) {
     }
     parts = []; links = new Map();
   }
-  article.find('h1,h2,h3,h4,h5,h6,p,pre,table,li').each((_, element) => {
+  article.find('h1,h2,h3,h4,h5,h6,p,pre,table,li,[data-since-version]').each((_, element) => {
     const node = $(element);
-    if (node.parents('pre,table,li').length) return;
+    const badge = node.is('[data-since-version]');
+    if (node.parents(badge ? 'p,pre,table,li,h1,h2,h3,h4,h5,h6' : 'pre,table,li').length) return;
     if (/^h[1-6]$/.test(element.tagName)) {
       flush();
       heading = element.tagName === 'h1' ? '' : node.text().trim();
       anchor = element.tagName === 'h1' ? '' : node.attr('id') || '';
+    } else if (badge) {
+      parts.push(node.attr('title'));
     } else {
       const text = element.tagName === 'table'
         ? node.find('tr').map((_, row) => $(row).find('th,td').map((_, cell) => $(cell).text().trim()).get().join(' | ')).get().join('\n')
@@ -62,27 +71,64 @@ function extractSections(html, url, metadata = {}) {
       } catch { /* Ignore malformed links rather than exposing unvalidated destinations. */ }
     });
   });
+  if (metadata.generatedIndex && !parts.length) parts.push(title);
   flush();
   return sections;
 }
 
+function sdkDocIds(sidebars) {
+  const ids = new Set();
+  function visit(item) {
+    if (item.type === 'doc') ids.add(item.id);
+    if (item.type === 'category') {
+      if (item.link?.type === 'doc') ids.add(item.link.id);
+      item.items.forEach(visit);
+    }
+  }
+  for (const item of sidebars?.tutorialSidebar || []) {
+    if (item.type !== 'category') continue;
+    const {link} = item;
+    if ((link?.type === 'doc' && link.id === 'python_sdk') ||
+        (link?.type === 'generated-index' && link.slug === '/guides/core_request_response_patterns')) visit(item);
+  }
+  return ids;
+}
+
+function* generatedIndexes(items, sidebar) {
+  for (const item of items) {
+    if (item.type !== 'category') continue;
+    if (item.link?.type === 'generated-index') {
+      yield {...item.link, title: item.link.title ?? item.label, sidebar};
+    }
+    yield* generatedIndexes(item.items, sidebar);
+  }
+}
+
 function collectPages(allContent) {
   const pages = new Map();
-  const add = metadata => {
+  const add = (metadata, sdk = false, generatedIndex = false) => {
     const route = metadata.permalink;
     if (!isContentUrl(route) || metadata.draft || metadata.unlisted || metadata.frontMatter?.draft || metadata.frontMatter?.unlisted) return;
     const type = contentType(route);
     const version = type === 'release' ? versionsIn(metadata.title || '')[0] : '';
     // Only article metadata enters this list; collection routes never do.
-    if (type === 'release' && !version) return;
+    if (type === 'release' && (!version || generatedIndex)) return;
     const published = metadata.date || metadata.frontMatter?.date;
     pages.set(route, {type, title: metadata.title, description: metadata.description,
+      ...(type === 'docs' && sdk ? {sdk: true} : {}),
+      ...(generatedIndex ? {generatedIndex: true} : {}),
       date: published && Number.isFinite(Date.parse(published)) ? new Date(published).toISOString().slice(0, 10) : '',
       version: version || '', category: metadata.sidebar === 'integrationsSidebar' ? 'Integrations' : undefined,
-      keywords: [metadata.frontMatter?.keywords, metadata.tags?.map(tag => tag.label)].flat(2).filter(Boolean).join(' ')});
+      keywords: [metadata.frontMatter?.keywords, metadata.keywords, metadata.tags?.map(tag => tag.label)].flat(2).filter(Boolean).join(', ')});
   };
   for (const instance of Object.values(allContent['docusaurus-plugin-content-docs'] || {})) {
-    for (const version of instance.loadedVersions || []) for (const doc of version.docs || []) add(doc);
+    for (const version of instance.loadedVersions || []) {
+      const sdkIds = sdkDocIds(version.sidebars);
+      for (const doc of version.docs || []) add(doc, sdkIds.has(doc.id) || doc.id?.startsWith('completion/'));
+      for (const [sidebar, items] of Object.entries(version.sidebars || {})) {
+        for (const category of generatedIndexes(items, sidebar)) add(category, false, true);
+      }
+    }
   }
   for (const instance of Object.values(allContent['docusaurus-plugin-content-blog'] || {})) {
     for (const post of instance.blogPosts || []) add(post.metadata);
@@ -111,7 +157,10 @@ async function buildSearchIndex({outDir, outputDir = outDir, pages, routesBuildM
   documents.push(...api.documents);
   Object.assign(structure, api.structure);
   if (!documents.length) throw new Error('Docs search index is empty');
-  await fs.writeFile(path.join(outputDir, 'search-index.json'), JSON.stringify(createIndex(documents)));
+  const json = JSON.stringify(createIndex(documents));
+  await fs.writeFile(path.join(outputDir, 'search-index.json'), json);
+  // Preserve the portable loader's term iteration order, including score ties.
+  await fs.writeFile(path.join(outputDir, 'search-runtime.bin'), serializeRuntimeIndex(loadIndex(json)));
   await fs.writeFile(path.join(outputDir, 'search-documents.json'), JSON.stringify(documents));
   await fs.writeFile(path.join(outputDir, 'search-structure.json'), JSON.stringify({pages: structure}));
   console.log(`[docs-search] Indexed ${documents.length} passages from ${new Set(documents.map(d => contentPage(d.url))).size} public pages.`);

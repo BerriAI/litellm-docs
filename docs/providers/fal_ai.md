@@ -1,3 +1,9 @@
+---
+title: "Fal AI Image Generation with LiteLLM"
+sidebar_label: "Fal AI"
+description: "Generate images on Fal AI with FLUX Pro v1.1 Ultra, Imagen 4 preview, Recraft v3 and Stable Diffusion 3.5 from the Python SDK or AI Gateway, sync or async."
+---
+
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
@@ -13,6 +19,10 @@ Fal AI provides fast, scalable access to state-of-the-art image generation model
 | Provider Route on LiteLLM | `fal_ai/` |
 | Provider Doc | [Fal AI Documentation ↗](https://fal.ai/models) |
 | Supported Operations | [`/images/generations`](#image-generation) |
+
+:::info Pass-through route access
+<SinceVersion v="1.114.0" /> Non-admin virtual keys calling the `/fal_ai` pass-through route must have `/fal_ai` listed in `allowed_passthrough_routes` on the key or its team, or the proxy returns `403`. See [Restricting Keys and Teams to Routes](../proxy/pass_through.md#restricting-keys-and-teams-to-routes).
+:::
 
 ## Setup
 

@@ -3,6 +3,7 @@ import Layout from '@theme/Layout';
 import {useEventListener, useResizeObserver} from 'usehooks-ts';
 import {usePluginData} from '@docusaurus/useGlobalData';
 import Link from '@docusaurus/Link';
+import CodeBlock from '@theme/CodeBlock';
 import useBrokenLinks from '@docusaurus/useBrokenLinks';
 import {Select} from '@base-ui/react/select';
 import {
@@ -16,6 +17,7 @@ import {
   levelLabel,
   pointsAt,
   progressAt,
+  reachedAt,
   timelineFor,
 } from '@site/src/data/rustMigration';
 import LevelBadge, {LevelIcon, compactVersion, levelAnchor} from '@site/src/components/RustMigration/LevelBadge';
@@ -33,6 +35,17 @@ const GOAL_TIMELINES = new Map(GOALS.map(goal => [goal.id, timelineFor(goal)]));
 
 // Every percent on the page is a whole number, like 13.5% as 14%.
 const wholePercent = percent => Math.round(percent);
+
+// Where a goal stands against a past target, like `reached in 1.113 rc1`, and
+// the same as a predicate for a sentence, like `was reached in 1.113 rc1`.
+function targetStatus(goal, target) {
+  const reached = reachedAt(goal, target.percent);
+  return reached
+    ? `reached in ${compactVersion(reached.version)}`
+    : `${wholePercent(progressAt(goal, CURRENT_VERSION))}% today`;
+}
+
+const targetPredicate = (goal, target) => (reachedAt(goal, target.percent) ? 'was ' : 'stands at ') + targetStatus(goal, target);
 
 // Points keep one decimal, since a single provider can be worth a fraction of one.
 const formatPoints = value => (Math.round(value * 10) / 10).toString();
@@ -64,13 +77,14 @@ function MigrationTimeline({goal, selectedKey, onSelect}) {
   const plotWidth = width - plot.left - plot.right;
   const plotHeight = baseHeight - plot.top - plot.bottom;
   const goalX = plot.left + plotWidth;
-  const dateX = createTimeScale(points[0].date, goal.endsOn, plot.left, goalX);
+  const endDate = goal.endsOn ?? points.at(-1).date;
+  const dateX = createTimeScale(points[0].date, endDate, plot.left, goalX);
   const x = index => dateX(points[index].date);
   const baseline = plot.top + plotHeight;
   const y = percent => baseline - (percent / 100) * plotHeight;
   const axisLabel = point => ({
     name: pointName(point),
-    date: point.kind === 'latest' && !compact ? `${formatDate(SHORT_DATE, point.date)} · latest` : formatDate(SHORT_DATE, point.date),
+    date: `${formatDate(SHORT_DATE, point.date)}${point.kind === 'plan' ? ' target' : point.kind === 'latest' && !compact ? ' · latest' : ''}`,
   });
   const {labels, rowCount} = layoutTimelineLabels(points.map((point, index) => {
     const {name, date} = axisLabel(point);
@@ -78,7 +92,7 @@ function MigrationTimeline({goal, selectedKey, onSelect}) {
     const route = point.route ? ROUTES[point.route] : '';
     const moved = index > 0 && points[index - 1].percent !== point.percent;
     return {key: index, anchor: x(index), width: Math.max(labelWidth(point.route ? point.label : name, date), route.length * 7), priority: index === 0 || point.kind !== 'release' ? 2 : moved ? 1 : 0};
-  }), goalX - labelWidth('Goal', formatDate(SHORT_DATE, goal.endsOn)), width);
+  }), goal.endsOn ? goalX - labelWidth('Goal', formatDate(SHORT_DATE, goal.endsOn)) : width, width);
   const values = layoutTimelineValues(points, x, y);
   // A route plan's label takes three lines, so its rows grow by one line.
   const routeLines = points.some(point => point.route) ? 1 : 0;
@@ -94,7 +108,7 @@ function MigrationTimeline({goal, selectedKey, onSelect}) {
   const projectionPath = points
     .slice(current)
     .map((point, offset) => `${offset === 0 ? 'M' : 'L'}${x(current + offset)},${y(point.percent)}`)
-    .join('') + `L${goalX},${y(100)}`;
+    .join('') + (goal.endsOn ? `L${goalX},${y(100)}` : '');
 
   // A clicked point takes the chart's place at the chart's size, like a page in the card.
   if (selected >= 0) {
@@ -126,8 +140,10 @@ function MigrationTimeline({goal, selectedKey, onSelect}) {
         <desc id="timeline-description">
           {wholePercent(points[current].percent)} percent of {goal.text} is built in {CURRENT_VERSION}.
           {points.filter(point => point.kind === 'plan').map(point => ` ${pointName(point)} is planned to reach ${wholePercent(point.percent)} percent.`)}
-          {' '}The goal targets 100 percent by {goal.endsOn}.
-          {' '}Horizontal distance represents elapsed time on the same scale for releases, plans, and the goal.
+          {goal.endsOn && ` The goal targets 100 percent by ${goal.endsOn}.`}
+          {(goal.targets ?? []).map(target => ` The ${target.label} estimated ${target.percent} percent and ${targetPredicate(goal, target)}.`)}
+          {' '}Planned percentages are rough estimates of the broader migration.
+          {' '}Horizontal distance represents elapsed time.
         </desc>
         <defs>
           <linearGradient id="progress-area" x1="0" x2="0" y1="0" y2="1">
@@ -135,7 +151,7 @@ function MigrationTimeline({goal, selectedKey, onSelect}) {
             <stop offset="100%" className={styles.areaEnd} />
           </linearGradient>
         </defs>
-        {monthTicks(points[0].date, goal.endsOn).map(month => (
+        {monthTicks(points[0].date, endDate).map(month => (
           <g key={month}>
             <line className={styles.monthLine} x1={dateX(month)} x2={dateX(month)} y1={plot.top - 18} y2={baseline} />
             {goalX - dateX(month) >= 96 && (
@@ -155,6 +171,16 @@ function MigrationTimeline({goal, selectedKey, onSelect}) {
               y2={y(tick)}
             />
             <text className={styles.axisLabel} x={plot.left - 10} y={y(tick) + 4} textAnchor="end">{tick}%</text>
+          </g>
+        ))}
+        {/* A past target runs across the plot at its level, under the line, so
+            the line reads as above or below it. */}
+        {(goal.targets ?? []).map(target => (
+          <g key={target.date}>
+            <line className={styles.targetLine} x1={plot.left} x2={goalX} y1={y(target.percent)} y2={y(target.percent)} />
+            <text className={styles.targetLabel} x={plot.left + 6} y={y(target.percent) - 6}>
+              {target.label} · {target.percent}% · {targetStatus(goal, target)}
+            </text>
           </g>
         ))}
         <path d={areaPath} fill="url(#progress-area)" />
@@ -182,7 +208,7 @@ function MigrationTimeline({goal, selectedKey, onSelect}) {
               className={styles.pointButton}
               tabIndex={0}
               role="button"
-              aria-label={`${axisLabel(point).name}, ${wholePercent(point.percent)}%`}
+              aria-label={`${axisLabel(point).name}, ${pointDate(point)}, ${wholePercent(point.percent)}%`}
               onMouseEnter={() => setHovered(index)}
               onMouseLeave={() => setHovered(null)}
               onFocus={() => setHovered(index)}
@@ -252,7 +278,7 @@ function MigrationTimeline({goal, selectedKey, onSelect}) {
             </g>
           );
         })}
-        <g className={styles.goal}>
+        {goal.endsOn && <g className={styles.goal}>
           <title>{goal.text}: 100% by {goal.endsOn}</title>
           <circle cx={goalX} cy={y(100)} r="5" />
           <text className={styles.goalLabel} x={goalX} y={y(100) - 14} textAnchor="end">
@@ -264,7 +290,7 @@ function MigrationTimeline({goal, selectedKey, onSelect}) {
               {formatDate(SHORT_DATE, goal.endsOn)}
             </tspan>
           </text>
-        </g>
+        </g>}
       </svg>
       {term && <TermTooltip id={term.id} anchor={term.anchor} />}
       {hovered !== null && !term && (
@@ -395,6 +421,8 @@ function PointTooltip({goal, point, previous, anchor}) {
       <div className={styles.tooltipDate}>
         {pointDate(point)} · {changes.length === 0 ? 'no change' : changeCount(changes)}
       </div>
+      {point.kind === 'plan' && <div className={styles.tooltipDate}>{point.description}</div>}
+      {point.kind === 'plan' && <div className={styles.tooltipHint}>Rough estimate of the broader migration</div>}
       {changes.length > 0 && <div className={styles.tooltipHint}>Click the point to see what it moves</div>}
     </div>
   );
@@ -426,17 +454,29 @@ function componentCards(changes) {
 // Everything a point moved, one card per component, listing its work.
 function PointDetails({goal, point, previous, width, height}) {
   const changes = componentCards(changesBetween(goal, point, previous));
+  const summaryRef = useRef(null);
+  const summary = point.kind === 'plan' && point.description;
+  const measuredSummaryHeight = useResizeObserver({ref: summaryRef, box: 'border-box'}).height;
+  const summaryHeight = summary ? measuredSummaryHeight ?? 96 : 0;
   const compact = width < 560;
   const columns = compact ? 1 : width < 860 ? 2 : 3;
   const cardHeight = compact ? 48 : 64;
-  const rows = Math.max(1, Math.floor((height - DETAILS_PADDING + CARD_GAP) / (cardHeight + CARD_GAP)));
+  const rows = Math.max(1, Math.floor((height - summaryHeight - DETAILS_PADDING + CARD_GAP) / (cardHeight + CARD_GAP)));
   const capacity = rows * columns;
   const shown = changes.length > capacity ? changes.slice(0, capacity - 1) : changes;
   const hidden = changes.slice(shown.length);
   return (
     <section className={styles.details} style={{height}} aria-label={`What ${pointName(point)} moves`}>
+      {summary && (
+        <div className={styles.detailsSummary} ref={summaryRef}>
+          <p><strong>{pointDate(point)}: {pointName(point)}</strong> · {wholePercent(point.percent)}% estimated</p>
+          <p>{summary}</p>
+        </div>
+      )}
       {changes.length === 0 ? (
-        <p className={styles.detailsEmpty}>No {point.kind === 'plan' ? 'planned ' : ''}change to {goal.text}.</p>
+        <p className={styles.detailsEmpty}>
+          {point.kind === 'plan' ? 'No additional catalog work beyond the preceding milestones.' : `No change to ${goal.text}.`}
+        </p>
       ) : (
         <ul
           className={`${styles.detailsList} ${compact ? styles.detailsCompact : ''}`}
@@ -542,7 +582,7 @@ function GoalSelect({goal, onChange}) {
               {GOALS.map(item => (
                 <Select.Item className={picker.selectItem} value={item.id} key={item.id} disabled={item.disabled}>
                   <Select.ItemText className={picker.selectLabel}>{item.text}</Select.ItemText>
-                  <span className={picker.selectMeta}>{item.disabled ? 'Not tracked yet' : `by ${formatDate(FULL_DATE, item.endsOn)}`}</span>
+                  <span className={picker.selectMeta}>{item.disabled ? 'Not tracked yet' : item.endsOn ? `by ${formatDate(FULL_DATE, item.endsOn)}` : 'No completion date announced'}</span>
                   {/* Answers "what is in this goal" right where it is picked. */}
                   <span className={picker.selectScope}>
                     {item.summary ?? item.components.map(component => component.text).join(', ')}
@@ -629,6 +669,199 @@ function MigrationTracker() {
           {goal.components.map(component => <ComponentNode component={component} key={component.id} />)}
         </ul>
       </div>
+      <p className={styles.trackerNote}>
+        {PLANS.length > 0
+          ? 'The solid line shows released work, and the dashed line estimated goals for upcoming milestones. '
+          : 'The line shows released work through the latest RC. Next milestones will appear here once they are dated. '}
+        {(goal.targets ?? []).map(target => `The ${formatDate(SHORT_DATE, target.date)} target estimated ${target.percent}% and ${targetPredicate(goal, target)}. `)}
+        <Link to="#faq-scoring">How we measure progress</Link>
+      </p>
+      <aside className={styles.milestone} aria-labelledby="next-milestone-title">
+        <div>
+          <p className={styles.kicker}>Milestone reached</p>
+          <h3 id="next-milestone-title">December 1, 2026</h3>
+        </div>
+        <div>
+          <p>
+            <Link to="https://github.com/BerriAI/litellm/releases/tag/v1.112.0">v1.112.0</Link> serves{' '}
+            <code>/v1/messages</code> in Rust for Claude on Anthropic and Azure AI, with master and virtual keys and
+            routing. <Link to="https://github.com/BerriAI/litellm/releases/tag/v1.113.0-rc.1">v1.113.0-rc.1</Link>{' '}
+            adds Bedrock, Vertex AI, JWT, spend logs, S3, and Prometheus. Set <code>LITELLM_RUST_FIRST=true</code> to
+            turn it on.
+          </p>
+          <Link to="#rust-only-config">See what runs in Rust and an example config</Link>
+        </div>
+      </aside>
+    </section>
+  );
+}
+
+// What the Rust gateway answers itself as of v1.112.0. Every entry comes from
+// the gateway's admit checks (litellm/rust/crates/gateway/src/admit) and its
+// scenario files; do not add one without an `expect: rust` case there.
+const ADMIT_SCENARIOS = 'https://github.com/BerriAI/litellm/tree/main/litellm/rust/crates/gateway/tests/admit';
+
+const RUST_SERVED = [
+  {
+    name: 'Route',
+    items: [<><code>POST /v1/messages</code>, streaming and non-streaming</>],
+  },
+  {
+    name: 'Models',
+    items: [
+      <>Claude on Anthropic, Amazon Bedrock (invoke), Bedrock Mantle, Vertex AI, and Azure AI</>,
+      <>Bedrock and Vertex AI sign in from the deployment&apos;s <code>aws_*</code> and <code>vertex_*</code> params or the environment</>,
+    ],
+  },
+  {
+    name: 'Auth',
+    items: [
+      <>The master key, and virtual keys sent as <code>Authorization</code> or <code>x-api-key</code></>,
+      <>JWT auth, and <code>allowed_ips</code> and <code>allowed_routes</code></>,
+      <>Key <code>rpm_limit</code>, <code>tpm_limit</code>, <code>max_parallel_requests</code>, and per-model limits</>,
+      <>Key budgets, with <code>disable_budget_reservation: true</code></>,
+    ],
+  },
+  {
+    name: 'Routing',
+    items: [
+      <><code>simple-shuffle</code> with <code>weight</code>, <code>rpm</code>, and <code>tpm</code></>,
+      <><code>router_settings.num_retries</code>, list-style <code>fallbacks</code>, and <code>enable_pre_call_checks</code></>,
+      <>Redis through <code>router_settings.redis_*</code></>,
+    ],
+  },
+  {
+    name: 'Logging',
+    items: [
+      <>Spend logs and key spend in Postgres</>,
+      <><code>callbacks: [s3_v2]</code>, <code>callbacks: [prometheus]</code>, and <code>callbacks: [dynamic_rate_limiter_v3]</code></>,
+    ],
+  },
+];
+
+const PYTHON_SERVED = [
+  <>Every other route, including <code>/chat/completions</code>, <code>/responses</code>, and embeddings</>,
+  <>Non-Claude models, Bedrock Converse, and any model group or fallback that can reach one</>,
+  <>Routing strategies other than <code>simple-shuffle</code>, health-check routing, and tag routing</>,
+  <>Any other callback, and <code>s3_v2</code> or <code>prometheus</code> listed as a success or failure callback</>,
+  <><code>guardrails</code>, <code>mcp_servers</code>, <code>prompts</code>, <code>litellm_settings.cache</code>, and <code>litellm_settings.num_retries</code></>,
+  <>Deployments with no <code>api_key</code> outside Bedrock and Vertex AI, such as Microsoft Entra ID sign-in</>,
+];
+
+const RUST_ONLY_CONFIG = `model_list:
+  - model_name: claude-sonnet
+    litellm_params:
+      model: anthropic/claude-sonnet-4-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+      rpm: 500
+  - model_name: claude-sonnet
+    litellm_params:
+      model: bedrock/us.anthropic.claude-sonnet-4-5-20250929-v1:0
+      aws_region_name: us-west-2
+      rpm: 500
+  - model_name: claude-opus
+    litellm_params:
+      model: vertex_ai/claude-opus-4-5
+      vertex_project: my-gcp-project
+      vertex_location: us-east5
+
+router_settings:
+  routing_strategy: simple-shuffle
+  num_retries: 2
+  enable_pre_call_checks: true
+  fallbacks:
+    - claude-opus: [claude-sonnet]
+  redis_host: os.environ/REDIS_HOST
+  redis_port: 6379
+  redis_password: os.environ/REDIS_PASSWORD
+
+litellm_settings:
+  drop_params: true
+  callbacks: [s3_v2, prometheus, dynamic_rate_limiter_v3]
+  s3_callback_params:
+    s3_bucket_name: my-litellm-logs
+    s3_region_name: us-east-1
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+  disable_budget_reservation: true`;
+
+const RUST_ONLY_CHECK = `curl -si http://localhost:4000/v1/messages \\
+  -H "x-api-key: $LITELLM_MASTER_KEY" \\
+  -H "content-type: application/json" \\
+  -d '{"model": "claude-sonnet", "max_tokens": 64, "messages": [{"role": "user", "content": "Say ok"}]}' \\
+  | grep -i x-litellm-gateway
+
+# x-litellm-gateway: rust`;
+
+function RustOnlyConfig() {
+  // Linked from the milestone and the FAQ, so the build's anchor check must know it.
+  useBrokenLinks().collectAnchor('rust-only-config');
+  const ref = useRef(null);
+  useOpenOnHash(ref);
+  return (
+    <section className={styles.section} aria-labelledby="rust-only-config-title" ref={ref}>
+      <p className={styles.kicker}>Run it today</p>
+      <ul className={styles.faq}>
+        <li>
+          {/* Collapsed by default; a link to its id opens it. */}
+          <details className={styles.faqItem} id="rust-only-config" onToggle={event => syncHash(event.currentTarget)}>
+            <summary className={styles.faqQuestion} id="rust-only-config-title">
+              What runs entirely in Rust
+              <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" /></svg>
+            </summary>
+            <div className={styles.faqAnswer}>
+              <p className={styles.sectionLead}>
+                This list is as of v1.113.0-rc.1. Set <code>LITELLM_RUST_FIRST=true</code> on the standard LiteLLM image. The Rust
+                gateway takes the public port and answers every request it supports. It forwards everything else unchanged
+                to Python on the same host, so nothing breaks while it is on. Every response names who served it in the{' '}
+                <code>x-litellm-gateway</code> header: <code>rust</code>, or <code>python; reason=…</code> with the reason.
+              </p>
+              <p className={styles.sectionLead}>
+                Rust checks the whole config, the caller, and the request. A setting it does not read sends requests to
+                Python, so one unsupported line in <code>config.yaml</code> can send every request there. The full list,
+                one case per setting, is in the gateway&apos;s{' '}
+                <Link to={ADMIT_SCENARIOS}>admit scenarios</Link>.
+              </p>
+              <div className={styles.supportGrid}>
+                <div className={styles.supportCard}>
+                  <p className={styles.supportTitle}>Served in Rust</p>
+                  <dl className={styles.supportList}>
+                    {RUST_SERVED.map(group => (
+                      <React.Fragment key={group.name}>
+                        <dt>{group.name}</dt>
+                        {group.items.map((item, index) => <dd key={index}>{item}</dd>)}
+                      </React.Fragment>
+                    ))}
+                  </dl>
+                </div>
+                <div className={styles.supportCard}>
+                  <p className={styles.supportTitle}>Sent to Python for now</p>
+                  <ul className={styles.supportPython}>
+                    {PYTHON_SERVED.map((item, index) => <li key={index}>{item}</li>)}
+                  </ul>
+                </div>
+              </div>
+              <h3 className={styles.subheading}>An example config that stays in Rust</h3>
+              <p className={styles.sectionLead}>
+                Claude Sonnet is shuffled across Anthropic and Bedrock, Claude Opus on Vertex AI falls back to it, and
+                requests are logged to S3, Prometheus, and the spend logs. Master-key and virtual-key requests to{' '}
+                <code>/v1/messages</code> for either model are served in Rust on v1.113.0-rc.1 or later.
+              </p>
+              <CodeBlock language="yaml" title="config.yaml">{RUST_ONLY_CONFIG}</CodeBlock>
+              <p className={styles.sectionLead}>
+                Start the proxy with <code>LITELLM_RUST_FIRST=true</code>, send a request, and check the header:
+              </p>
+              <CodeBlock language="bash">{RUST_ONLY_CHECK}</CodeBlock>
+              <p className={styles.sectionLead}>
+                If the header says <code>python</code>, its reason names what to change, such as <code>settings</code> or{' '}
+                <code>model</code>. The gateway logs the exact setting at debug level.
+              </p>
+            </div>
+          </details>
+        </li>
+      </ul>
     </section>
   );
 }
@@ -665,9 +898,15 @@ function Levels() {
 // plans should add, straight from the data the chart uses.
 function Scoring() {
   const [goal] = GOALS;
-  const lastPlan = PLANS.at(-1);
+  const lastPlan = GOAL_TIMELINES.get(goal.id).findLast(point => point.kind === 'plan');
   return (
     <>
+      <p className={styles.sectionLead}>
+        This tracks released components across the broader migration. It does not measure the share of traffic
+        served by Rust. Before December 1 the chart also projected weekly goals for the common Messages fast path,
+        which shipped in v1.112.0. The{' '}
+        <Link to="/blog/rust-migration-rerouted">October 26 update</Link> replaces the earlier roadmap dates.
+      </p>
       <p className={styles.sectionLead}>
         Every piece of work has a size in rough engineer-weeks, and a component's points are the sizes of its work.
         A piece earns 80% of its size once it is in a release but incomplete or not yet trusted, and all of it once it
@@ -706,6 +945,8 @@ function Scoring() {
 }
 
 const FAQ = [
+  {id: 'faq-messages-scope', question: 'What shipped on December 1?', answer: <MessagesFastPath />},
+  {id: 'faq-request-path', question: 'How will requests reach Rust or Python?', answer: <RequestPath />},
   {id: 'faq-scoring', question: 'How is the percentage calculated?', answer: <Scoring />},
   {id: 'faq-levels', question: 'What do Partial and Done mean?', answer: <Levels />},
 ];
@@ -734,15 +975,13 @@ function syncHash(details) {
   }
 }
 
-// Answers start collapsed, and each one is addressable as `#<id>`. A link to an
-// answer, or to something inside one like a level badge's "What Done means",
-// opens it first so the target is visible.
-function Faq() {
-  const listRef = useRef(null);
+// Opens the collapsed `details` under `ref` that the URL's hash points at, or
+// that holds it, so a link to something folded away shows it.
+function useOpenOnHash(ref) {
   const openHashTarget = () => {
     const id = hashId();
-    // Only targets inside the list, which may sit deep inside an answer.
-    const target = id ? listRef.current?.querySelector(`#${CSS.escape(id)}`) : null;
+    // Only targets inside `ref`, which may sit deep inside an answer.
+    const target = id ? ref.current?.querySelector(`#${CSS.escape(id)}`) : null;
     const details = target?.closest('details');
     if (details && !details.open) {
       details.open = true;
@@ -751,6 +990,17 @@ function Faq() {
   };
   useEffect(openHashTarget, []);
   useEventListener('hashchange', openHashTarget);
+}
+
+// Answers start collapsed, and each one is addressable as `#<id>`. A link to an
+// answer, or to something inside one like a level badge's "What Done means",
+// opens it first so the target is visible.
+function Faq() {
+  const listRef = useRef(null);
+  // Custom React IDs must be registered for Docusaurus's production link check.
+  const brokenLinks = useBrokenLinks();
+  FAQ.forEach(item => brokenLinks.collectAnchor(item.id));
+  useOpenOnHash(listRef);
 
   return (
     <section className={styles.section} id="faq" aria-labelledby="faq-title">
@@ -781,101 +1031,187 @@ function SectionHeading({id, kicker, title}) {
   );
 }
 
-// AIGatewayBench results for the finished Rust gateway. Every figure is from
-// blog/rust_ai_gateway_benchmarks; do not edit one here without editing it
-// there. Rows are ascending in both panels, so the order is the same in each.
+// Full-features results at 50 rps. Every figure is from blog/better_benchmarks
+// (data/headline.csv); do not edit one here without editing it there. Rows are
+// ascending in every panel except memory, where Portkey runs with no features.
 const BENCHMARK = [
   {
-    id: 'overhead',
+    id: 'p50',
+    label: 'Median added latency',
+    unit: 'ms',
+    rows: [
+      {name: 'LiteLLM Rust', value: 0.9, lead: true},
+      {name: 'Bifrost', value: 1.2},
+      {name: 'Portkey', value: 2.1},
+      {name: 'LiteLLM Python', offScale: true, value: 79.3},
+    ],
+  },
+  {
+    id: 'p99',
     label: 'Added latency at p99',
     unit: 'ms',
-    // 0.7ms against 257.7ms is a 368x spread, so a linear bar would render the
-    // Rust result as a hairline. Widths are log scaled and the axis says so.
-    log: true,
     rows: [
-      {name: 'LiteLLM Rust', value: 0.7, lead: true},
-      {name: 'Portkey', value: 2.3},
-      {name: 'Bifrost', value: 4.5},
-      {name: 'LiteLLM Python v1', value: 257.7},
+      {name: 'LiteLLM Rust', value: 1.8, lead: true},
+      {name: 'Bifrost', value: 4.2},
+      {name: 'Portkey', value: 5.3},
+      {name: 'LiteLLM Python', offScale: true, value: 1587.8},
+    ],
+  },
+  {
+    id: 'cpu',
+    label: 'CPU used',
+    unit: 'cores',
+    rows: [
+      {name: 'LiteLLM Rust', value: 0.15, lead: true},
+      {name: 'Bifrost', value: 0.41},
+      {name: 'Portkey', value: 0.49},
+      {name: 'LiteLLM Python', offScale: true, value: 2.92},
     ],
   },
   {
     id: 'memory',
-    label: 'Maximum memory use',
-    unit: 'MB',
+    label: 'Peak memory',
+    unit: 'MiB',
     rows: [
-      {name: 'LiteLLM Rust', value: 21.8, lead: true},
-      {name: 'Portkey', value: 90.4},
-      {name: 'Bifrost', value: 199.1},
-      {name: 'LiteLLM Python v1', value: 329.5},
+      {name: 'LiteLLM Rust', value: 357, lead: true},
+      {name: 'Portkey', value: 609},
+      {name: 'Bifrost', value: 2809},
+      {name: 'LiteLLM Python', offScale: true, value: 9553},
     ],
   },
 ];
 
-// Log widths run from a tenth of a millisecond so the smallest bar still reads
-// as a bar rather than a sliver.
-const LOG_FLOOR = 0.1;
+// The other gateways fill at most this share of the axis, so the room left
+// above them shows how far off the scale Python is.
+const ON_SCALE_SHARE = 2 / 3;
+const NICE_STEPS = [1, 2, 2.5, 5, 10];
+const TICK_COUNT = 4;
 
-function barWidth(panel, value) {
-  const max = Math.max(...panel.rows.map(row => row.value));
-  if (!panel.log) {
-    return (value / max) * 100;
-  }
-  const floor = Math.log10(LOG_FLOOR);
-  return ((Math.log10(value) - floor) / (Math.log10(max) - floor)) * 100;
+// A linear axis from zero whose top is a round number at least 1.5 times the
+// largest on-scale value. Rows marked `offScale` run past it and are cut.
+function benchScale(panel) {
+  const largest = Math.max(...panel.rows.filter(row => !row.offScale).map(row => row.value));
+  const raw = largest / ON_SCALE_SHARE / TICK_COUNT;
+  const magnitude = 10 ** Math.floor(Math.log10(raw));
+  const step = NICE_STEPS.find(nice => nice * magnitude >= raw) * magnitude;
+  const max = Math.ceil(largest / ON_SCALE_SHARE / step - 1e-9) * step;
+  // Rounded to the step's precision, so 0.6000000000000001 prints as 0.6.
+  const digits = Math.max(0, -Math.floor(Math.log10(step)) + 1);
+  const ticks = Array.from({length: Math.round(max / step) + 1}, (_, i) => Number((i * step).toFixed(digits)));
+  return {max, ticks};
 }
+
+const formatBench = value => value.toLocaleString('en-US');
 
 function GatewayBenchmark() {
   return (
     <section className={styles.section} aria-labelledby="benchmark-title">
-      <SectionHeading id="benchmark-title" kicker="Result" title="The result of the move to Rust" />
+      <SectionHeading id="benchmark-title" kicker="Benchmarks" title="Rust with common proxy features" />
       <p className={styles.sectionLead}>
-        This is where the migration takes us. AIGatewayBench measured four gateways against the
-        same mock server: the Rust gateway, Portkey, Bifrost, and the current Python proxy. The test measured the
-        delay and the memory that each gateway adds.
+        The November 2026 <Link to="/blog/better-benchmarks">Better Benchmarks</Link> run tested each gateway
+        at 50 requests per second with the features production gateways use: 1,000 virtual keys with budgets
+        and rate limits on keys, users, teams, and team members, per-deployment limits, the dynamic rate limiter,
+        spend logs, Prometheus metrics, S3 request logs, header hooks, and retries over 80 deployments in 20
+        model groups. Portkey&apos;s open-source gateway has none of
+        these features, so it ran without them.
       </p>
       {/* One card per panel. The two use different scales, so they are two
           measurements rather than one chart cut in half. */}
       <div className={styles.benchPanels}>
-        {BENCHMARK.map(panel => (
-          <div className={`${styles.chartCard} ${styles.benchPanel}`} key={panel.id}>
-            <p className={styles.benchPanelLabel}>{panel.label}</p>
-            <ul className={styles.benchRows}>
-              {panel.rows.map(row => {
-                // The column height and the label sitting on top of it are the
-                // same percentage, so the reading always rides its own bar.
-                const height = `${barWidth(panel, row.value)}%`;
-                return (
-                  <li className={styles.benchRow} key={row.name}>
-                    <span className={styles.benchTrack}>
+        {BENCHMARK.map(panel => {
+          const scale = benchScale(panel);
+          const percent = value => `${Math.min(value / scale.max, 1) * 100}%`;
+          return (
+            <div className={`${styles.chartCard} ${styles.benchPanel}`} key={panel.id}>
+              <p className={styles.benchPanelLabel}>{panel.label}</p>
+              <div className={styles.benchChart}>
+                <div className={styles.benchTicks} aria-hidden="true">
+                  {scale.ticks.map(tick => (
+                    <span className={styles.benchTick} key={tick} style={{bottom: percent(tick)}}>
+                      {formatBench(tick)}
+                    </span>
+                  ))}
+                </div>
+                <div className={styles.benchPlot}>
+                  {scale.ticks.map(tick => (
+                    <span className={styles.benchGridline} key={tick} style={{bottom: percent(tick)}} aria-hidden="true" />
+                  ))}
+                  {panel.rows.map(row => (
+                    // The bar and the reading on top of it share one percentage,
+                    // so the reading always rides its own bar.
+                    <span className={styles.benchTrack} key={row.name}>
                       <span
                         className={`${styles.benchValue} ${row.lead ? styles.benchValueLead : ''}`}
-                        style={{bottom: height}}>
-                        {row.value} {panel.unit}
+                        style={{bottom: percent(row.value)}}>
+                        {row.offScale && <span className={styles.benchOffScale}>Off scale</span>}
+                        {formatBench(row.value)} {panel.unit}
                       </span>
                       <span
-                        className={`${styles.benchBar} ${row.lead ? styles.benchBarLead : ''}`}
-                        style={{height}}
+                        className={`${styles.benchBar} ${row.lead ? styles.benchBarLead : ''} ${row.offScale ? styles.benchBarBroken : ''}`}
+                        style={{height: percent(row.value)}}
                       />
                     </span>
-                    <span className={styles.benchName}>{row.name}</span>
-                  </li>
-                );
-              })}
-            </ul>
-            <p className={styles.benchAxis}>
-              {panel.log ? 'Logarithmic scale. A low value is better.' : 'A low value is better.'}
-            </p>
-          </div>
-        ))}
+                  ))}
+                </div>
+                <ul className={styles.benchNames}>
+                  {panel.rows.map(row => (
+                    <li className={styles.benchName} key={row.name}>{row.name}</li>
+                  ))}
+                </ul>
+              </div>
+              <p className={styles.benchAxis}>
+                Linear scale in {panel.unit}. A low value is better. LiteLLM Python runs past the top; its bar is cut.
+              </p>
+            </div>
+          );
+        })}
       </div>
-      <p className={styles.benchNote}>
-        These numbers are the delay the gateway itself adds. Each gateway handled 5000 requests for each endpoint,
-        and p99 is the slowest request in every 100. The{' '}
-        <Link to="/blog/rust-ai-gateway-benchmarks">AIGatewayBench report</Link> gives the full method, the raw data,
-        and the limits of the test.
-      </p>
     </section>
+  );
+}
+
+function MessagesFastPath() {
+  return (
+    <>
+      <p className={styles.sectionLead}>
+        <Link to="/blog/rust-migration-rerouted">Nate's October 26 update</Link> shifts the migration from
+        porting translation, then routing, then the web server to moving a common request path to Rust
+        end to end. The target is about 20 times less proxy latency, around 1.5 milliseconds, for these
+        requests. <Link to="/blog/better-benchmarks">Benchmarks with common proxy features</Link> measured
+        0.9 ms at the median and 1.8 ms at p99 at 50 requests per second.
+      </p>
+      <p className={styles.sectionLead}>
+        The initial scope is <code>/v1/messages</code> with simple-shuffle routing, Claude on Anthropic,
+        Amazon Bedrock, Bedrock Mantle, Vertex AI, or Azure AI, and supported callbacks such as S3 logs and spend
+        logging. Every enabled callback must be supported. Other endpoints, routing strategies, providers, and
+        unsupported callbacks stay on Python until the fast path expands to cover them.
+      </p>
+      <p className={styles.sectionLead}>
+        This path needed Rust deployment, database-backed configuration, Redis access, routing, auth,
+        and supported logging callbacks and spend tracking. We estimated that this work would bring the broader
+        migration to about 60% on the chart&apos;s scale. It reads {wholePercent(progressAt(GOALS[0], CURRENT_VERSION))}%
+        as of {compactVersion(CURRENT_VERSION)}.
+      </p>
+      <p className={styles.sectionLead}>
+        <Link to="https://github.com/BerriAI/litellm/releases/tag/v1.112.0">v1.112.0</Link> shipped on December 1
+        behind <code>LITELLM_RUST_FIRST=true</code>, serving Claude on Anthropic and Azure AI.
+        v1.113.0-rc.1 followed on December 2 with Bedrock, Vertex AI, JWT, spend logs, S3, and Prometheus.
+        Coverage will expand to more configurations and request types from here.{' '}
+        <Link to="#rust-only-config">See what runs in Rust today</Link>.
+      </p>
+    </>
+  );
+}
+
+function RequestPath() {
+  return (
+    <p className={styles.sectionLead}>
+      With <code>LITELLM_RUST_FIRST=true</code>, an Axum server sits in front of all requests and checks
+      early whether Rust can handle them. Supported requests use the Rust fast path. Other requests are
+      forwarded unchanged to a Python worker on the same host, and the <code>x-litellm-gateway</code> response
+      header says which one answered. Rust implementations of the router and callbacks are shared with
+      Python through thin wrappers, and both servers use the same Redis and Postgres protocols.
+    </p>
   );
 }
 
@@ -889,6 +1225,10 @@ function MigrationUpdates() {
   return (
     <section className={styles.section} aria-labelledby="migration-updates-title">
       <SectionHeading id="migration-updates-title" kicker="Engineering updates" title="How we are getting there" />
+      <p className={styles.sectionLead}>
+        Watch the <Link to="https://github.com/BerriAI/litellm/discussions/48869">GitHub discussion</Link> for weekly
+        updates directly from the developers, with much more detail than the blog posts.
+      </p>
       <ol className={styles.events}>
         {events.map(event => (
           <li className={styles.event} key={event.href}>
@@ -907,7 +1247,7 @@ function MigrationUpdates() {
 
 export default function RustMigrationPage() {
   return (
-    <Layout title="LiteLLM Rust Migration" description="Updates from LiteLLM's migration to Rust.">
+    <Layout title="LiteLLM Rust Migration" description="Track LiteLLM's migration to Rust, see what runs on the Rust gateway today, and get a config that stays in Rust.">
       <main className={styles.page}>
         <header className={styles.hero}>
           <p className={styles.eyebrow}>Rust Migration</p>
@@ -916,6 +1256,7 @@ export default function RustMigrationPage() {
         </header>
         <MigrationTracker />
         <GatewayBenchmark />
+        <RustOnlyConfig />
         <MigrationUpdates />
         <Faq />
       </main>

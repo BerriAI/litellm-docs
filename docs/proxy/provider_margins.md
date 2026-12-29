@@ -140,6 +140,10 @@ litellm /path/to/config.yaml
 
 The margin will be automatically applied to all cost calculations for the configured providers.
 
+## Surcharge on Customer Requests
+
+The `customer` key adds a percentage only to requests made for a customer organization. See [Add a surcharge to customer requests](./customer_management/customer-surcharge.md).
+
 ## How Margins Work
 
 - Margins are applied **after** discounts (if configured)
@@ -153,6 +157,8 @@ The margin will be automatically applied to all cost calculations for the config
 - Margin information is returned in response headers:
   - `x-litellm-response-cost-margin-amount` - Total margin added in USD
   - `x-litellm-response-cost-margin-percent` - Margin percentage applied
+
+<SinceVersion v="1.113.2" /> Fireworks AI router calls that return `usage.cost` (such as [FireRouter](../providers/fireworks_ai.md#cost-tracking)) record Fireworks' reported cost as is and skip `cost_margin_config` (including `global` margins), so those responses omit `x-litellm-response-cost-margin-amount` and `x-litellm-response-cost-margin-percent`. Direct Fireworks model calls still apply configured margins.
 
 ## Margin Calculation Examples
 

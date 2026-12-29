@@ -8,7 +8,7 @@ authors:
   - oliver
   - mateo
 description: "A recap of the September LiteLLM town hall: security and stability updates, OCR running on Rust by default, test coverage past the 80% target, and new Fusion and liteagents launches."
-tags: [townhall, security, reliability, product]
+tags: [townhall, reliability, product]
 hide_table_of_contents: false
 ---
 
@@ -98,6 +98,8 @@ Highlights include OpenAI's GPT-6 family, Claude Opus 5.5 and Claude Fable 5.1, 
 It's expensive, and cost and latency both scale with panel size and the models you pick. Keep it for hard problems where quality matters more than cost. See the [fusion docs](https://docs.litellm.ai/docs/fusion) for setup.
 
 ### liteagents SDK
+
+For new projects, use [Agents in the LiteLLM SDK](/docs/harness). The following recap describes the separate LiteAgents preview announced at this town hall.
 
 liteagents is a beta SDK that lets you swap between agent harnesses without rewriting your agent. Pick the harness in a `ProfileOptions` block, whether that's the Claude Agent SDK, Deep Agents or Pydantic AI, and query it through one client.
 

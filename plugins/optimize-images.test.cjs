@@ -11,12 +11,12 @@ const {optimizeImages} = require('./optimize-images');
 
 const pluginPath = path.join(__dirname, 'optimize-images.js');
 
-function loadPlugin(fakeSharp) {
+function loadPlugin(fakeSharp, fileSystem = fsSync) {
   const pluginModule = {exports: {}};
   const pluginRequire = createRequire(pluginPath);
   vm.runInNewContext(fsSync.readFileSync(pluginPath, 'utf8'), {
     module: pluginModule,
-    require: (name) => name === 'sharp' ? fakeSharp : pluginRequire(name),
+    require: (name) => name === 'sharp' ? fakeSharp : name === 'node:fs' ? fileSystem : pluginRequire(name),
     console: {log() {}},
   }, {filename: pluginPath});
   return pluginModule.exports;
@@ -67,6 +67,9 @@ test('optimizes PNG and JPEG files, caches their bytes, and prunes stale entries
     await fs.readFile(path.join(firstOutDir, name)),
   ])));
   for (const name of names) assert.ok(optimized.get(name).length < originals.get(name).length);
+  const originalPngPixels = await sharp(originals.get('fixture.png')).ensureAlpha().raw().toBuffer();
+  const optimizedPngPixels = await sharp(optimized.get('fixture.png')).ensureAlpha().raw().toBuffer();
+  assert.ok(originalPngPixels.equals(optimizedPngPixels), 'PNG optimization must preserve screenshot pixels');
 
   await Promise.all(names.map((name) => fs.copyFile(path.join(originalsDir, name), path.join(secondOutDir, name))));
   const second = await optimizeImages(secondOutDir, cacheDir);
@@ -76,6 +79,8 @@ test('optimizes PNG and JPEG files, caches their bytes, and prunes stale entries
   for (const name of names) {
     assert.deepEqual(await fs.readFile(path.join(secondOutDir, name)), optimized.get(name));
   }
+  const cachedPngPixels = await sharp(path.join(secondOutDir, 'fixture.png')).ensureAlpha().raw().toBuffer();
+  assert.ok(originalPngPixels.equals(cachedPngPixels), 'Cached PNG optimization must preserve screenshot pixels');
 });
 
 test('leaves a corrupt PNG untouched and does not cache it', async (t) => {
@@ -94,7 +99,7 @@ test('leaves a corrupt PNG untouched and does not cache it', async (t) => {
   assert.deepEqual(await fs.readdir(cacheDir), []);
 });
 
-test('limits image optimization to two concurrent pipelines', async (t) => {
+test('limits image optimization to two concurrent pipelines', {timeout: 10000}, async (t) => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'litellm-optimize-concurrency-'));
   t.after(() => fs.rm(root, {recursive: true, force: true}));
   const outDir = path.join(root, 'out');
@@ -112,14 +117,19 @@ test('limits image optimization to two concurrent pipelines', async (t) => {
   let active = 0;
   let peak = 0;
   let completed = 0;
+  let releaseFirstPair;
+  const firstPairStarted = new Promise((resolve) => { releaseFirstPair = resolve; });
   const fakeSharp = () => {
     active += 1;
     peak = Math.max(peak, active);
+    // Hold the first pipeline until its peer starts, independent of file I/O timing.
+    if (active === 2) releaseFirstPair();
     return {
       png() { return this; },
       jpeg() { return this; },
       async metadata() { return {width: 1, height: 1}; },
       async toFile(output) {
+        await firstPairStarted;
         await new Promise(setImmediate);
         fsSync.writeFileSync(output, 'small');
         active -= 1;
@@ -128,7 +138,12 @@ test('limits image optimization to two concurrent pipelines', async (t) => {
     };
   };
 
-  const plugin = loadPlugin(fakeSharp);
+  // Keep preparation in microtasks so disk scheduling cannot serialize the workers.
+  const plugin = loadPlugin(fakeSharp, {
+    ...fsSync,
+    createReadStream: async function* (file) { yield fsSync.readFileSync(file); },
+    promises: {...fs, stat: async (file) => fsSync.statSync(file)},
+  });
   const result = await plugin.optimizeImages(outDir, cacheDir);
   assert.equal(peak, 2);
   assert.equal(active, 0);

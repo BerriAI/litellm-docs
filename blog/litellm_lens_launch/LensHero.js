@@ -1,12 +1,10 @@
 import React, {useEffect, useRef} from 'react';
 
-// Hero for the LiteLLM Lens launch post. Agent swarms on the left, every call pinched through the
-// gateway, one trace out, and the insight loop flowing back into the gateway. Colors are CSS
-// variables on .lens-hero, which follow Docusaurus' [data-theme] light / dark switch.
+// The illustration shows how traces inform gateway changes. Colors follow the Docusaurus theme.
 const css = `
 .lens-hero { --bg: #ffffff; --fg: #12142b; --muted: #6b6f8c; --faint: rgba(18,20,43,0.075); --gate: #0017b7;
   position: relative; width: 100%; aspect-ratio: 16 / 8.2; margin: 0.5rem 0 2rem; }
-[data-theme='dark'] .lens-hero { --bg: #1b1b1d; --fg: #eceefe; --muted: #9296b8; --faint: rgba(236,238,254,0.07); --gate: #7085ff; }
+[data-theme='dark'] .lens-hero { --bg: var(--ifm-background-color, #1b1b1d); --fg: #eceefe; --muted: #9296b8; --faint: rgba(236,238,254,0.07); --gate: #7085ff; }
 .lens-hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .lens-hero .tag { position: absolute; font-family: var(--ifm-font-family-monospace); font-size: 12px; line-height: 1.35;
   color: var(--muted); background: color-mix(in srgb, var(--bg) 84%, transparent); padding: 3px 6px; border-radius: 3px;
@@ -17,14 +15,12 @@ const css = `
 .lens-hero .t-gate { left: 46%; top: 16%; transform: translateX(-50%); text-align: center; }
 .lens-hero .t-out { right: 0; top: 22%; text-align: right; }
 .lens-hero .t-loop { left: 71.5%; bottom: 2%; transform: translateX(-50%); text-align: center; }
-.lens-hero .t-run { left: 71.5%; top: 60%; transform: translateX(-50%); text-align: center; font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) { .lens-hero .tag { font-size: 10px; } .lens-hero .t-out, .lens-hero .t-swarm { display: none; } }
 `;
 
 // Palette index: 1..4 agent kinds, 5 LLM, 6 tool, 7 failure, 8 insight (theme blue)
 const BASE_COLORS = ['#2aa889', '#8b5cf6', '#ec6f93', '#27b6e8', '#e3a42b', '#f28bb0', '#48c7f0', '#e5484d', '#0017b7'];
 const CYCLE = 12; // seconds per run
-const RUN_LABELS = ['failures: many', 'failures: fewer', 'failures: rare', 'failures: none'];
 const COLONY_Y = [0.08, 0.24, 0.4, 0.56, 0.72, 0.88];
 
 const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
@@ -44,13 +40,13 @@ const AGENTS = Array.from({length: 900}, (_, n) => ({
   tail: 3 + Math.floor(hash(n, 7) * 5),
 }));
 
-function startField(stage, canvas, runTag, {gateX: GATE_X = 0.46, endX: END_X = 0.975, gateY: GATE_Y = 0.42, agents = 900, cellFor = (w) => (w < 560 ? 4.5 : 5.5)} = {}) {
+function startField(stage, canvas, {gateX: GATE_X = 0.46, endX: END_X = 0.975, gateY: GATE_Y = 0.42, agents = 900, cellFor = (w) => (w < 560 ? 4.5 : 5.5)} = {}) {
   const ctx = canvas.getContext('2d');
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const COLORS = [...BASE_COLORS];
   let W = 0, H = 0, cell = 5.5, cols = 0, rows = 0, faint = '';
   let colorGrid = new Int8Array(0), alphaGrid = new Float32Array(0), bigGrid = new Uint8Array(0);
-  let rafId = 0, stopped = false, lastRun = -1;
+  let rafId = 0, stopped = false;
 
   function resize() {
     const r = stage.getBoundingClientRect();
@@ -194,15 +190,9 @@ function startField(stage, canvas, runTag, {gateX: GATE_X = 0.46, endX: END_X = 
   function frame(tMs, fixedPhase) {
     if (stopped) return;
     const t = tMs / 1000;
-    const still = fixedPhase !== undefined;
-    const run = still ? 0 : Math.floor(t / CYCLE) % 4;
-    const t0 = still ? fixedPhase : t % CYCLE;
-    const failRate = 0.2 * Math.pow(0.35, still ? 0 : (t / CYCLE) % 4);
+    const t0 = fixedPhase ?? t % CYCLE;
+    const failRate = 0.2;
     const landing = (t0 - 7) / 1.5;
-    if (run !== lastRun) {
-      lastRun = run;
-      runTag.innerHTML = `<b>Run ${run + 1}</b>${RUN_LABELS[run]}`;
-    }
     colorGrid.fill(0); bigGrid.fill(0);
     drawSwarm(t, failRate);
     drawTrace(t, failRate);
@@ -233,11 +223,10 @@ function startField(stage, canvas, runTag, {gateX: GATE_X = 0.46, endX: END_X = 
 export function LensHeroZoomed({className}) {
   const stageRef = useRef(null);
   const canvasRef = useRef(null);
-  const runRef = useRef(null);
 
   useEffect(
     () =>
-      startField(stageRef.current, canvasRef.current, runRef.current, {
+      startField(stageRef.current, canvasRef.current, {
         gateX: 0.4,
         endX: 0.93,
         gateY: 0.4,
@@ -252,9 +241,8 @@ export function LensHeroZoomed({className}) {
       <style>{css}</style>
       <canvas
         ref={canvasRef}
-        aria-label="Agent swarms converge into the LiteLLM gateway, leave as one trace, and Lens loops insight back into the gateway"
+        aria-label="Illustration of agent activity flowing through the LiteLLM gateway and recorded traces informing gateway changes"
       />
-      <div hidden ref={runRef} />
     </div>
   );
 }
@@ -262,22 +250,20 @@ export function LensHeroZoomed({className}) {
 export function LensHero() {
   const stageRef = useRef(null);
   const canvasRef = useRef(null);
-  const runRef = useRef(null);
 
-  useEffect(() => startField(stageRef.current, canvasRef.current, runRef.current), []);
+  useEffect(() => startField(stageRef.current, canvasRef.current), []);
 
   return (
     <div className="lens-hero" ref={stageRef}>
       <style>{css}</style>
       <canvas
         ref={canvasRef}
-        aria-label="Hundreds of agents swarm in from the left, all converge into a single gateway, leave as one trace, and the insight loops back into the gateway so the next run has fewer failures"
+        aria-label="Illustration of agent activity flowing through the LiteLLM gateway and recorded traces informing gateway changes"
       />
       <div className="tag t-swarm"><b>Agent swarms</b>hundreds of agents · thousands of LLM + tool calls</div>
-      <div className="tag blue t-gate"><b>LiteLLM gateway</b>every call, one choke point</div>
-      <div className="tag t-out"><b>One trace per run</b>steps · tokens · $cost</div>
-      <div className="tag blue t-loop"><b>Insight flows back into the gateway</b>routing · prompts · evals</div>
-      <div hidden ref={runRef} />
+      <div className="tag blue t-gate"><b>LiteLLM gateway</b>model requests</div>
+      <div className="tag t-out"><b>Recorded traces</b>steps · tokens · $cost</div>
+      <div className="tag blue t-loop"><b>Lens informs gateway changes</b>inspect · compare · apply</div>
     </div>
   );
 }
