@@ -280,6 +280,7 @@ Inspect your provider response with the [SSO debug flow](#debugging-sso-jwt-fiel
 | `MICROSOFT_USER_ID_ATTRIBUTE` | Field name for user ID | `id` |
 | `MICROSOFT_USER_FIRST_NAME_ATTRIBUTE` | Field name for first name | `givenName` |
 | `MICROSOFT_USER_LAST_NAME_ATTRIBUTE` | Field name for last name | `surname` |
+| `MICROSOFT_USER_ALIAS_ATTRIBUTE` | Field name for unique login alias (sanitized to `[A-Za-z0-9.]`; falls back to display name or first/last name) | `None` |
 
 ### Generic provider options
 
@@ -291,6 +292,7 @@ GENERIC_USER_EMAIL_ATTRIBUTE="email"
 GENERIC_USER_DISPLAY_NAME_ATTRIBUTE="display_name"
 GENERIC_USER_FIRST_NAME_ATTRIBUTE="first_name"
 GENERIC_USER_LAST_NAME_ATTRIBUTE="last_name"
+GENERIC_USER_ALIAS_ATTRIBUTE="sAMAccountName" # optional claim for unique login alias (sanitized to [A-Za-z0-9.]; falls back to display name or first/last name)
 GENERIC_USER_PROVIDER_ATTRIBUTE="provider"
 GENERIC_USER_EXTRA_ATTRIBUTES="department,employee_id,manager" # comma-separated list of additional fields to extract from SSO response
 GENERIC_INCLUDE_CLIENT_ID="false" # some providers enforce that the client_id is not in the body
