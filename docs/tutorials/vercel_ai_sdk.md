@@ -44,7 +44,8 @@ Export one or more provider keys (or run Ollama locally) and start LiteLLM in [l
 
 ```bash
 export OPENAI_API_KEY="sk-your-key"
-export LITELLM_MASTER_KEY="sk-local-dev-key"
+export LITELLM_MASTER_KEY="sk-your-key"
+export LITELLM_API_KEY="$LITELLM_MASTER_KEY"
 uvx 'litellm[proxy]' --local
 ```
 
@@ -94,7 +95,8 @@ const { text } = await generateText({
 });
 
 const stream = streamText({
-  model: litellm.chatModel("anthropic/{{anthropic}}"),
+  // Swap to "anthropic/{{anthropic}}" or "ollama/qwen2.5-coder:7b" when those providers are configured
+  model: litellm.chatModel("openai/{{openai_small}}"),
   prompt: "List three reasons to route LLM traffic through one gateway.",
 });
 
@@ -155,20 +157,34 @@ console.log(output);
 
 ## 5. Next.js App Router streaming chat (`useChat`)
 
-Expose a streaming route handler on the server so your LiteLLM key stays server-side, and let the client pass any allowed model route per request:
+Expose a streaming route handler on the server so your LiteLLM key stays server-side. Authenticate requests with your app's session or auth middleware and restrict `model` to an allowlist before deploying publicly so unauthenticated callers cannot consume your gateway quota:
 
 ```ts title="src/app/api/chat/route.ts"
 import { convertToModelMessages, streamText, type UIMessage } from "ai";
 import { litellm } from "@/lib/litellm";
 
+const ALLOWED_MODELS = new Set([
+  "openai/{{openai_small}}",
+  "anthropic/{{anthropic}}",
+]);
+
 export async function POST(req: Request) {
+  // Replace with your app's real auth check (NextAuth, Clerk, session cookie, etc.)
+  const sessionHeader = req.headers.get("x-app-session");
+  if (!sessionHeader) {
+    return new Response("Unauthorized", { status: 401 });
+  }
+
   const { messages, model } = (await req.json()) as {
     messages: UIMessage[];
     model?: string;
   };
 
+  const selectedModel =
+    model && ALLOWED_MODELS.has(model) ? model : "openai/{{openai_small}}";
+
   const result = streamText({
-    model: litellm.chatModel(model || "openai/{{openai_small}}"),
+    model: litellm.chatModel(selectedModel),
     messages: await convertToModelMessages(messages),
   });
 
