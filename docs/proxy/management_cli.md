@@ -185,6 +185,33 @@ To pin the model, pass the agent's own model flag (`lite claude --model my-proxy
 
 To run against a zero-config local proxy with no Docker or database, pass `--local` (and optionally `--local-port <port>`) to `lite claude`, `lite codex`, `lite opencode`, `lite copilot`, or `lite up`. `lite` attaches to an already-running `litellm --local` instance, or auto-spawns one when `litellm[proxy]` is installed, and opens an interactive model picker when no `--model` is passed. See [Local Quickstart](./local_quick_start.md).
 
+### Connect a Claude subscription
+
+<SinceVersion v="1.117.0" />
+
+A proxy admin can add a Claude subscription to the proxy as models with one command. Claude Code must be installed on the computer you run it from.
+
+```bash
+lite claude connect
+```
+
+It runs the official `claude setup-token`, which signs you in through your browser, stores the token on the proxy as a `claude_subscription` credential named `claude-subscription`, and adds three models on it: `claude-subscription-haiku`, `claude-subscription-sonnet` and `claude-subscription-opus`. When it cannot read the token, it asks you to paste it. Pass `--paste` to skip the sign-in and paste a token made with `claude setup-token` on another computer.
+
+`connect` and `reconnect` need an `https://` proxy URL, since the token works like a password. Plain `http://` works only for a proxy on the same computer.
+
+```bash
+lite claude connect work --model claude-sonnet-5-6   # choose the name, and add a model under its own name instead
+lite claude status                                   # list subscriptions, their models and expiry
+lite claude reconnect work                           # replace the token, keep the models
+lite claude disconnect work                          # remove the credential and its models
+```
+
+`--model NAME` adds the Claude model called NAME under that name in place of the three defaults, and `--model NAME=CLAUDE_MODEL` adds another Claude model under NAME, as in `--model fast=claude-haiku-5-5`. Repeat the flag for several models. Connect a second account under another name to share the same model names, and the router balances between them like any other deployments.
+
+The token lasts one year, so run `reconnect` before the expiry `status` shows. `disconnect` does not revoke the token at Anthropic. Revoke it in your Claude account.
+
+Point a client at one of the models, for example `lite claude --model claude-subscription-sonnet`. To pass one of these words to Claude Code as a prompt, put `--` first, as in `lite claude -- status`. To run Claude Code on your own subscription without storing a token on the proxy, see [Claude subscription through gateway](../tutorials/claude_code_gateway.md#claude-subscription).
+
 ### The `lite login` credential
 
 The token minted by `lite login` is a short-lived, per-session agent credential, not a managed virtual key. It is scoped to the user and team you authenticated as, inherits that user's and team's models and budgets, and is enforced on the proxy exactly like a virtual key on the same team (guardrails, routing, logging, spend). Spend is tracked against the shared team and user budgets, so running several agents (or logging in more than once) does not give each session its own budget; they all draw down the same team and user allowance, and there is no separate per-session cap.

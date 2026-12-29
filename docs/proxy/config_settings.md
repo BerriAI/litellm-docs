@@ -564,6 +564,15 @@ Top-level key. Set it on a [Global Control Plane](./global_control_plane.md) to 
 | name | string | Display name shown in the worker selector. Required |
 | url | string | Full URL of the worker instance, must start with `http://` or `https://`. Required |
 
+### logging_settings - Reference
+
+<SinceVersion v="1.117.0" /> Top-level key for per-facility log levels and the structured access log. See [Per-facility log levels](./debugging#per-facility-log-levels).
+
+| Name | Type | Default | Description |
+|------|------|---------|-------------|
+| level | string | unset | Level for every facility without a level of its own: `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL`. Unset keeps the levels `LITELLM_LOG` and `--debug` give |
+| facilities | dict | `{}` | Level per facility. Keys are `access`, `database`, `proxy`, `router`, `sdk` and `server`. Giving `access` a level turns on the structured access log |
+
 ### scim_settings - Reference
 
 Top-level key for SCIM 2.0 provisioning behavior. See [SCIM with LiteLLM](../tutorials/scim_litellm.md#map-scim-username-to-user_id-microsoft-entra-id).
@@ -580,6 +589,15 @@ Most values can also be set via `litellm_settings`. If you see overlapping value
 `router_settings` will override those on `litellm_settings`.
 
 :::
+
+A proxy admin can change saved router settings on a running proxy with `PATCH /router/settings`. The body takes only `router_settings`, settings left out stay unchanged, and any other config section returns a 422. It needs a database, like `POST /config/update`. <SinceVersion v="1.117.0" />
+
+```bash
+curl -X PATCH "http://localhost:4000/router/settings" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"router_settings": {"num_retries": 1}}'
+```
 
 ```yaml
 router_settings:

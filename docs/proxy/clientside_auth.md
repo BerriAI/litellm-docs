@@ -304,6 +304,17 @@ The proxy rejects these params without an opt-in, and checks every deployment fo
 
 :::
 
+The proxy rejects `aws_access_key_id`, `aws_secret_access_key` and `aws_session_token` in a request body the same way, with `Rejected Request: aws_access_key_id is not allowed in request body`, when a deployment the request can reach uses Bedrock, SageMaker, AWS Polly or AWS Textract, and on a request that names no model. It rejects `aws_region_name` only when such a deployment sets its own `aws_region_name` or a `litellm_credential_name`. A deployment that sets neither still takes the region from the request. The opt-in is the same: list the param in `configurable_clientside_auth_params` on every deployment, or set `general_settings.allow_client_side_credentials: true`. <SinceVersion v="1.117.0" />
+
+```yaml
+model_list:
+  - model_name: bedrock-claude
+    litellm_params:
+      model: bedrock/anthropic.claude-haiku-5-5
+      aws_region_name: us-east-1
+      configurable_clientside_auth_params: ["aws_region_name"] # 👈 lets the request pick the region
+```
+
 Any value passed in the Proxy's request body, will be checked by LiteLLM against the mapped openai / litellm auth params. 
 
 Unmapped params, will be assumed to be provider-specific params, and will be passed through to the provider in the LLM API's request body.
