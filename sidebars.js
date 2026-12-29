@@ -2322,6 +2322,7 @@ const providersSidebar = {
     "providers/inception",
     "providers/inferenceapis",
     "providers/jina_ai",
+    "providers/katonic",
     "providers/lambda_ai",
     "providers/llamagate",
     "providers/lyceum",
