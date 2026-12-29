@@ -330,7 +330,19 @@ If you clear `accepted_issuers`, the server goes back to your proxy-wide issuers
 
 #### If the issuer is down
 
-LiteLLM can't check a token when it can't read the issuer's keys, so it doesn't forward the token. `GET /mcp-rest/tools/list` returns HTTP `503`. On `/mcp`, a tool list fails with `Every MCP server in scope failed` and a tool call fails with `Tool <name> not found`. Servers that use other issuers keep working, and the proxy log names the server and the cause. After the issuer is back, calls can fail for up to 30 more seconds.
+LiteLLM keeps using the keys it already read from the issuer, by default for up to 70 minutes. That is `public_key_ttl` plus `public_key_stale_ttl` in `litellm_jwtauth`.
+
+If LiteLLM has no usable keys, it can't check the token, so it doesn't forward it. What the caller sees depends on the request:
+
+| Request | Response |
+|---------|----------|
+| `GET /mcp-rest/tools/list` | HTTP `503` |
+| `POST /mcp-rest/tools/call` | HTTP `500` |
+| Tool list on `/mcp` for this server only | An error, `Every MCP server in scope failed` |
+| Tool list on `/mcp` for several servers | The tools of the other servers |
+| Tool call on `/mcp` | An error, `could not check the token against this server's accepted issuers` or `Tool <name> not found` |
+
+The proxy log gives the server ID and the cause. After the issuer is back, calls can fail for up to 30 more seconds.
 
 ## Team attribution on passthrough servers {#team-attribution-on-passthrough-servers}
 
