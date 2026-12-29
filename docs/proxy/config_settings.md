@@ -570,8 +570,8 @@ Top-level key. Set it on a [Global Control Plane](./global_control_plane.md) to 
 
 | Name | Type | Default | Description |
 |------|------|---------|-------------|
-| level | string | unset | Level for every facility without a level of its own: `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL`. Unset keeps the levels `LITELLM_LOG` and `--debug` give |
-| facilities | dict | `{}` | Level per facility. Keys are `access`, `database`, `proxy`, `router`, `sdk` and `server`. Giving `access` a level turns on the structured access log |
+| level | string | unset | <SinceVersion v="1.117.0" /> Level for every facility without a level of its own: `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL`. Unset keeps the levels `LITELLM_LOG` and `--debug` give |
+| facilities | dict | `{}` | <SinceVersion v="1.117.0" /> Level per facility. Keys are `access`, `database`, `proxy`, `router`, `sdk` and `server`. Giving `access` a level turns on the structured access log |
 
 ### scim_settings - Reference
 
