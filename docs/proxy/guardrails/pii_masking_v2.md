@@ -325,6 +325,7 @@ guardrails:
 - A timed-out scan in `logging_only` mode logs the unmasked text, and a timed-out scan of a streamed response sends the unmasked chunks. Leave the setting off if those must stay masked under load.
 - Each worker sends up to 100 calls at once for the guardrail's request scans and another 100 for its response scans. Calls past that wait in the proxy, and no setting changes the limit.
 - A call whose connection Presidio closes or resets before answering is sent once more on a new connection, so Presidio can receive the same scan twice and a failing call can take up to twice the `timeout`.
+- If you also run Presidio guardrails with `mode: logging_only`, turn the setting on for them too. Without it, requests that a request-time guardrail lets through together reach those logging scans together, the scans go one at a time, and with a slow analyzer the 20 s logging limit (`LOGGING_WORKER_MAX_TIME_PER_COROUTINE`) drops those requests' success logs and spend rows.
 
 ### Supported Entity Types
 
