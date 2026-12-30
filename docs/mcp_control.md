@@ -38,7 +38,7 @@ When Creating a Key, Team, or Organization, you can select the allowed MCP Serve
 
 ## Permission Hierarchy
 
-Permissions can be set at six distinct levels. When more than one level applies to a request, LiteLLM **intersects** the lists (most-restrictive wins), except for the organization level, which acts as a **ceiling**, and Access Groups attached to a key, which **add** servers on top of the key and team.
+Permissions can be set at six distinct levels. When more than one level applies to a request, LiteLLM **intersects** the lists (most-restrictive wins), except for the organization level, which acts as a **ceiling**, and Access Groups attached to a key, which **add** servers on top of the key and team. An internal user's list can also add instead of narrow, see [Let a user's grant add to the team's](#let-a-users-grant-add-to-the-teams).
 
 | Level | Source | How it composes |
 |---|---|---|
@@ -53,6 +53,8 @@ Permissions can be set at six distinct levels. When more than one level applies 
 If no level has a list, the request can access **every** MCP server (open by default).
 
 A key bound to an agent (`agent_id` passed to `/key/generate`) gets the same treatment as a request carrying `x-litellm-agent-id`: the agent's list is intersected with the key's on every request the key makes. Granting a server to the key alone is not enough; the agent must also hold the grant (via the Admin UI agent edit form or `PATCH /v1/agents/{agent_id}`), otherwise requests scoped to that server are denied with an error naming the agent.
+
+This flowchart shows the default, with `mcp_user_permissions_mode` unset or `restrictive`:
 
 ```mermaid
 flowchart TD
@@ -882,7 +884,7 @@ curl -X PATCH "http://localhost:4000/v1/agents/{agent_id}" \
 </TabItem>
 <TabItem value="user" label="On an Internal User">
 
-An entitlement on the internal user says which tools that *person* may run, whatever key they happen to be holding. It only ever narrows: the tools they get on a server are the intersection of their entitlement with what the key, team, agent and organization already allow.
+An entitlement on the internal user says which tools that *person* may run, whatever key they happen to be holding. By default it only narrows: the tools they get on a server are the intersection of their entitlement with what the key, team, agent and organization already allow. To add to the team's access instead, see [Let a user's grant add to the team's](#let-a-users-grant-add-to-the-teams).
 
 ```bash title="Grant one person a single tool on one server" showLineNumbers
 curl -X POST "http://localhost:4000/user/update" \
@@ -906,7 +908,9 @@ curl -X POST "http://localhost:4000/user/update" \
 
 Every other level describes a credential or a group: the key's scope, the team's scope, the organization's ceiling. The internal user level describes the human, so an admin can say which people may perform which MCP tool calls without chasing down every key those people hold
 
-The grant lives on the internal user's `object_permission` and uses the same fields as everywhere else, `mcp_servers`, `mcp_access_groups` and `mcp_tool_permissions`. It resolves as a ceiling on both axes: the servers the person reaches are intersected with what their key, team, agent and organization allow, and so are the tools they may run on each of those servers. Someone entitled to a server their key does not grant still cannot reach it. In resolution order the key and team come first, then the end user, then the agent, then the internal user, then the organization ceiling
+The grant lives on the internal user's `object_permission` and uses the same fields as everywhere else, `mcp_servers`, `mcp_access_groups` and `mcp_tool_permissions`. The rest of this section describes the default. With [`mcp_user_permissions_mode: additive`](#let-a-users-grant-add-to-the-teams) the grant adds access and doesn't narrow it.
+
+By default the grant resolves as a ceiling on both axes: the servers the person reaches are intersected with what their key, team, agent and organization allow, and so are the tools they may run on each of those servers. Someone entitled to a server their key does not grant still cannot reach it. In resolution order the key and team come first, then the end user, then the agent, then the internal user, then the organization ceiling
 
 A user carrying no entitlement places no ceiling, so nothing changes for an existing deployment until an admin grants someone one. Servers named only as keys of `mcp_tool_permissions` count as entitled, so granting one tool never means naming its server twice
 
@@ -946,7 +950,7 @@ The same grant is editable from the Admin UI on the internal user's detail page 
 :::
 
 :::note[An admin role is not a waiver]
-A caller with an admin role and no explicit key-level `mcp_servers` list normally sees the whole MCP server registry. Once that human carries an entitlement of their own, that shortcut no longer applies and the entitlement binds them; the admin role widens what the credential reaches, and leaves the scope attached to the person in place.
+A caller with an admin role and no explicit key-level `mcp_servers` list normally sees the whole MCP server registry. By default, once that human carries an entitlement of their own, that shortcut no longer applies and the entitlement binds them; the admin role widens what the credential reaches, and leaves the scope attached to the person in place.
 :::
 
 
@@ -962,6 +966,10 @@ general_settings:
 ```
 
 Take a team that grants `team_wiki`, a user `alice` on that team whose own `object_permission.mcp_servers` lists `user_wiki`, and a key created with that `team_id` and `user_id` and no MCP grant of its own. With the setting unset the key lists no tools from either server, because the two lists share nothing. With `additive` the same key lists the tools of both `team_wiki` and `user_wiki`.
+
+Tool lists add up too. If the team allows `read_page` on a server and the user is granted `edit_page` on the same server, the user gets both tools. If either of them is granted the server with no tool list, the user gets every tool on it, so set `mcp_tool_permissions` on the user when you want to add only some tools.
+
+To block one person from MCP in this mode, set `mcp_servers` on the user to `["no-mcp-servers"]`. They then get nothing from their team or their own list, and reach only the servers marked [`allow_all_keys`](#public-mcp-servers-allow_all_keys).
 
 The key's own scope still limits the key, and the end user, agent and organization limits still apply. A proxy admin sees every server in this mode, unless their key or sign-in session is limited to a team or to specific servers. When [`require_key_mcp_access_defined`](#require-keys-to-define-their-own-mcp-access) is on, a key with no MCP grants of its own gets none of its user's either.
 
