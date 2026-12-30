@@ -666,7 +666,7 @@ For a group `support-bot` that points at `openai/gpt-4o-mini`:
 
 This matches what [OpenTelemetry v1](./opentelemetry_integration) spans and the v2 metrics report. Dashboards that group LLM-call spans by `gen_ai.request.model` need to group by `litellm.model_group` once it is on. The span name, the attributes a vendor mapper adds, and the `gen_ai.request.model` that [other spans in the request](#request-identity-on-every-span) carry keep the group name.
 
-A [Gemini pass-through](../pass_through/google_ai_studio) call to an alias such as `gemini-flash-latest` reports the model Google served, as v1 does.
+On a [pass-through](../pass_through/intro) call, the span reports the model named in the request. If the provider answers with a more specific name, such as `claude-haiku-4-5-20251001` for `claude-haiku-4-5`, v1 spans and the v2 metrics can report that name instead.
 
 You can also set it with `LITELLM_OTEL_PROVIDER_MODEL_AS_REQUEST_MODEL=true`, which applies to every destination. The YAML key applies to the `otel` callback and wins there if both are set, so use the environment variable when you list a preset such as `arize` or `langfuse_otel` in `callbacks`.
 
