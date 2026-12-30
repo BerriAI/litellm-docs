@@ -23,11 +23,11 @@ Claude can stop a long answer when it reaches a server-side time limit and hand 
 | AWS GovCloud | No | No |
 | Databricks | No | No |
 | Claude Platform on AWS (`bedrock/claude_platform/...`) | Not yet | Not yet |
-| Claude on Google Cloud (`anthropic_google_cloud/...`) | Not yet | Not yet |
+| Claude on Google Cloud (`anthropic_google_cloud/...`) | Yes | Not yet |
 
 On Bedrock InvokeModel, LiteLLM forwards resumption only for the models the cost map marks with `bedrock_supports_resumption`, since Bedrock rejects the beta on newer models before it serves them. A deployment can override that with `bedrock_supports_resumption` in its `model_info`. Bedrock and Mantle in AWS GovCloud never get the fields, because Anthropic does not serve the beta there. On `/v1/messages` LiteLLM drops them, and on Chat Completions it drops them under `drop_params` and otherwise returns the host's 400.
 
-A Chat Completions deployment written as `bedrock/<claude model>` runs on Bedrock Converse, which cannot resume. LiteLLM answers it with a 400 that names the `bedrock/invoke/<model>` form to switch to, or drops the fields with a warning when `drop_params` is on. Databricks returns its own 400. Anthropic serves the beta on Claude Platform on AWS and Claude on Google Cloud, but LiteLLM does not add it on those routes yet, so the host rejects the fields there. `/v1/responses` refuses both fields with a 400 on Claude routes, or drops them under `drop_params`, because a Responses reply has nowhere to carry the token.
+A Chat Completions deployment written as `bedrock/<claude model>` runs on Bedrock Converse, which cannot resume. LiteLLM answers it with a 400 that names the `bedrock/invoke/<model>` form to switch to, or drops the fields with a warning when `drop_params` is on. Databricks returns its own 400. Anthropic serves the beta on Claude Platform on AWS and Claude on Google Cloud, but LiteLLM's Chat Completions route does not add it there yet, so the host rejects the fields. On Claude on Google Cloud, `/v1/messages` already resumes. `/v1/responses` refuses both fields with a 400 on Claude routes, or drops them under `drop_params`, because a Responses reply has nowhere to carry the token.
 
 ## Quick start
 
