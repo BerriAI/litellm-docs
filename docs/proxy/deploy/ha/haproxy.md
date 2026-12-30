@@ -65,7 +65,7 @@ general_settings:
 
 A full queue or queue timeout returns `503` with `retry-after: 1`. Clients should honor the header and use bounded retries with jitter and a total deadline. Coordinate [router retries](../../../routing.md); avoid replaying partial streams or requests with uncertain side effects.
 
-Apply [key and team rate limits](../../users.md) with [shared Redis](../../redis_requirements.md) for tenant quotas. These controls do not move queued requests between workers or replace admission limits.
+Apply [key and team rate limits](../../rate_limits.md) with [shared Redis](../../redis_requirements.md) for tenant quotas. These controls do not move queued requests between workers or replace admission limits.
 
 ## Autoscaling
 

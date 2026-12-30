@@ -111,7 +111,7 @@ Supported languages: Arabic, Bengali, Dutch, English, French, German, Hebrew, Hi
 | Turn boundaries | One turn per session; you decide when it ends | Muse detects utterances; each gets its own `item_id` |
 | Ending the turn | `input_audio_buffer.commit` flushes buffered audio and ends the Muse stream | `input_audio_buffer.commit` only flushes; send `input_audio_buffer.end` when you are done |
 
-An invalid `session.update` (bad rate, channel count, turn detection type or language) closes the connection with code `1006` and no `error` event; the reason is logged at debug level as `Error in client ack messages: ...`. Protocol violations after setup, such as an append over four seconds, invalid base64 or an odd number of PCM bytes, close the same way.
+An invalid `session.update` (bad rate, bad channel count, bad turn detection type or bad language) generates an `error` event of type `invalid_request_error` which names the problem and then the connection is closed with code `1011`. Protocol violations after setup (e.g. an append over 4 seconds, invalid base64, odd number of PCM bytes etc) result in the same outcome. Prior to 1.116.0 the connection would have been closed with code `1006` rather than `1011`.
 
 ### 4. Stream audio
 

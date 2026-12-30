@@ -1062,3 +1062,113 @@
     font-size: 0.68rem;
   }
 }
+
+/* What the Rust gateway serves today, beside what still goes to Python. */
+.supportGrid {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 0.75rem;
+  margin: 0 0 2rem;
+}
+
+@media (max-width: 760px) {
+  .supportGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.supportCard {
+  min-width: 0;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--ifm-color-emphasis-200);
+  border-radius: 12px;
+  background: var(--ifm-background-surface-color);
+  font-size: 0.85rem;
+}
+
+.supportTitle {
+  margin: 0 0 0.75rem;
+  color: var(--ifm-color-primary);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.supportList {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  column-gap: 1rem;
+  row-gap: 0.35rem;
+  margin: 0;
+}
+
+.supportList dt {
+  grid-column: 1;
+  margin: 0.6rem 0 0;
+  font-weight: 600;
+}
+
+.supportList dt:first-child {
+  margin-top: 0;
+}
+
+.supportList dd {
+  grid-column: 2;
+  margin: 0;
+  color: var(--ifm-color-emphasis-700);
+}
+
+/* A term's first item sits on the term's own row. */
+.supportList dt + dd {
+  margin-top: 0.6rem;
+}
+
+.supportList dt:first-child + dd {
+  margin-top: 0;
+}
+
+@media (max-width: 480px) {
+  .supportList {
+    grid-template-columns: 1fr;
+  }
+
+  .supportList dt,
+  .supportList dd {
+    grid-column: 1;
+  }
+
+  .supportList dt + dd {
+    margin-top: 0;
+  }
+}
+
+.supportPython {
+  margin: 0;
+  padding-left: 1.1rem;
+  /* Nested inside the collapsible's list, which would make these circles. */
+  list-style: disc;
+  color: var(--ifm-color-emphasis-700);
+}
+
+.supportPython li + li {
+  margin-top: 0.4rem;
+}
+
+.subheading {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+/* A past target's level across the plot, quieter than the progress line. */
+.targetLine {
+  stroke: var(--ifm-color-emphasis-400);
+  stroke-dasharray: 2 4;
+  stroke-width: 1;
+}
+
+.targetLabel {
+  fill: var(--ifm-color-emphasis-600);
+  font-size: 11px;
+  font-weight: 500;
+}

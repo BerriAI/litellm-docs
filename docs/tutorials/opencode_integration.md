@@ -6,7 +6,7 @@ import TabItem from '@theme/TabItem';
 
 This tutorial shows how to connect OpenCode to your existing LiteLLM instance and switch between models.
 
-To use your OpenCode Go subscription as the upstream service, see [OpenCode Go](../providers/opencode_go.md).
+To use your OpenCode Go subscription as the upstream service, see [OpenCode Go](../providers/opencode_go.md). For a zero-config local proxy with no Docker or database, run `litellm --local` and `lite opencode --local`; see [Local Quickstart](../proxy/local_quick_start.md).
 
 :::info 
 

@@ -12,7 +12,21 @@ export const Logo = ({ src }) => (
   <img src={src} alt="" />
 );
 
-## Observability Integrations
+## Recommended observability
+
+<NavigationCards
+columns={1}
+items={[
+  {
+    icon: <Logo src="/img/brand/litellm-monogram-blue.svg" />,
+    title: "LiteLLM Lens (Native)",
+    description: "Trace AI sessions, investigate failures, and track spend by user and team.",
+    to: "/docs/proxy/lens",
+  },
+]}
+/>
+
+## Other observability options {#observability-integrations}
 
 <NavigationCards
 columns={3}
@@ -36,6 +50,7 @@ items={[
   { icon: <Logo src="/img/integrations/posthog.png" />, title: "PostHog", description: "Product analytics.", to: "/docs/observability/posthog_integration" },
   { icon: <Logo src="/img/integrations/splunk.png" />, title: "Splunk Observability Cloud", description: "OTLP traces to Splunk.", to: "/docs/observability/splunk_observability_cloud" },
   { icon: <Logo src="/img/integrations/signoz.png" />, title: "SigNoz", description: "OTLP traces with per-team ingestion keys.", to: "/docs/observability/signoz" },
+  { icon: <Logo src="/img/integrations/mixpanel.svg" />, title: "Mixpanel", description: "OTLP traces with user attribution.", to: "/docs/observability/mixpanel" },
 ]}
 />
 

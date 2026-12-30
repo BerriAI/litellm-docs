@@ -79,6 +79,8 @@ Organize API keys within a team by use case or application. Group related keys t
 
 Assign projects to different cost centers or teams. Track spend per project and allocate costs back to the responsible team or business unit.
 
+For clients using workload JWTs, [require project attribution without a project header](./jwt_key_mapping.md#guarantee-project-level-cost-attribution-for-workload-jwts).
+
 ### Feature Rollout
 
 Create a dedicated project for new features or experimental use cases. Control which models are available and set conservative rate limits during testing.

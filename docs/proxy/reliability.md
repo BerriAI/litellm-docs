@@ -357,7 +357,7 @@ litellm_settings:
   fallbacks: [{"zephyr-beta": ["{{openai_small}}"]}] 
 ```
 
-**Covers all errors (429, 500, etc.)**
+**Covers all errors (429, 500, etc.)** with the caveat that a file, batch, video, character, or container create which the provider may already have is never retried, and file and batch creates will never fall back to another model group. See [Creates that time out are sent once](#creates-that-time-out-are-sent-once).
 
 **Set via config**
 ```yaml
@@ -392,6 +392,22 @@ router_settings:
   allowed_fails: 3 # cooldown a deployment once it fails more than 3 calls within cooldown_time
   cooldown_time: 30 # (in seconds) how long a deployment stays in cooldown
 ```
+
+### Creates that time out are sent once
+
+<SinceVersion v="1.113.0" />
+
+Sending a chat completion twice will cost you a second answer. Sending a create twice, however, could result in two billed copies at the provider. So if a create fails in a way that would mean the provider may already have it, LiteLLM will just send it once. That covers `POST /v1/files` and `POST /v1/batches`, plus video creates on `POST /v1/videos` and its remix, edit, extension, and character paths, and `POST /v1/containers` <SinceVersion v="1.116.0" /> (first in `v1.116.0-rc.1`). All other creates (including image generation) are still retried after a timeout. For one of these creates LiteLLM will skip `num_retries`, `retry_policy`, the [order-based fallback](./load_balancing.md#how-order-based-fallback-works) to the next `order`, and [weighted failover](../routing.md#weighted-failover). A video or container create will also skip `fallbacks`. File and batch creates will never fall back to another model group at all.
+
+The provider may already have created the item when LiteLLM timed out waiting for a response, when the connection dropped after the request was sent out, or when the provider returned a 504 without `x-should-retry: true`, or a 408 or 5xx with `x-should-retry: false`. If the provider returns a 200 for a file or batch create and LiteLLM can't parse it then it will still send it again with no header or note. LiteLLM will still retry and fall back as normal when the failure doesn't suggest that the provider made the create (e.g. refused connection, connect timeout, 429, 500, 502, or 503). On OpenAI and Azure the deployment will only re-send a file or batch create with `max_retries` if the failure was one that never reached the provider (e.g. refused connection, connect timeout) or if the response contains `x-should-retry: true` or, in the absence of that header, a 408, 409, 429, or 5xx other than 504.
+
+With `enable_loadbalancing_on_batch_endpoints` on, a batch file whose rows name a model group is uploaded to every healthy deployment at the group's lowest `order`. Once any one of them has made the file the router won't send the upload to the group again even if another deployment answers 429.
+
+The proxy returns the error with an `x-should-retry: false` header (which the OpenAI SDKs interpret as "do not retry") and then adds a note to `error.message` that the provider may have already created it. LiteLLM never got the new object's id back so you need to check whether the first create actually went through before you send it again. [Creates that may already exist](./error_reference.md#creates-that-may-already-exist) has a list of each note and where to look.
+
+LiteLLM can't stop your own client sending the create again. The OpenAI SDKs will resend a request where their own timeout expires before the proxy has a chance to respond and will also resend one that gets a 504 without the header from a load balancer in front of the proxy. So either give the client a longer timeout than the proxy has, or set `max_retries=0` on the client for creates.
+
+In the Python SDK the `litellm.Router`, `litellm.acreate_file`, and `litellm.acreate_batch` on OpenAI and Azure all send a create once in the same way, with only the proxy adding the header and the note.
 
 ### Fallback to Specific Model ID
 
@@ -530,9 +546,46 @@ router_settings:
 
 If the first `chat` deployment returns a context window error, the router tries its `order: 2` deployment. Adding `- chat: [large-context]` under `context_window_fallbacks` instead sends that error directly to `large-context` after retry handling.
 
-Sibling retries, order failover, and cross-group fallbacks are separate operations. A sibling retry selects another eligible deployment in the current group and order level within the retry budget. Setting `num_retries: 0` disables those retries without disabling order or cross-group failover. Order failover advances to a later order. A context window fallback changes groups. `enable_weighted_failover` remains excluded for context window errors and content policy errors.
+Sibling retries, order failover and cross-group fallbacks are all distinct operations. A sibling retry will pick another eligible deployment in the same group at the same order level, within the retry budget. `num_retries: 0` will disable sibling retries without disabling order or cross-group failover. A retry policy which sets `BadRequestErrorRetries` or `DefaultRetries` will take responsibility for the sibling retries (unless the request itself has `num_retries: 0`). Order failover will move to the next order. A context window fallback will change groups. `enable_weighted_failover` is still excluded for context window and content policy errors.
 
 These rules apply to errors LiteLLM classifies as `ContextWindowExceededError`, including provider refusals. `enable_pre_call_checks` additionally checks declared input limits before contacting the provider. The existing `max_fallbacks` limit still bounds the chain. A fallback deployment must still accept the prompt and pass access, health, and other routing checks.
+
+#### Retry the group before falling back
+
+<SinceVersion v="1.113.0" />
+
+With `enable_pre_call_checks: true` a context window error from the provider is retried on another deployment in the same group first. Those retries are counted against `num_retries` and happen before the later `order` levels and generic `fallbacks`. This is useful where a deployment's `max_input_tokens` is larger than the provider account will allow so the pre-call check will allow the prompt through and the provider will then reject it.
+
+The retry will skip every deployment that serves the refused model (all of them refuse the same prompt). Later `order` levels are not filtered in this way so an `order: 2` deployment of the refused model will still get the prompt. A deployment of that model will still be attempted if its own `max_input_tokens` is greater than the refused deployment's. The router will read the model from `model_info.base_model`, otherwise from `model` and will read the Bedrock region profiles (e.g. `us.`) as their base model. Two Azure deployments of the same model will both need the same `base_model` in order to be skipped together. A matching `context_window_fallbacks` rule will still take precedence over the retry and a call to one deployment id will not be retried. If the retries all fail then the request will return the first context window error.
+
+The group's `model_group_retry_policy` entry, else the router's `retry_policy`, takes over these rules for context window errors when it sets `BadRequestErrorRetries` or `DefaultRetries`. Its retries also run without `enable_pre_call_checks`, prior to a matching `context_window_fallbacks` rule and on a call to one deployment id and can land on another deployment of the refused model or on the same one. If they all fail then the router proceeds from the error of the last retry as it would on any other failure. A matching `context_window_fallbacks` rule will still serve a prompt whose last retry also hit the context window, whereas a 401 or 429 from the last retry will skip that rule and go to the group's later `order` levels and the generic `fallbacks`, or back to the caller if it has none. A count of 0 (`BadRequestErrorRetries: 0`, or `DefaultRetries: 0` with `BadRequestErrorRetries` unset) will turn off all of these retries (the retry onto another model included) and so will a request that sends `num_retries: 0`.
+
+In this example the Bedrock deployment declares a 1M window but the account will accept fewer input tokens.
+
+```yaml
+model_list:
+  - model_name: long-prompt
+    litellm_params:
+      model: bedrock/us.anthropic.{{anthropic}}
+    model_info:
+      max_input_tokens: 1000000
+  - model_name: long-prompt
+    litellm_params:
+      model: openai/{{openai_large}}
+      api_key: os.environ/OPENAI_API_KEY
+router_settings:
+  enable_pre_call_checks: true
+  num_retries: 2
+```
+
+```bash
+curl -i http://0.0.0.0:4000/v1/chat/completions \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d @long_prompt.json
+```
+
+When the router selects the Bedrock deployment for a prompt which is longer than the account will accept, Bedrock returns a 400 with "prompt is too long". The router then forwards the prompt to the OpenAI deployment and the proxy returns a 200 with `x-litellm-attempted-retries: 1`. Without `enable_pre_call_checks` the 400 goes back to the caller or to the group's generic `fallbacks` if they have that.
 
 ### Context Window Fallbacks (Pre-Call Checks + Fallbacks)
 
@@ -1006,7 +1059,7 @@ Budget is checked once, when the request is authenticated, against the model the
 
 The proxy re-checks the calling key's and user's budget against every fallback target before it is tried, so this needs no configuration. Over-budget targets are skipped. When no affordable target remains, the caller gets the primary model's own error. The primary attempt itself is never blocked, so a zero-cost model keeps working at the cap, and a zero-cost fallback target is always allowed. The check covers `fallbacks`, `context_window_fallbacks`, `content_policy_fallbacks` and `default_fallbacks`.
 
-This fallback check covers key and user overall `max_budget` plus team-member per-model caps. It does not re-check team or team-member overall budgets, end-user/org/global budgets, ordinary key/user/team `model_max_budget`, or the key's rolling `budget_limits`. It reads spend without reserving funds, so concurrent fallbacks can cross the cap. Do not treat an original model alias's budget as one enforced cap across all fallback groups; see [alias reporting and budgets](./cost_tracking.md#track-a-public-model-alias).
+This fallback check covers the key's overall `max_budget`, the user's overall `max_budget` where it covers the key, and team-member per-model caps, plus organization, project and tag per-model caps <SinceVersion v="1.114.0-rc.1" />. It does not re-check team or team-member overall budgets, end-user/org/global budgets, ordinary key/user/team `model_max_budget`, or the key's rolling `budget_limits`. It reads spend without reserving funds, so concurrent fallbacks can cross the cap. Do not treat an original model alias's budget as one enforced cap across all fallback groups; see [alias reporting and budgets](./cost_tracking.md#track-a-public-model-alias).
 
 ```yaml keep-model-ids
 model_list:

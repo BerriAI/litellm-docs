@@ -2,7 +2,7 @@
 title: "LiteLLM v1.81.9 - Control which MCP Servers are exposed on the Internet"
 description: "Adds public or private visibility for MCP servers with IP access control, Claude Opus 4.6 and A2A agent calls through /chat/completions."
 slug: "v1-81-9"
-date: 2026-02-07T00:00:00
+date: 2026-02-15T01:18:13
 authors:
   - name: Krrish Dholakia
     title: CEO, LiteLLM
@@ -56,7 +56,7 @@ pip install litellm==1.81.9
 - **Claude Opus 4.6** - [Full support across Anthropic, AWS Bedrock, Azure AI, and Vertex AI with adaptive thinking and 1M context window](../../blog/claude_opus_4_6)
 - **A2A Agent Gateway** - [Call A2A (Agent-to-Agent) registered agents through the standard `/chat/completions` API](../../docs/a2a_invoking_agents)
 - **Expose MCP servers on the public internet** - [Launch MCP servers with public/private visibility and IP-based access control for internet-facing deployments](../../docs/mcp_public_internet)
-- **UI Team Soft Budget Alerts** - [Set soft budgets on teams and receive email alerts when spending crosses the threshold, without blocking requests](../../docs/proxy/ui_team_soft_budget_alerts)
+- **UI Team Soft Budget Alerts** - [Set soft budgets on teams and receive email alerts when spending crosses the threshold, without blocking requests](../../docs/proxy/budget_alerts#team-soft-budget-alerts)
 - **Performance Optimizations** - Multiple performance improvements including ~40% Prometheus CPU reduction, LRU caching, and optimized logging paths
 - **LiteLLM Observatory** - [Automated 24-hour load tests](../../blog/litellm-observatory)
 - **30% Faster Request Processing for Callback-Heavy Deployments** - [Performance improvement for callback heavy deployments][PR #20354](https://github.com/BerriAI/litellm/pull/20354)
@@ -90,7 +90,7 @@ style={{ maxWidth: '900px', width: '100%' }}
 
 Set a soft budget on any team to receive email alerts when spending crosses the threshold, without blocking any requests. Configure the threshold and alerting emails directly from the Admin UI, with no proxy restart needed.
 
-[Get started](../../docs/proxy/ui_team_soft_budget_alerts)
+[Get started](../../docs/proxy/budget_alerts#team-soft-budget-alerts)
 
 <Image
 img={require('../../img/ui_team_soft_budget_alerts.png')}

@@ -3,10 +3,10 @@ import {CATALOG} from './catalog';
 import {buildModel} from './model';
 import {CURRENT_VERSION, RELEASES} from './releases';
 import {LEVELS} from './shared';
-import type {Change, Component, Goal, LevelId, PlanPoint, Point, ReachedLevel, TimelinePoint, Work} from './shared';
+import type {Change, Component, Goal, LevelId, PlanPoint, Point, ReachedLevel, Release, TimelinePoint, Work} from './shared';
 
 export {LEVELS, ROUTES, TERMS} from './shared';
-export type {Change, Component, Goal, IsoDay, LevelId, PlanPoint, Point, Release, TimelinePoint, Work} from './shared';
+export type {Change, Component, Goal, IsoDay, LevelId, PlanPoint, Point, Release, Target, TimelinePoint, Work} from './shared';
 export {CURRENT_VERSION, MAIN_VERSION, RELEASES} from './releases';
 
 export const {components: COMPONENTS, goals: GOALS, plans: PLANS} = buildModel(CATALOG);
@@ -82,11 +82,18 @@ export function changesBetween(goal: Pick<Goal, 'work'>, at: At, previous: At | 
 }
 
 // A goal's progress at every published release, the last of which is the
-// latest, then where the plans should take it.
+// latest, then where the plans before its end should take it. A plan on or
+// after the goal's end is left to the goal's own point.
 export function timelineFor(goal: Goal, plans: readonly PlanPoint[] = PLANS): TimelinePoint[] {
   const points: Point[] = [
     ...RELEASES.map(({version, date}): Point => ({kind: version === CURRENT_VERSION ? 'latest' : 'release', key: version, version, date})),
-    ...plans,
+    ...plans.filter(plan => goal.endsOn === undefined || plan.date < goal.endsOn),
   ];
   return points.map(point => ({...point, percent: progressAt(goal, point)}));
+}
+
+// The first published release where `goal` reached `percent`, or null. Compared
+// on whole percents, as the page shows them.
+export function reachedAt(goal: Goal, percent: number): Release | null {
+  return RELEASES.find(release => Math.round(progressAt(goal, release.version)) >= percent) ?? null;
 }

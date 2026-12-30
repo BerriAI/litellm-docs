@@ -100,6 +100,24 @@ response = embedding(
 print(response)
 ```
 
+## Text to Speech
+
+<SinceVersion v="1.115.0" />
+
+Use a speech model with the `openrouter/` prefix through the SDK or the proxy's [`POST /v1/audio/speech`](../text_to_speech.md) route. Set `OPENROUTER_API_KEY` in the environment. Pass `input` as one string and `voice` as a voice ID string supported by the model. You can also pass `response_format`, `speed`, and `instructions` where the upstream model supports them.
+
+```python
+from litellm import speech
+
+audio = speech(
+    model="openrouter/google/gemini-3.1-flash-tts-preview",
+    input="Hello from LiteLLM.",
+    voice="Kore",
+    response_format="mp3",
+)
+audio.stream_to_file("speech.mp3")
+```
+
 ## Image Generation
 
 OpenRouter supports image generation through select models like Google Gemini image generation models. LiteLLM transforms standard image generation requests to OpenRouter's chat completion format.
