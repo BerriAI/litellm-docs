@@ -100,6 +100,12 @@ curl -X POST http://localhost:4000/v1/chat/completions \
 
 Will automatically receive usage information in the response, without needing to explicitly include `stream_options`.
 
+### Proxy: Streaming Usage for Mistral SDK Clients
+
+Mistral's API reports usage on every stream, so apps built on Mistral's SDKs, such as Mistral Vibe, never send `stream_options` and fail when a stream has no usage. The proxy recognizes these clients by a `User-Agent` that starts with `mistral-client-`. When such a client streams from `/v1/chat/completions` without `stream_options` and `always_include_stream_usage` is not set, the proxy sends the stream in Mistral's shape: `usage` is on the chunk that carries the `finish_reason`, and every chunk has a choice. <SinceVersion v="1.118.0" />
+
+A request that sends `stream_options`, or a proxy that sets `always_include_stream_usage` to `true` or `false`, gets the same stream as any other client. The request sent to the provider does not change.
+
 ### Proxy: Include Cost in Streaming Usage
 
 Streams on `/v1/chat/completions` and `/v1/responses` carry `cost` inside the final `usage` object. Streams on `/v1/messages` and the Anthropic and OpenAI pass-through routes do not, unless one of the two switches below is on. Both add `cost` to the usage-carrying stream event (`message_delta` on `/v1/messages`), and the number is the same spend LiteLLM writes to `LiteLLM_SpendLogs`.
