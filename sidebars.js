@@ -923,6 +923,7 @@ const sidebars = {
             "proxy/guardrails/litellm_content_filter",
             "proxy/guardrails/realtime_guardrails",
             "proxy/guardrails/batch_guardrails",
+            "proxy/guardrails/anthropic_inference_hooks",
             {
               type: "link",
               label: "Guardrail Providers",
