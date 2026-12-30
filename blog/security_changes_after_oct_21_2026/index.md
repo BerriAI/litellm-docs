@@ -120,7 +120,7 @@ We will update this table in place as items complete, and say so when they do no
 
 <sup id="commitment-note-2">2</sup> The verifier is live for PyPI, Docker Hub and GHCR and alerts a human on any mismatch. It does not yank or remove tags, and it will not in the immediate future. An automatic yank on a false positive would pull a legitimate release from everyone who depends on it, so we first need to see that the verifier's false positive rate is essentially zero.
 
-<sup id="commitment-note-3">3</sup> One of the two roles is filled. We are still looking for the other; you can apply [here](https://jobs.ashbyhq.com/litellm/93705fde-0daa-49ce-94be-4551d3ac662d).
+<sup id="commitment-note-3">3</sup> One of the two roles is filled. We are still hiring for the [Security Engineer](https://jobs.ashbyhq.com/litellm/93705fde-0daa-49ce-94be-4551d3ac662d) role.
 
 ## Reaching us
 
