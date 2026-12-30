@@ -112,7 +112,7 @@ Changes from [`v1.115.0`](/release_notes/v1.115.0/v1-115-0) that need action whe
 
 **An older Claude Code calling a new Claude model on Azure or Bedrock now gets the provider's 400 asking for an upgrade.** LiteLLM used to hide it by removing Claude Code's billing header block. Upgrade Claude Code. See [PR #59901](https://github.com/BerriAI/litellm/pull/59901).
 
-**Bedrock guardrails in `during_call` mode now scan `/v1/embeddings` input.** That adds latency and Bedrock cost, and embedding calls now get a 400 for a bad guardrail ID and a 429 when Bedrock throttles. To keep the old behavior, send embedding traffic with keys of its own, since a key's opt-out also turns the guardrail off for its chat calls. Then have a proxy admin add the guardrail's name to `opted_out_global_guardrails` in those keys' metadata, or, if the guardrail is not `default_on`, stop listing it on embedding requests and in the `guardrails` of the keys and teams that send them. See [PR #59756](https://github.com/BerriAI/litellm/pull/59756).
+**Bedrock guardrails in `during_call` mode now scan `/v1/embeddings` input.** That adds latency and Bedrock cost, and embedding calls now get a 400 for a bad guardrail ID and a 429 when Bedrock throttles. No setting turns the guardrail off for embeddings alone, since each way to skip it for a key, a team, or a policy also skips it for chat, so send embedding traffic through keys and teams the guardrail does not cover if it should stay unscanned. See [PR #59756](https://github.com/BerriAI/litellm/pull/59756).
 
 **Hugging Face deployments with a configured price now bill it.** A key or team with a budget can start getting `budget_exceeded` (422) on calls that were free before. See [PR #59773](https://github.com/BerriAI/litellm/pull/59773).
 
