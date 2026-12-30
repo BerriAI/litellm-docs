@@ -87,6 +87,10 @@ Strictly enforce RPM/TPM limits set on deployments. When limits are exceeded, re
 Set `itpm` and `otpm` instead of `tpm`/`rpm` when a provider publishes distinct input and output throughput limits. See [Separate ITPM / OTPM Rate Limits](./io_token_rate_limits).
 :::
 
+:::tip[Bedrock token burndown]
+Set `weighted_tpm` and `output_token_weight` when a provider counts one TPM quota with output tokens at a burndown rate, as Amazon Bedrock does for Claude. See [Weighted TPM Budget](./weighted_tpm).
+:::
+
 :::info
 By default, `rpm` and `tpm` values are only used for **routing decisions** (picking deployments with capacity). With `enforce_model_rate_limits`, they become **hard limits**.
 :::

@@ -174,6 +174,7 @@ A request that would exceed a project limit is blocked with `429` before the ups
 | --- | --- | --- |
 | `tpm` | Total tokens per minute (single counter) | Legacy combined throughput limits |
 | `itpm` + `otpm` | Input and output separately | Provider docs with distinct input/output TPM (Bedrock Mantle) |
+| `weighted_tpm` + `output_token_weight` | One budget of input + cache writes + weighted output | Bedrock `bedrock-runtime` models with a token burndown rate. See [Weighted TPM Budget](./weighted_tpm) |
 
 Do **not** set both modes on the same deployment. If `itpm` or `otpm` is present, LiteLLM uses the ITPM/OTPM path and ignores combined TPM tracking for that deployment.
 
@@ -220,4 +221,5 @@ response = await router.acompletion(
 
 - [Load Balancing + combined TPM/RPM enforcement](./load_balancing#enforce-model-rate-limits)
 - [Dynamic TPM/RPM allocation](./dynamic_rate_limit)
+- [Weighted TPM Budget (Bedrock token burndown)](./weighted_tpm)
 - [Bedrock Mantle quotas (AWS)](https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-mantle.html)

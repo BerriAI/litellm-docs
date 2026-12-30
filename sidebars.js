@@ -847,6 +847,7 @@ const sidebars = {
           items: [
             "proxy/dynamic_rate_limit",
             "proxy/io_token_rate_limits",
+            "proxy/weighted_tpm",
             { type: "doc", id: "proxy/rate_limit_tiers", className: "sidebar-enterprise" },
           ],
         },
