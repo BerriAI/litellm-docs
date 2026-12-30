@@ -53,7 +53,7 @@ The proxy reads this setting when it starts. Restart the proxy after you change 
 | --- | --- | --- | --- |
 | `signing_secret` | string | required | The `whsec_` signing secret from Anthropic. Use `os.environ/NAME` to read it from the environment. |
 | `previous_signing_secret` | string | `null` | The secret that `signing_secret` replaced. The proxy accepts both, so requests signed before a rotation still pass. |
-| `guardrails` | list of strings | `[]` | Names of guardrails from the `guardrails` list of the config file to run in addition to the `default_on` ones. A listed guardrail runs whatever its `mode` is. |
+| `guardrails` | list of strings | `[]` | Names of guardrails to run in addition to the `default_on` ones. A listed guardrail runs whatever its `mode` is. |
 | `block_on_redaction` | boolean | `true` | Deny a request when a guardrail would redact part of it. See [Redaction](#redaction). |
 | `max_request_size_mb` | number | `16` | The largest request body the route reads. A larger body gets a `413`. |
 
@@ -81,7 +81,20 @@ These requests have no LiteLLM key, team or tags. A `default_on` guardrail that 
 
 Every guardrail checks the original request. A guardrail that masks text cannot hide it from another guardrail.
 
-The proxy refuses to start when a name in `guardrails` is not in the `guardrails` list of the config file. It also refuses to start when a guardrail that would run here cannot check content outside a model call, which is the case for a guardrail class with no `apply_guardrail` method. Without this stop, prompts would pass with that check missing.
+### Guardrails that cannot run
+
+Two guardrail problems can exist when the proxy starts. A name in `guardrails` is not loaded, or a guardrail that would run here cannot check content outside a model call, which is the case for a guardrail class with no `apply_guardrail` method. What the proxy does then follows [`fail_startup_on_invalid_guardrail`](./quick_start#refuse-to-start-when-a-guardrail-fails-to-load).
+
+| `fail_startup_on_invalid_guardrail` | What the proxy does |
+| --- | --- |
+| `true` | It refuses to start and names the guardrail. |
+| `false` (default) | It logs an error, starts, and answers `503` on this route until the guardrail can run. |
+
+The route never skips such a guardrail, so no prompt passes with that check missing. A request that another guardrail blocks still gets a deny.
+
+Guardrails stored in the database load after this startup check, and only when `store_model_in_db: true` is set under `general_settings`. With `fail_startup_on_invalid_guardrail: true`, list only guardrails from the `guardrails` list of the config file.
+
+The proxy always refuses to start when the setting itself is invalid, for example an unknown field or a signing secret that is too short.
 
 A `default_on` guardrail that fails to load is skipped by default, on this route and on gateway traffic. Set [`fail_startup_on_invalid_guardrail: true`](./quick_start#refuse-to-start-when-a-guardrail-fails-to-load) under `general_settings` so that the proxy does not start with a guardrail missing.
 
@@ -102,7 +115,7 @@ If the setting is on and no guardrail would run, the proxy logs a warning at sta
 
 The user sees `deny_reason` in Claude. It names the guardrail, for example `Blocked by your organization's content policy (guardrail 'secrets-guard').`, and never repeats the text that the guardrail matched. `reference_id` is the request ID of the verdict in the LiteLLM logs.
 
-A guardrail that raises an error which is not a block gets a `503`, and so does a guardrail that reports that its service did not respond. This also holds for a guardrail you set to fail open for gateway traffic with `unreachable_fallback: fail_open`. Anthropic then applies your failure handling **Mode**.
+A guardrail that raises an error which is not a block gets a `503`, and so does a guardrail that reports that its service did not respond. This also holds for a guardrail you set to let gateway traffic through when its service is down, with `unreachable_fallback: fail_open`, `fail_on_error: false` or `block_on_error: false`. The guardrail keeps that setting for gateway traffic. Anthropic then applies your failure handling **Mode**.
 
 :::warning
 
