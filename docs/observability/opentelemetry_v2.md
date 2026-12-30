@@ -666,7 +666,7 @@ For a group `support-bot` that points at `openai/gpt-4o-mini`:
 
 This matches what [OpenTelemetry v1](./opentelemetry_integration) spans and the v2 metrics report. Dashboards that group LLM-call spans by `gen_ai.request.model` need to group by `litellm.model_group` once it is on. The span name, the attributes a vendor mapper adds, and the `gen_ai.request.model` that [other spans in the request](#request-identity-on-every-span) carry keep the group name.
 
-You can also set it with `LITELLM_OTEL_PROVIDER_MODEL_AS_REQUEST_MODEL=true`. The YAML wins if both are set. Preset destinations such as `arize` and `langfuse_otel` read only the env var unless `otel` is in `callbacks` too.
+You can also set it with `LITELLM_OTEL_PROVIDER_MODEL_AS_REQUEST_MODEL=true`, which applies to every destination. The YAML key applies to the `otel` callback and wins there if both are set, so use the environment variable when you list a preset such as `arize` or `langfuse_otel` in `callbacks`.
 
 #### Tool definitions are capped
 
