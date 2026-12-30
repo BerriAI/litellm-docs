@@ -2813,6 +2813,8 @@ response = completion(
 | `aws_session_name` | `RoleSessionName` | An identifier for the assumed role session | [AssumeRole API](https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/sts.html#STS.Client.assume_role) |
 | `aws_session_tags` | `Tags` | Optional. A list of `{"Key": <str>, "Value": <str>}` pairs sent as session tags on the AssumeRole call, for example `[{"Key": "team", "Value": "genai"}]` | [AssumeRole API](https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/sts.html#STS.Client.assume_role) |
 
+When `aws_role_name` is the role LiteLLM already runs as, for example the pod's IRSA role or the ECS task role, and you set neither `aws_session_name` nor `aws_session_tags`, LiteLLM skips the AssumeRole call and signs with its own credentials. If you set `aws_session_name`, or the `AWS_SESSION_NAME` environment variable, LiteLLM assumes the role so the session name shows up in CloudTrail. This needs the role's trust policy to let the role assume itself. If STS denies that call, requests still go out on LiteLLM's own credentials and the proxy logs a warning.
+
 #### Session tags
 
 `aws_session_tags` attaches [STS session tags](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_session-tags.html) to the AssumeRole call. Each tag lands on the assumed session as `aws:PrincipalTag/<Key>`, so the role's trust policy and downstream resource policies can key on it. The AssumeRole event in CloudTrail lists the tags under `requestParameters.tags`, so role sessions can be attributed by tag
