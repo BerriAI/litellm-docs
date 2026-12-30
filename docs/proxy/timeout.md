@@ -373,11 +373,13 @@ print(response)
 
 <SinceVersion v="1.110.0" />
 
-`timeout` limits one call to a provider, so retries, retry backoffs, guardrails and moderation checks can add up to much more than it. `total_timeout` limits the whole request instead: send it in the request body, or send the `x-litellm-total-timeout` header when you can't change the body. The header wins when both are set, and the body value is then ignored, even an invalid one. The value is a number of seconds and must be positive and finite; anything else, including `0`, `null` or `"ten"`, returns a `400`.
+This is a proxy feature. In the Python SDK, `Router.acompletion` does not apply `total_timeout` and sends it on to the provider, which can reject it.
+
+`timeout` limits one call to a provider, so retries, retry backoffs, guardrails and moderation checks can add up to much more than it. `total_timeout` limits the whole request instead: send it in the request body, or send the `x-litellm-total-timeout` header when you can't change the body. The header wins when both are set, and the body value is then ignored, even an invalid one. The value is a number of seconds, or a string holding one, and must be positive and finite; anything else, including `0`, `null` or `"ten"`, returns a `400`.
 
 It applies to non-streaming `/v1/chat/completions`, `/v1/messages` and `/v1/responses` requests. A request without it behaves exactly as before, and it never changes `timeout`, `stream_timeout` or the deployment's own timeouts, which still limit each provider call inside the total.
 
-The budget starts once the request is authenticated and ends when the response is ready to send. It covers the pre-call hooks, every retry and fallback attempt, the waits between retries, the moderation checks that run during the call and the post-call hooks. Authentication, reading the request body and sending the response to the client are outside it. A pre-call hook that outlasts the budget is cut short like any other step. The one exception is the rate limit check, which finishes the quota reservation it started so that the reservation can be handed back, and the `408` follows right after it.
+The budget starts once the request is authenticated and ends when the response is ready to send. It covers the pre-call hooks, every retry and fallback attempt, the waits between retries, the moderation checks that run during the call and the post-call hooks. Authentication, reading the request body and sending the response to the client are outside it. A pre-call hook that outlasts the budget is cut short like any other step. The one exception is the default rate limit check, which finishes the quota reservation it started so that the reservation can be handed back, and the `408` follows right after it. The legacy limiter that `LEGACY_MULTI_INSTANCE_RATE_LIMITING=true` turns on gets no such exception and is cut short too.
 
 When the budget runs out, the proxy cancels the upstream call and answers `408`:
 
@@ -395,7 +397,7 @@ A retry that would have to wait past the budget does not wait. For example, with
 
 After a timeout the proxy can take a few more seconds to hand back the rate limit reservations and in-flight counts the cancelled call held, then logs the failure and runs any failure hooks, so the `408` can arrive slightly after the budget. That cleanup time does not count toward the budget. How a timed out request is billed depends on how far it got. One stopped before the provider was called, in a slow pre-call hook for example, is billed nothing. One stopped while the provider was still answering is billed at the estimated cost of its prompt. One stopped after the provider answered, while a moderation check or post-call hook was still running, is billed what the provider charged for that answer.
 
-Streaming and background requests are not bounded. A body `total_timeout` on a `"stream": true` request, a `"background": true` Responses request or most other endpoints returns a `400`. A few endpoints, such as `/v1/moderations`, drop the field instead and answer with no budget applied. The header is ignored on those requests, whatever its value, so a client that sets `x-litellm-total-timeout` on every call through its default headers still gets its streaming requests through, unbounded.
+Streaming and background requests are not bounded. A body `total_timeout` on a `"stream": true` request or a `"background": true` Responses request returns a `400`. Other endpoints never apply it either. Depending on the endpoint the field is refused with a `400` (`/v1/embeddings`), dropped (`/v1/moderations`), or sent on to the provider, which can reject it (`/v1/images/generations` and the provider pass-through routes), so send it only to the three endpoints above. The header is ignored on those requests, whatever its value, so a client that sets `x-litellm-total-timeout` on every call through its default headers still gets its streaming requests through, unbounded.
 
 <Tabs>
 <TabItem value="body" label="Request body">
@@ -443,7 +445,7 @@ response = client.chat.completions.create(
 </TabItem>
 </Tabs>
 
-The OpenAI SDK retries a `408` twice by default, and each retry is a new request with its own budget and its own bill, so the example sets `max_retries=0` to keep the caller's whole wait inside the budget.
+The OpenAI and Anthropic SDKs retry a `408` twice by default, and each retry is a new request with its own budget and its own bill, so set `max_retries=0` on the client, as the example does, to keep the caller's whole wait inside the budget.
 
 
 ## Testing timeout handling 
