@@ -691,6 +691,12 @@
       "chat"
     ]
   },
+  "providers/nexlayer": {
+    "prefix": "nexlayer",
+    "capabilities": [
+      "chat"
+    ]
+  },
   "providers/nlp_cloud": {
     "prefix": "nlp_cloud",
     "capabilities": [

@@ -2340,6 +2340,7 @@ const providersSidebar = {
     "providers/nano-gpt",
     "providers/nebius",
     "providers/neosantara",
+    "providers/nexlayer",
     "providers/nlp_cloud",
     "providers/novita",
     { type: "doc", id: "providers/nscale", label: "Nscale (EU Sovereign)" },
