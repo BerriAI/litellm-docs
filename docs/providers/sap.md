@@ -355,7 +355,7 @@ environment_variables:
 
 ### Using a Different Service Key per Model
 
-To run a model on its own SAP account, set `api_key` on it to a full service key JSON. Chat models use that key instead of the proxy's `AICORE_SERVICE_KEY`, and so do embedding models <SinceVersion v="1.118.0" />:
+To run a model on its own SAP account, set `api_key` on it to a full service key JSON. Chat models will use that key rather than the proxy's `AICORE_SERVICE_KEY` and so will embedding models <SinceVersion v="1.118.0" />:
 
 ```yaml showLineNumbers title="config.yaml"
 model_list:
@@ -365,9 +365,9 @@ model_list:
       api_key: os.environ/TEAM_A_SAP_SERVICE_KEY
 ```
 
-Add a top-level `resource_group` to the key JSON to choose its resource group. Without one, the model uses the proxy's `AICORE_RESOURCE_GROUP`.
+Add a top level `resource_group` to the key JSON to pick its resource group. You'll end up with the proxy's `AICORE_RESOURCE_GROUP` if you don't.
 
-A key can point at certificate files on the proxy's disk with `cert_file_path` and `key_file_path`. Only a proxy admin can save such a key on a model, credential or vector store, and a request that sends one is refused <SinceVersion v="1.118.0" />. Put the PEM text in the key's `certificate` and `key` fields instead.
+A key can point to certificate files on the proxy's disk via `cert_file_path` and `key_file_path`. Only a proxy admin can save such a key onto a model, credential or vector store and a request which sends one will be rejected <SinceVersion v="1.118.0" />. Put the PEM text in the key's `certificate` and `key` fields instead.
 
 ### Starting the Proxy
 

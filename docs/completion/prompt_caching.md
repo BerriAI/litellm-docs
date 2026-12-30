@@ -675,7 +675,7 @@ model_list:
 
 `supports_bedrock_converse_cache_point` needs a LiteLLM version that includes [PR #52180](https://github.com/BerriAI/litellm/pull/52180). From v1.106.0 until that version, Bedrock read `supports_prompt_cache_breakpoint` for this decision, so `false` there turned off caching for the model. With the fix Bedrock ignores `supports_prompt_cache_breakpoint`, and a Bedrock deployment that still sets it without `supports_bedrock_converse_cache_point` logs a warning once per model. Move a Bedrock opt-out or opt-in to `supports_bedrock_converse_cache_point` to keep it.
 
-Claude on Bedrock Converse answers 400 to a `cachePoint` placed right after a txt, csv or other non-PDF document, unless an earlier `cachePoint` sits in the same message. For models whose ID names Claude, LiteLLM moves that `cachePoint` to the end of a message, or drops it, and logs a warning <SinceVersion v="1.118.0" />. An ID that hides the model, such as an application inference profile ARN, is sent as is. For a Claude deployment behind such an ID, set `base_model` on an application inference profile, or set the flag to `false`:
+Claude on Bedrock Converse answers 400 to a `cachePoint` placed right after a txt, csv or other non-PDF document unless there's an earlier `cachePoint` in the same message. For models whose ID names Claude, LiteLLM will move that `cachePoint` to the end of a message or drop it and log a warning <SinceVersion v="1.118.0" />. An ID that's hiding the model (e.g. an application inference profile ARN) is passed through unaltered. For a Claude deployment behind such an ID, you need to set `base_model` on an application inference profile or set the flag to `false`:
 
 ```yaml
 model_list:

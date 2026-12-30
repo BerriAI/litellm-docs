@@ -488,7 +488,7 @@ Web search integration is implemented as a custom callback (`WebSearchIntercepti
 - ✅ **Streaming**
 - ✅ **Non-streaming**
 
-With `stream: true` on `/v1/messages`, a deployment served through its provider's own Messages API (such as Claude on Anthropic, Bedrock Invoke or Vertex AI, and Claude on GitHub Copilot) streams live <SinceVersion v="1.118.0" />. Text arrives as the model writes it. When the model searches, LiteLLM holds back the internal `litellm_web_search` tool call, runs the search, then streams the search result blocks and the follow-up answer. Deployments that LiteLLM translates for `/v1/messages`, such as OpenAI, Gemini and Bedrock Converse, and all streaming `/v1/chat/completions` requests are sent to the provider without streaming, and LiteLLM returns the finished answer as a stream.
+With `stream: true` on `/v1/messages` a deployment served via the provider's own Messages API (e.g. Claude on Anthropic, Bedrock Invoke or Vertex AI, Claude on GitHub Copilot) streams live <SinceVersion v="1.118.0" />, and text comes as the model generates it. When the model does a search it's the LiteLLM that holds back the internal `litellm_web_search` tool call, performs the search and then streams the search result blocks and the subsequent answer. Deployments that LiteLLM is translating for `/v1/messages` (such as OpenAI, Gemini and Bedrock Converse) and all streaming `/v1/chat/completions` requests are sent directly to the provider without streaming and LiteLLM returns the full answer as a stream.
 
 ### Response Format Detection
 
