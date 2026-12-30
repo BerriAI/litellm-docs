@@ -77,7 +77,7 @@ Repeated failures trip a circuit breaker on Anthropic's side, which applies **Mo
 
 A `default_on` guardrail runs when its `mode` includes `pre_call` or `during_call`. A `default_on` guardrail that only runs `post_call` or `logging_only` does not run, because there is no model response to check. This also holds for tool call requests, which the proxy checks as requests. A guardrail listed in `guardrails` runs whatever its `mode` is, so list a `post_call` guardrail there to run it on prompts and tool calls. The proxy always gives a guardrail the request as its input. A guardrail that acts only on model responses, such as Tool Policy, therefore passes every request here, also when it is listed.
 
-These requests have no LiteLLM key, team or tags. A guardrail that is set only on a key or a team does not run, and neither does a `default_on` guardrail that is scoped to one team. A guardrail that a [guardrail policy](./guardrail_policies) attaches does not run either, also when the policy applies to every request. List such a guardrail in `guardrails` to run it here. A `default_on` guardrail with a [tag-based mode](./quick_start#-tag-based-guardrail-modes) runs only when its `default` mode includes `pre_call` or `during_call`. Prompt compression guardrails do not run.
+These requests have no LiteLLM key, team or tags. A guardrail set only on a key or team does not run by default. If you explicitly list a team guardrail in `anthropic_inference_hooks.guardrails`, it checks requests from the whole Claude organization. A guardrail that a [guardrail policy](./guardrail_policies) attaches does not run either, also when the policy applies to every request. List such a guardrail in `guardrails` to run it here. A `default_on` guardrail with a [tag-based mode](./quick_start#-tag-based-guardrail-modes) runs only when its `default` mode includes `pre_call` or `during_call`. Prompt compression guardrails do not run.
 
 Every guardrail checks the original request. A guardrail that masks text cannot hide it from another guardrail.
 
@@ -156,7 +156,9 @@ File requests are allowed without a scan. Anthropic sends them when **Check file
 
 ## Logging
 
-Each request writes one row to the spend logs, which you can see on the Logs page of the Admin UI. The row holds the verdict, the guardrails that checked the request, the guardrails that blocked, redacted or failed, the request type, the user's ID and email address from Anthropic, the calling application, and Anthropic's `webhook-id`. The row never holds the prompt, also when `store_prompts_in_spend_logs` is on.
+Open **Logs** in the Admin UI to see the spend log row for each verdict. If the proxy cannot start logging, it still returns the verdict without a log row or reference ID. The row holds the verdict, the guardrails that checked the request, the guardrails that blocked, redacted or failed, the request type, the user's ID and email address from Anthropic, the calling application, and Anthropic's `webhook-id`. The hook leaves prompt text out of this row even when `store_prompts_in_spend_logs` is on.
+
+Keep debug logging off when you process private conversations. The message translator can print prompt text to the proxy’s debug log.
 
 ## Request size and latency
 
