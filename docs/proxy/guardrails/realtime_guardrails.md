@@ -230,7 +230,7 @@ guardrails:
           action: BLOCK
 ```
 
-The same guardrail screens the `instructions` in a `session.update` or `response.create` as a `system` message, when the provider would apply them. On OpenAI it also screens the text values in `prompt.variables` of a stored prompt. A block sends the client a `guardrail_violation` error and drops the whole event, so none of that `session.update` or `response.create` reaches the model, and it counts toward `end_session_after_n_fails`. A guardrail that masks rewrites the text and the event goes on. `skip_system_message_in_guardrail` leaves instructions unscreened. If the guardrail itself cannot be reached, the client gets an `error` event of type `guardrail_error` and the session closes.
+The same guardrail screens the `instructions` in a `session.update` or `response.create` as a `system` message, when the provider would apply them. On OpenAI and Azure OpenAI it also screens the text values in `prompt.variables` of a stored prompt. A block sends the client a `guardrail_violation` error and drops the whole event, so none of that `session.update` or `response.create` reaches the model, and it counts toward `end_session_after_n_fails`. A guardrail that masks rewrites the text and the event goes on. `skip_system_message_in_guardrail` leaves instructions unscreened. If the guardrail itself cannot be reached, the client gets an `error` event of type `guardrail_error` and the session closes.
 
 `skip_system_message_in_guardrail` and `skip_tool_message_in_guardrail` can also be set for every guardrail in `litellm_settings` as per the description in the [guardrails quick start](/docs/proxy/guardrails/quick_start#skip-system-messages-in-guardrail-evaluation).
 
