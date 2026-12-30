@@ -1280,6 +1280,8 @@ Everything else reads the caller's `traceparent` and `baggage` as it does withou
 
 This is the same variable OpenTelemetry v1 reads, where it detaches only the `litellm_request` span. Only `true`, in any letter case, turns it on, so `1` or `yes` leave it off.
 
+If your proxy already runs OpenTelemetry v2 with `OTEL_IGNORE_CONTEXT_PROPAGATION=true` set, for example from the Langfuse setup above, upgrading turns this behavior on: earlier versions of v2 did not read the variable and continued the caller's trace. Unset it before you upgrade to keep your spans in the caller's trace.
+
 <span id="keep-redis-and-postgres-spans-out-of-tenant-traces"></span>
 <span id="override-exclusions-for-one-team-or-key"></span>
 
