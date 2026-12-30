@@ -177,15 +177,9 @@ With it on, the result of adding a user to an organization's team depends on who
 | Org admin of that organization | Added to the team | Added to both, unless the user belongs only to organizations this admin does not manage, which returns 403 |
 | Team admin, or a user joining an available team | Added to the team | 403, and nobody is added |
 
-The same rule applies when you create a team with members or create users in bulk. SSO sign-in, SCIM user updates and default teams act as a proxy admin, so they add the user to the organization too. To change the role of somebody who joined this way, call `/organization/member_update`, since `/organization/member_add` returns 400 for an existing member.
+The same rule applies when you create a team with members or create users in bulk. SSO sign-in, SCIM users and groups, LDAP sync, JWT team assignment, Claude Code SSO enrolment and default teams act as a proxy admin, so they add the user to the organization too. Dropping somebody from a directory group takes them off the team and leaves them in the organization. To change the role of somebody who joined this way, call `/organization/member_update`, since `/organization/member_add` returns 400 for an existing member.
 
-Turning the setting on does not change teams that already exist. To add the missing memberships for one team, a proxy admin can send `/team/update` with that team's `organization_id`.
-
-:::warning
-
-JWT team assignment, SCIM group push, LDAP sync and Claude Code SSO enrolment do not apply this rule yet. A user they put on an organization's team can still be outside the organization.
-
-:::
+Turning the setting on does not change teams that already exist, and a later directory sync does not add the missing memberships of people who are already on the team. To add the missing memberships for one team, a proxy admin can send `/team/update` with that team's `organization_id`.
 
 ---
 
