@@ -10,7 +10,7 @@ import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # Run the proxy with litellm CLI
 
-Install LiteLLM as a Python package and start the proxy with the `litellm` command. To run it in a container instead, see [Quickstart (Docker)](./docker_quick_start).
+Install LiteLLM as a Python package and start the proxy with the `litellm` command. For a zero-config, DB-free local coding-agent setup, see [Local Quickstart](./local_quick_start); to run in a container instead, see [Quickstart (Docker)](./docker_quick_start).
 
 <GitHubSourceCard
   items={[

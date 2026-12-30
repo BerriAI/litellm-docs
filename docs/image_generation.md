@@ -164,6 +164,8 @@ Any non-openai params will be treated as provider specific params and will be se
 }
 ```
 
+The response also carries `model` when the provider reports which model made the image. OpenAI can return a dated snapshot, such as `gpt-image-2-2026-04-21`, for the alias you asked for. LiteLLM returns that value as the provider sent it, on the SDK and on the proxy, and leaves the field out when the provider sends none. [Image edits](./image_edits.md) return it the same way.
+
 ## OpenAI Image Generation Models
 
 ### Usage

@@ -123,6 +123,8 @@ A setting with the wrong type is omitted, the rest of the update is applied and 
 
 Soniox caps context at 8k tokens. If LiteLLM estimates that the sum of the session's prompt and context plus the deployment's context exceeds that limit it will drop the session's prompt and context, retain the deployment's context and log a warning.
 
+Soniox charges for context as text, so LiteLLM adds that cost to the session's spend and budgets on top of the audio time <SinceVersion v="1.117.0" />. The deployment's context, the session's prompt and context all count, once per session, and `translation_terms` count only when the deployment sets `translation`. Soniox returns no token count for context, so LiteLLM estimates it and prices it at the model's `input_cost_per_token`. A context section set to `null` is treated as absent.
+
 The first `session.update` or audio append kicks off the Soniox stream. Any subsequent `session.update` that changes the prompt, the context or either flag results in a `Soniox realtime can't change the session once the stream has started` error. With `drop_params` LiteLLM just ignores the change and logs a warning. You need to open a new session to use different settings.
 
 ### 3. Read transcripts

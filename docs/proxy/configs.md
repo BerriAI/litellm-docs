@@ -618,7 +618,7 @@ $ litellm --config /path/to/config.yaml
 
 ### Set custom tokenizer 
 
-If you're using the [`/utils/token_counter` endpoint](https://docs.litellm.ai/api-reference/#tag/llm~20utils/token_counter_utils_token_counter_post), and want to set a custom huggingface tokenizer for a model, you can do so in the `config.yaml`
+To count tokens for a model using a Hugging Face tokenizer, set `custom_tokenizer` in the `model_info` of the deployment. `/v1/messages/count_tokens`, `/v1/responses/input_tokens` and [`/utils/token_counter`](https://docs.litellm.ai/api-reference/#tag/llm~20utils/token_counter_utils_token_counter_post) will all use it when counting locally.
 
 ```yaml
 model_list:
@@ -637,10 +637,19 @@ model_list:
 **Spec**
 ```
 custom_tokenizer: 
-  identifier: str # huggingface model identifier
-  revision: str # huggingface model revision (usually 'main')
-  auth_token: Optional[str] # huggingface auth token 
+  identifier: str # huggingface repo id, such as deepseek-ai/DeepSeek-V3-Base
+  revision: Optional[str] # huggingface model revision (default 'main')
+  auth_token: Optional[str] # huggingface auth token, only needed for a private or gated repo
 ```
+
+`revision` and `auth_token` can be omitted or set to null. For a public repo on its `main` revision the repo id is sufficient <SinceVersion v="1.118.0" />
+
+```yaml
+    model_info:
+      custom_tokenizer: deepseek-ai/DeepSeek-V3-Base
+```
+
+Each worker will download the tokenizer on its first count (up to 64 custom tokenizers at a time). If the download is still running 30 seconds after it's started then counts on that worker will return 503 with a message that the tokenizer is still loading until it's finished and from that point on will use it. If the download fails then counts will return 503 with a message asking you to check that the proxy can get to Hugging Face and that the repo id, revision and `auth_token` are all correct. The first count 5 seconds later will then try again. Both 503 responses will have a `Retry-After: 5` header. A value that is neither a repo id nor a mapping with `identifier` will return 500 with `model_info.custom_tokenizer` in the response.
 
 ## General Settings `general_settings` (DB Connection, etc)
 
@@ -910,7 +919,7 @@ docker run --name litellm-proxy \
 Every worker on every instance re-reads the bucket file on a timer, so most edits take effect without restarting a pod. Upload the changed file, and within one reload interval (30 seconds by default) every worker applies these sections. A pod that just started makes its first check up to about a minute after it starts, since each worker's checks are spread out over the interval:
 
 - In `model_list`, models you added are served, models you deleted are removed, and changed `litellm_params` take effect.
-- In `credential_list`, credentials you add or change are used by the models that name them, and credentials you delete are removed. A credential stored in the database is used over one with the same name in the file.
+- In `credential_list`, credentials you add or change are used by the models that name them, and credentials you delete are removed. With `store_model_in_db: true`, a credential stored in the database is used over one with the same name in the file. Without it, the file's credential replaces one with the same name created through the API, as a restart does.
 - In `router_settings`, the routing, retry, fallback, and alias keys the Admin UI can also change at runtime, such as `model_group_alias` and `num_retries`, take effect.
 - In `litellm_settings`, the keys the Admin UI can also change at runtime, such as `cost_margin_config` and `public_model_groups`, take effect.
 - In `general_settings`, the keys the proxy reads while serving requests, such as `enforce_user_param` and `user_header_name`, take effect.
@@ -920,7 +929,7 @@ A key you delete from these sections goes back to the value a fresh start would 
 
 A few changes still need a restart, and the proxy logs a warning naming each changed key. Those are the other `litellm_settings` keys, including the logging integration settings `datadog_params`, `datadog_llm_observability_params`, `newrelic_params`, `pointfive_params`, and `aws_sqs_callback_params`, which each logger reads once when it starts, the `general_settings` keys the proxy reads only at startup, such as `master_key`, `database_url`, `custom_auth`, `alerting`, and `coordination_redis`, Redis and cache connection settings in `router_settings` such as `redis_host`, `router_settings.content_policy_fallbacks`, and `model_list` entries with an `organization` list. Until the restart, the proxy keeps using the old value. A changed environment variable is set right away, but one the proxy only reads at startup also takes effect after a restart.
 
-Turning off `general_settings.enable_jwt_auth` takes effect on the next reload when the proxy has a master key. Turning it on for the first time, or turning it back on with a different `litellm_jwtauth`, waits for a restart.
+Turning off `general_settings.enable_jwt_auth` takes effect on the next reload when the proxy has a master key. Turning it on also takes effect on the next reload when `litellm_jwtauth` matches what the proxy started with; a proxy with JWT auth off waits for a restart before it turns it on with a different `litellm_jwtauth`. A proxy with JWT auth already on keeps it on when an upload changes `litellm_jwtauth`, and loads the new restrictions at the next restart.
 
 To check more or less often, set `proxy_config_reload_interval_seconds` in the file, or the `PROXY_CONFIG_RELOAD_INTERVAL_SECONDS` environment variable. The interval is read at startup. To load the bucket file only at startup, as before, set `LITELLM_CONFIG_BUCKET_RELOAD=false`.
 

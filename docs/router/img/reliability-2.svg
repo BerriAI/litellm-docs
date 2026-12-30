@@ -56,6 +56,8 @@ text { font-family: Geist, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Se
 <text class="center" x="150" y="184">Give up, so the fallback walk sees it</text>
 <polygon class="box decision" points="430,180 510,150 590,180 510,210"/>
 <text class="center" x="510" y="184">Worth retrying?</text>
+<text class="small muted end" x="500" y="230">skipped when a</text>
+<text class="small muted end" x="500" y="246"><tspan class="mono">retry_policy</tspan> count applies</text>
 <rect class="box" x="620" y="137" width="220" height="86" rx="6"/>
 <text class="title" x="636" y="159">Sleep</text>
 <text class="small" x="636" y="178">0 if other healthy deployments</text>

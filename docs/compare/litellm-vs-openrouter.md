@@ -4,6 +4,9 @@ sidebar_label: "LiteLLM vs OpenRouter"
 description: "Compare LiteLLM (self-hosted open-source AI gateway) and OpenRouter (hosted model aggregator) on architecture, billing, VPC data residency, latency, and using both together."
 ---
 
+import QuickStartBox from '@site/src/components/QuickStartBox';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
+
 # LiteLLM vs OpenRouter
 
 {/* keep-version-note */}
@@ -11,6 +14,29 @@ description: "Compare LiteLLM (self-hosted open-source AI gateway) and OpenRoute
 [LiteLLM](https://github.com/BerriAI/litellm) and OpenRouter both give applications a single OpenAI-compatible API across dozens of LLM providers, but they solve different operational problems. OpenRouter is a hosted, managed aggregator that proxies traffic through `openrouter.ai` and bills centrally. LiteLLM is a self-hosted, open-source AI gateway that runs inside your own infrastructure and calls your direct provider accounts (OpenAI, Anthropic, AWS Bedrock, Azure OpenAI, Google Vertex AI, or self-hosted vLLM/SGLang) with no third-party proxy in the request path.
 
 You do not have to choose exclusively: LiteLLM also supports [OpenRouter as a provider](/docs/providers/openrouter), so you can route long-tail models through OpenRouter while keeping LiteLLM as your central gateway for budgets, virtual keys, and direct cloud endpoints.
+
+<QuickStartBox variant="gateway" showTitle={false} heading="Run LiteLLM locally" source="compare-openrouter">
+
+Start the self-hosted gateway and Admin UI on `http://localhost:4000/ui` in about a minute, or follow the full [Docker Quickstart](/docs/proxy/docker_quick_start).
+
+</QuickStartBox>
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'LiteLLM GitHub Repository',
+      path: 'BerriAI/litellm',
+      description: 'Inspect the self-hosted AI Gateway source, virtual keys, budgets, and 100+ provider integrations.',
+      href: 'https://github.com/BerriAI/litellm',
+    },
+    {
+      title: 'Releases & Changelog',
+      path: 'BerriAI/litellm/releases',
+      description: 'Review pinned Docker image tags, signed releases, and gateway updates.',
+      href: 'https://github.com/BerriAI/litellm/releases',
+    },
+  ]}
+/>
 
 ## Architecture and feature comparison
 

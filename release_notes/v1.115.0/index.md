@@ -22,6 +22,16 @@ hide_table_of_contents: false
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
+:::danger[Known Issue - Admin UI on pip install]
+
+The Admin UI returns a 404 on `pip install`. Docker is not affected, and the API still works.
+
+Fixed in [`v1.115.1`](/release_notes/v1.115.1/v1-115-1). Upgrade with `pip install 'litellm[proxy]==1.115.1'`.
+
+Affected versions: 1.114.0, 1.114.1, 1.114.2, and 1.115.0. {/* keep-version-note */}
+
+:::
+
 ## Deploy this version
 
 <Tabs>
@@ -88,7 +98,7 @@ Changes from [`v1.114.0`](/release_notes/v1.114.0/v1-114-0), the previous stable
 
 If you upgrade from a release before `v1.114.0`, also read the [v1.114.0 breaking changes](/release_notes/v1.114.0/v1-114-0).
 
-Two changes from the 1.114 patch releases are not in `v1.115.0` yet. They are the `scim_settings.attribute_mapping.userName` setting from [`v1.114.2`](/release_notes/v1.114.2/v1-114-2), and the FireRouter response headers on `/v1/messages`, `generateContent` and Interactions from [`v1.114.1`](/release_notes/v1.114.1/v1-114-1). Both are in [`v1.116.0-rc.1`](/release_notes/v1.116.0rc1/v1-116-0-rc-1). {/* keep-version-note */}
+Two changes from the 1.114 patch releases are not in `v1.115.0` yet. They are the `scim_settings.attribute_mapping.userName` setting from [`v1.114.2`](/release_notes/v1.114.2/v1-114-2), and the FireRouter response headers on `/v1/messages`, `generateContent` and Interactions from [`v1.114.1`](/release_notes/v1.114.1/v1-114-1). Both are in [`v1.115.1`](/release_notes/v1.115.1/v1-115-1) and [`v1.116.0`](/release_notes/v1.116.0/v1-116-0). {/* keep-version-note */}
 
 ## Key Highlights
 

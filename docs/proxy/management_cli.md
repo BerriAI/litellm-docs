@@ -169,7 +169,11 @@ Each command resolves your LiteLLM key (logging in via SSO when none is stored a
 
 The variables are chosen per agent. Claude Code gets `ANTHROPIC_BASE_URL` (the proxy root, so it appends `/v1/messages`) and `ANTHROPIC_AUTH_TOKEN`, with any stray `ANTHROPIC_API_KEY` cleared so the proxy token wins. Codex and OpenCode get `OPENAI_BASE_URL` (the proxy plus `/v1`) and `OPENAI_API_KEY`. Codex ignores `OPENAI_BASE_URL`, so it is additionally pointed at the proxy through a custom provider passed as `-c` config overrides (HTTP/SSE Responses transport, since the proxy does not speak the Responses WebSocket protocol).
 
-GitHub Copilot CLI gets the proxy as its custom model provider so it doesn't need any GitHub sign in: `COPILOT_PROVIDER_TYPE=openai`, `COPILOT_PROVIDER_BASE_URL` (the proxy plus `/v1`) and your key as both `COPILOT_PROVIDER_API_KEY` and `COPILOT_PROVIDER_BEARER_TOKEN`. You need to export `COPILOT_PROVIDER_TYPE=anthropic` prior to launch in order to have Copilot CLI run on `/v1/messages` (in which case the base URL is the proxy root). A `COPILOT_PROVIDER_API_KEY_COMMAND` or `COPILOT_PROVIDERS_CONFIG` already in your environment will be dropped for the launch as Copilot CLI will use either one in place of the proxy. Copilot CLI won't start up on a custom provider without a model so `lite copilot` will set `COPILOT_MODEL` to the first chat model your key can see on `/v1/models` unless you've already exported it. With `--skip-verify` that lookup is also skipped so you'll need to set `COPILOT_MODEL` or pass `--model` yourself.
+GitHub Copilot CLI gets the proxy as its custom model provider so it doesn't need any GitHub sign in. Before launch, `lite copilot` fetches the chat models your key can see on `/v1/models` and writes up to 50 of them, with the context window and output cap the listing gives, to a `litellm-providers-<hash>.json` file in Copilot CLI's home (`~/.copilot`, or `COPILOT_HOME`), then points `COPILOT_PROVIDERS_CONFIG` at it. The `/model` picker then lists them as `litellm/<model>`, so you can switch models inside a session. The file stops at 50 models because Copilot CLI repeats the whole list in every request; when your key can see more, `lite copilot` says so and `--model` still starts on any of them. Models past the 50 are added when a saved Copilot CLI session runs on one, so `/resume` keeps working, or when a custom agent (in Copilot CLI's home, or `.github/agents` or `.claude/agents` in your repo) or Copilot CLI's `settings.json` names one as `litellm/<model>`. A session another terminal starts on such a model after your launch needs a relaunch before you can resume it. The output cap only tells Copilot CLI when to summarize a long session and is not sent as `max_tokens`. The file holds no key (Copilot CLI reads it through `printenv COPILOT_PROVIDER_API_KEY`, which the wrapper exports for the session only), and generated files older than a week are removed on the next launch. Requests go to the proxy's `/v1/chat/completions`.
+
+Copilot CLI won't start on a custom provider without a model, so `lite copilot` starts on the first listed chat model unless you pass `--model my-proxy-model` or export `COPILOT_MODEL`. You can write the proxy's own model name; the wrapper turns it into `litellm/my-proxy-model` and adds it to the file when the listing lacks it, as with a model behind a wildcard route. `--model auto` or `COPILOT_MODEL=auto` starts on the first listed chat model unless the proxy lists a model named `auto`. When the proxy lists none, `lite copilot` says it ignored `auto`; if the proxy serves an `auto` it does not list, such as a hidden alias, start on it with `--model litellm/auto`. On the environment provider described below, Copilot CLI refuses `auto` as a model name, so a proxy model named `auto` needs another name there.
+
+Copilot CLI ignores every `COPILOT_PROVIDER_*` variable once a providers file is named. So when you export one yourself (other than `COPILOT_PROVIDER_API_KEY_COMMAND`), such as `COPILOT_PROVIDER_TYPE=anthropic` to run on `/v1/messages` or `COPILOT_PROVIDER_WIRE_API=responses` for `/v1/responses`, `lite copilot` writes no file and keeps Copilot CLI on the environment provider: it exports `COPILOT_PROVIDER_BASE_URL`, `COPILOT_PROVIDER_TYPE` and your key as both `COPILOT_PROVIDER_API_KEY` and `COPILOT_PROVIDER_BEARER_TOKEN`, the `/model` picker lists no proxy models, and `COPILOT_MODEL` and `--model` take the proxy's model name as is. Launches on Windows, on a Copilot CLI older than 1.0.113, or on one whose `copilot --version` cannot be read stay on the environment provider too. A `COPILOT_PROVIDER_API_KEY_COMMAND` or `COPILOT_PROVIDERS_CONFIG` already in your environment is dropped for the launch, as Copilot CLI would use either one in place of the proxy. When the model list cannot be fetched, or with `--skip-verify`, set `COPILOT_MODEL` or pass `--model` yourself.
 
 `--skip-verify` skips the pre-launch key check, which helps offline or with non-standard auth. It belongs to the wrapper, so put it before the agent's own flags:
 
@@ -179,11 +183,53 @@ lite claude --skip-verify --resume
 
 To pin the model, pass the agent's own model flag (`lite claude --model my-proxy-model`, `lite codex -m my-proxy-model`, or `lite copilot --model my-proxy-model`) or export the variable the agent reads (`ANTHROPIC_MODEL` / `ANTHROPIC_SMALL_FAST_MODEL` for Claude Code, `COPILOT_MODEL` for Copilot CLI); the wrapper preserves anything you already set. Whatever model the agent requests must exist on the proxy, since requests land on the proxy's `/v1/messages` (Anthropic) or `/v1/chat/completions` and `/v1/responses` (OpenAI) endpoints.
 
+To run against a zero-config local proxy with no Docker or database, pass `--local` (and optionally `--local-port <port>`) to `lite claude`, `lite codex`, `lite opencode`, `lite copilot`, or `lite up`. `lite` attaches to an already-running `litellm --local` instance, or auto-spawns one when `litellm[proxy]` is installed, and opens an interactive model picker when no `--model` is passed. See [Local Quickstart](./local_quick_start.md).
+
+### Connect a Claude subscription
+
+<SinceVersion v="1.117.0" />
+
+A proxy admin can add a Claude subscription to the proxy as models with one command. Claude Code must be installed on the computer you run it from.
+
+```bash
+lite claude connect
+```
+
+It runs the official `claude setup-token`, which signs you in through your browser, stores the token on the proxy as a `claude_subscription` credential named `claude-subscription`, and adds three models on it: `claude-subscription-haiku`, `claude-subscription-sonnet` and `claude-subscription-opus`. When it cannot read the token, it asks you to paste it. Pass `--paste` to skip the sign-in and paste a token made with `claude setup-token` on another computer.
+
+`connect` and `reconnect` need an `https://` proxy URL, since the token works like a password. Plain `http://` works only for a proxy on the same computer.
+
+```bash
+lite claude connect work --model claude-sonnet-5-6   # choose the name, and add a model under its own name instead
+lite claude status                                   # list subscriptions, their models and expiry
+lite claude reconnect work                           # replace the token, keep the models
+lite claude disconnect work                          # remove the credential and its models
+```
+
+`--model NAME` adds the Claude model called NAME under that name in place of the three defaults, and `--model NAME=CLAUDE_MODEL` adds another Claude model under NAME, as in `--model fast=claude-haiku-5-5`. Repeat the flag for several models. Connect a second account under another name to share the same model names, and the router balances between them like any other deployments.
+
+From `v1.117.0`, an Anthropic deployment can name the subscription credential and also carry its own API key. LiteLLM then spends the subscription first. When Anthropic answers 429 on the subscription, the request is sent again with the deployment's API key, and the subscription is skipped until the time in the 429's `retry-after` or `anthropic-ratelimit-unified-reset` header, or for 60 seconds when neither is present. One wildcard deployment then covers every Claude model on both.
+
+```yaml title="config.yaml"
+model_list:
+  - model_name: "anthropic/*"
+    litellm_params:
+      model: "anthropic/*"
+      api_key: os.environ/ANTHROPIC_API_KEY
+      litellm_credential_name: claude-subscription
+```
+
+Only a 429 from Anthropic moves a request to the API key; a 401 or 5xx on the subscription is returned as is. The pause is kept in memory, so each proxy worker learns of a 429 on its own.
+
+The token lasts one year, so run `reconnect` before the expiry `status` shows. `disconnect` does not revoke the token at Anthropic. Revoke it in your Claude account.
+
+Point a client at one of the models, for example `lite claude --model claude-subscription-sonnet`. To pass one of these words to Claude Code as a prompt, put `--` first, as in `lite claude -- status`. To run Claude Code on your own subscription without storing a token on the proxy, see [Claude subscription through gateway](../tutorials/claude_code_gateway.md#claude-subscription).
+
 ### The `lite login` credential
 
 The token minted by `lite login` is a short-lived, per-session agent credential, not a managed virtual key. It is scoped to the user and team you authenticated as, inherits that user's and team's models and budgets, and is enforced on the proxy exactly like a virtual key on the same team (guardrails, routing, logging, spend). Spend is tracked against the shared team and user budgets, so running several agents (or logging in more than once) does not give each session its own budget; they all draw down the same team and user allowance, and there is no separate per-session cap.
 
-The credential is short-lived by design (default 24h, configurable via `LITELLM_CLI_JWT_EXPIRATION_HOURS`); run `lite login` again to refresh it, which also re-reads your latest team and user settings. It does not appear in the Keys UI and cannot be rotated or revoked mid-session, and `lite claude`, `lite codex`, `lite opencode`, and `lite copilot` work with it on a default deployment. If you need a long-lived, rotatable key that shows up in the Keys UI, create a dedicated virtual key in the dashboard and pass it via `--api-key` or `LITELLM_PROXY_API_KEY` instead.
+The credential is intentionally short lived (default 24h, configurable via `LITELLM_CLI_JWT_EXPIRATION_HOURS`) and you'll need to run `lite login` again to refresh it. A change to the user or team's settings will be reflected in the credential with no need for a new sign in <SinceVersion v="1.103.0" />. It won't appear in the Keys UI and can't be rotated mid-session (an admin would end it as per [End a user's session as an admin](./cli_sso#end-a-users-session-as-an-admin)). `lite claude`, `lite codex`, `lite opencode` and `lite copilot` will all work with it on a default deployment. If you do need a long lived, rotatable key that does show up in the Keys UI then you should create a dedicated virtual key in the dashboard and pass that via `--api-key` or `LITELLM_PROXY_API_KEY` instead.
 
 `lite login` keeps the credential in your OS keychain (macOS Keychain, Windows Credential Manager, or Linux Secret Service) under the service `litellm-cli` and the account `credential`. Only the non-secret half lands in `~/.litellm/token.json`: the gateway URL, your user id, email, and role, the auth header name, and the sign-in timestamp. That file is created `0600` inside a `0700` directory. Reaching the keychain needs the `keyring` package, which ships with the `cli` extra, so install with `pip install 'litellm[cli]'` rather than a bare `pip install litellm` or `pip install 'litellm[proxy]'` if you want keychain storage. Code that reads the credential back through `litellm.get_litellm_gateway_api_key()` needs `keyring` for the same reason: without it the call cannot see a keychain entry and returns `None`, even though `lite login` stored one
 

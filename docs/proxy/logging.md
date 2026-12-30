@@ -350,6 +350,21 @@ print(response)
 LiteLLM.Info: "no-log request, skipping logging"
 ```
 
+#### Keep metrics and spend for `no-log` requests
+
+By default, a request sent with `"no-log": true` skips every logging callback, so it is missing from metrics, traces, and your other logging tools. Set `no_log_mode: redact` to keep reporting these requests with the prompt and the response hidden.
+
+```yaml
+litellm_settings:
+  no_log_mode: redact  # default is "skip"
+```
+
+With `redact`, a `no-log` request is logged like a request with [message redaction](#redact-messages-response-content) turned on. Tokens, cost, latency, model, key, and team are still reported, the request counts toward budgets and rate limits, and its spend log row stores no request or response. The client cannot turn this redaction off.
+
+Redaction does not cover everything. Tool definitions, the `system` prompt of a `/v1/messages` request, MCP tool call arguments and results, caller-sent metadata and tags, provider error text, the raw response or exception a custom callback receives, and model calls LiteLLM makes on its own, such as an LLM-as-a-judge guardrail, can still carry prompt content to your loggers. Guardrails still see the prompt.
+
+The `s3_v2` logger and pass-through routes, such as `/bedrock` and `/vertex_ai`, keep skipping `no-log` requests in both modes. `global_disable_no_log_param: true` wins over `no_log_mode` and makes the proxy ignore `no-log`.
+
 ### Dynamically Disable specific callbacks
 
 <EnterpriseFeature />

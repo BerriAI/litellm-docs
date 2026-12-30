@@ -262,7 +262,7 @@ router_settings:
     "InternalServerErrorAllowedFails": 20, # int 
   }
   content_policy_fallbacks: [{"{{anthropic}}": ["my-fallback-model"]}] # List[Dict[str, List[str]]]: Fallback model for content policy violations
-  fallbacks: [{"{{anthropic}}": ["my-fallback-model"]}] # List[Dict[str, List[str]]]: Fallback model for all errors
+  fallbacks: [{"{{anthropic}}": ["my-fallback-model"]}] # List[Dict[str, List[str]]]: Fallback model for all errors, except a create the provider may already have
 
 ```
 
@@ -277,6 +277,7 @@ The **Default** column is the value LiteLLM uses when the setting is omitted fro
 | callbacks | array of strings | `[]` | List of callbacks - runs on success and failure [Doc Proxy logging callbacks](logging), [Doc Metrics](prometheus) |
 | service_callback | array of strings | `[]` | System health monitoring - Logs redis, postgres failures on specified services (e.g. datadog, prometheus) [Doc Metrics](prometheus) |
 | turn_off_message_logging | boolean | `false` | If true, prevents messages and responses from being logged to callbacks, but request metadata will still be logged. Useful for privacy/compliance when handling sensitive data [Proxy Logging](logging) |
+| no_log_mode | string | `skip` | What a request that sends `"no-log": true` does. `skip` keeps it out of every logging callback. `redact` logs it with the prompt and the response redacted, so metrics, traces, and budgets still include it. <SinceVersion v="1.117.0" /> [Proxy Logging](logging#keep-metrics-and-spend-for-no-log-requests) |
 | modify_params | boolean | `false` | If true, allows modifying the parameters of the request before it is sent to the LLM provider |
 | reasoning_effort_rounding | string | `up` | How a request's `reasoning_effort` maps onto the levels a deployment declares in `model_info.reasoning_effort_levels`. `up` sends the weakest declared level at least as strong as the request, `down` the strongest declared level at most as strong. A deployment's own `model_info.reasoning_effort_rounding` wins over this. <SinceVersion v="1.108.0" /> [Further docs](../reasoning_content#reasoning-effort-levels) |
 | enable_preview_features | boolean | `false` | If true, enables preview features - e.g. Azure O1 Models with streaming support.|
@@ -303,7 +304,7 @@ The **Default** column is the value LiteLLM uses when the setting is omitted fro
 | force_redis_hash_tag_grouping | boolean | `false` | When `true`, the rate limiter groups the keys of its Redis Lua scripts by hash slot even when the cache is a plain Redis connection rather than a Redis Cluster. Set this for single-endpoint Redis services that still reject cross-slot commands, such as Azure Managed Redis with the Enterprise clustering policy; without it those services fail the batched `EVALSHA` calls with `CROSSSLOT Keys in request don't hash to the same slot` and rate limits fall back to per-pod memory. |
 | disable_end_user_cost_tracking | boolean | `false` | If true, turns off end user cost tracking on prometheus metrics + litellm spend logs table on proxy. From v1.107.0, spend log rows (Postgres, ClickHouse, the Lens export, and Pub/Sub with `gcs_pub_sub_use_v1`) store no end user, failed requests create no customer rows, and the customer and daily end-user spend views get no new data. Request bodies, headers, and client metadata keep the ids the client sent, and callbacks that receive the standard logging payload still get the end user. |
 | enable_end_user_cost_tracking_prometheus_only | boolean | `false` | If true, includes the `end_user` label on Prometheus metrics. Disabled by default to keep Prometheus cardinality bounded. [Further docs](./prometheus#tracking-end_user-on-prometheus) |
-| cost_discount_config | object | `{}` | Provider-specific percentage discounts applied to cost calculations. Configure under `litellm_settings`. [Further docs](./provider_discounts) |
+| cost_discount_config | object | `{}` | Percentage discounts per provider or per `<provider>/<model>` applied to cost calculations. Configure under `litellm_settings`. [Further docs](./provider_discounts) |
 | cost_margin_config | object | `{}` | Provider-specific or global percentage/fixed margins applied to cost calculations. Configure under `litellm_settings`. [Further docs](./provider_margins) |
 | key_generation_settings | object | `null` (no restrictions) | Restricts who can generate keys. [Further docs](./virtual_keys.md#restricting-key-generation) |
 | disable_add_transform_inline_image_block | boolean | `false` | For Fireworks AI models - if true, turns off the auto-add of `#transform=inline` to the url of the image_url, if the model is not a vision model. |
@@ -536,6 +537,7 @@ The **Default** column is the value LiteLLM uses when the setting is omitted fro
 | mcp_trusted_proxy_ranges | list | `null` | CIDR ranges of proxies trusted to forward `X-Forwarded-*` headers. Required (in addition to `use_x_forwarded_for: true`) for the MCP OAuth `authorize` endpoint to derive its public origin from those headers, and for session/SSO/SAML cookies to be marked `Secure` from `X-Forwarded-Proto` behind a TLS-terminating reverse proxy. Without this, headers are ignored and the proxy falls back to the request's literal scheme/base URL. For ingressed deployments, prefer [`PROXY_BASE_URL`](#environment-variables---reference). Despite the `mcp_` prefix, this is the general request trust boundary LiteLLM uses for `X-Forwarded-*` headers, not an MCP-only setting. See [Security best practices — Secure cookies behind a reverse proxy](./security_best_practices#8-configure-secure-cookies-behind-a-tls-terminating-reverse-proxy) and [MCP OAuth — Reverse proxy and ingress configuration](../mcp_oauth#reverse-proxy-and-ingress-configuration). |
 | trusted_proxy_ranges | list | `null` | CIDR ranges of the reverse proxies trusted to supply identity headers for header-based auth (`enable_oauth2_proxy_auth`, `custom_ui_sso_sign_in_handler`) and whose `X-Forwarded-For` gives the source address for the Admin UI sign-in limit. Set to `[]` when clients connect directly so the peer address is used. Left unset, `X-Forwarded-For` is ignored and only the per-username sign-in limit applies. [Docs](./ui#limit-failed-sign-in-attempts) |
 | require_end_user_mcp_access_defined | boolean | `false` | If true, requires end users to have explicit MCP access permissions defined |
+| mcp_user_permissions_mode | string | `null` | <SinceVersion v="1.117.0" /> How an internal user's MCP grant combines with their team's. `additive` adds the user's servers, toolsets, access groups and tools to what the team grants. `restrictive`, or unset, lets the user's grant only narrow it. [Let a user's grant add to the team's](../mcp_control#let-a-users-grant-add-to-the-teams) |
 | require_key_mcp_access_defined | boolean | `false` | If true, a key with an empty MCP server list no longer inherits its team's servers; the team becomes a ceiling and the key must grant MCP servers explicitly (directly or via an access group). See [MCP Permission Management](../mcp_control#require-keys-to-define-their-own-mcp-access) |
 | role_permissions | list | `null` | List of role-based permission configurations |
 | search_tools | list | `null` | List of search tool configurations for enabling web search capabilities |
@@ -563,6 +565,15 @@ Top-level key. Set it on a [Global Control Plane](./global_control_plane.md) to 
 | name | string | Display name shown in the worker selector. Required |
 | url | string | Full URL of the worker instance, must start with `http://` or `https://`. Required |
 
+### logging_settings - Reference
+
+<SinceVersion v="1.117.0" /> Top-level key for per-facility log levels and the structured access log. See [Per-facility log levels](./debugging#per-facility-log-levels).
+
+| Name | Type | Default | Description |
+|------|------|---------|-------------|
+| level | string | unset | <SinceVersion v="1.117.0" /> Level for every facility without a level of its own: `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL`. Unset keeps the levels `LITELLM_LOG` and `--debug` give |
+| facilities | dict | `{}` | <SinceVersion v="1.117.0" /> Level per facility. Keys are `access`, `database`, `proxy`, `router`, `sdk` and `server`. Giving `access` a level turns on the structured access log |
+
 ### scim_settings - Reference
 
 Top-level key for SCIM 2.0 provisioning behavior. See [SCIM with LiteLLM](../tutorials/scim_litellm.md#map-scim-username-to-user_id-microsoft-entra-id).
@@ -579,6 +590,15 @@ Most values can also be set via `litellm_settings`. If you see overlapping value
 `router_settings` will override those on `litellm_settings`.
 
 :::
+
+A proxy admin can change saved router settings on a running proxy with `PATCH /router/settings`. The body takes only `router_settings`, settings left out stay unchanged, and any other config section returns a 422. It needs a database, like `POST /config/update`. <SinceVersion v="1.117.0" />
+
+```bash
+curl -X PATCH "http://localhost:4000/router/settings" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"router_settings": {"num_retries": 1}}'
+```
 
 ```yaml
 router_settings:
@@ -612,7 +632,7 @@ router_settings:
     "InternalServerErrorAllowedFails": 20, # int
   }
   content_policy_fallbacks: [{"{{anthropic}}": ["my-fallback-model"]}] # List[Dict[str, List[str]]]: Fallback model for content policy violations
-  fallbacks: [{"{{anthropic}}": ["my-fallback-model"]}] # List[Dict[str, List[str]]]: Fallback model for all errors
+  fallbacks: [{"{{anthropic}}": ["my-fallback-model"]}] # List[Dict[str, List[str]]]: Fallback model for all errors, except a create the provider may already have
 ```
 
 | Name | Type | Default | Description |
@@ -865,9 +885,11 @@ Size for the total number of waiting requests across deployments and workers. Te
 | CIRCLE_OIDC_TOKEN_V2 | Version 2 of the OpenID Connect token for CircleCI
 | CLI_JWT_EXPIRATION_HOURS | Expiration time in hours for CLI session tokens. Default is 24 hours. Can also be set via LITELLM_CLI_JWT_EXPIRATION_HOURS
 | CLI_SSO_CLAIM_MAP | Comma-separated allowlist mapping OIDC claim paths to LiteLLM user `metadata` keys for CLI SSO (e.g. `employment_type->acme_employment_type,org_info.department->department`). Scalar values are also returned in `/sso/cli/poll` as `attribution_metadata`. Alias: `LITELLM_CLI_SSO_CLAIM_MAP`
-| CLICKHOUSE_DATABASE | ClickHouse database LiteLLM writes spend logs and traces to when tracing uses the ClickHouse store. Default `litellm`
-| CLICKHOUSE_FLUSH_INTERVAL_SECONDS | Seconds between flushes of the rows LiteLLM buffers for ClickHouse, such as spend logs when tracing is on. A full batch flushes early. Default `1.0`
-| CLICKHOUSE_URL | ClickHouse HTTP endpoint LiteLLM writes spend logs and traces to when tracing uses the ClickHouse store, for example `http://default:<password>@clickhouse:8123`. Required for ClickHouse tracing. See [Lens](lens)
+| CLICKHOUSE_BATCH_SIZE | Rows per insert for the `clickhouse` callback. A full batch is sent before the flush interval. Default `10000`. See [ClickHouse](../observability/clickhouse) <SinceVersion v="1.105.0" />
+| CLICKHOUSE_DATABASE | ClickHouse database that holds the `spend_logs` table the `clickhouse` callback writes to. Default `litellm`. See [ClickHouse](../observability/clickhouse)
+| CLICKHOUSE_FLUSH_INTERVAL_SECONDS | Seconds between flushes of the rows the `clickhouse` callback buffers. Default `1.0`
+| CLICKHOUSE_MAX_RETRIES | Consecutive failed inserts before the `clickhouse` callback drops the batch it is retrying. Default `3` <SinceVersion v="1.105.0" />
+| CLICKHOUSE_URL | ClickHouse HTTP endpoint the `clickhouse` callback writes spend logs to, for example `https://<user>:<password>@<host>:8443`. Required for the callback. See [ClickHouse](../observability/clickhouse)
 | CLOUDFLARE_API_BASE | Base URL for Cloudflare Workers AI
 | CLOUDZERO_API_KEY | CloudZero API key for authentication
 | CLOUDZERO_CONNECTION_ID | CloudZero connection ID for data submission
@@ -952,7 +974,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | GALADRIEL_API_BASE | Base URL for Galadriel. Default is https://api.galadriel.com/v1
 | GDC_API_BASE | Base URL for GDC
 | GDC_API_KEY | API key for GDC
-| GIGACHAT_ACCESS_TOKEN | Pre-issued access token for GigaChat, used directly instead of exchanging credentials at `GIGACHAT_AUTH_URL`
+| GIGACHAT_ACCESS_TOKEN | Pre-issued access token for GigaChat which is used directly rather than having the credentials exchanged at `GIGACHAT_AUTH_URL`. A call that brings its own credentials (i.e. an `api_key` on the deployment or in the request which is different from the host's `GIGACHAT_CREDENTIALS`, `GIGACHAT_API_KEY`, `litellm.api_key` and `litellm.gigachat_key`, or its own `gigachat_access_token`) will authenticate using those instead.
 | GIGACHAT_API_BASE | Base URL for GigaChat
 | GIGACHAT_API_KEY | Credentials for GigaChat, read after `GIGACHAT_CREDENTIALS` and exchanged for an access token at `GIGACHAT_AUTH_URL`
 | GIGACHAT_AUTH_URL | OAuth token endpoint used to exchange GigaChat credentials for an access token. Defaults to the GigaChat production auth URL
@@ -1000,6 +1022,8 @@ Size for the total number of waiting requests across deployments and workers. Te
 | OR_API_KEY | API key for OpenRouter, read after `OPENROUTER_API_KEY`
 | OVHCLOUD_API_BASE | Base URL for OVHcloud AI Endpoints
 | PARALLEL_AI_API_BASE | Base URL for the Parallel AI search provider
+| PARETO_API_BASE | Base URL for Pareto Inference. Default is https://api.paretoinference.com/v1 <SinceVersion v="1.117.0" />
+| PARETO_API_KEY | API key for Pareto Inference <SinceVersion v="1.117.0" />
 | PERPLEXITY_API_BASE | Base URL for Perplexity. Default is https://api.perplexity.ai
 | PG_VECTOR_API_BASE | Base URL for a pgvector vector store
 | PG_VECTOR_API_KEY | API key for a pgvector vector store
@@ -1258,7 +1282,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | GCE_METADATA_HOST | <SinceVersion v="1.109.0" /> Host, or host:port with no scheme, of the Google Cloud metadata server that `oidc/google/` secret references get ID tokens from. Google's client libraries read it too. Default is `metadata.google.internal`. [Doc on OIDC in a model's api_key](./model_management#using-oidc-as-a-models-api_key)
 | GCE_METADATA_TIMEOUT | <SinceVersion v="1.109.0" /> Seconds each read from the Google Cloud metadata server waits when a model's `api_key` is an `oidc/google/` secret reference. Google's client libraries read it too. Default is 3, which is also used when the value is not a positive number. [Doc on OIDC in a model's api_key](./model_management#using-oidc-as-a-models-api_key)
 | GOOGLE_SECRET_MANAGER_PROJECT_ID | Project ID for Google Secret Manager
-| GRACEFUL_SHUTDOWN_TIMEOUT | Seconds the proxy waits for in-flight requests to drain on shutdown (SIGTERM or the `/health/drain` preStop hook) before proceeding with teardown. **Default is 30**
+| GRACEFUL_SHUTDOWN_TIMEOUT | Seconds the proxy waits for in-flight requests to drain on shutdown (i.e. on receipt of a SIGTERM, SIGINT (such as one Ctrl-C) or the `/health/drain` preStop hook) before commencing teardown. An MCP tool call that completes within this window will return its result to the client, whilst idle MCP streams will close upon receipt of the signal. **Default is 30**
 | GCS_BATCH_BUCKET_NAME | GCS bucket used by Vertex AI files and batches. Takes precedence over GCS_BUCKET_NAME so batch data can live apart from the logging bucket
 | GCS_BUCKET_NAME | Name of the Google Cloud Storage bucket
 | GCS_MOCK | Enable mock mode for GCS integration testing. When set to true, intercepts GCS API calls and returns mock responses without making actual network calls. Default is false
@@ -1357,6 +1381,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | HIDDENLAYER_CLIENT_SECRET | Client secret for HiddenLayer SaaS authentication
 | HUGGINGFACE_API_BASE | Base URL for Hugging Face API
 | HUGGINGFACE_API_KEY | API key for Hugging Face API
+| HUGGINGFACE_TOKENIZER_LOAD_RETRY_SECONDS | <SinceVersion v="1.109.0" /> Seconds a failed load of a built-in Hugging Face tokenizer (e.g. a Llama tokenizer download) is remembered prior to token counting attempting it again. Counts use tiktoken until then. Between 1 and 86400. Any value outside that range falls back to the default. The default is 60.
 | HUMANLOOP_PROMPT_CACHE_TTL_SECONDS | Time-to-live in seconds for cached prompts in Humanloop. Default is 60
 | IAM_TOKEN_DB_AUTH | Set to `True` to authenticate PostgreSQL on Amazon RDS or Amazon Aurora with a short-lived IAM token. LiteLLM generates and refreshes the token with boto3. This option does not support Google Cloud SQL; use the Cloud SQL Auth Proxy with `--auto-iam-authn` instead. Cannot be combined with `AZURE_POSTGRESQL_AUTH`. Requires `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_USER`, and `DATABASE_NAME`. For ECS task-role setup and restart behavior, see [`--iam_token_db_auth`](./cli#--iam_token_db_auth). |
 | IBM_GUARDRAILS_API_BASE | Base URL for IBM Guardrails API
@@ -1449,6 +1474,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | LITELLM_ENABLE_EXPERIMENTAL_SPEND_RECONCILIATION | <SinceVersion v="1.114.2" /> Set to `true` to enable [Provider Cost Reconciliation](./spend_capture_rate.md), including `GET /spend/capture_rate`, the scheduled `spend_capture_rate_check` job, its Prometheus gauge, and the Usage page tab. Read from the process environment or a hosted secret manager (polled at most once a minute); cannot be toggled from the Admin UI. **Default is false**
 | LITELLM_EVENT_LOOP | <SinceVersion v="1.109.0" /> Event loop the proxy runs on with the default Uvicorn server. `uvloop` is the default on Linux and macOS. Set to `asyncio` to run on the standard library asyncio loop instead, for example to rule out uvloop as the cause of worker crashes. Any other value keeps uvloop, and Windows always uses Uvicorn's own default. `--run_hypercorn` always runs on asyncio, while `--run_gunicorn` and `--run_granian` pick their own loop and ignore this variable. Not available on v1.108.x. [Docs](./server_tuning#event-loop)
 | LITELLM_FAVICON_URL | Custom URL for the LiteLLM UI favicon. When set, overrides the default favicon
+| LITELLM_GATEWAY_URL | <SinceVersion v="1.115.0" /> Base URL the Admin UI shows as the Gateway URL after you create a key, and uses for every endpoint in the agent instructions in that dialog (first in `v1.115.0-rc.1`). Set it when users send requests to a different host than the one that serves the Admin UI, such as a dedicated admin hostname. It takes one URL. When unset, the dialog shows the address the Admin UI uses to reach the proxy
 | LITELLM_GEMINI_DEFAULT_MAX_OUTPUT_TOKENS | <SinceVersion v="1.108.0" /> Output token budget for a Gemini chat completion, text completion or Responses API request, through the proxy or the Python SDK, on Google AI Studio or Vertex AI (Gemini Enterprise Agent Platform), that sends no output limit. On a model that returns a continuation token, such as Gemini 4 Argon, [long outputs](/blog/gemini-4-argon#long-outputs) keep going past Google's per-request cap until it is spent, and on other models it is a plain output limit. Capped at the model's `max_output_tokens` in the cost map, or at the deployment's own `model_info.max_output_tokens` when that is lower. Not applied to a model missing from the cost map or listed there as anything besides a chat model, such as an image model, to a chat model whose cost map entry leaves text out of `supported_output_modalities`, such as a Lyria music model, to a request whose `modalities` asks for anything besides text, to a request whose `extra_body` field holds a snake_case `generation_config`, to a request that resumes with a `continuation_token`, to `/v1/messages`, which requires `max_tokens`, to the native `:generateContent` route on a `gemini/` or `vertex_ai/` model or to Vertex AI batch jobs. Any output limit the request already carries wins, such as its own `max_tokens`, `max_completion_tokens` or `max_output_tokens`, or a deployment's `litellm_params.max_tokens`. Zero, a negative number or a value that is not an integer counts as unset. A value below the model's own per-request limit cuts shorter answers off sooner, and thinking tokens count against it. A large value makes a non-streamed request run as long as the answer, which can pass the client's timeout. It bounds output tokens, not cost, since each continuation request sends the prompt again. Default is unset
 | LITELLM_GLOBAL_MAX_PARALLEL_REQUEST_RETRIES | Maximum retries for parallel requests in LiteLLM
 | LITELLM_GLOBAL_MAX_PARALLEL_REQUEST_RETRY_TIMEOUT | Timeout for retries of parallel requests in LiteLLM
@@ -1488,7 +1514,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | LITELLM_LOCAL_POLICY_TEMPLATES | When set to "true", uses local backup policy templates instead of fetching from GitHub. Policy templates are fetched from https://raw.githubusercontent.com/BerriAI/litellm/main/policy_templates.json by default, with automatic fallback to local backup on failure
 | LITELLM_LOCAL_WHATS_NEW | When set to `True`, uses the What's new launch list bundled with the package only, disabling the remote fetch from GitHub. Default is `False`
 | LITELLM_LOG | Enable detailed logging for LiteLLM
-| LITELLM_MODEL_COST_MAP_URL | URL for fetching model cost map data, either HTTP(S), `s3://bucket/key` (read with the proxy's AWS credentials, see [Keep Model Prices Up to Date](./keep_prices_up_to_date#reading-the-map-from-s3)) or `gs://bucket/object` (read with Google application default credentials, see [Keep Model Prices Up to Date](./keep_prices_up_to_date#reading-the-map-from-google-cloud-storage)). Default is https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json
+| LITELLM_MODEL_COST_MAP_URL | URL to fetch the model cost map data (either HTTP(S), `s3://bucket/key` (read via the proxy's AWS credentials, see [Keep Model Prices Up to Date](./keep_prices_up_to_date#reading-the-map-from-s3)), `gs://bucket/object` (read via Google application default credentials, see [Keep Model Prices Up to Date](./keep_prices_up_to_date#reading-the-map-from-google-cloud-storage)), or `file:///absolute/path.json` <SinceVersion v="1.117.0" /> (read from the proxy's host, only from the process environment, see [Keep Model Prices Up to Date](./keep_prices_up_to_date#reading-the-map-from-a-local-file))). Default is https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json
 | LITELLM_LOGGER_NAME | Name for OTEL logger 
 | LITELLM_METER_NAME | Name for OTEL Meter 
 | LITELLM_OTEL_INTEGRATION_ENABLE_EVENTS | Optionally enable semantic logs (`gen_ai.content.prompt`/`gen_ai.content.completion`, or `gen_ai.client.inference.operation.details` in semconv mode) for OTEL. Default `false`. See [OpenTelemetry](/docs/observability/opentelemetry_integration#configuration-reference)
@@ -1497,6 +1523,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | LITELLM_OTEL_BAGGAGE_METADATA_KEYS | <SinceVersion v="1.88.0" /> Comma-separated allowlist of request-metadata keys promoted onto OTEL v2 spans as `litellm.metadata.<key>`. Default `user_api_key_org_id,user_api_key_user_id,user_api_key_alias,user_api_key_end_user_id,requester_ip_address`. Setting it replaces the default list. Use `requester_metadata.<key>` for a key the caller sends in the request body's `metadata`. Also settable as `baggage_metadata_keys` under `callback_settings.otel` in config.yaml. See [OpenTelemetry v2](/docs/observability/opentelemetry_v2#request-identity-on-every-span).
 | LITELLM_OTEL_BAGGAGE_PROMOTED_KEYS | <SinceVersion v="1.88.0" /> Comma-separated list of identity attributes stamped on every OTEL v2 span in a request. Default `litellm.team.id,litellm.team.alias,litellm.team.metadata,litellm.api_key.hash,gen_ai.request.model,litellm.provider.model`; `litellm.end_user.id` is also accepted. Setting it replaces the default list. Also settable as `baggage_promoted_keys` under `callback_settings.otel` in config.yaml. See [OpenTelemetry v2](/docs/observability/opentelemetry_v2#request-identity-on-every-span).
 | LITELLM_OTEL_BAGGAGE_TEAM_METADATA_KEYS | Comma-separated allowlist of sub-keys of the team's stored metadata promoted onto OTEL v2 spans as one JSON attribute, `litellm.team.metadata`. Empty by default, so none of a team's free-form metadata is sent to your tracing backend until each sub-key is explicitly allowlisted. Also settable as `baggage_team_metadata_keys` under `callback_settings.otel` in config.yaml. See [OpenTelemetry v2](/docs/observability/opentelemetry_v2#team-metadata).
+| LITELLM_OTEL_SERVER_SPAN_METADATA_KEYS | <SinceVersion v="1.117.0" /> Comma-separated `spend_logs_metadata.<key>` entries copied onto the OTEL v2 server span as `litellm.spend_logs_metadata.<key>`, after the guardrails run. Empty by default. Also settable as `server_span_metadata_keys` under `callback_settings.otel` in config.yaml. See [Spend logs metadata on the server span](/docs/observability/opentelemetry_v2#spend-logs-metadata-on-the-server-span). |
 | LITELLM_ENABLE_PYROSCOPE | If true, enables Pyroscope CPU profiling. Profiles are sent to PYROSCOPE_SERVER_ADDRESS. Off by default. See [Pyroscope profiling](/docs/proxy/pyroscope_profiling).
 | LITELLM_ENABLE_TEAM_STALE_ALIAS_BYPASS | When `true`, if a team's legacy `model_aliases` entry maps a public model name to an internal `model_name_<team_id>_<uuid>` deployment, pre-call handling can skip that rewrite when team-scoped sibling deployments exist for the public name—so load balancing / `order` apply across siblings. Default is `false` for backwards compatibility. See [Team-scoped models and legacy aliases](./load_balancing#team-scoped-models-and-legacy-model_aliases). When stale aliases are detected and this flag is off, the proxy may log a one-time warning.
 | PYROSCOPE_APP_NAME | Application name reported to Pyroscope. Required when LITELLM_ENABLE_PYROSCOPE is true. No default.
@@ -1648,7 +1675,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | OTEL_METRIC_EXPORT_INTERVAL | <SinceVersion v="1.114.0" /> How often OpenTelemetry metrics are exported, in milliseconds. Default `5000`. A value that is not a finite number of at least `1000` keeps `5000` and logs a warning. See [OpenTelemetry v2](/docs/observability/opentelemetry_v2#how-often-metrics-are-exported).
 | OTEL_IGNORE_CONTEXT_PROPAGATION | When true, ignore parent span context propagation (inbound `traceparent` headers and any active span) so every LiteLLM trace is its own root. Default `false`
 | OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT | Controls whether prompts and completions are captured in OpenTelemetry traces. Accepts `NO_CONTENT` (default per spec), `SPAN_ONLY`, `EVENT_ONLY`, `SPAN_AND_EVENT`, or the boolean form (`true` maps to `EVENT_ONLY`, `false` to `NO_CONTENT`)
-| OTEL_SEMCONV_STABILITY_OPT_IN | Set to `gen_ai_latest_experimental` to emit spans following the latest [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-spans/). Renames the LLM-call span to `{operation} {model}`, suppresses `raw_gen_ai_request`, adds `gen_ai.provider.name`, and consolidates events. Comma-separable per OTEL spec
+| OTEL_SEMCONV_STABILITY_OPT_IN | Set to `gen_ai_latest_experimental` to emit spans following the latest [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-spans/). Renames the LLM-call span to `{operation} {model}`, suppresses `raw_gen_ai_request`, adds `gen_ai.provider.name`, and consolidates events. With OTel v2, `http` switches the server span to the current [HTTP attribute names](/docs/observability/opentelemetry_v2#http-attribute-names). Comma-separable per OTEL spec
 | USE_OTEL_LITELLM_REQUEST_SPAN | When `true`, the proxy emits a discrete `litellm_request` span per LLM call as a child of the `Received Proxy Server Request` span. Default `false` (changed in v1.81.0); LLM-call attributes are set directly on the proxy root span. See [Why don't I see a `litellm_request` span?](/docs/observability/opentelemetry_integration#why-dont-i-see-a-litellm_request-span)
 | DEBUG_OTEL | When `true`, prints OpenTelemetry exporter and span-creation diagnostics to stderr. Useful when traces aren't reaching your backend. Default `false`
 | PAGERDUTY_API_KEY | API key for PagerDuty Alerting

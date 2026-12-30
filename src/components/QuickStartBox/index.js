@@ -93,9 +93,10 @@ export default function QuickStartBox({variant = 'full', showTitle = true, headi
             type="button"
             className={clsx(styles.copy, copied && styles.copyDone)}
             aria-label={copied ? 'Command copied' : 'Copy command'}
-            onClick={() => {
-              copy(command);
-              track('docs_install_copied', {kind: product, os: product === 'sdk' ? undefined : os, source});
+            onClick={async () => {
+              if (await copy(command)) {
+                track('docs_install_copied', {kind: product, os: product === 'sdk' ? undefined : os, source});
+              }
             }}>
             {copied ? <IconCheck size={14} /> : <IconCopy size={14} />}
             <span className={styles.copyLabel}>{copied ? 'Copied' : 'Copy'}</span>
