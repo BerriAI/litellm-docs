@@ -318,7 +318,7 @@ To change the list later, send the full new list to `PUT /v1/mcp/server` with th
 | Field | Required | Description |
 |-------|----------|-------------|
 | `issuer` | Yes | The exact `iss` value in the token, including any trailing slash. |
-| `jwks_url` | No | Where LiteLLM reads the issuer's public keys. If you leave it out, LiteLLM uses the `jwks_url` of the same issuer in `litellm_jwtauth.issuers`, then the issuer's OpenID Connect discovery document. An issuer that isn't an HTTP or HTTPS URL needs a `jwks_url`. |
+| `jwks_url` | No | Where LiteLLM reads the issuer's public keys. If you leave it out, LiteLLM uses the `jwks_url` of the same issuer in `litellm_jwtauth.issuers`, then the issuer's OpenID Connect discovery document. It doesn't use `JWT_PUBLIC_KEY_URL`, because that can hold keys from several issuers. An issuer that isn't an HTTP or HTTPS URL needs a `jwks_url`. |
 
 Listing an issuer here doesn't let its users sign in to LiteLLM. If you set `litellm_jwtauth.custom_validate`, it also runs on these tokens.
 
