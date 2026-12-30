@@ -593,6 +593,12 @@
       "chat"
     ]
   },
+  "providers/iteracompute": {
+    "prefix": "iteracompute",
+    "capabilities": [
+      "chat"
+    ]
+  },
   "providers/jina_ai": {
     "prefix": "jina_ai",
     "capabilities": [
