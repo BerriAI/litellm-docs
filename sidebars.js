@@ -1939,6 +1939,7 @@ const sidebars = {
         "projects/PROMPTMETHEUS",
         "projects/Softgen",
         "projects/GPTLocalhost",
+        "projects/CocoIndex",
       ],
     },
     {
