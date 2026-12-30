@@ -80,7 +80,7 @@ Changes from [`v1.115.0`](/release_notes/v1.115.0/v1-115-0) that need action whe
 
 **`/v1/messages` now returns the provider's 400 when a thinking block belongs to a different conversation.** LiteLLM used to strip every thinking block, retry, and answer 200. Claude Code handles this 400 by dropping its stale thinking, but other clients that resend thinking from another conversation need to drop it themselves or send `thinking.block_binding.prefix_mismatch_behavior: "drop_block"`, which keeps the 200. See [PR #59824](https://github.com/BerriAI/litellm/pull/59824).
 
-**Azure deployments of GPT-4.1 and GPT-4.1 mini, and of GPT-4o under the name `azure/gpt-4o`, named directly or through `base_model`, now forward `service_tier` to Azure.** A request with `service_tier: "flex"` and `drop_params: true` used to run on the default tier and now gets Azure's 400 on a deployment without flex, and `"priority"` on GPT-4.1 and GPT-4.1 mini now bills at priority rates. Set `additional_drop_params: ["service_tier"]` on the deployment to keep dropping it, since `model_info.supports_service_tier: false` is ignored on a deployment that sets `base_model`. See [PR #59165](https://github.com/BerriAI/litellm/pull/59165).
+**Azure deployments of GPT-4.1 and GPT-4.1 mini, and of GPT-4o under the name `gpt-4o` or `azure/gpt-4o`, named directly or through `base_model`, now forward `service_tier` to Azure.** A `base_model` under `azure/us-gov/` still drops it. A request with `service_tier: "flex"` and `drop_params: true` used to run on the default tier and now gets Azure's 400 on a deployment without flex, and `"priority"` on GPT-4.1 and GPT-4.1 mini now bills at priority rates. Set `additional_drop_params: ["service_tier"]` on the deployment to keep dropping it, since `model_info.supports_service_tier: false` is ignored on a deployment that sets `base_model`. See [PR #59165](https://github.com/BerriAI/litellm/pull/59165).
 
 **Embedding calls on `openai_like/`, LM Studio, llamafile, Databricks, and JSON-configured providers now send `extra_body` fields such as `dimensions`, `normalized`, or `instruct` to the provider.** The same call can return a different vector, so vectors stored before the upgrade stop matching new ones. Re-embed the stored vectors, or remove those fields to keep the old output. See [PR #59746](https://github.com/BerriAI/litellm/pull/59746).
 
@@ -100,7 +100,7 @@ Changes from [`v1.115.0`](/release_notes/v1.115.0/v1-115-0) that need action whe
 
 **With `alerting: ["email"]`, key-created emails now include the usable key.** That covers the Admin UI's new email switch, API calls with `send_invite_email: true`, and bulk key creation. Set `EMAIL_INCLUDE_API_KEY=false` before you upgrade to keep keys out of email. See [PR #58887](https://github.com/BerriAI/litellm/pull/58887).
 
-**Streamed `/v1/responses` `reasoning_text` content parts now carry the reasoning in `text` instead of `reasoning`.** Clients that read the `reasoning` key on those parts must read `text`. See [PR #59201](https://github.com/BerriAI/litellm/pull/59201).
+**Streamed `/v1/responses` `reasoning_text` content parts now carry the reasoning only in `text`, with no `reasoning` key.** Clients that read the `reasoning` key on those parts must read `text`. See [PR #59201](https://github.com/BerriAI/litellm/pull/59201).
 
 **`POST /organization/new` now returns a 400 for a `budget_duration` it cannot read, such as `""`.** Send `null` or leave the field out to mean no duration. See [PR #58863](https://github.com/BerriAI/litellm/pull/58863).
 
