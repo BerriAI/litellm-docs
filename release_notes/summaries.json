@@ -12,6 +12,18 @@
   },
   {
     "folders": [
+      "v1.116.0"
+    ],
+    "title": "LiteLLM v1.116.0 adds Claude on Google Cloud and fixes pip Admin UI",
+    "points": [
+      "Claude on Google Cloud is a new provider, and Anthropic deployments accept Claude subscription OAuth credentials with account failover.",
+      "Multi-step Claude tool calls stop returning 400 `Invalid signature in thinking block`, and `claude-opus-5-6` and `claude-sonnet-5-6` have prices.",
+      "The proxy can rotate `LITELLM_SALT_KEY` at boot and keep stored credentials, and `/ui` works again on pip installs.",
+      "Before you upgrade, set `custom_pricing_overrides_provider_returned_cost: true` to keep custom prices when the provider returns a cost."
+    ]
+  },
+  {
+    "folders": [
       "v1.115.1"
     ],
     "title": "LiteLLM v1.115.1 fixes Claude tool calls and the pip Admin UI",
@@ -41,18 +53,6 @@
       "Guardrails stop returning 400 for Claude Code requests on `/v1/messages`, and image edits with a pre-call guardrail hold one copy of each image in memory.",
       "Before you upgrade with both the spend-log collector sidecar and built-in PgBouncer on, make sure `DATABASE_URL` has a password.",
       "Pass-through requests that were missing from spend logs with stored prompts on are recorded and counted in key spend again."
-    ]
-  },
-  {
-    "folders": [
-      "v1.116.0rc1"
-    ],
-    "title": "LiteLLM v1.116.0rc1 adds Claude on Google Cloud and fixes pip Admin UI",
-    "points": [
-      "Claude on Google Cloud is a new provider, and Anthropic deployments accept Claude subscription OAuth credentials with account failover.",
-      "The proxy can rotate `LITELLM_SALT_KEY` at boot and keep stored credentials.",
-      "`/ui` works again on pip installs, which returned 404 since v1.114.0.",
-      "Before you upgrade, set `custom_pricing_overrides_provider_returned_cost: true` to keep custom prices when the provider returns a cost."
     ]
   },
   {
