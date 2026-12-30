@@ -107,7 +107,7 @@ A run prunes these tables, each on the cutoff implied by its retention setting:
 
 Turning this setting on permanently deletes all per-day usage data older than the retention period for users, teams, organizations, agents, customer members and the proxy-wide global total. There is no dry run and no undo, and a value set through `/config/update` starts deleting on the next cleanup run without a restart. Export older usage first if you have to keep it.
 
-The period uses the same units as the other retention settings, where `m` means minutes and `mo` means months, so `6m` is six minutes and not six months. A period shorter than a day deletes every day before today.
+Use `6mo` for six months and `6m` for six minutes. Check the spelling before you save. The parser can ignore trailing characters, so it reads `1m0` (with a zero) as one minute. A one-minute period can delete every day before today.
 
 :::
 
