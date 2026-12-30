@@ -1,6 +1,6 @@
 ---
-title: "LiteLLM v1.116.0 adds Claude on Google Cloud and fixes pip Admin UI"
-description: "Adds Claude on Google Cloud, Claude subscription OAuth with account failover and salt key rotation at boot, and restores the Admin UI on pip installs."
+title: "LiteLLM v1.116.0 adds Claude on Google Cloud and Claude subscription OAuth"
+description: "Adds Claude on Google Cloud, Claude subscription OAuth with account failover, salt key rotation at boot, beta agent memory and OTLP metrics push."
 slug: "v1-116-0"
 date: 2026-12-29T23:56:17
 authors:
@@ -75,8 +75,8 @@ Every change in [`v1.115.1`](/release_notes/v1.115.1/v1-115-1) is also in `v1.11
 - **Anthropic**: added pricing and limits for `claude-opus-5-6` and `claude-sonnet-5-6` on the Anthropic API - [PR #60229](https://github.com/BerriAI/litellm/pull/60229)
 - **Anthropic**: fixed 400 `Invalid signature in thinking block` when Claude thinks again after text, then calls a tool - [PR #60994](https://github.com/BerriAI/litellm/pull/60994), [PR #61090](https://github.com/BerriAI/litellm/pull/61090), [PR #61320](https://github.com/BerriAI/litellm/pull/61320)
 - **Deployment**: added `LITELLM_SALT_KEY` rotation at boot with `LITELLM_MIGRATE_FROM_SALT_KEY`, keeping stored credentials - [PR #58756](https://github.com/BerriAI/litellm/pull/58756)
-- **Deployment**: fixed `/ui` returning 404 on pip installs because PyPI wheels shipped without the Admin UI, broken since v1.114.0 - [PR #60755](https://github.com/BerriAI/litellm/pull/60755)
 - **Agents**: added beta memory with content search and native MCP tools alongside `/v1/memory` - [PR #59860](https://github.com/BerriAI/litellm/pull/59860), [PR #60050](https://github.com/BerriAI/litellm/pull/60050)
+- **Other**: added threaded comments on artifacts in the reader, which agents can read, address, and resolve - [PR #59871](https://github.com/BerriAI/litellm/pull/59871), [PR #60049](https://github.com/BerriAI/litellm/pull/60049)
 - **Logging and observability**: added pushing operational proxy metrics over OTLP as an alternative to multi-worker Prometheus scraping - [PR #57416](https://github.com/BerriAI/litellm/pull/57416)
 - **Guardrails**: added an option to refuse proxy startup when a configured guardrail fails to initialize - [PR #56623](https://github.com/BerriAI/litellm/pull/56623)
 - **Messages API**: fixed forced web search on `/v1/messages` repeating until the loop cap and billing about 3x input tokens - [PR #58672](https://github.com/BerriAI/litellm/pull/58672)

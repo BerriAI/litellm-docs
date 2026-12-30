@@ -14,11 +14,11 @@
     "folders": [
       "v1.116.0"
     ],
-    "title": "LiteLLM v1.116.0 adds Claude on Google Cloud and fixes pip Admin UI",
+    "title": "LiteLLM v1.116.0 adds Claude on Google Cloud and Claude subscription OAuth",
     "points": [
       "Claude on Google Cloud is a new provider, and Anthropic deployments accept Claude subscription OAuth credentials with account failover.",
       "Multi-step Claude tool calls stop returning 400 `Invalid signature in thinking block`, and `claude-opus-5-6` and `claude-sonnet-5-6` have prices.",
-      "The proxy can rotate `LITELLM_SALT_KEY` at boot and keep stored credentials, and `/ui` works again on pip installs.",
+      "The proxy can rotate `LITELLM_SALT_KEY` at boot and keep stored credentials, and it can push its metrics over OTLP.",
       "Before you upgrade, set `custom_pricing_overrides_provider_returned_cost: true` to keep custom prices when the provider returns a cost."
     ]
   },
