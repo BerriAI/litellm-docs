@@ -62,6 +62,8 @@ Changes from [`v1.115.0`](/release_notes/v1.115.0/v1-115-0) that need action whe
 
 **The Terraform `litellm_team` resource keeps a limit on the proxy when you remove it from your config.** Clear a limit with `clear_fields`. Limits set to `0` used to be dropped and are now sent, so remove any `0` limit you do not want enforced. See [PR #58581](https://github.com/BerriAI/litellm/pull/58581).
 
+**Deployments that set `litellm_settings.public_mcp_hub_strict_whitelist: false` no longer list unpublished MCP servers on the public MCP hub.** The setting is removed, so `GET /public/mcp_hub` and the AI Hub's MCP Hub tab list a server with `available_on_public_internet: true` only when its server ID is in `litellm_settings.public_mcp_servers`. To keep a server listed, add its server ID to `public_mcp_servers` in your config and restart the proxy, or, when your config does not set that list, publish the server in the Admin UI under **AI Hub** > **MCP Hub** > **Manage MCP Hub Visibility**. Tool access by client IP is not affected. See [PR #58719](https://github.com/BerriAI/litellm/pull/58719).
+
 :::
 
 If you upgrade from a release before `v1.115.0`, also read the [v1.115.0 breaking changes](/release_notes/v1.115.0/v1-115-0).
