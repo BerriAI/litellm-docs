@@ -770,6 +770,12 @@
       "chat"
     ]
   },
+  "providers/qubrid": {
+    "prefix": "qubrid",
+    "capabilities": [
+      "chat"
+    ]
+  },
   "providers/qwencloud": {
     "prefix": "qwencloud",
     "capabilities": [
