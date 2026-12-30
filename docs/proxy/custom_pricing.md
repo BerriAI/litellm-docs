@@ -132,9 +132,9 @@ Set both sides whenever you set one.
 
 ### Service tiers on a priced deployment
 
-A price on the deployment covers the provider's default service tier. When a deployment sets `input_cost_per_token` and `output_cost_per_token` and no tier prices, a response the provider served at `flex` or `priority` bills at the cost map's rate for that tier, not at the deployment's price. This also holds for any other tier the cost map row prices, such as `ultrafast` (from code). It holds on `/v1/chat/completions` and on `/v1/responses`.
+A price on the deployment covers the provider's default service tier <SinceVersion v="1.105.0" />. When a deployment sets `input_cost_per_token` or `output_cost_per_token` and no prices for a tier, a `flex` or `priority` call bills at the cost map's rates for that tier, not at the deployment's price, including on the side the deployment priced. This also holds for any other tier the cost map row prices, such as `ultrafast`, and a tier the row has no rates for bills at the deployment's price (from code). It holds on `/v1/chat/completions` and on `/v1/responses`, streaming or not. The tier that bills is the one the provider reports in its response, or the one the request sent when the response names none (from code). Before v1.105.0 these calls billed at the deployment's price.
 
-To bill your own price for a tier, set `input_cost_per_token_<tier>` and `output_cost_per_token_<tier>` on the deployment. A tier rate the deployment leaves unset still comes from the cost map, so a deployment that sets only `input_cost_per_token_priority` bills priority output at the cost map's priority output rate (from code). Set both sides for each tier you price.
+Each rate of a tier is priced on its own. A tier rate the deployment leaves unset comes from the cost map row, and that covers the tier's cache read and cache write rates and its long-context rates as well as input and output. To bill your own price for a tier, set the tier's form of every rate you price, such as `input_cost_per_token_<tier>`, `output_cost_per_token_<tier>`, `cache_read_input_token_cost_<tier>`, `cache_creation_input_token_cost_<tier>`, and the `_above_272k_tokens_<tier>` form of each when the model has long-context rates. The model's row in the model cost map lists every rate a tier has. A deployment that sets only `input_cost_per_token_priority` bills priority output at the cost map's priority output rate.
 
 ```yaml keep-model-ids
 model_list:
@@ -145,7 +145,8 @@ model_list:
     model_info:
       input_cost_per_token: 0.000001
       output_cost_per_token: 0.000004
-      # Without the four lines below, flex and priority responses bill at the cost map's tier rates
+      # Flex and priority input and output bill at the four prices below. Cached and long prompts on those tiers
+      # still bill at the cost map's tier rates unless you price them too
       input_cost_per_token_flex: 0.0000005
       output_cost_per_token_flex: 0.000002
       input_cost_per_token_priority: 0.000002
@@ -166,6 +167,8 @@ The `x-litellm-response-cost` header of a call with 8 input and 5 output tokens 
 | None | $0.000028, the deployment's price | $0.000028, the deployment's price |
 | `flex` | $0.00000165, the cost map's flex rates | $0.000014, the deployment's flex prices |
 | `priority` | $0.0000066, the cost map's priority rates | $0.000056, the deployment's priority prices |
+
+With the four tier prices above and nothing else, a `priority` call whose 4,093-token prompt hit the cache billed its 4,090 cached tokens at the cost map's priority cache read rate of $0.02 per million, and a `flex` call with a 450,013-token prompt billed at the cost map's long-context flex rates.
 
 ### base_model and pricing_provider
 
