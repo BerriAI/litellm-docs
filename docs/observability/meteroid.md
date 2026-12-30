@@ -123,10 +123,10 @@ litellm_settings:
 | `api_key` | `METEROID_API_KEY` | required | The Meteroid API key. The proxy refuses to start without it |
 | `api_base` | `METEROID_API_BASE` | `https://api.meteroid.com` | Meteroid's REST API |
 | `event_code` | `METEROID_EVENT_CODE` | `llm_tokens` | Event code of the token events. If you change it, your Meteroid metric must read the same code, or tokens are not billed |
-| `customer_from` | `METEROID_CUSTOMER_FROM` | `customer_org_alias,team_id` | Ordered identity sources for the customer, see below. The variable is comma separated, the param a list |
+| `customer_from` | `METEROID_CUSTOMER_FROM` | `customer_org_alias,team_id` | Ordered identity sources for the customer, see below. The variable is comma separated, the param a list. An unknown source stops the proxy at startup |
 | `batch_size` | `METEROID_BATCH_SIZE` | `100` | Calls per request, at most 100. A full batch is sent at once |
 | `flush_interval` | `METEROID_FLUSH_INTERVAL` | `5` | Seconds between flushes of a partial batch |
-| `access_check` | `METEROID_ACCESS_CHECK` | `off` | What to check before each call: `off`, `balance`, `balance:<currency>` or `feature:<feature code>`. Any other value stops the proxy at startup. See [Refusing calls](#refusing-calls) |
+| `access_check` | `METEROID_ACCESS_CHECK` | `off` | What to check before each call: `off`, `balance`, `balance:<currency>` or `feature:<feature code>`. Any other value stops the proxy at startup. Proxy only. See [Refusing calls](#refusing-calls) |
 | `access_timeout` | `METEROID_ACCESS_TIMEOUT` | `1` | Seconds to wait for Meteroid's answer |
 | `access_fail_open` | `METEROID_ACCESS_FAIL_OPEN` | `false` | Whether calls go through while Meteroid cannot answer. Off, they are refused |
 
@@ -151,7 +151,7 @@ Cache reads and writes, audio, image and video tokens are taken out of `input`, 
 | `cost_reported`, `cost_currency` | LiteLLM's computed cost of the call in USD, as plain decimal text, on the first event of the call only |
 | `payer` | `metadata.payer` of the request, when set. Any caller can set it, so it labels the call and never decides who is billed |
 
-A call LiteLLM answers from its own cache is not billed: the provider charged nothing for it. Nor is reading back a stored response, whose create was billed. While Meteroid can't take calls, such as with its AI module off, they wait in the queue and LiteLLM logs one warning until they go through. A batch Meteroid refuses with another `4xx` is dropped and logged. Calls Meteroid rejects one by one, such as one naming an unknown customer, are logged with Meteroid's reason, and the rest of the batch is kept. The queue holds 50,000 calls and drops the oldest unsent ones beyond that, never the batch being sent. Calls sent with `no-log` are billed too: only their logging is skipped. A caller's `x-litellm-disable-callbacks` header can't turn billing off, while a key's disabled callbacks can. Calls made with the synchronous SDK never wait on Meteroid: their usage is batched and sent from a background thread, and what is still queued when the process exits is sent then.
+A call LiteLLM answers from its own cache is not billed: the provider charged nothing for it. Nor is reading back a stored response, whose create was billed. On a proxy without a database, each read of a finished background response is billed, so reading it twice bills it twice. While Meteroid can't take calls, such as with its AI module off, they wait in the queue and LiteLLM logs one warning until they go through. A batch Meteroid refuses with another `4xx` is dropped and logged. Calls Meteroid rejects one by one, such as one naming an unknown customer, are logged with Meteroid's reason, and the rest of the batch is kept. The queue holds 50,000 calls and drops the oldest unsent ones beyond that, never the batch being sent. Calls sent with `no-log` are billed too: only their logging is skipped. A caller's `x-litellm-disable-callbacks` header can't turn billing off, while a key's disabled callbacks can. Calls made with the synchronous SDK never wait on Meteroid: their usage is batched and sent from a background thread, and what is still queued when the process exits is sent then.
 
 ## Customer resolution
 
@@ -170,7 +170,7 @@ By default, the customer is the customer organization, else the key's team id. A
 
 ## Refusing calls
 
-LiteLLM can ask Meteroid before each call whether the customer may make it, and refuse the call when not. Pick what to check with `METEROID_ACCESS_CHECK`:
+The LiteLLM proxy can ask Meteroid before each call whether the customer may make it, and refuse the call when not. The check runs in the proxy only: calls made with the SDK are billed but not checked. Pick what to check with `METEROID_ACCESS_CHECK`:
 
 | You bill | Set | A call is refused when |
 |----------|-----|------------------------|
@@ -197,7 +197,7 @@ The customer is found the same way as for billing. Customer metadata written in 
 | Unknown customer (or feature) | `403` | `Meteroid: no customer acme` |
 | No answer in time, an error, or Meteroid can't decide | `503` | `Meteroid: the access of acme could not be checked`, or goes through with `METEROID_ACCESS_FAIL_OPEN=true` |
 
-With a check on, every call must name a customer. The master key belongs to no team, so its calls are refused unless they name a customer organization: test with a team's key.
+Managing batches and files, and reading stored responses, spend nothing and are never refused, so a customer out of credit can still cancel a running batch. With a check on, every other call must name a customer. The master key belongs to no team, so its calls are refused unless they name a customer organization: test with a team's key.
 
 Used-up credit and limits are answered as [LiteLLM's own budgets](../proxy/error_reference.md) are, with `budget_exceeded_status_code` if you set it. Each answer is reused for one second per customer, except one Meteroid marks as close to the limit. Usage reaches Meteroid within seconds, so a burst of calls, or one long call, can go slightly past zero or past the limit.
 
