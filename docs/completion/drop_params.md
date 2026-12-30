@@ -151,6 +151,19 @@ response = litellm.completion(
 
 **additional_drop_params**: List or null - Is a list of openai params you want to drop when making a call to the model.
 
+`additional_drop_params` takes a list of parameter names. A request that sends anything else, such as a single string, a number, or a list with a non-string entry, is answered with a `400` whose `param` is `additional_drop_params` <SinceVersion v="1.118.0" />:
+
+```json
+{
+  "error": {
+    "message": "litellm.BadRequestError: additional_drop_params must be a list of parameter names, such as [\"temperature\"].",
+    "type": "invalid_request_error",
+    "param": "additional_drop_params",
+    "code": "400"
+  }
+}
+```
+
 ### Nested Field Removal
 
 Drop nested fields within complex objects using JSONPath-like notation:
