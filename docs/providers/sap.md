@@ -353,6 +353,22 @@ environment_variables:
   AICORE_RESOURCE_GROUP: "default"
 ```
 
+### Using a Different Service Key per Model
+
+To run a model on its own SAP account, set `api_key` on it to a full service key JSON. Chat models use that key instead of the proxy's `AICORE_SERVICE_KEY`, and so do embedding models <SinceVersion v="1.118.0" />:
+
+```yaml showLineNumbers title="config.yaml"
+model_list:
+  - model_name: team-a-embedding
+    litellm_params:
+      model: sap/text-embedding-3-small
+      api_key: os.environ/TEAM_A_SAP_SERVICE_KEY
+```
+
+Add a top-level `resource_group` to the key JSON to choose its resource group. Without one, the model uses the proxy's `AICORE_RESOURCE_GROUP`.
+
+A key can point at certificate files on the proxy's disk with `cert_file_path` and `key_file_path`. Only a proxy admin can save such a key on a model, credential or vector store, and a request that sends one is refused <SinceVersion v="1.118.0" />. Put the PEM text in the key's `certificate` and `key` fields instead.
+
 ### Starting the Proxy
 
 ```bash showLineNumbers title="Start Proxy"
