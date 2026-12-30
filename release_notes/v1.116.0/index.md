@@ -71,10 +71,10 @@ Every change in [`v1.115.1`](/release_notes/v1.115.1/v1-115-1) is also in `v1.11
 ## Key Highlights
 
 - **Other providers**: added a provider for Anthropic-managed Claude on Google Cloud (`claude.googleapis.com`) - [PR #57694](https://github.com/BerriAI/litellm/pull/57694)
-- **Anthropic**: added Claude subscription OAuth credentials for Anthropic deployments, with account failover - [PR #59837](https://github.com/BerriAI/litellm/pull/59837), [PR #59895](https://github.com/BerriAI/litellm/pull/59895)
+- **Anthropic**: added Claude subscription OAuth credentials for Anthropic deployments, with account failover. Use the official Claude Code client, since plain HTTP requests got a 429 in testing - [PR #59837](https://github.com/BerriAI/litellm/pull/59837), [PR #59895](https://github.com/BerriAI/litellm/pull/59895)
 - **Anthropic**: added pricing and limits for `claude-opus-5-6` and `claude-sonnet-5-6` on the Anthropic API - [PR #60229](https://github.com/BerriAI/litellm/pull/60229)
 - **Anthropic**: fixed 400 `Invalid signature in thinking block` when Claude thinks again after text, then calls a tool - [PR #60994](https://github.com/BerriAI/litellm/pull/60994), [PR #61090](https://github.com/BerriAI/litellm/pull/61090), [PR #61320](https://github.com/BerriAI/litellm/pull/61320)
-- **Deployment**: added `LITELLM_SALT_KEY` rotation at boot with `LITELLM_MIGRATE_FROM_SALT_KEY`, keeping stored credentials - [PR #58756](https://github.com/BerriAI/litellm/pull/58756)
+- **Deployment**: added `LITELLM_SALT_KEY` rotation at boot with `LITELLM_MIGRATE_FROM_SALT_KEY`, keeping stored credentials. [Stop every proxy instance first](/docs/proxy/master_key_rotations#rotating-the-salt-key), since a rolling restart is not supported - [PR #58756](https://github.com/BerriAI/litellm/pull/58756)
 - **Agents**: added beta memory with content search and native MCP tools alongside `/v1/memory` - [PR #59860](https://github.com/BerriAI/litellm/pull/59860), [PR #60050](https://github.com/BerriAI/litellm/pull/60050)
 - **Other**: added threaded comments on artifacts in the reader, which agents can read, address, and resolve - [PR #59871](https://github.com/BerriAI/litellm/pull/59871), [PR #60049](https://github.com/BerriAI/litellm/pull/60049)
 - **Logging and observability**: added pushing operational proxy metrics over OTLP as an alternative to multi-worker Prometheus scraping - [PR #57416](https://github.com/BerriAI/litellm/pull/57416)
