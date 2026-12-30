@@ -468,9 +468,19 @@ LiteLLM automatically tracks costs for Azure Document Intelligence OCR:
 | prebuilt-layout | $10.00 |
 | prebuilt-document | $10.00 |
 
-<SinceVersion v="1.118.0" /> Azure also bills the paid add-on features (`ocrHighResolution`, `formulas`, and `styleFont`) at $6.00 per 1,000 pages for each feature, and Query Fields (`queryFields`) at $10.00 per 1,000 pages. LiteLLM adds them to the logged cost. Each paid add-on counts once per analyzed page, however many times it is listed. Query Fields count only when `features` includes `queryFields`, so a `queryFields` field list on its own adds nothing. They count every analyzed page on `prebuilt-layout`. On every other model, custom models included, they count one page per document Azure extracts, and only when the request also sends a `queryFields` list. `prebuilt-contract` counts none, since Azure does not run Query Fields on it. Microsoft says the US tax models W2, 1098, and 1099 do not run Query Fields either, but LiteLLM still counts them there, so leave `ocr_query_fields_cost_per_page` unset on those deployments. `barcodes`, `languages`, and `keyValuePairs` stay free. The response's `usage_info` shows the counts as `pages_processed_add_on`, which is pages times paid add-ons, so a 2-page call with three add-ons shows 6, and `pages_processed_query_fields`. A count of zero is left out of the response.
+```python showLineNumbers title="View Cost"
+response = litellm.ocr(
+    model="azure_ai/doc-intelligence/prebuilt-layout",
+    document={"type": "document_url", "document_url": "https://..."}
+)
 
-The cost map prices the add-ons on `prebuilt-read` and `prebuilt-layout`, and Query Fields on `prebuilt-layout`. To price another model, or to use your own rates, set them on the deployment, together with `ocr_cost_per_page`, since a deployment that sets only the add-on keys logs its pages at $0. A deployment's own rate replaces the cost map's rate one key at a time, so set `ocr_add_on_cost_per_page` and `ocr_query_fields_cost_per_page` to `0` to stop billing add-ons and Query Fields.
+# Access cost information
+print(f"Cost: ${response._hidden_params.get('response_cost', 0)}")
+```
+
+<SinceVersion v="1.118.0" /> Azure also bills the paid add-on features (`ocrHighResolution`, `formulas`, and `styleFont`) at $6.00 per 1,000 pages for each feature, and Query Fields (`queryFields`) at $10.00 per 1,000 pages. LiteLLM adds them to the logged cost. Each paid add-on counts once per analyzed page, however many times it is listed. Query Fields count only when `features` includes `queryFields`, so a `queryFields` field list on its own adds nothing. They count every analyzed page on `prebuilt-layout`. On every other model, custom models included, they count one page per document Azure extracts, and only when the request also sends a `queryFields` list. `prebuilt-contract` counts none, since Azure does not run Query Fields on it. `barcodes`, `languages`, and `keyValuePairs` stay free. The response's `usage_info` shows the counts as `pages_processed_add_on`, which is pages times paid add-ons, so a 2-page call with three add-ons shows 6, and `pages_processed_query_fields`. The proxy's JSON response leaves out a count of zero, and the SDK reads it as `None`.
+
+The cost map prices the add-ons on `prebuilt-read` and `prebuilt-layout`, and Query Fields on `prebuilt-layout`. To price another model, or to use your own rates, set them on the deployment. On a model the cost map has no page price for, such as `prebuilt-invoice`, set `ocr_cost_per_page` too, since otherwise its pages log at $0. A deployment's own rate replaces the cost map's rate one key at a time, so set `ocr_add_on_cost_per_page` and `ocr_query_fields_cost_per_page` to `0` to stop billing add-ons and Query Fields.
 
 ```yaml showLineNumbers title="config.yaml"
 model_list:
@@ -524,16 +534,6 @@ curl -X POST http://localhost:4000/v1/ocr \
 
 </TabItem>
 </Tabs>
-
-```python showLineNumbers title="View Cost"
-response = litellm.ocr(
-    model="azure_ai/doc-intelligence/prebuilt-layout",
-    document={"type": "document_url", "document_url": "https://..."}
-)
-
-# Access cost information
-print(f"Cost: ${response._hidden_params.get('response_cost', 0)}")
-```
 
 ## Additional Resources
 
