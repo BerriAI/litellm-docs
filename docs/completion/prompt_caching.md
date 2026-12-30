@@ -685,7 +685,10 @@ Use the same Anthropic-style `cache_control` format; LiteLLM automatically trans
 1. Messages with `cache_control` are separated and sent to Google's `cachedContents` API
 2. The cached content ID is then passed as `cachedContent` in the Gemini request body
 3. Works across all three providers: `gemini/` (Google AI Studio), `vertex_ai/`, and `vertex_ai_beta/`
-4. Requires a minimum of **1024 tokens** in the cached content. Below that, caching is silently skipped
+4. A `cache_control` on an image or file block caches its message the same way as one on a text block
+5. Requires a minimum of **1024 tokens** in the cached content. Below that, caching is silently skipped
+
+OpenAI's `prompt_cache_breakpoint` marker works here too on `/chat/completions`. LiteLLM reads `"prompt_cache_breakpoint": {"mode": "explicit"}` on a content block as a `cache_control` on that block, and the marker's `ttl` (`30m` or `12h`, `30m` when it has none) becomes the Gemini cache TTL. A malformed marker returns a 400, or is dropped when `drop_params` is on. A model the cost map lists without `supports_prompt_caching` (Gemma, for example) ignores the marker, and a deployment can set `supports_prompt_caching` in its `model_info` to decide this itself. This needs a LiteLLM version that includes [PR #50705](https://github.com/BerriAI/litellm/pull/50705).
 
 :::warning
 
