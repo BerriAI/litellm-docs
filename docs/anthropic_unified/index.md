@@ -566,7 +566,7 @@ Request body will be in the Anthropic messages API format. **litellm follows the
 - **metadata** (object):  
   Contains additional metadata about the request (e.g., `user_id` as an opaque identifier).
 - **resumption** (object):  
-  Asks Anthropic for a resumable response (e.g. `{"type": "enabled"}`). LiteLLM passes it on and adds the `resumption-2026-10-08` beta header on `anthropic/` deployments. Bedrock, Vertex AI and Azure AI deployments all drop the field so the request just runs as a normal one.
+  Asks Anthropic for a resumable response (e.g. `{"type": "enabled"}`). LiteLLM passes it on and adds the `resumption-2026-10-08` beta on Anthropic, Bedrock InvokeModel, Bedrock Mantle, Vertex AI, and Azure AI deployments (from v1.118.0). Bedrock models the cost map does not mark as resumable, and AWS GovCloud, drop the field so the request runs as a normal one. See [Claude resumable responses](../providers/anthropic_resumable_responses.md).
 - **server_timeout_minutes** (integer):  
   How long Anthropic are going to keep working on the request (e.g. `30`). Forwarded and dropped on the same deployments as `resumption`, with the same beta header.
 - **stop_sequences** (array of strings):  
