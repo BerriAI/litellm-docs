@@ -323,8 +323,8 @@ guardrails:
 
 - Calls now wait at Presidio instead of in the proxy, and that wait counts toward the guardrail's `timeout`. Under a burst, a slow analyzer can time out calls that would have waited in line before, so raise `timeout` or add analyzer capacity when you turn this on.
 - A timed-out scan in `logging_only` mode logs the unmasked text, and a timed-out scan of a streamed response sends the unmasked chunks. Leave the setting off if those must stay masked under load.
-- There is no setting to cap how many calls go out at once.
-- A call whose pooled connection Presidio drops before answering is sent once more on a new connection, so Presidio can receive the same scan twice.
+- Each worker sends up to 100 calls at once for the guardrail's request scans and another 100 for its response scans. Calls past that wait in the proxy, and no setting changes the limit.
+- A call whose connection Presidio closes or resets before answering is sent once more on a new connection, so Presidio can receive the same scan twice and a failing call can take up to twice the `timeout`.
 
 ### Supported Entity Types
 
