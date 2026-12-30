@@ -8,6 +8,8 @@ The master key authenticates admin requests. When `LITELLM_SALT_KEY` is unset, t
 | Master key, salt key configured | [Change the master key and keep the current salt key](#if-you-use-a-salt-key-recommended-setup) |
 | An existing salt key | [Check your version, then rotate the salt key](#rotating-the-salt-key) |
 
+**Plan the maintenance window.** Both boot-time migrations re-encrypt stored values on the primary database before the proxy serves traffic. Total database size alone is a poor estimate of restart time. For example, [v1.110.4 master-key rotation](https://github.com/BerriAI/litellm/blob/v1.110.4/litellm/proxy/db/master_key_migration.py) skips spend logs but reads model credentials and checks metadata on key, user and team rows. Large tables can take time to scan even when few rows need updates. For a large deployment, rehearse on an isolated restore with the same proxy version and comparable database and proxy resources. Time the restart through readiness and a successful request to a database-stored model.
+
 :::warning
 
 If you already use a [salt key](./prod.md#set-the-salt-key), [change the master key in your deployment](#if-you-use-a-salt-key-recommended-setup) and keep the salt key unchanged. Avoid `POST /key/regenerate` with `new_master_key` in this setup. Older releases can re-encrypt credentials with the new master key while the proxy still reads them with the salt key.
