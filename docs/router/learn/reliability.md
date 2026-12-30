@@ -101,7 +101,15 @@ Each fallback list is a list of single-key dicts, each mapping a model group to
 an ordered list of model groups to try, for example
 `fallbacks=[{"gpt-4o": ["claude-sonnet", "gpt-4o-mini"]}]`. A target can also be
 a dict such as `{"model": "gpt-4o-mini", "temperature": 0}`, whose other keys
-override the request's params for that hop. `default_fallbacks=["gpt-4o-mini"]`
+override the request's params for that hop. When that hop runs on a team's own model stored in
+the database (a deployment with `model_info.team_id`, added through the API or
+the UI), the router leaves the dict's credential, endpoint, header, and account
+fields off, among them `litellm_credential_name`, `api_key`, `api_base`,
+`headers`, `extra_headers`, `extra_body`, `organization`, `api_version`, and the
+cloud region and project fields, so the team model runs on its own credentials.
+Other keys, such as `temperature`, still apply, and a team model defined in
+config.yaml gets every key as before. To keep one of those values on a team
+model, set it on the team model itself. <SinceVersion v="1.118.0" /> `default_fallbacks=["gpt-4o-mini"]`
 becomes the catch-all entry `{"*": ["gpt-4o-mini"]}`. The router looks up the
 group being served first and then the group the request asked for, so a fallback
 target's own fallbacks apply on the next hop. The lists come from the router's
