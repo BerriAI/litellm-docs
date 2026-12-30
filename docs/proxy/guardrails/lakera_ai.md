@@ -82,16 +82,16 @@ litellm --config config.yaml --detailed_debug
 <Tabs>
 <TabItem label="Unsuccessful call" value = "not-allowed">
 
-Expect this to fail since since `ishaan@berri.ai` in the request is PII
+Expect this to fail since since `bob@example.com` in the request is PII
 
 ```shell showLineNumbers title="Curl Request"
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-npnwjPQciVRok5yNZgKmFQ" \
+  -H "Authorization: Bearer sk-your-key" \
   -d '{
     "model": "{{openai_small}}",
     "messages": [
-      {"role": "user", "content": "hi my email is ishaan@berri.ai"}
+      {"role": "user", "content": "hi my email is bob@example.com"}
     ],
     "guardrails": ["lakera-guard"]
   }'
@@ -142,7 +142,7 @@ Expected response on failure
 ```shell showLineNumbers title="Curl Request"
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-npnwjPQciVRok5yNZgKmFQ" \
+  -H "Authorization: Bearer sk-your-key" \
   -d '{
     "model": "{{openai_small}}",
     "messages": [
@@ -199,6 +199,10 @@ guardrails:
 Unlike most other guardrails that run via a direct hook on the raw request, Lakera v2 honors both skip flags directly; most direct-hook guardrails do not. See [Where the skip flags apply](./quick_start#where-the-skip-flags-apply) for the full picture across guardrails.
 
 With `on_flagged` set to `"mask"`, `"monitor"` or `"inject_system_message"`, a PII-only flag is masked in place. Masking in place preserves both skip flags and every other field on a message (a tool message's `tool_call_id`, an assistant message's `tool_calls`, `name`, `cache_control`, and so on): only the message's own `content` is rewritten, and a message excluded by either skip flag is left completely untouched at its original position rather than being dropped. Lakera v2 still degrades to blocking, rather than masking, in two narrower cases where a redacted result can't be safely written back: when a message carries non-string (multimodal) content, or when the request combines chat completions `messages` with a Responses API `input` field or carries a Responses API `instructions` field, since there's no single field masking can safely target there.
+
+## When Lakera returns an error
+
+<SinceVersion v="1.117.0" /> When Lakera answers with an HTTP error, for example for a rejected API key or an unknown project, the request fails with a message in the form `Guardrail '<guardrail_name>' failed: Lakera returned <status>: <Lakera's response body>`. The proxy keeps the status for `408`, `409`, `429`, and `5xx` errors, so clients can retry them, and returns `400` for every other one. Earlier versions passed Lakera's own status through, so a wrong Lakera key looked like a `401` for the LiteLLM key.
 
 ## Advisory mode
 

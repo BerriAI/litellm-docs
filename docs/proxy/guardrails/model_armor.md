@@ -94,7 +94,9 @@ guardrails:
 
 For successful Chat Completions, Responses, and Messages calls through the proxy, this mode scans logged request and response text. It records `success`, `guardrail_flagged`, or `guardrail_failed_to_respond` in `guardrail_information`. Inspect the verdict in Request Logs or the Guardrails Monitor Logs tab. Findings and Model Armor errors do not block the request or change the client response. For streaming requests, LiteLLM forwards chunks without waiting for the completed response scan.
 
-This mode has no input-only or output-only selection. Tool-call arguments and inline documents are not scanned. Use `pre_call` or `during_call` for [document and file scanning](#document-and-file-scanning).
+`logging_only` sends Model Armor the same content that `pre_call` and `post_call` send for the same request, so the verdicts match what enforcement would give. The prompt scan covers the latest user message, so a flagged older turn does not flag every later request in the conversation, and a prompt whose latest message is a tool result gets no prompt verdict. The response scan covers the reply text together with its tool calls, so a reply that is only a tool call is scanned too. A guardrail with `scan_only_tool_results` keeps scanning the logged text only.
+
+This mode has no input-only or output-only selection. Inline documents are not scanned. Use `pre_call` or `during_call` for [document and file scanning](#document-and-file-scanning).
 
 ### 2. Start LiteLLM Gateway 
 

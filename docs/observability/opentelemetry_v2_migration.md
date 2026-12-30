@@ -30,6 +30,10 @@ None of the differences are silent; each one is something you can search for in 
 
 The v1 logger creates the root span itself and names it `Received Proxy Server Request`. v2 lets the FastAPI instrumentation own the root span, which names it after the route, for example `POST /v1/chat/completions`, and stamps `http.route` on it. Any saved query or alert that filters on the literal `Received Proxy Server Request` needs to move to the route name or to `http.route`.
 
+### The HTTP attribute names on the root span
+
+v1 puts `http.request.method`, `http.response.status_code` and `url.path` on the root span. By default v2 sends the older names `http.method`, `http.status_code` and `http.target` instead, and `LITELLM_OTEL_LEGACY_COMPAT` does not change that. An alert that reads `http.response.status_code` stops matching without an error. To keep the v1 names, set `OTEL_SEMCONV_STABILITY_OPT_IN=http` when you turn v2 on. See [HTTP attribute names on the server span](./opentelemetry_v2#http-attribute-names).
+
 ### The guardrail span moves
 
 In v1 a guardrail span is a child of the `litellm_request` span. In v2 it is a sibling of the LLM-call span, directly under the request root, because a pre-call guardrail runs before the LLM call exists. A query that finds guardrail spans by walking down from the inference span should repoint to the request root.

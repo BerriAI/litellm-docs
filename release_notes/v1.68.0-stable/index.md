@@ -135,7 +135,7 @@ export LITELLM_RATE_LIMIT_ACCURACY=true
     - [gpt-4o-mini-tts](../../docs/providers/openai/text_to_speech) input cost tracking - [PR](https://github.com/BerriAI/litellm/pull/10462)
 - **[Fireworks AI](../../docs/providers/fireworks_ai)** - pricing updates - new `0-4b` model pricing tier + llama4 model pricing
 - **[Budgets](../../docs/proxy/budgets)**
-    - [Budget resets](../../docs/proxy/budget_reset_and_tz) now happen as start of day/week/month - [PR](https://github.com/BerriAI/litellm/pull/10333)
+    - [Budget resets](../../docs/proxy/budget_reset_and_tz#reset-budgets) now happen as start of day/week/month - [PR](https://github.com/BerriAI/litellm/pull/10333)
     - Trigger [Soft Budget Alerts](../../docs/proxy/alerting#soft-budget-alerts-for-virtual-keys) When Key Crosses Threshold - [PR](https://github.com/BerriAI/litellm/pull/10491)
 - **[Token Counting](../../docs/completion/token_usage#3-token_counter)**
     - Rewrite of token_counter() function to handle to prevent undercounting tokens - [PR](https://github.com/BerriAI/litellm/pull/10409)

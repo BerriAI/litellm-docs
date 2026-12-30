@@ -12,7 +12,7 @@ An eval runs your agent against a fixed dataset. Use the same cases to compare t
 
 ## Run an eval against an agent endpoint
 
-Start with a saved [dataset](./datasets.md) and a deployed agent that the Lens service can reach. Open Lens from your [connected LiteLLM dashboard](./deployment/litellm.md) or at its own URL. Sign in as a Lens admin and configure a judge under **Settings > Models & analysis**
+Start with a saved [dataset](./datasets.md) and a deployed agent that the Lens service can reach. Open Lens from your [connected LiteLLM dashboard](./deployment/litellm.md) or at its own URL. Sign in as a Lens admin and make an analysis model available under **Settings > Models & analysis**. The LLM judge uses it. Evals run only while **Settings > Background analysis > Run analysis for** is set to **Agent development only** or **Both experiences**. See [Background analysis](./index.md#background-analysis)
 
 If **Evals** has no **Register agent endpoint** button, check that you're in a writable workspace as an admin and that your Lens service includes [endpoint registration](https://github.com/BerriAI/lens/pull/258). It was added after Lens 0.8.0
 
@@ -75,7 +75,7 @@ Lens grades the HTTP reply even when the agent sends no traces. If the agent alr
 
 For an eval you run in your project or CI, you need a [dataset](./datasets.md), permission to create evals, and an agent you can run in your own environment. An LLM judge also needs a model configured in **Settings > Models & analysis**. Deterministic scorers do not need a judge
 
-Open **Evals > New eval**. If you see the dataset and endpoint picker, choose **Advanced setup**. Name the eval, choose the agent and dataset revision, then select **Scorers** and **Pass criteria**. Choose **Create eval**
+Open **Evals > New eval**. If you see the dataset and endpoint picker, choose **Advanced setup**. Name the eval, choose the dataset and agent, then select **Scorers** and **Pass criteria**. Choose **Create eval**. The eval uses the dataset's latest revision each time it runs
 
 Saving the definition does not run your agent. The **No runs yet** screen provides a Python test for this eval and a **Connect GitHub** option for CI
 

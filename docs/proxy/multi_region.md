@@ -71,7 +71,7 @@ This shared-database design works with the open source proxy. The [Global Contro
 
 Use the same release and configuration source across regions. Set network endpoints and provider access for each region. Store shared secrets in your secret manager and provide them to each regional deployment.
 
-Configure each region's Redis for its local replicas, including `router_settings` and any Redis-backed cache settings. See the [production Redis configuration](./prod.md#redis).
+Configure each region's Redis for its local replicas with [`general_settings.coordination_redis`](./coordination_redis.md), or set `REDIS_HOST`, `REDIS_PORT`, and `REDIS_PASSWORD` per region; the proxy builds the coordination Redis client from those variables when no explicit block is present. Point `router_settings` and any Redis-backed cache settings at the regional Redis too. See the [production Redis configuration](./prod.md#redis).
 
 :::important Regional limits
 

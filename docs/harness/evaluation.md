@@ -4,13 +4,11 @@ sidebar_label: Evaluate agents
 description: Use litellm.agent_eval() to compare agent harnesses and models on repeatable tasks and score their success, cost, and time.
 ---
 
+import SinceVersion from '@site/src/components/SinceVersion';
+
 # Evaluate agents with `litellm.agent_eval()`
 
-{/* keep-version-note */}
-
-:::info Unreleased API preview
-`agent_eval()` and `aagent_eval()` are not available in a published LiteLLM release yet. The examples below preview the API. This guide needs a verified release version and installation instructions before publication.
-:::
+<SinceVersion v="1.112.0" />
 
 Compare agent harnesses and models on your own tasks with `litellm.agent_eval()`. Define the work and its success check in an `EvalTask`, then choose a harness and model with an `EvalTarget`. Compare pass rate, cost and duration in the scorecard.
 

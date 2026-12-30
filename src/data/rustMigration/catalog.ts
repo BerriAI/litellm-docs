@@ -269,6 +269,106 @@ export const COMPONENTS = [
       {id: 'db-config', text: 'Config stored in DB', size: 2, partial: 'v1.113.0-rc.1'},
     ],
   },
+  {
+    // Everything below is outside Major APIs and counts only toward All
+    // inference: routes and features an agent uses or that reach an LLM.
+    id: 'decisions',
+    text: 'Decisions',
+    work: [
+      {id: 'route', text: 'Decisions route', size: 2},
+      {id: 'strategies', text: 'Decision strategies', size: 2},
+    ],
+  },
+  {
+    id: 'bridging',
+    text: 'Bridging across APIs',
+    work: [
+      {id: 'messages-chat', text: 'Messages through Chat completions', size: 2},
+      {id: 'messages-responses', text: 'Messages through Responses', size: 2},
+      {id: 'chat-responses', text: 'Chat completions through Responses', size: 1},
+    ],
+  },
+  {
+    id: 'realtime',
+    text: 'Realtime',
+    work: [
+      {id: 'sessions', text: 'Realtime session handling', size: 4},
+      {id: 'providers', text: 'Realtime providers', size: 4},
+    ],
+  },
+  {
+    id: 'files',
+    text: 'Files and batches',
+    work: [
+      {id: 'files', text: 'Files', size: 2},
+      {id: 'batches', text: 'Batches', size: 2},
+      {id: 'fine-tuning', text: 'Fine-tuning', size: 1},
+    ],
+  },
+  {
+    id: 'media',
+    text: 'Audio and video',
+    work: [
+      {id: 'transcription', text: 'Audio transcription', size: 2},
+      {id: 'speech', text: 'Text to speech', size: 2},
+      {id: 'video', text: 'Video generation', size: 2},
+    ],
+  },
+  {
+    id: 'mcp',
+    text: 'MCP gateway',
+    work: [
+      {id: 'gateway', text: 'MCP gateway', size: 6},
+      {id: 'tool-calls', text: 'Tool calls through the gateway', size: 3},
+    ],
+  },
+  {
+    id: 'autorouter',
+    text: 'Autorouter',
+    work: [
+      {id: 'autorouter', text: 'Autorouter', size: 2},
+    ],
+  },
+  {
+    id: 'guardrails',
+    text: 'Guardrails',
+    work: [
+      {id: 'framework', text: 'Guardrail hooks', size: 4},
+      {id: 'builtin', text: 'Built-in guardrails', size: 8},
+    ],
+  },
+  {
+    id: 'callbacks',
+    text: 'Built-in callbacks',
+    work: [
+      {id: 'builtin', text: 'Remaining built-in logging callbacks', size: 8},
+    ],
+  },
+  {
+    id: 'endpoints',
+    text: 'Other endpoints',
+    work: [
+      {id: 'embeddings', text: 'Embeddings', size: 2},
+      {id: 'images', text: 'Image generation and edits', size: 3},
+      {id: 'rerank', text: 'Rerank', size: 1},
+      {id: 'completions', text: 'Text completions', size: 1},
+      {id: 'ocr', text: 'OCR', size: 1, done: 'v1.102.0-rc.1'},
+      {id: 'count-tokens', text: 'Token counting', size: 1},
+      {id: 'vector-stores', text: 'Vector stores and search', size: 2},
+      {id: 'search', text: 'Web search', size: 1},
+      {id: 'a2a', text: 'Agent to agent', size: 2},
+      {id: 'google', text: 'Google generateContent and interactions', size: 2},
+      {id: 'passthrough', text: 'Provider passthrough routes', size: 4},
+    ],
+  },
+  {
+    id: 'operations',
+    text: 'Operations',
+    work: [
+      {id: 'telemetry', text: 'Telemetry', size: 1},
+      {id: 'jobs', text: 'Background jobs', size: 4},
+    ],
+  },
 ] as const satisfies readonly ComponentDeclaration[];
 
 export type ComponentId = (typeof COMPONENTS)[number]['id'];
@@ -307,7 +407,10 @@ export interface PlanDeclaration {
 }
 
 const ALL_COMPONENTS = COMPONENTS.map(component => component.id);
-const MAJOR_API_COMPONENTS = ALL_COMPONENTS.filter(id => id !== 'prisma');
+const MAJOR_API_COMPONENTS = [
+  'deploy', 'core', 'messages', 'chat-completions', 'responses', 'features', 'db',
+  'auth', 'budgets', 'spend', 'router', 'logging', 'cache', 'config',
+] as const satisfies readonly ComponentId[];
 
 export const GOALS: readonly GoalDeclaration[] = [
   {
@@ -317,28 +420,103 @@ export const GOALS: readonly GoalDeclaration[] = [
     text: 'Major APIs',
     summary: 'Messages, Chat completions and Responses on the Rust gateway and SDK',
     components: MAJOR_API_COMPONENTS,
+    endsOn: '2027-03-31',
     // The messages-e2e plan projected about 60% for December 1 (#3153).
     targets: [{date: '2026-12-01', percent: 60, label: 'Dec 1 target'}],
   },
   {
-    // Almost all Python replaced, every route on Rust. Not scoped yet beyond
-    // Major APIs plus moving Python off Prisma.
-    id: 'all-apis',
-    text: 'All APIs',
+    // Every route an agent uses or that reaches an LLM. Admin APIs stay on
+    // Python and are not counted.
+    id: 'all-inference',
+    text: 'All inference',
+    summary: 'Every request that reaches an LLM, with admin APIs left on Python',
     components: ALL_COMPONENTS,
-    summary: 'Every route on Rust and almost all Python replaced',
-    disabled: true,
+    endsOn: '2027-06-22',
   },
 ];
 
-// Oldest first, one per day, the first after the latest release. The timeline
-// draws each as a grey dot. When its work ships, record the RCs above and drop
-// or revise the plan.
-// The 11-21 and 12-01 milestones are past. Their work shipped across
-// v1.112.0-rc.1 (Messages providers, key auth, admit) and v1.113.0-rc.1
-// (stored config and models, Prometheus, gateway JWT), recorded above. The Depth First Plan dates
-// nothing after December 1 yet, so there is no plan to draw.
-// Source: https://app.notion.com/p/40343b8acdab80faaa76fce7ab5922b4
-export const PLANS: readonly PlanDeclaration[] = [];
+// Messages features that keep a request on Python today.
+const MESSAGES_FEATURES = [
+  'mock', 'mcp-tools', 'caller-client', 'timeouts', 'agentic-loop', 'tls', 'modify-params',
+  'cache-control-injection', 'workload-identity', 'thinking-retry', 'stream-cost', 'websearch',
+  'interceptors', 'safeguards', 'drop-params', 'extra-body', 'client-headers', 'deployment-hook',
+] as const;
+
+// Monthly milestones, oldest first, one per day, the first after the latest
+// release. Each goal draws only the plans before its end, so a plan on a
+// goal's end day counts toward it but is not drawn. When work ships, record
+// the RCs above and drop or revise the plan.
+// Source: https://app.notion.com/p/43043b8acdab81b0858fe1f9852f5f68
+export const PLANS: readonly PlanDeclaration[] = [
+  {
+    id: '2027-01',
+    date: '2027-01-31',
+    route: 'messages',
+    label: ['e2e', 'all'],
+    description: 'Messages and Decisions fully on Rust, with all database access.',
+    done: {
+      messages: '*',
+      features: MESSAGES_FEATURES,
+      decisions: '*',
+      db: '*',
+      prisma: '*',
+      operations: ['telemetry'],
+    },
+  },
+  {
+    id: '2027-02',
+    date: '2027-02-28',
+    route: 'responses',
+    label: ['e2e', 'all'],
+    description: 'Responses fully on Rust, with all cost calculation, incoming auth and custom callbacks.',
+    done: {
+      responses: '*',
+      features: ['response-ids', 'input-rewrite', 'provider-affinity', 'managed-ids', 'tool-mapping'],
+      auth: '*',
+      spend: '*',
+      logging: ['logging', 'payload', 'hooks', 'custom-callbacks'],
+    },
+  },
+  {
+    id: '2027-03',
+    date: '2027-03-31',
+    route: 'chat',
+    label: ['e2e', 'all'],
+    description: 'Chat completions fully on Rust, with bridging across APIs and every routing strategy.',
+    done: {
+      'chat-completions': '*',
+      features: ['chat-streaming', 'model-list', 'alias-map', 'text-format', 'param-gating', 'prompt-management', 'chat-bridge'],
+      bridging: '*',
+      deploy: '*',
+      core: '*',
+      budgets: '*',
+      router: '*',
+      logging: ['prometheus', 'exporters'],
+      cache: '*',
+      config: '*',
+    },
+  },
+  {
+    id: '2027-04',
+    date: '2027-04-30',
+    label: 'Realtime and MCP',
+    description: 'Realtime sessions, files and batches, audio and video, the MCP gateway and the autorouter on Rust.',
+    done: {realtime: '*', files: '*', media: '*', mcp: '*', autorouter: '*'},
+  },
+  {
+    id: '2027-05',
+    date: '2027-05-31',
+    label: 'Guardrails and endpoints',
+    description: 'Every built-in guardrail and callback, and every remaining endpoint and passthrough, on Rust.',
+    done: {guardrails: '*', callbacks: '*', endpoints: '*'},
+  },
+  {
+    id: '2027-06',
+    date: '2027-06-22',
+    label: 'All inference',
+    description: 'Background jobs on Rust, and every inference request served by Rust.',
+    done: {operations: ['jobs']},
+  },
+];
 
 export const CATALOG = {components: COMPONENTS, goals: GOALS, plans: PLANS};

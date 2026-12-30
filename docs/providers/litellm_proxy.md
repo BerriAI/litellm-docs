@@ -110,7 +110,7 @@ response = litellm.embedding(
 import litellm
 
 response = litellm.image_generation(
-    model="litellm_proxy/dall-e-3",
+    model="litellm_proxy/gpt-image-2.6-flare",
     prompt="A beautiful sunset over mountains",
     api_base="your-litellm-proxy-url",
     api_key="your-litellm-proxy-api-key"
@@ -124,7 +124,7 @@ import litellm
 
 with open("your-image.png", "rb") as f:
     response = litellm.image_edit(
-        model="litellm_proxy/gpt-image-1",
+        model="litellm_proxy/gpt-image-2.6-flare",
         prompt="Make this image a watercolor painting",
         image=[f],
         api_base="your-litellm-proxy-url",

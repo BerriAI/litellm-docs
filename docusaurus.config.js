@@ -20,6 +20,29 @@ const config = {
   favicon: '/img/brand/litellm-favicon.svg',
   headTags: [
     {tagName: 'link', attributes: {rel: 'alternate icon', type: 'image/png', href: '/img/brand/litellm-monogram-blue-192.png'}},
+    {tagName: 'link', attributes: {rel: 'llms-txt', type: 'text/plain', href: 'https://docs.litellm.ai/llms.txt'}},
+    {
+      tagName: 'script',
+      attributes: {type: 'application/ld+json'},
+      innerHTML: JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'SoftwareApplication',
+        name: 'LiteLLM',
+        applicationCategory: 'DeveloperApplication',
+        operatingSystem: 'Linux, macOS, Windows',
+        license: 'https://github.com/BerriAI/litellm/blob/main/LICENSE',
+        url: 'https://docs.litellm.ai',
+        codeRepository: 'https://github.com/BerriAI/litellm',
+        description:
+          'Open-source (MIT) AI Gateway with a Rust core and Python SDK providing a unified OpenAI-compatible and Anthropic-compatible API across 140+ LLM providers, with virtual keys, budgets, routing, guardrails, and an MCP gateway.',
+        publisher: {
+          '@type': 'Organization',
+          name: 'LiteLLM (BerriAI)',
+          url: 'https://www.litellm.ai',
+          sameAs: ['https://github.com/BerriAI/litellm', 'https://x.com/LiteLLM'],
+        },
+      }),
+    },
   ],
 
   // Set the production url of your site here
@@ -40,7 +63,7 @@ const config = {
     defaultLocale: 'en',
     locales: ['en'],
   },
-  clientModules: [require.resolve('./src/clientModules/imageZoom.js'), require.resolve('./src/clientModules/gridMarks.js'), require.resolve('./src/clientModules/lensLegacyRedirect.js'), require.resolve('./src/clientModules/deployLegacyRedirect.js')],
+  clientModules: [require.resolve('./src/clientModules/imageZoom.js'), require.resolve('./src/clientModules/gridMarks.js'), require.resolve('./src/clientModules/lensLegacyRedirect.js'), require.resolve('./src/clientModules/deployLegacyRedirect.js'), require.resolve('./src/clientModules/codeCopyTracking.js'), require.resolve('./src/clientModules/githubClickTracking.js'), require.resolve('./src/clientModules/budgetsLegacyRedirect.js')],
   plugins: [
     require('./plugins/litellm-stats'),
     require('./plugins/release-feed'),
@@ -60,7 +83,17 @@ const config = {
       '@docusaurus/plugin-client-redirects',
       {
         redirects: [
+          {from: '/docs/proxy/users', to: '/docs/proxy/budgets'},
+          {from: '/docs/proxy/sync_models_github', to: '/docs/proxy/keep_prices_up_to_date'},
+          {from: '/docs/proxy/custom_model_cost_map', to: '/docs/proxy/keep_prices_up_to_date'},
+          {from: '/release_notes/v1.116.0rc1/v1-116-0-rc-1', to: '/release_notes/v1.116.0/v1-116-0'},
+          {from: ['/release_notes/v1.115.0rc1/v1-115-0-rc-1', '/release_notes/v1.115.0rc2/v1-115-0-rc-2'], to: '/release_notes/v1.115.0/v1-115-0'},
+          {from: ['/release_notes/v1.114.0rc1/v1-114-0-rc-1', '/release_notes/v1.114.0rc2/v1-114-0-rc-2', '/release_notes/v1.114.0rc3/v1-114-0-rc-3'], to: '/release_notes/v1.114.0/v1-114-0'},
+          {from: '/docs/proxy/fips_mode', to: '/docs/proxy/fips_image'},
+          {from: ['/docs/proxy/user_management_heirarchy', '/docs/proxy/access_management/overview', '/docs/proxy/identities_and_budgets'], to: '/docs/proxy/multi_tenant_architecture'},
+          {from: '/docs/proxy/ai_tool_budgets', to: '/docs/proxy/budgets'},
           {from: '/docs/liteagents', to: '/docs/harness'},
+          {from: '/docs/assistants', to: '/docs/response_api'},
           {from: '/docs/proxy/customer_portal/api_reference_guide', to: '/docs/proxy/customer_management/track-customer-spend'},
           {from: '/docs/proxy/customer_portal/track-customer-spend', to: '/docs/proxy/customer_management/track-customer-spend'},
           {from: '/docs/proxy/customer_portal/api_reference', to: '/docs/proxy/customer_management/api_reference'},
@@ -88,13 +121,10 @@ const config = {
           {from: '/docs/guides/reliability_testing_spend', to: '/docs/completion/reliable_completions'},
           {from: '/docs/proxy/liteadmin_slack_native', to: '/docs/proxy/liteadmin_slack'},
           {from: '/docs/proxy/multiple_admins', to: '/docs/proxy/audit_logs'},
-          {from: '/docs/proxy/user_management_heirarchy', to: '/docs/proxy/multi_tenant_architecture'},
-          {from: '/docs/proxy/access_management/overview', to: '/docs/proxy/multi_tenant_architecture'},
-          {from: '/docs/proxy/identities_and_budgets', to: '/docs/proxy/multi_tenant_architecture'},
-          {from: '/docs/proxy/users', to: '/docs/proxy/budgets'},
           {from: '/docs/proxy/jwt_auth_arch', to: '/docs/proxy/access_management/jwt_permissions#beta-control-access-with-oidc-roles'},
           {from: ['/docs/oidc', '/docs/oidcz'], to: '/docs/proxy/model_management#workload-identity-credentials'},
           {from: '/docs/proxy/lens/coding_agents', to: '/docs/proxy/lens/coding-agents'},
+          {from: '/docs/proxy/lens/opportunities', to: '/docs/proxy/lens/insights'},
           {from: '/docs/proxy/lens/deployment/docker', to: '/docs/proxy/lens/deployment/configuration#other-container-platforms'},
           {from: '/docs/proxy/lens/deployment/docker-compose', to: '/docs/proxy/lens/deployment/litellm#docker-compose'},
           {from: '/docs/proxy/rust_gateway', to: '/rust-migration'},
@@ -375,13 +405,14 @@ const config = {
         gtag:
           process.env.NODE_ENV === 'production'
             ? {
-                // Two GA4 destinations. G-K7K215ZVNC is the docs property and
-                // stays first: plugin-google-gtag uses trackingID[0] for the
-                // gtag.js loader URL and emits one gtag('config', ...) per id.
-                // G-G3LG9H6J6B is the canonical litellm.ai property, also on the
-                // Webflow marketing site, so a visitor moving between
-                // www.litellm.ai and docs.litellm.ai stays in one session.
-                trackingID: ['G-K7K215ZVNC', 'G-G3LG9H6J6B'],
+                // Two GA4 destinations plus the Google Ads tag. G-K7K215ZVNC is
+                // the docs property and stays first: plugin-google-gtag uses
+                // trackingID[0] for the gtag.js loader URL and emits one
+                // gtag('config', ...) per id. G-G3LG9H6J6B is the canonical
+                // litellm.ai property, also on the marketing site, so a visitor
+                // moving between www.litellm.ai and docs.litellm.ai stays in
+                // one session. AW-18664912132 is the Google Ads conversion tag.
+                trackingID: ['G-K7K215ZVNC', 'G-G3LG9H6J6B', 'AW-18664912132'],
                 anonymizeIP: true,
               }
             : undefined,
@@ -402,8 +433,11 @@ const config = {
   ],
 
   future: {
+    v4: {removeLegacyPostBuildHeadAttribute: true},
     experimental_faster: {
       swcJsLoader: true,
+      rspackBundler: true,
+      ssgWorkerThreads: true,
       swcJsMinimizer: true,
       // Keep explicit <head> tags and quoted metadata for social previews.
       swcHtmlMinimizer: false,
@@ -446,7 +480,7 @@ const config = {
       // rendered; it holds the evergreen entry so the config still reads true.
       // Bump `id` to resurface the bar for readers who dismissed the last one.
       announcementBar: {
-        id: 'customer_portal_nov_20_townhall_dec_3_2026',
+        id: 'artifacts_workshop_dec_16_2026_decisions_api',
         content:
           '<a class="announcement-link" href="/docs/decisions"><strong>Decisions API is here.</strong> Call Gemini Decision 1, Jev, Clef or any decision model through one /v1/decisions endpoint. &rarr;</a>',
         isCloseable: true,

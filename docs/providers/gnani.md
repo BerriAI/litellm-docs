@@ -14,9 +14,9 @@ LiteLLM supports Gnani's Evon v3.5 chat model on `/chat/completions`, `/v1/messa
 |-------|-------|
 | Description | Gnani's Evon v3.5 is a chat model with reasoning and tool calls. Gnani's Prisma models transcribe Indic and English speech, including mixed-language audio. |
 | Provider Route on LiteLLM | `gnani/` |
-| Supported Models | `gnani/evon-v3.5` (chat), `gnani/prisma-v3.0` and `gnani/prisma-v2.5` (speech-to-text) |
+| Supported Models | `gnani/evon-v3.5` (chat), `gnani/prisma-v3.0` and `gnani/prisma-v2.5` (speech-to-text), `gnani/timbre-v3.0` and `gnani/timbre-v2.5` (text-to-speech) |
 | Provider Doc | [Evon chat reference](https://docs.gnani.ai/api/LLM/chat-completions), [Prisma REST reference](https://docs.gnani.ai/api/STT/speech-to-text) |
-| Supported Endpoints | `/chat/completions`, `/v1/messages` and `/v1/responses` for Evon. `/audio/transcriptions` and `/realtime` (transcription only, proxy) for Prisma. |
+| Supported Endpoints | `/chat/completions`, `/v1/messages` and `/v1/responses` for Evon <SinceVersion v="1.118.0" />. `/audio/transcriptions` and `/realtime` (transcription only, proxy) for Prisma. `/audio/speech` <SinceVersion v="1.114.0" /> for Timbre. |
 
 Gnani accepts WAV, MP3, OGG, FLAC, AAC and M4A. Keep the correct extension on the upload because Gnani selects its decoder from the filename. For in-memory compressed audio, pass a tuple such as `("clip.mp3", audio_bytes)`.
 
@@ -297,9 +297,44 @@ A session on `gnani-prisma` will remain open for up to 5 minutes without any spe
 
 On Python 3.13 and above the resampler requires the `audioop-lts` package, which is installed by `pip install 'litellm[proxy]'`. {/* keep-python-version */}
 
-## Evon Chat
+## Text to Speech (Timbre)
 
 <SinceVersion v="1.114.0" />
+
+LiteLLM supports Gnani's Timbre text-to-speech models (`gnani/timbre-v3.0` and `gnani/timbre-v2.5`) through `litellm.speech()`, `litellm.aspeech()`, and the proxy's `/v1/audio/speech` endpoint using the same `GNANI_API_KEY` (and optional `GNANI_API_BASE`).
+
+```python
+import os
+import litellm
+
+os.environ["GNANI_API_KEY"] = "your-gnani-api-key"
+
+response = litellm.speech(
+    model="gnani/timbre-v3.0",
+    voice="Shivani",
+    input="Hello from LiteLLM.",
+    response_format="mp3",
+)
+response.stream_to_file("speech.mp3")
+```
+
+To expose Timbre on the proxy, configure a deployment with `mode: audio_speech`:
+
+```yaml
+model_list:
+  - model_name: gnani-timbre-v3
+    litellm_params:
+      model: gnani/timbre-v3.0
+      api_key: os.environ/GNANI_API_KEY
+    model_info:
+      mode: audio_speech
+```
+
+OpenAI `response_format` values `mp3` (default), `wav`, `pcm` (24 kHz linear PCM returned as `audio/pcm`), and `opus` (OGG container) map to Gnani's `audio_config`. OpenAI voice names such as `alloy` also map to a default voice on the selected Timbre model, or you can pass a Gnani voice name directly. Pass Gnani-specific `language` or `audio_config` overrides via `extra_body` (or keyword arguments in Python). Speed values outside the model's supported range (0.8 to 1.2 on `timbre-v3.0`) raise `400` unless `drop_params` is set.
+
+## Evon Chat
+
+<SinceVersion v="1.118.0" />
 
 Gnani's Evon v3.5 chat model runs as `gnani/evon-v3.5` on `/chat/completions`. The proxy also serves it on `/v1/messages` and `/v1/responses` by turning those requests into chat completions. Streaming, tool calls, `reasoning_effort` and `response_format` with a `json_schema` all work, and Gnani returns the model's reasoning as `reasoning_content`.
 

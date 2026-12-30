@@ -311,6 +311,7 @@ There is no way to use managed agents with any provider other than Google AI Stu
 - `base_agent` only accepts `"antigravity-preview-05-2026"` (Google's current restriction).
 - Agents are stored on Google's side only. LiteLLM does not persist them in its database. If you delete an agent via Google's API directly, the proxy will not know.
 - Custom agents created through `/v1beta/agents` live on Google AI Studio (`gemini`) only. The Interactions API `agent` param works on both `gemini` and `vertex_ai`, for example Google's Deep Research agent on Vertex AI, see [Deep Research on Vertex AI](./interactions.md#deep-research-on-vertex-ai). Use the `model` param to call other providers' models.
+- The proxy serves Gemini Managed Agents under `/v1beta/agents` only. `/v1/agents` is LiteLLM's own agent registry, so a request there that carries Google's `x-goog-api-client` header, which the Google GenAI SDKs send, gets a Google-format `404` that says to use `v1beta`. The proxy answers it before it checks the key. Set `api_version="v1beta"` on a Python client or `apiVersion: "v1beta"` on a JavaScript client. A pass-through endpoint you configured on that path still receives the request.
 - `GEMINI_API_KEY` / `GOOGLE_API_KEY` must be present in the proxy environment. Passing the key per-request via `api_key` is supported in the SDK but not currently via the proxy endpoint.
 
 ## Tags

@@ -41,6 +41,8 @@ Azure Anthropic supports two authentication methods:
 1. **API Key**: Use the `api-key` header
 2. **Azure AD Token**: Use `Authorization: Bearer <token>` header (Microsoft Entra ID)
 
+With no API key at all, LiteLLM can also get the token itself from a workload identity, a managed identity or a service principal (for Claude and for the other chat and Responses models on the resource). [Keyless auth with Microsoft Entra ID](../azure_ai.md#keyless-auth-with-microsoft-entra-id) has the config, the credentials that LiteLLM accepts, which one wins out over a key in the environment, and the role each route requires.
+
 ## API Keys and Configuration
 
 The `azure_ai/` completion route reads `AZURE_AI_API_KEY` and `AZURE_AI_API_BASE`, the same env vars as the other Azure AI Foundry models. `AZURE_API_BASE` is only read by the native `/v1/messages` route described below, so setting it alone fails `completion()` with `Azure Anthropic requests require an api_base`.
