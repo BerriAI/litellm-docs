@@ -213,6 +213,17 @@ const config = {
     [
       '@docusaurus/plugin-content-docs',
       {
+        id: 'zh',
+        path: './docs_zh',
+        routeBasePath: 'zh/docs',
+        sidebarPath: require.resolve('./sidebars-zh.js'),
+        beforeDefaultRemarkPlugins: [require('./src/remark/docs-models')],
+        remarkPlugins: [require('./src/remark/raw-markdown')],
+      },
+    ],
+    [
+      '@docusaurus/plugin-content-docs',
+      {
         id: 'release-notes',
         path: './release_notes',
         routeBasePath: 'release_notes',
@@ -536,6 +547,7 @@ const config = {
           { to: '/blog', label: 'Blog', position: 'left' },
           { href: 'https://www.litellm.ai/course', label: 'Learn', position: 'left' },
           { to: '/rust-migration', label: 'Rust', position: 'left' },
+          { to: '/zh/docs/', label: '中文', position: 'right' },
           {
             href: 'https://github.com/BerriAI/litellm',
             position: 'right',
