@@ -48,7 +48,7 @@ LiteLLM follows the stages AWS describes for a `bedrock-runtime` request. It res
 
 The weight applies only to the output tokens the model produced. The `max_tokens` reservation is never weighted, so a large `max_tokens` holds the same capacity here as it does on Bedrock while the request runs.
 
-The output reservation is the request's `max_tokens`, `max_completion_tokens`, or `max_output_tokens`. A request without one reserves the default described in [ITPM / OTPM pre-call admission](./io_token_rate_limits#pre-call-admission), with `weighted_tpm` in place of `otpm`.
+The output reservation is the request's `max_tokens`, `max_completion_tokens`, or `max_output_tokens`. A request without one reserves the deployment's own cap from `litellm_params` in full, since LiteLLM sends that cap to the provider. With neither, it reserves the default described in [ITPM / OTPM pre-call admission](./io_token_rate_limits#pre-call-admission), with `weighted_tpm` in place of `otpm`. A deployment cap above `weighted_tpm` refuses every request that sends no cap of its own.
 
 The post-call input is `prompt_tokens - cached_tokens`, which is the input tokens plus cache writes. A refund goes back to the minute that held the reservation, and usage above the reservation is charged to the minute the response finished in. A response that reports no usage keeps its reservation until the minute ends.
 
@@ -106,11 +106,11 @@ LiteLLM corrects the count when the response ends. Bedrock also adjusts its own 
 
 The pre-call reservation always counts the output reservation at 1x. With an `output_token_weight` below `1`, a request can be refused for a `max_tokens` that its weighted output would have fit.
 
-The input estimate is the same one `itpm` uses. It counts the request's messages, and it can miss the `system` prompt on `/v1/messages` and tool definitions, so the reservation for a request with a large system prompt is smaller than the input Bedrock deducts. The count after the response is exact.
+The input estimate is the same one `itpm` uses. It counts the request's messages, and it can miss the `system` prompt on `/v1/messages`, tool definitions, and a list-form `input` on `/v1/responses`, so the reservation for such a request is smaller than the input Bedrock deducts. The count after the response is exact.
 
 With several proxy workers, `x-ratelimit-remaining-weighted-tokens` can differ between workers for a short time, the same as the input and output token headers. Enforcement uses the shared count.
 
-On the Responses API WebSocket mode, a turn reserves nothing up front. It is refused once the minute's count has reached the budget, and its tokens are counted when the turn ends.
+On the Responses API WebSocket mode, a turn holds nothing while it runs. It is refused when its input does not fit in what is left of the budget, and its tokens are counted when the turn ends.
 
 ## Multi-Instance Deployment
 
