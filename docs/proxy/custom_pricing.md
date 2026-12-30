@@ -39,7 +39,7 @@ LiteLLM uses the first source in this table that applies to the request.
 | 1 | Cache hit | The response came from the LiteLLM cache. The cost is 0. (from code) |
 | 2 | Price in the request body | The caller sent `input_cost_per_token` or `output_cost_per_token` and the proxy let them through. See [Prices sent in the request](#prices-sent-in-the-request). |
 | 3 | Cost returned by the provider | The upstream states the cost of the call, and no price from row 2 exists. |
-| 4 | Price on the deployment | The deployment has a price in `litellm_params` or `model_info`, including a price of 0. With `custom_pricing_overrides_provider_returned_cost: true` this row comes before row 3. |
+| 4 | Price on the deployment | The deployment has a price in `litellm_params` or `model_info`, including a price of 0. With `custom_pricing_overrides_provider_returned_cost: true` this row comes before row 3. A flex or priority call bills each tier rate the deployment leaves unset at the cost map's rate, see [Service tiers on a priced deployment](#service-tiers-on-a-priced-deployment). |
 | 5 | Model cost map | The row for the model, or for `base_model` and `pricing_provider` when they are set. |
 
 Within a cost map row, tiered rates (context window tiers, service tiers) take the place of the flat rate, and [provider discounts](./provider_discounts.md) and [provider margins](./provider_margins.md) are applied to the result (from code).
@@ -92,7 +92,7 @@ The model management endpoints store every price on `litellm_params`. `POST /mod
 
 :::note
 
-One known gap in the model management endpoints: a request that has any price in `litellm_params` stores none of the prices in its `model_info`, so an input price in `litellm_params` with an output price in `model_info` stores only the input price and bills output at $0. A fix is in progress. Until your version has it, send all the prices of one request in the same object.
+A request that has any price in `litellm_params` leaves the prices in its `model_info` out of `litellm_params`, so `/model/info` lists only the `litellm_params` price there. Both prices still bill. An input price in `litellm_params` with an output price in `model_info` billed input and output at those two prices.
 
 :::
 
@@ -100,7 +100,7 @@ One known gap in the model management endpoints: a request that has any price in
 |---|---|---|
 | Price in `model_info` only | The `model_info` price | The `model_info` price |
 | Price in both, with different values | The `litellm_params` price | `litellm_params` |
-| Input price in `model_info` only | Input price only | Input at the price, output at $0 |
+| Input price in `model_info` only | Input price only | Input at the price, output at the cost map rate |
 | `model_info` price equal to the cost map rate | Nothing | Cost map |
 | `model_info` with a `key` field and prices (a copy of a `/model/info` response) | Nothing | Cost map |
 | `PATCH` with a `model_info` price on a row that has a `litellm_params` price | The new price, for the fields sent; other fields unchanged | The stored prices |
@@ -121,20 +121,24 @@ A later `PATCH` of an unrelated `model_info` field leaves the price on a row wit
 
 ### One-sided prices
 
-A deployment that sets only one of `input_cost_per_token` and `output_cost_per_token` bills the other side at $0. It does not fall back to the cost map rate for that side. This holds for `litellm_params`, for `model_info`, and for prices written through the model management endpoints in either object. On an upstream that returns a cost, the provider's cost bills by default and the one-sided price is not used; with `custom_pricing_overrides_provider_returned_cost: true`, an OpenRouter deployment with only an input price billed input at that price and output at $0.
+A deployment that sets only one of `input_cost_per_token` and `output_cost_per_token` bills the other side at the cost map's rate for that side, or at $0 when the model's cost map row has no such rate. This holds for `litellm_params`, for `model_info`, and for prices written through the model management endpoints in either object. On an upstream that returns a cost, the provider's cost bills by default and the one-sided price is not used. With `custom_pricing_overrides_provider_returned_cost: true`, an OpenRouter `openai/gpt-4o-mini` deployment with only an input price billed input at that price and output at $0, since the cost map has no rate for that model.
 
 | Price set on the deployment | Result |
 |---|---|
-| Input only | Output tokens, reasoning tokens included, bill at $0. Cached input tokens bill at the cost map's cache read rate. |
-| Output only | Input tokens and cached input tokens bill at $0. Reasoning tokens bill at the output price. |
+| Input only | Output tokens bill at the cost map's output rate. Cached input tokens bill at the cost map's cache read rate. |
+| Output only | Input tokens bill at the cost map's input rate, and cached input tokens at its cache read rate (from code). Reasoning tokens bill at the output price. |
 
 Set both sides whenever you set one.
 
 ### Service tiers on a priced deployment
 
-A price on the deployment covers the provider's default service tier <SinceVersion v="1.105.0" />. When a deployment sets `input_cost_per_token` or `output_cost_per_token` and no prices for a tier, a `flex` or `priority` call bills at the cost map's rates for that tier, not at the deployment's price, including on the side the deployment priced. This also holds for any other tier the cost map row prices, such as `ultrafast`, and a tier the row has no rates for bills at the deployment's price (from code). It holds on `/v1/chat/completions` and on `/v1/responses`, streaming or not. The tier that bills is the one the provider reports in its response, or the one the request sent when the response names none (from code). Before v1.105.0 these calls billed at the deployment's price.
+A deployment's `input_cost_per_token` and `output_cost_per_token` price input and output tokens on the provider's default service tier. Cached tokens and cache writes are priced on their own. On the default tier they bill at the deployment's `cache_read_input_token_cost` and `cache_creation_input_token_cost` when it sets them, and at the cost map's rates when it does not.
 
-Each rate of a tier is priced on its own. A tier rate the deployment leaves unset comes from the cost map row, and that covers the tier's cache read and cache write rates and its long-context rates as well as input and output. To bill your own price for a tier, set the tier's form of every rate you price, such as `input_cost_per_token_<tier>`, `output_cost_per_token_<tier>`, `cache_read_input_token_cost_<tier>`, `cache_creation_input_token_cost_<tier>`, and the `_above_272k_tokens_<tier>` form of each when the model has long-context rates. The model's row in the model cost map lists every rate a tier has. A deployment that sets only `input_cost_per_token_priority` bills priority output at the cost map's priority output rate.
+When a deployment sets `input_cost_per_token` or `output_cost_per_token` and no prices for a tier, a `flex` or `priority` call bills at the cost map's rates for that tier, not at the deployment's price, including on the side the deployment priced. A price of 0 counts too, so a deployment priced at 0 bills those calls at the cost map's tier rates. The zero-cost budget skip reads only the two flat prices, so those calls skip budget checks and still add spend (from code). This also holds for any other tier the cost map row prices, such as `ultrafast`, and a tier the row has no rates for bills at the deployment's price (from code). It holds on `/v1/chat/completions` and on `/v1/responses`, streaming or not. The tier that bills is the one the provider reports in its response, or the one the request sent when the response names none or a tier LiteLLM does not know (from code).
+
+Calls bill this way <SinceVersion v="1.105.0" /> (also backported to `v1.103.7` and `v1.104.6`). {/* keep-version-note */} Older versions bill them at the deployment's price.
+
+Each rate of a tier is priced on its own. A tier rate the deployment leaves unset comes from the cost map row, and that covers the tier's cache read and cache write rates and its long-context rates as well as input and output. To bill your own price for a tier, set the tier's form of every rate the model's row has, such as `input_cost_per_token_<tier>`, `output_cost_per_token_<tier>`, `cache_read_input_token_cost_<tier>`, `cache_creation_input_token_cost_<tier>`, `cache_creation_input_token_cost_above_12hr_<tier>`, and the long-context form of each (`_above_272k_tokens_<tier>` or `_above_200k_tokens_<tier>`, whichever the row uses). The model's row in the model cost map lists every rate a tier has. A deployment that sets only `input_cost_per_token_priority` bills priority output at the cost map's priority output rate. To keep a deployment priced at 0 free on every tier, set those tier rates to 0 as well.
 
 ```yaml keep-model-ids
 model_list:
@@ -145,8 +149,8 @@ model_list:
     model_info:
       input_cost_per_token: 0.000001
       output_cost_per_token: 0.000004
-      # Flex and priority input and output bill at the four prices below. Cached and long prompts on those tiers
-      # still bill at the cost map's tier rates unless you price them too
+      # Uncached flex and priority input and output bill at the four prices below. Cached tokens, cache writes,
+      # and long prompts on those tiers bill at the cost map's tier rates unless you price them too
       input_cost_per_token_flex: 0.0000005
       output_cost_per_token_flex: 0.000002
       input_cost_per_token_priority: 0.000002
@@ -168,11 +172,11 @@ The `x-litellm-response-cost` header of a call with 8 input and 5 output tokens 
 | `flex` | $0.00000165, the cost map's flex rates | $0.000014, the deployment's flex prices |
 | `priority` | $0.0000066, the cost map's priority rates | $0.000056, the deployment's priority prices |
 
-With the four tier prices above and nothing else, a `priority` call whose 4,093-token prompt hit the cache billed its 4,090 cached tokens at the cost map's priority cache read rate of $0.02 per million, and a `flex` call with a 450,013-token prompt billed at the cost map's long-context flex rates.
+With the four tier prices above and nothing else, a `priority` call whose 4,093-token prompt hit the cache billed its 4,090 cached tokens at the cost map's priority cache read rate of $0.02 per million, and a `flex` call with a 450,013-token prompt billed at the cost map's long-context flex rates. With the tier's cache prices and its `_above_272k_tokens_flex` prices also set on the deployment, the same kinds of calls billed at the deployment's prices.
 
 ### base_model and pricing_provider
 
-`base_model` and `pricing_provider` choose which cost map row prices the deployment, and they can be combined: `pricing_provider: kyma` with `base_model: gpt-5.6-terra` bills the `kyma/gpt-5.6-terra` row. Both are stored from `config.yaml` and from all three model management endpoints, in `model_info` (and `base_model` also in `litellm_params`). A price on the deployment, in either object, beats both. A cost returned by the provider also beats both, as described above.
+`base_model` and `pricing_provider` choose which cost map row prices the deployment, and they can be combined: `pricing_provider: kyma` with `base_model: gpt-5.6-terra` bills the `kyma/gpt-5.6-terra` row. Both are stored from `config.yaml` and from all three model management endpoints, in `model_info` (and `base_model` also in `litellm_params`). A price on the deployment, in either object, beats both, except for the [service tier rates](#service-tiers-on-a-priced-deployment) it leaves unset, which come from the row `base_model` and `pricing_provider` choose (from code). A cost returned by the provider also beats both, as described above.
 
 ### Prices sent in the request
 
@@ -204,7 +208,7 @@ curl -X POST http://localhost:4000/key/generate \
 
 Once both are in place, a request price beats a price on the deployment and beats a cost returned by the provider. A request price of 0 for both sides bills $0.
 
-A request that sends only one side behaves differently from a one-sided deployment price. The side that was not sent bills at the deployment's price when the deployment has one, otherwise at the cost map rate, and at $0 only when the model has neither.
+A request that sends only one side falls back like a one-sided deployment price, with the deployment's price tried first. The side that was not sent bills at the deployment's price when the deployment has one, otherwise at the cost map rate, and at $0 only when the model has neither.
 
 `base_model` in the request body needs only the metadata flag. Without the flag it is removed. With it, the request bills at that model's cost map row, unless the deployment has a price, which still wins. Prices sent as `metadata.model_info` in the request had no effect, with or without the flag.
 
