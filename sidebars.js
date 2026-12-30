@@ -2301,6 +2301,7 @@ const providersSidebar = {
     "providers/datarobot",
     "providers/deepgram",
     "providers/deepinfra",
+    "providers/doubleword",
     "providers/edenai",
     "providers/elevenlabs",
     "providers/empiriolabs",
