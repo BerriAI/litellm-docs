@@ -969,7 +969,7 @@ Take a team that grants `team_wiki`, a user `alice` on that team whose own `obje
 
 Tool lists add up too. If the team allows `read_page` on a server and the user is granted `edit_page` on the same server, the user gets both tools. If either of them is granted the server with no tool list, the user gets every tool on it, so set `mcp_tool_permissions` on the user when you want to add only some tools.
 
-To block one person from MCP in this mode, set `mcp_servers` on the user to `["no-mcp-servers"]`. They then get nothing from their team or their own list, and reach only the servers marked [`allow_all_keys`](#public-mcp-servers-allow_all_keys).
+To block MCP on one person's virtual keys in this mode, set `mcp_servers` on the user to `["no-mcp-servers"]`. Their keys then get nothing from the team or the user, and reach only the servers marked [`allow_all_keys`](#public-mcp-servers-allow_all_keys). This doesn't block a person who connects to `/mcp` by signing in without a virtual key: they keep the servers of the teams they belong to until you remove them from those teams.
 
 The key's own scope still limits the key, and the end user, agent and organization limits still apply. A proxy admin sees every server in this mode, unless their key or sign-in session is limited to a team or to specific servers. When [`require_key_mcp_access_defined`](#require-keys-to-define-their-own-mcp-access) is on, a key with no MCP grants of its own gets none of its user's either.
 
