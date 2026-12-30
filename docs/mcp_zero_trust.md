@@ -79,7 +79,7 @@ GET /.well-known/jwks.json             →  { "keys": [{ "kty": "RSA", "alg": "R
 
 ## Sign with an Ed25519 key
 
-<SinceVersion v="1.117.0" />
+<SinceVersion v="1.118.0" />
 
 Set `MCP_JWT_SIGNING_KEY` to an Ed25519 private key and the signer signs using EdDSA rather than RS256. The guardrail config is unchanged. Previous versions will only work with RSA keys.
 
@@ -125,7 +125,7 @@ auth = JWTVerifier(
 
 ## Run more than one signer
 
-<SinceVersion v="1.117.0" />
+<SinceVersion v="1.118.0" />
 
 You can configure a number of `mcp_jwt_signer` guardrails (e.g. to give the JWTs for one MCP server a different audience and a shorter TTL). Each signer only signs the calls that its guardrail applies to, so you turn each one on for the keys/teams that you need it for in exactly the same way as you would turn any other [guardrail](./proxy/guardrails/quick_start) on.
 
@@ -162,7 +162,7 @@ Generated keys are different between workers and instances, so a JWT that one wo
 
 ## Option values and validation
 
-<SinceVersion v="1.117.0" />
+<SinceVersion v="1.118.0" />
 
 The signer checks the type of every option as it loads and only converts a value when the meaning is unambiguous. `debug_headers` will accept `true`, `false` or the strings `"true"` and `"false"`. `ttl_seconds` and `channel_token_ttl` will accept a number or a numeric string (e.g. `"90"`) and a fraction will be truncated to whole seconds so `90.7` becomes 90. A single string in a list option (e.g. `required_claims`, `optional_claims`, `remove_claims`, `allowed_scopes` or `end_user_claim_sources`) is treated as a one-item list and an empty string there is treated as an empty list. `audience`, `verify_issuer` and `verify_audience` take either a non-empty string or a non-empty list of strings (an empty `verify_audience` or `verify_issuer` would turn that check off). `add_claims` and `set_claims` take a mapping of claim names to values. `mode` must be `pre_mcp_call` (either as a string or as a one-item list).
 
