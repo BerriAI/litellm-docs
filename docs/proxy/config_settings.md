@@ -145,6 +145,7 @@ general_settings:
   store_prompts_in_spend_logs: boolean
   redact_tokens_in_spend_logs: boolean
   spend_logs_metadata_fields: object  # {include: [string]} or {exclude: [string]}, which LiteLLM_SpendLogs.metadata keys are written to the db
+  forward_anthropic_user_profile_id: boolean
   forward_client_headers_to_llm_api: boolean
   disable_spend_logs: boolean  # turn off writing each transaction to the db
   use_spend_logs_ledger: boolean  # if true, every request is accounted through the SpendLogs ledger. Unset or false, only customer usage requests are
@@ -492,6 +493,7 @@ The **Default** column is the value LiteLLM uses when the setting is omitted fro
 | enable_oauth2_proxy_auth | boolean | `false` | (Enterprise Feature) If true, enables oauth2.0 authentication |
 | oauth2_proxy_resolve_user_role | boolean | `true` | <SinceVersion v="1.114.0" /> When `true` and `enable_oauth2_proxy_auth` is enabled, resolves the signed-in user's internal role from the database (`LiteLLM_UserTable`) instead of leaving `user_role` unset. Set to `false` to skip the database role lookup. |
 | forward_openai_org_id | boolean | `false` | If true, forwards the OpenAI Organization ID to the backend LLM call (if it's OpenAI). |
+| forward_anthropic_user_profile_id | boolean | `false` | <SinceVersion v="1.118.0" /> If true, a client's `anthropic-user-profile-id` request header reaches Claude on calls the proxy's own credentials authenticate. A key or team `metadata.anthropic_user_profile_id` pin applies either way. [Doc](request_headers) |
 | forward_client_headers_to_llm_api | boolean | `false` | If true, forwards the client headers (any `x-` headers and `anthropic-beta` headers) to the backend LLM call |
 | maximum_spend_logs_retention_period | str                   | `null` (cleanup disabled) | Used to set the max retention time for spend logs in the db, after which they will be auto-purged                                                                                                                                                                                                                             |
 | maximum_daily_tag_spend_retention_period | str                   | `null` (table never pruned) | Deletes `LiteLLM_DailyTagSpend` rows whose day is strictly older than the retention horizon, on the same cleanup job. See [spend logs deletion](./spend_logs_deletion) |
