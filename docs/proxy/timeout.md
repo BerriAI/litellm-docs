@@ -373,7 +373,7 @@ print(response)
 
 <SinceVersion v="1.110.0" />
 
-`timeout` limits one call to a provider, so retries, retry backoffs, guardrails and moderation checks can add up to much more than it. `total_timeout` limits the whole request instead: send it in the request body, or send the `x-litellm-total-timeout` header when you can't change the body. The header wins when both are set. The value is a number of seconds and must be positive and finite; anything else, including `0`, `null` or `"ten"`, returns a `400`.
+`timeout` limits one call to a provider, so retries, retry backoffs, guardrails and moderation checks can add up to much more than it. `total_timeout` limits the whole request instead: send it in the request body, or send the `x-litellm-total-timeout` header when you can't change the body. The header wins when both are set, and the body value is then ignored, even an invalid one. The value is a number of seconds and must be positive and finite; anything else, including `0`, `null` or `"ten"`, returns a `400`.
 
 It applies to non-streaming `/v1/chat/completions`, `/v1/messages` and `/v1/responses` requests. A request without it behaves exactly as before, and it never changes `timeout`, `stream_timeout` or the deployment's own timeouts, which still limit each provider call inside the total.
 
@@ -385,11 +385,17 @@ When the budget runs out, the proxy cancels the upstream call and answers `408`:
 {"error": {"message": "the request did not finish within its total_timeout of 2.0s", "type": "timeout", "param": "total_timeout", "code": "408"}}
 ```
 
-A retry that would have to wait past the budget does not wait. For example, with `"total_timeout": 10` and an upstream that answers `503` with `retry-after: 6`, the proxy makes the first retry at 6s, sees that a second 6s wait would end after 10s, and returns that last `503` at once instead of waiting out the budget for a `408`.
+On `/v1/messages` the `408` and the `400` refusals come back in Anthropic's error shape instead, so match on the status code rather than this body:
 
-After a timeout the proxy can take a few more seconds to hand back the rate limit reservations and in-flight counts the cancelled call held, then logs the failure and runs any failure hooks, so the `408` can arrive slightly after the budget. That cleanup time does not count toward the budget. A request whose budget runs out before the provider answers is billed at the estimated cost of its prompt. When the provider already answered and a moderation check or post-call hook was still running, the request is billed what the provider charged for that answer.
+```json
+{"type": "error", "error": {"type": "api_error", "message": "the request did not finish within its total_timeout of 2.0s"}}
+```
 
-Streaming and background requests are not bounded. A body `total_timeout` on a `"stream": true` request, a `"background": true` Responses request or another endpoint returns a `400`. The header is ignored on those requests, whatever its value, so a client that sets `x-litellm-total-timeout` on every call through its default headers still gets its streaming requests through, unbounded.
+A retry that would have to wait past the budget does not wait. For example, with `"total_timeout": 10`, `num_retries: 2` and a model group with one deployment whose upstream answers `503` with `retry-after: 6`, the proxy makes the first retry at 6s, sees that a second 6s wait would end after 10s, and returns that last `503` at once instead of waiting out the budget for a `408`.
+
+After a timeout the proxy can take a few more seconds to hand back the rate limit reservations and in-flight counts the cancelled call held, then logs the failure and runs any failure hooks, so the `408` can arrive slightly after the budget. That cleanup time does not count toward the budget. How a timed out request is billed depends on how far it got. One stopped before the provider was called, in a slow pre-call hook for example, is billed nothing. One stopped while the provider was still answering is billed at the estimated cost of its prompt. One stopped after the provider answered, while a moderation check or post-call hook was still running, is billed what the provider charged for that answer.
+
+Streaming and background requests are not bounded. A body `total_timeout` on a `"stream": true` request, a `"background": true` Responses request or most other endpoints returns a `400`. A few endpoints, such as `/v1/moderations`, drop the field instead and answer with no budget applied. The header is ignored on those requests, whatever its value, so a client that sets `x-litellm-total-timeout` on every call through its default headers still gets its streaming requests through, unbounded.
 
 <Tabs>
 <TabItem value="body" label="Request body">
@@ -425,7 +431,7 @@ curl http://0.0.0.0:4000/v1/chat/completions \
 ```python
 import openai
 
-client = openai.OpenAI(api_key="anything", base_url="http://0.0.0.0:4000")
+client = openai.OpenAI(api_key="anything", base_url="http://0.0.0.0:4000", max_retries=0)
 
 response = client.chat.completions.create(
     model="{{openai_small}}",
@@ -436,6 +442,8 @@ response = client.chat.completions.create(
 
 </TabItem>
 </Tabs>
+
+The OpenAI SDK retries a `408` twice by default, and each retry is a new request with its own budget and its own bill, so the example sets `max_retries=0` to keep the caller's whole wait inside the budget.
 
 
 ## Testing timeout handling 
