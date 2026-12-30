@@ -468,9 +468,9 @@ LiteLLM automatically tracks costs for Azure Document Intelligence OCR:
 | prebuilt-layout | $10.00 |
 | prebuilt-document | $10.00 |
 
-<SinceVersion v="1.118.0" /> Azure also bills the paid add-on features (`ocrHighResolution`, `formulas`, and `styleFont`) at $6.00 per 1,000 pages for each feature, and Query Fields (`queryFields`) at $10.00 per 1,000 pages. LiteLLM adds them to the logged cost the way Azure meters them. Each paid add-on counts once per analyzed page, however many times it is listed. Query Fields count every analyzed page on `prebuilt-layout`. On other prebuilt models they count one page per document Azure extracts, and only when the request sends a `queryFields` list. `prebuilt-contract` counts none, since Azure does not run Query Fields on it. `barcodes`, `languages`, `keyValuePairs`, and `searchablePDF` stay free. The response's `usage_info` shows the counts as `pages_processed_add_on` and `pages_processed_query_fields`.
+<SinceVersion v="1.118.0" /> Azure also bills the paid add-on features (`ocrHighResolution`, `formulas`, and `styleFont`) at $6.00 per 1,000 pages for each feature, and Query Fields (`queryFields`) at $10.00 per 1,000 pages. LiteLLM adds them to the logged cost. Each paid add-on counts once per analyzed page, however many times it is listed. Query Fields count every analyzed page on `prebuilt-layout`. On other prebuilt models they count one page per document Azure extracts, and only when the request sends a `queryFields` list. `prebuilt-contract` counts none, since Azure does not run Query Fields on it. `barcodes`, `languages`, and `keyValuePairs` stay free. The response's `usage_info` shows the counts as `pages_processed_add_on`, which is pages times paid add-ons, so a 2-page call with three add-ons shows 6, and `pages_processed_query_fields`. A count of zero is left out of the response.
 
-The cost map prices the add-ons on `prebuilt-read` and `prebuilt-layout`, and Query Fields on `prebuilt-layout`. To price another model, or to use your own rates, set them on the deployment. A deployment's own rate replaces the cost map's rate one key at a time, so set the add-on keys to `0` to stop billing add-ons.
+The cost map prices the add-ons on `prebuilt-read` and `prebuilt-layout`, and Query Fields on `prebuilt-layout`. To price another model, or to use your own rates, set them on the deployment. A deployment's own rate replaces the cost map's rate one key at a time, so set `ocr_add_on_cost_per_page` and `ocr_query_fields_cost_per_page` to `0` to stop billing add-ons and Query Fields.
 
 ```yaml showLineNumbers title="config.yaml"
 model_list:
@@ -484,7 +484,7 @@ model_list:
       ocr_query_fields_cost_per_page: 0.01
 ```
 
-A request to `azure-di-invoice` with `"features": ["ocrHighResolution", "queryFields"]` and `"queryFields": ["Total"]` on a 2-page invoice logs $0.042, which is 2 pages at $0.01, 2 high resolution pages at $0.006, and 1 Query Fields page for the one invoice found.
+A request to `azure-di-invoice` with `"features": ["ocrHighResolution", "queryFields"]` and `"queryFields": ["Total"]` on a 2-page invoice logs about $0.042, which is 2 pages at $0.01, 2 high resolution pages at $0.006, and 1 Query Fields page for the one invoice found. The default response leaves out Azure's `documents`, so the `Total` answer comes back only with `"req_format": "native"`.
 
 ```python showLineNumbers title="View Cost"
 response = litellm.ocr(
