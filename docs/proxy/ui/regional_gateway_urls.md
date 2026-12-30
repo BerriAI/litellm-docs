@@ -39,7 +39,7 @@ curl -X PATCH "$PROXY_BASE_URL/update/ui_settings" \
 
 The **Region** selector appears in the **Save your Key** dialog and in the last step of **Add New Agent**. The selected region sets the Gateway URL and every URL in the agent instructions, including the Claude Code and Codex base URLs.
 
-The selector starts on the entry that matches the default gateway URL, or on the first entry when none matches. An Admin UI tab that is already open can take up to an hour to show a change to the list. Refresh the page to see it at once.
+The selector starts on the entry that matches the default gateway URL, or on the first entry when none matches. An Admin UI tab that is already open shows a change to the list within about 30 seconds. Refresh the page to see it at once.
 
 The selection only changes what the dialog shows. It does not restrict the key to a region or change how requests are routed. A key works in every region only when the proxies share a database.
 
