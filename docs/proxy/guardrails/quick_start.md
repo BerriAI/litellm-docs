@@ -172,7 +172,7 @@ Realtime audio input transcription counts as streaming, so a `streaming` scope a
 
 Bedrock pass-through requests report their streaming state from the invoked Bedrock action, so `stream_scope` gates them the same way as native routes.
 
-A2A `message/stream` requests count as streaming and `message/send` requests as non-streaming, so `stream_scope` gates A2A agents the same way as native routes.
+A2A `message/stream` requests count as streaming and `message/send` requests as non-streaming so `stream_scope` gates A2A agents in the same way as native routes.
 
 #### Validation
 
