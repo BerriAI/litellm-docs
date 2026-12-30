@@ -78,6 +78,7 @@ The transparent path fires only when every target resolves to `true_passthrough`
 - The server's `auth_type` is anything else.
 - The request targets multiple servers (`x-mcp-servers: a,b`) and any one is not `true_passthrough`.
 - The target server cannot be resolved from the URL path or the `x-mcp-servers` header.
+- The server uses the `stdio` transport, unless `general_settings.mcp_stdio_true_passthrough_key_sign_in` is set to `false` <SinceVersion v="1.114.0" />. Local stdio processes have no upstream HTTP auth boundary, so they stay on normal LiteLLM key sign-in by default.
 
 ### Security Trade-offs
 
@@ -252,6 +253,8 @@ mcp_servers:
 When checks are configured on a server, LiteLLM rejects missing, malformed, expired, or wrong-audience tokens with HTTP `401` and rejects tokens missing required or accepted scopes with HTTP `403` (including `WWW-Authenticate: Bearer error="insufficient_scope"`) without calling the upstream server. Servers that omit `accepted_audiences` keep existing opaque-token passthrough behavior.
 
 ## Team attribution on passthrough servers {#team-attribution-on-passthrough-servers}
+
+<SinceVersion v="1.115.0" />
 
 Set `general_settings.mcp_passthrough_trust_team_header: true` to record a caller-supplied `x-litellm-team-id` header in spend logs for `true_passthrough` and `oauth_delegate` MCP requests.
 

@@ -2,6 +2,7 @@ import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import Image from '@theme/IdealImage';
 import LiteLLMFlow from '@site/src/components/LiteLLMFlow';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # Agent Gateway (A2A Protocol) - Overview
 
@@ -10,6 +11,13 @@ Register and invoke A2A agents through LiteLLM. Control which teams and keys can
 Use [Agent Identity](./proxy/agent_identity/overview.md) to connect agents to Okta or Microsoft Entra. For model requests authenticated with Okta Agent Identity, track spend by [customer](./proxy/agent_identity/spend_tracking_customers.md) or [employee](./proxy/agent_identity/spend_tracking_internal_users.md).
 
 <LiteLLMFlow copyCommand={false} agentPrompt={false} highlight="A2A agents" />
+
+<GitHubSourceCard
+  title="A2A Agent Gateway Source"
+  path="litellm/a2a_protocol"
+  description="Inspect LiteLLM's open-source A2A protocol implementation, provider adapters, and streaming handlers."
+  href="https://github.com/BerriAI/litellm/tree/main/litellm/a2a_protocol"
+/>
 
 | Feature | Supported | 
 |---------|-----------|

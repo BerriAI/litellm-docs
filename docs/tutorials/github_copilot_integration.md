@@ -65,7 +65,7 @@ lite auth print-token
 
 `lite login --pkce` opens your browser at your identity provider's sign-in, then at a LiteLLM consent page where you pick the team to attribute requests to and click Approve. `lite auth print-token` prints the resulting key, which starts with `litellm_login_`; paste it as the API key in Step 2. The picker then lists the chat models that user and team can reach, and spend is logged against the signed-in user
 
-The key expires after `LITELLM_CLI_JWT_EXPIRATION_HOURS` (24 hours by default), and the extension keeps the key you pasted without renewing it. When requests start failing with an authentication error, run `lite auth print-token` again, which renews the key without a browser sign-in, and paste the new value through the gear on the connection's row and `Update API Key`. If it prints `Key expired. Run 'lite login --pkce' again.`, sign in again first. To make this less frequent, raise `LITELLM_CLI_JWT_EXPIRATION_HOURS` on the proxy
+The key expires after `LITELLM_CLI_JWT_EXPIRATION_HOURS` (24 hours by default) and the extension will keep the key you pasted without renewing it. When your requests start failing with an auth error, simply run `lite auth print-token` again (this will renew the key without requiring a browser sign in) and paste the new value via the gear on the connection's row and `Update API Key`. If it prints `Key expired. Run 'lite login --pkce' again.` you'll need to sign in again first. To make this less frequent you can increase `LITELLM_CLI_JWT_EXPIRATION_HOURS` on the proxy. To cut off a developer's key as an admin see [End a user's session as an admin](../proxy/cli_sso#end-a-users-session-as-an-admin).
 
 ### Step 3: Pick a model and its reasoning effort
 

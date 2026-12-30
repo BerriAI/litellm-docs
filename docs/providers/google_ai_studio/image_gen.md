@@ -287,6 +287,8 @@ Google AI Studio Image Generation supports the following OpenAI-compatible param
 | `tools` | array | Pass `{"type": "web_search"}` or `{"googleSearch": {}}` | - | `[{"type": "web_search"}]` |
 | `imageConfig` | object | Full [ImageConfig](https://cloud.google.com/vertex-ai/docs/reference/rpc/google.cloud.aiplatform.v1#imageconfig) object. Fields: `aspectRatio`, `imageSize`, `personGeneration`, `imageOutputOptions` | - | `{"aspectRatio": "16:9", "imageSize": "2K"}` |
 
+On models that take an `imageSize`, LiteLLM turns `size` into the closest `aspectRatio` and an `imageSize` tier (`1K`, `2K`, `4K` or `8K`), so `2048x2048` is sent as `2K`. A `size` above the model's largest tier is sent as asked: `8192x8192` on a model that tops out at `4K` goes out as `8K`, and Google answers with a 400 that lists the sizes the model takes. Set `drop_params: true` to have LiteLLM cap the size to the model's largest tier instead. The same rule applies to `/v1/images/edits`.
+
 1. Create an account at [Google AI Studio](https://aistudio.google.com/)
 2. Generate an API key from [API Keys section](https://aistudio.google.com/app/apikey)
 3. Set your `GEMINI_API_KEY` environment variable

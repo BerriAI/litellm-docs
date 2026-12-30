@@ -83,7 +83,7 @@ curl --fail-with-body "$LITELLM_URL/skill-hub/skills/upload" \
   -F "version=1.0.0"
 ```
 
-Starting in v1.115.0-dev.2, you can import from a private GitHub or GitLab repository. Include a read-only `access_token` in the import request. LiteLLM uses it for that download only. LiteLLM rejects symlinks in the selected folder.
+<SinceVersion v="1.115.0" /> You can import from a private GitHub or GitLab repository. Include a read-only `access_token` in the import request. LiteLLM uses it for that download only. LiteLLM rejects symlinks in the selected folder.
 
 [github-api]: /docs/skills_gateway/github_import?refresh=api#refresh-from-source
 
@@ -118,8 +118,8 @@ Use these endpoints to manage skills. Replace `{name}` with the skill name, such
 | Endpoint | Auth | Purpose |
 |----------|------|---------|
 | `POST /skill-hub/skills/upload` | Writable user | Submit a portable ZIP. Admins publish without review |
-| `POST /skill-hub/skills/import` | Writable user | Submit a GitHub or skills.sh snapshot. Starting in v1.115.0-dev.2, you can also import from GitLab and private repositories. Admins publish directly |
-| `POST /skill-hub/skills/{name}/refresh` | Writable user with access | [Refresh a GitHub skill][github-api] from the saved Git source. LiteLLM added this endpoint in v1.115.0-dev.2 |
+| `POST /skill-hub/skills/import` | Writable user | Submit a GitHub or skills.sh snapshot. GitLab and private repositories are also supported <SinceVersion v="1.115.0" />. Admins publish directly |
+| `POST /skill-hub/skills/{name}/refresh` | Writable user with access | <SinceVersion v="1.115.0" /> [Refresh a GitHub skill][github-api] from the saved Git source |
 | `GET /skill-hub/skills` | LiteLLM key | Search visible skills with `query`, `offset`, and `limit` (1–100) |
 | `GET /skill-hub/skills/{name}` | LiteLLM key | Read visible skill metadata and download URLs |
 | `GET /skill-hub/skills/{name}/content` | LiteLLM key, or eligible public access | Read the original `SKILL.md` |

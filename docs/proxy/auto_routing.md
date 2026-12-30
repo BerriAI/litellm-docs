@@ -268,6 +268,8 @@ The classifier deadline bounds waiting for classification. It does not guarantee
 
 Built-in JEV classification is available without an Enterprise license under the same policy as the built-in LLM classifier. Replacing `instructions` or defining `tier_definitions` uses the existing Enterprise custom-classifier capability. With `tier_definitions`, each description becomes the corresponding Choice criterion. JEV also supports the normal `enable_non_reasoning_tier` configuration
 
+<SinceVersion v="1.115.0" /> A complexity router supports up to 32 custom entries in `tier_definitions`.
+
 Dependency authorization identifies JEV as `typesafe/<configured model>` with role `evaluation`, alongside the router's tier, default and embedding dependencies. Restricted keys and team members need access to the dependencies they can invoke. Team-member management writes cannot supply `api_key` or `api_base`, even when the user can edit a router. Choosing JEV does not grant additional model or management permissions
 
 #### Test Routing and accounting

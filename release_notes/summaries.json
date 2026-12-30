@@ -1,6 +1,96 @@
 [
   {
     "folders": [
+      "v1.108.36"
+    ],
+    "title": "LiteLLM v1.108.36 (LTS) fixes Claude tool calls and CLI sign-in",
+    "points": [
+      "Multi-step tool calls on `/v1/responses` with Claude Opus 5.6 and Sonnet 5.6 stop returning 400 after a step with two thinking blocks.",
+      "`lite login` and Claude Code sign-in now finish on proxies with password login or a custom UI SSO handler.",
+      "The spend-log collector sidecar starts again with PgBouncer on when the database user has no password, broken since v1.108.35."
+    ]
+  },
+  {
+    "folders": [
+      "v1.116.0"
+    ],
+    "title": "LiteLLM v1.116.0 adds Claude on Google Cloud and agent memory",
+    "points": [
+      "Claude on Google Cloud is a new provider, and Anthropic deployments accept Claude subscription OAuth credentials with account failover.",
+      "Multi-step Claude tool calls stop returning 400 `Invalid signature in thinking block`, and `claude-opus-5-6` and `claude-sonnet-5-6` have prices.",
+      "Beta agent memory saves facts and finds them in later sessions through `/v1/memory` or MCP when `beta_memory_features_enabled: true` is set.",
+      "Before you upgrade, set `custom_pricing_overrides_provider_returned_cost: true` to keep custom prices when the provider returns a cost."
+    ]
+  },
+  {
+    "folders": [
+      "v1.115.1"
+    ],
+    "title": "LiteLLM v1.115.1 fixes Claude tool calls and the pip Admin UI",
+    "points": [
+      "Multi-step Claude tool calls stop returning 400 `Invalid signature in thinking block` on Anthropic and AWS Bedrock.",
+      "`/ui` works again on pip installs, which returned 404 since v1.114.0.",
+      "Before you upgrade with both the spend-log collector sidecar and built-in PgBouncer on, make sure `DATABASE_URL` has a password."
+    ]
+  },
+  {
+    "folders": [
+      "v1.114.3"
+    ],
+    "title": "LiteLLM v1.114.3 fixes Claude tool calls and the pip Admin UI",
+    "points": [
+      "Multi-step Claude tool calls stop returning 400 `Invalid signature in thinking block` on Anthropic and AWS Bedrock.",
+      "`/ui` works again on pip installs, which returned 404 since v1.114.0.",
+      "Before you upgrade with both the spend-log collector sidecar and built-in PgBouncer on, make sure `DATABASE_URL` has a password."
+    ]
+  },
+  {
+    "folders": [
+      "v1.108.35"
+    ],
+    "title": "LiteLLM v1.108.35 (LTS) fixes guardrails and updates PgBouncer to 1.26.2",
+    "points": [
+      "Guardrails stop returning 400 for Claude Code requests on `/v1/messages`, and image edits with a pre-call guardrail hold one copy of each image in memory.",
+      "Before you upgrade with both the spend-log collector sidecar and built-in PgBouncer on, make sure `DATABASE_URL` has a password.",
+      "Pass-through requests that were missing from spend logs with stored prompts on are recorded and counted in key spend again."
+    ]
+  },
+  {
+    "folders": [
+      "v1.108.34"
+    ],
+    "title": "LiteLLM v1.108.34 (LTS) tightens SSO email matching and fixes guardrails",
+    "points": [
+      "A first SSO or JWT sign-in links by email only to a user with that exact email and no other sign-in ID.",
+      "Before you upgrade, set `LITELLM_EMAIL_FALLBACK_LINKS_ANY_USER=true` if your identity provider marks emails unverified and first sign-ins must link to existing users.",
+      "Guardrails on `/v1/messages` keep Claude Code system prompts intact, and spend tracking no longer pins database connections behind AWS RDS Proxy."
+    ]
+  },
+  {
+    "folders": [
+      "v1.115.0"
+    ],
+    "title": "LiteLLM v1.115.0 adds Gateway Chat, artifacts and per-key IP limits",
+    "points": [
+      "Gateway Chat keeps conversation history on the gateway with a dashboard UI, and agents can publish gateway-hosted artifacts once an admin enables them.",
+      "Virtual keys can be limited to specific networks, identity-aware proxy sign-in works across the proxy and dashboard, and Antigravity traffic can go through LiteLLM.",
+      "Before you upgrade, add internal MCP sign-in hosts to `user_url_allowed_hosts`, and update custom code guardrails that read `user_api_key_auth`.",
+      "Spend reconciliation and prompt cache alerts stay off unless `LITELLM_ENABLE_EXPERIMENTAL_SPEND_RECONCILIATION=true` or `LITELLM_ENABLE_EXPERIMENTAL_PROMPT_CACHE_ALERTS=true` is set."
+    ]
+  },
+  {
+    "folders": [
+      "v1.114.2"
+    ],
+    "title": "LiteLLM v1.114.2 puts spend reconciliation and prompt cache alerts behind flags",
+    "points": [
+      "Spend reconciliation and prompt cache alerts stay off unless `LITELLM_ENABLE_EXPERIMENTAL_SPEND_RECONCILIATION=true` or `LITELLM_ENABLE_EXPERIMENTAL_PROMPT_CACHE_ALERTS=true` is set.",
+      "Before you upgrade, set the flag for each of the two features you use, or `GET /spend/capture_rate` returns 404 and prompt cache alerts stop firing.",
+      "`POST /customer/new` accepts per-model `model_rpm_limit` and `model_tpm_limit` again, and Entra SCIM can return the LiteLLM user ID as `userName`."
+    ]
+  },
+  {
+    "folders": [
       "v1.114.1",
       "v1.113.7",
       "v1.112.9",
@@ -16,18 +106,6 @@
   },
   {
     "folders": [
-      "v1.115.0rc2"
-    ],
-    "title": "LiteLLM v1.115.0rc2 tightens MCP sign-in and fixes provider budget resets",
-    "points": [
-      "MCP OAuth sign-in reaches an internal identity provider only when its host is in `user_url_allowed_hosts`, and MCP OAuth and OpenAPI tool requests stop following redirects.",
-      "Custom code guardrails receive plain values without `user_api_key_auth`, and failed requests skip custom guardrail costs unless `bill_all_guardrail_entries_on_failure: true`.",
-      "Before you upgrade, allowlist internal identity providers, point `token_url` and `registration_url` at their final URLs, and update custom code guardrails that read `user_api_key_auth`.",
-      "Provider budget resets no longer move a month out each time a proxy restarts before Redis connects."
-    ]
-  },
-  {
-    "folders": [
       "v1.113.6",
       "v1.112.8"
     ],
@@ -36,17 +114,6 @@
       "Team guardrails now run only on requests from the team that submitted them, unless you set `team_guardrails_apply_to_all_teams: true`.",
       "Cost map prices can switch on a set date with `scheduled_pricing`, and spend is logged again when `model_map_information` is excluded.",
       "`v1.112.8` also stops MCP gateways set up in `config.yaml` from reloading the catalog on every request, and adds team and key folders for Azure Data Lake logs."
-    ]
-  },
-  {
-    "folders": [
-      "v1.115.0rc1"
-    ],
-    "title": "LiteLLM v1.115.0rc1 adds Gateway Chat, artifacts and per-key IP limits",
-    "points": [
-      "Gateway Chat keeps conversation history on the gateway with a dashboard UI, and agents can publish gateway-hosted artifacts once an admin enables them.",
-      "Virtual keys can be limited to specific networks, identity-aware proxy sign-in works across the proxy and dashboard, and Antigravity traffic can go through LiteLLM.",
-      "Before you upgrade, update the LiteLLM Terraform provider with the proxy, and set `drop_params` if `/v1/responses` calls send reasoning `mode` or `context` to providers that do not support them."
     ]
   },
   {
@@ -164,72 +231,6 @@
       "Huawei Cloud MaaS is a new provider, and the semantic cache takes on/off, similarity threshold and TTL overrides per key, user and team.",
       "Before you upgrade, add `/watsonx` and `/langfuse` to `allowed_passthrough_routes` for non-admin keys that use them, and move `/typesafe/...` callers to `/v1/systemone` or `/v1/decisions`.",
       "Set `drop_params: true` on OpenAI Responses API deployments so `/v1/messages` drops unsupported fields instead of returning HTTP 400."
-    ]
-  },
-  {
-    "folders": [
-      "v1.108.28"
-    ],
-    "title": "LiteLLM v1.108.28 (LTS) fixes Bedrock streaming, pass-through and tool calls",
-    "points": [
-      "Bedrock Mistral streams on `bedrock/invoke` return text, finish reason and usage, and Bedrock pass-through reaches the right model id.",
-      "Bedrock Mantle multi-turn tool calls stop failing with 400 `Invalid 'input'`, and Gemini thought signatures survive tuned Vertex endpoints.",
-      "Perplexity, Cohere v2 and Infinity calls stop failing or ignoring settings, and blocked `/v1/messages` streams are billed with their tokens."
-    ]
-  },
-  {
-    "folders": [
-      "v1.108.27"
-    ],
-    "title": "LiteLLM v1.108.27 (LTS) adds scheduled pricing and fixes Vertex batch errors",
-    "points": [
-      "Scheduled catalog prices now apply at their effective time without a restart, and invalid scheduled or custom prices fall back to a valid rate.",
-      "Codex can hide MCP tool schemas behind `tool_search` on Claude routes, and on Gemini routes that set `supports_search_tool`.",
-      "Failed Vertex batches report the job's error instead of `errors: null`, and Bedrock Invoke works for Qwen3 and the new Mistral models."
-    ]
-  },
-  {
-    "folders": [
-      "v1.112.3"
-    ],
-    "title": "LiteLLM v1.112.3 fixes verify-ca database connections and spend writes",
-    "points": [
-      "Keyed requests no longer return 503 `no_db_connection` when the database URL uses `sslmode=verify-ca`, broken since v1.112.0.",
-      "`sslmode=verify-ca` keeps checking only the certificate chain after an IAM or Entra token refresh.",
-      "Proxy fleets sharing one Postgres no longer run out of connections while writing spend, broken since v1.111.0."
-    ]
-  },
-  {
-    "folders": [
-      "v1.108.26"
-    ],
-    "title": "LiteLLM v1.108.26 (LTS) fixes Bedrock Invoke service tiers and lowercase bearer auth",
-    "points": [
-      "Bedrock Invoke calls now send the requested service tier and bill at the tier Bedrock served, instead of the default rate.",
-      "Any casing of the `Bearer` scheme now authenticates on realtime and HTTP routes.",
-      "Vertex streams with `streamFunctionCallArguments` on no longer fail with `KeyError: 'args'`."
-    ]
-  },
-  {
-    "folders": [
-      "v1.112.2"
-    ],
-    "title": "LiteLLM v1.112.2 fixes key auth behind PgBouncer and startup on read-only pods",
-    "points": [
-      "Key auth works again behind a self-managed PgBouncer, broken since v1.112.0.",
-      "The proxy starts on pods with a read-only root filesystem and no writable temp directory.",
-      "`/v1beta/agents` now answers 400 when a request sets `api_base`, so set `GEMINI_API_BASE` on the proxy instead."
-    ]
-  },
-  {
-    "folders": [
-      "v1.108.25"
-    ],
-    "title": "LiteLLM v1.108.25 (LTS) fixes streamed SDK cost and GitHub Copilot logins",
-    "points": [
-      "Streamed SDK calls report their `response_cost` again after the stream ends, instead of 0.0.",
-      "GitHub Copilot logins work with a custom GitHub App and on GHE.com tenants.",
-      "`/v1beta/agents` now answers 400 when a request sets `api_base`, so set `GEMINI_API_BASE` on the proxy instead."
     ]
   }
 ]
