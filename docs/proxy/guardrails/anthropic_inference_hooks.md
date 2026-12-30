@@ -83,7 +83,7 @@ Every guardrail checks the original request. A guardrail that masks text cannot 
 
 ### Guardrails that cannot run
 
-Two guardrail problems can exist when the proxy starts. A name in `guardrails` is not loaded, or a guardrail that would run here cannot check content outside a model call, which is the case for a guardrail class with no `apply_guardrail` method. What the proxy does then follows [`fail_startup_on_invalid_guardrail`](./quick_start#refuse-to-start-when-a-guardrail-fails-to-load).
+Three guardrail problems can exist when the proxy starts. A name in `guardrails` is not loaded. A guardrail that would run here cannot check content outside a model call, which is the case for a guardrail class with no `apply_guardrail` method. Or a `default_on` guardrail raises an error when the proxy asks whether it runs on a prompt, for example a tag-based mode without an enterprise license. What the proxy does then follows [`fail_startup_on_invalid_guardrail`](./quick_start#refuse-to-start-when-a-guardrail-fails-to-load).
 
 | `fail_startup_on_invalid_guardrail` | What the proxy does |
 | --- | --- |
