@@ -52,16 +52,16 @@ v1 stamps team and key identity onto each span with explicit per-span code. v2 p
 
 ### Names legacy compat does not cover
 
-`LITELLM_OTEL_LEGACY_COMPAT=true` does not send the v1 names below, so a query that reads one goes empty without an error. Move these queries when you turn v2 on.
+`LITELLM_OTEL_LEGACY_COMPAT=true` does not send the v1 span attributes below, so a trace query that reads one goes empty without an error. Move these queries when you turn v2 on.
 
 | v1 | v2 |
 |---|---|
 | `litellm.model_group` | `gen_ai.request.model`, which holds the model group name on v2 and the provider's model name on v1 |
-| `metadata.<key>` | `litellm.metadata.<key>`, only for the keys listed in [`LITELLM_OTEL_BAGGAGE_METADATA_KEYS`](./opentelemetry_v2#request-metadata) |
+| `metadata.<key>` | `litellm.metadata.<key>`, only for the keys listed in [`LITELLM_OTEL_BAGGAGE_METADATA_KEYS`](./opentelemetry_v2#request-metadata). The team ID, team alias and key hash are `litellm.team.id`, `litellm.team.alias` and `litellm.api_key.hash` |
 | `error.code` | `litellm.provider.error.code` |
 | `error.llm_provider` | `litellm.provider.error.llm_provider` |
 
-Legacy compat does send `gen_ai.system`, but with the v2 provider value, the same one as `gen_ai.provider.name`. Update any filter on these values:
+Legacy compat does send `gen_ai.system` on spans, but with the v2 provider value, the same one as `gen_ai.provider.name`. Update any trace filter on these values:
 
 | v1 `gen_ai.system` | v2 `gen_ai.system` |
 |---|---|
@@ -69,10 +69,14 @@ Legacy compat does send `gen_ai.system`, but with the v2 provider value, the sam
 | `azure_ai` | `azure.ai.inference` |
 | `bedrock` | `aws.bedrock` |
 | `gemini` | `gcp.gemini` |
-| `vertex_ai` | `gcp.vertex_ai` |
+| `vertex_ai`, `vertex_ai_beta` | `gcp.vertex_ai` |
 | `mistral` | `mistral_ai` |
 | `watsonx` | `ibm.watsonx.ai` |
 | `xai` | `x_ai` |
+| `cohere_chat` | `cohere` |
+| `text-completion-openai` | `openai` |
+
+Metrics are different: v2 metrics keep the v1 `gen_ai.system` values, and keep the key, user ID, team and organization labels under `metadata.user_api_key_*`, so leave those metric queries as they are.
 
 ### Success status
 
