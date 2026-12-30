@@ -824,7 +824,12 @@ LITELLM_OTEL_BAGGAGE_METADATA_KEYS=user_api_key_org_id,user_api_key_user_id,user
 
 The `otel` callback and the presets, such as `arize` or `langfuse_otel`, both read these settings from `callback_settings.otel` or from the env vars. When a setting appears in both places, the YAML value wins for `otel`, and the env var wins for a preset. An `otel` callback listed after a preset shares that preset's lists. A preset ignores a YAML value it cannot read as a list of strings, logs a warning, and uses the default list for that setting.
 
-On versions before v1.117.0, the presets read these three settings from the env vars only. If you list `otel` and a preset together and want the preset to keep its current fields after you upgrade, set the matching env var.
+On versions before v1.117.0, the presets read these three settings from the env vars only. If you list `otel` and a preset together and have any of these lists in `config.yaml`, upgrading changes the fields that the preset receives, and it can also change the fields that your own collector receives:
+
+- With `callbacks: ["arize", "otel"]`, your collector used the default lists before v1.117.0. It now uses the YAML lists.
+- With `callbacks: ["otel", "arize"]`, your collector already used the YAML lists, but the preset also added its default fields to the collector's spans. Default fields that your YAML lists leave out are now gone from those spans. The request's root span can lose any of them, such as `litellm.api_key.hash` and `litellm.team.alias`. The other request spans, including the LLM call, can lose the default `litellm.metadata.<key>` attributes, such as `litellm.metadata.user_api_key_alias`.
+
+To keep sending a default field, add its key to the matching YAML list.
 
 These are proxy-wide settings that the operator controls, and destinations added with `/team/{team_id}/callback` or a key's logging settings use the proxy's lists. A key or team cannot change these lists, but its own destination can export extra request-metadata keys. See [Add request metadata keys for one team or key](#add-request-metadata-keys-for-one-team-or-key).
 
