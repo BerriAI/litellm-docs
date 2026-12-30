@@ -468,6 +468,24 @@ LiteLLM automatically tracks costs for Azure Document Intelligence OCR:
 | prebuilt-layout | $10.00 |
 | prebuilt-document | $10.00 |
 
+<SinceVersion v="1.118.0" /> Azure also bills the paid add-on features (`ocrHighResolution`, `formulas`, and `styleFont`) at $6.00 per 1,000 pages for each feature, and Query Fields (`queryFields`) at $10.00 per 1,000 pages. LiteLLM adds them to the logged cost the way Azure meters them. Each paid add-on counts once per analyzed page, however many times it is listed. Query Fields count every analyzed page on `prebuilt-layout`. On other prebuilt models they count one page per document Azure extracts, and only when the request sends a `queryFields` list. `prebuilt-contract` counts none, since Azure does not run Query Fields on it. `barcodes`, `languages`, `keyValuePairs`, and `searchablePDF` stay free. The response's `usage_info` shows the counts as `pages_processed_add_on` and `pages_processed_query_fields`.
+
+The cost map prices the add-ons on `prebuilt-read` and `prebuilt-layout`, and Query Fields on `prebuilt-layout`. To price another model, or to use your own rates, set them on the deployment. A deployment's own rate replaces the cost map's rate one key at a time, so set the add-on keys to `0` to stop billing add-ons.
+
+```yaml showLineNumbers title="config.yaml"
+model_list:
+  - model_name: azure-di-invoice
+    litellm_params:
+      model: azure_ai/doc-intelligence/prebuilt-invoice
+      api_base: os.environ/AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT
+      api_key: os.environ/AZURE_DOCUMENT_INTELLIGENCE_API_KEY
+      ocr_cost_per_page: 0.01
+      ocr_add_on_cost_per_page: 0.006
+      ocr_query_fields_cost_per_page: 0.01
+```
+
+A request to `azure-di-invoice` with `"features": ["ocrHighResolution", "queryFields"]` and `"queryFields": ["Total"]` on a 2-page invoice logs $0.042, which is 2 pages at $0.01, 2 high resolution pages at $0.006, and 1 Query Fields page for the one invoice found.
+
 ```python showLineNumbers title="View Cost"
 response = litellm.ocr(
     model="azure_ai/doc-intelligence/prebuilt-layout",

@@ -265,6 +265,7 @@ There are other keys you can use to specify costs for different scenarios and mo
 - `input_cost_per_token_flex` / `output_cost_per_token_flex` - Batch/flex pricing
 - `ocr_cost_per_page` / `annotation_cost_per_page` - Per-page pricing for `/v1/ocr` calls (Mistral OCR)
 - `ocr_cost_per_page_batches` / `annotation_cost_per_page_batches` - Per-page pricing for OCR pages processed through `/v1/batches`, falling back to the synchronous per-page keys when unset. See [Batch OCR cost tracking](../providers/mistral_batches#batch-ocr-cost-tracking)
+- `ocr_add_on_cost_per_page` / `ocr_query_fields_cost_per_page` - Per-page pricing for Azure Document Intelligence's paid add-on features and Query Fields on `/v1/ocr`, added on top of `ocr_cost_per_page`. See [Azure Document Intelligence cost tracking](../providers/azure_document_intelligence#cost-tracking) <SinceVersion v="1.118.0" />
 
 These keys evolve based on how new models handle multimodality. The latest version can be found at [https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json).
 
