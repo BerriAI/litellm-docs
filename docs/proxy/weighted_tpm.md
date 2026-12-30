@@ -34,7 +34,7 @@ litellm --config /path/to/config.yaml
 
 Set `weighted_tpm` to the model's TPM quota from the Service Quotas console, or a little below it. Copy `output_token_weight` from the burndown rate under **Quotas and Limits** on the model's AWS model card. LiteLLM keeps no table of AWS rates, and `output_token_weight` defaults to `1`.
 
-`weighted_tpm` is a whole number of tokens. `output_token_weight` is a number above `0`. Both keys also work under `model_info`. When `output_token_weight` is `0` or negative, LiteLLM logs one warning for that deployment and counts output tokens at `1`.
+`weighted_tpm` is a whole number of tokens. `output_token_weight` is a number above `0`. Both keys also work under `model_info`. Use numbers without quotes there. A quoted budget can cause model group lookups to fail. When `output_token_weight` is `0` or negative, LiteLLM logs one warning for that deployment and counts output tokens at `1`.
 
 ## How It Works
 
@@ -46,7 +46,7 @@ LiteLLM follows the stages AWS describes for a `bedrock-runtime` request. It res
 | **Post-call** | Replaces the reservation with `input + cache writes + output_token_weight x output` |
 | **Failure** | Refunds the reservation |
 
-The weight applies only to the output tokens the model produced. The `max_tokens` reservation is never weighted, so a large `max_tokens` holds the same capacity here as it does on Bedrock while the request runs.
+LiteLLM multiplies the actual output by the weight and rounds up once per response. For example, 50 output tokens at a weight of 0.25 count as 13 tokens. The `max_tokens` reservation is never weighted, so a large `max_tokens` holds the same capacity here as it does on Bedrock while the request runs.
 
 The output reservation is the request's `max_tokens`, `max_completion_tokens`, or `max_output_tokens`. A request without one reserves the deployment's own cap from `litellm_params` in full, since LiteLLM sends that cap to the provider. The deployment keys read are `max_tokens` and `max_completion_tokens` for chat and messages requests, and `max_output_tokens` for `/v1/responses` requests, the same keys `otpm` reads. With neither, it reserves the default described in [ITPM / OTPM pre-call admission](./io_token_rate_limits#pre-call-admission), with `weighted_tpm` in place of `otpm`. A deployment cap above `weighted_tpm` refuses every request that sends no cap of its own.
 
@@ -117,6 +117,8 @@ On the Responses API WebSocket mode, a turn holds nothing while it runs. It is r
 The counters live with the rest of the router's load-balancing state. Share them across proxy replicas with the router's Redis, as described in [ITPM / OTPM multi-instance deployment](./io_token_rate_limits#multi-instance-deployment).
 
 ## SDK Usage
+
+Pass the model group name to the router. Calling `router.completion()` with a deployment ID skips the pre-call check.
 
 ```python showLineNumbers title="example.py"
 from litellm import Router
