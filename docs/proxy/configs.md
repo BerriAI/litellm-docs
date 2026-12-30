@@ -618,7 +618,7 @@ $ litellm --config /path/to/config.yaml
 
 ### Set custom tokenizer 
 
-If you're using the [`/utils/token_counter` endpoint](https://docs.litellm.ai/api-reference/#tag/llm~20utils/token_counter_utils_token_counter_post), and want to set a custom huggingface tokenizer for a model, you can do so in the `config.yaml`
+To count tokens for a model using a Hugging Face tokenizer, set `custom_tokenizer` in the `model_info` of the deployment. `/v1/messages/count_tokens`, `/v1/responses/input_tokens` and [`/utils/token_counter`](https://docs.litellm.ai/api-reference/#tag/llm~20utils/token_counter_utils_token_counter_post) will all use it when counting locally.
 
 ```yaml
 model_list:
@@ -637,10 +637,19 @@ model_list:
 **Spec**
 ```
 custom_tokenizer: 
-  identifier: str # huggingface model identifier
-  revision: str # huggingface model revision (usually 'main')
-  auth_token: Optional[str] # huggingface auth token 
+  identifier: str # huggingface repo id, such as deepseek-ai/DeepSeek-V3-Base
+  revision: Optional[str] # huggingface model revision (default 'main')
+  auth_token: Optional[str] # huggingface auth token, only needed for a private or gated repo
 ```
+
+`revision` and `auth_token` can be omitted or set to null. For a public repo on its `main` revision the repo id is sufficient <SinceVersion v="1.118.0" />
+
+```yaml
+    model_info:
+      custom_tokenizer: deepseek-ai/DeepSeek-V3-Base
+```
+
+Each worker will download the tokenizer on its first count (up to 64 custom tokenizers at a time). If the download is still running 30 seconds after it's started then counts on that worker will return 503 with a message that the tokenizer is still loading until it's finished and from that point on will use it. If the download fails then counts will return 503 with a message asking you to check that the proxy can get to Hugging Face and that the repo id, revision and `auth_token` are all correct. The first count 5 seconds later will then try again. Both 503 responses will have a `Retry-After: 5` header. A value that is neither a repo id nor a mapping with `identifier` will return 500 with `model_info.custom_tokenizer` in the response.
 
 ## General Settings `general_settings` (DB Connection, etc)
 

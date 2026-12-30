@@ -977,7 +977,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | GALADRIEL_API_BASE | Base URL for Galadriel. Default is https://api.galadriel.com/v1
 | GDC_API_BASE | Base URL for GDC
 | GDC_API_KEY | API key for GDC
-| GIGACHAT_ACCESS_TOKEN | Pre-issued access token for GigaChat, used directly instead of exchanging credentials at `GIGACHAT_AUTH_URL`
+| GIGACHAT_ACCESS_TOKEN | Pre-issued access token for GigaChat which is used directly rather than having the credentials exchanged at `GIGACHAT_AUTH_URL`. A call that brings its own credentials (i.e. an `api_key` on the deployment or in the request which is different from the host's `GIGACHAT_CREDENTIALS`, `GIGACHAT_API_KEY`, `litellm.api_key` and `litellm.gigachat_key`, or its own `gigachat_access_token`) will authenticate using those instead.
 | GIGACHAT_API_BASE | Base URL for GigaChat
 | GIGACHAT_API_KEY | Credentials for GigaChat, read after `GIGACHAT_CREDENTIALS` and exchanged for an access token at `GIGACHAT_AUTH_URL`
 | GIGACHAT_AUTH_URL | OAuth token endpoint used to exchange GigaChat credentials for an access token. Defaults to the GigaChat production auth URL
@@ -1025,6 +1025,8 @@ Size for the total number of waiting requests across deployments and workers. Te
 | OR_API_KEY | API key for OpenRouter, read after `OPENROUTER_API_KEY`
 | OVHCLOUD_API_BASE | Base URL for OVHcloud AI Endpoints
 | PARALLEL_AI_API_BASE | Base URL for the Parallel AI search provider
+| PARETO_API_BASE | Base URL for Pareto Inference. Default is https://api.paretoinference.com/v1 <SinceVersion v="1.117.0" />
+| PARETO_API_KEY | API key for Pareto Inference <SinceVersion v="1.117.0" />
 | PERPLEXITY_API_BASE | Base URL for Perplexity. Default is https://api.perplexity.ai
 | PG_VECTOR_API_BASE | Base URL for a pgvector vector store
 | PG_VECTOR_API_KEY | API key for a pgvector vector store
@@ -1283,7 +1285,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | GCE_METADATA_HOST | <SinceVersion v="1.109.0" /> Host, or host:port with no scheme, of the Google Cloud metadata server that `oidc/google/` secret references get ID tokens from. Google's client libraries read it too. Default is `metadata.google.internal`. [Doc on OIDC in a model's api_key](./model_management#using-oidc-as-a-models-api_key)
 | GCE_METADATA_TIMEOUT | <SinceVersion v="1.109.0" /> Seconds each read from the Google Cloud metadata server waits when a model's `api_key` is an `oidc/google/` secret reference. Google's client libraries read it too. Default is 3, which is also used when the value is not a positive number. [Doc on OIDC in a model's api_key](./model_management#using-oidc-as-a-models-api_key)
 | GOOGLE_SECRET_MANAGER_PROJECT_ID | Project ID for Google Secret Manager
-| GRACEFUL_SHUTDOWN_TIMEOUT | Seconds the proxy waits for in-flight requests to drain on shutdown (SIGTERM or the `/health/drain` preStop hook) before proceeding with teardown. **Default is 30**
+| GRACEFUL_SHUTDOWN_TIMEOUT | Seconds the proxy waits for in-flight requests to drain on shutdown (i.e. on receipt of a SIGTERM, SIGINT (such as one Ctrl-C) or the `/health/drain` preStop hook) before commencing teardown. An MCP tool call that completes within this window will return its result to the client, whilst idle MCP streams will close upon receipt of the signal. **Default is 30**
 | GCS_BATCH_BUCKET_NAME | GCS bucket used by Vertex AI files and batches. Takes precedence over GCS_BUCKET_NAME so batch data can live apart from the logging bucket
 | GCS_BUCKET_NAME | Name of the Google Cloud Storage bucket
 | GCS_MOCK | Enable mock mode for GCS integration testing. When set to true, intercepts GCS API calls and returns mock responses without making actual network calls. Default is false

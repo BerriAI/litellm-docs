@@ -60,7 +60,7 @@ User speaks into mic
 | Mode | Description |
 |------|-------------|
 | `realtime_input_transcription` | Runs after each voice turn is transcribed, before LLM responds |
-| `pre_call` | Runs on each text message and tool output the client adds with `conversation.item.create`, before it reaches the model |
+| `pre_call` | Runs on each text message and tool output the client adds with `conversation.item.create`, and on the `instructions` the client sends in `session.update` and `response.create`, before they reach the model |
 
 <SinceVersion v="1.110.0" /> A `pre_call` guardrail which masks the text rather than blocking it simply passes the masked text to the model in lieu of the original. You can't mask a spoken turn as the model has already heard the audio.
 
@@ -229,6 +229,8 @@ guardrails:
         - keyword: "secret-project"
           action: BLOCK
 ```
+
+The same guardrail screens the `instructions` in a `session.update` or `response.create` as a `system` message, when the provider would apply them. On OpenAI and Azure OpenAI it also screens the text values in `prompt.variables` of a stored prompt. A block sends the client a `guardrail_violation` error and drops the whole event, so none of that `session.update` or `response.create` reaches the model, and it counts toward `end_session_after_n_fails`. A guardrail that masks rewrites the text and the event goes on. `skip_system_message_in_guardrail` leaves instructions unscreened. If the guardrail itself cannot be reached, the client gets an `error` event of type `guardrail_error` and the session closes.
 
 `skip_system_message_in_guardrail` and `skip_tool_message_in_guardrail` can also be set for every guardrail in `litellm_settings` as per the description in the [guardrails quick start](/docs/proxy/guardrails/quick_start#skip-system-messages-in-guardrail-evaluation).
 

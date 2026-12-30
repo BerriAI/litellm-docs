@@ -37,9 +37,9 @@ LiteLLM uses the first source in this table that applies to the request.
 | Order | Source | Applies when |
 |---|---|---|
 | 1 | Cache hit | The response came from the LiteLLM cache. The cost is 0. (from code) |
-| 2 | Price in the request body | The caller sent `input_cost_per_token` or `output_cost_per_token` and the proxy let them through. See [Prices sent in the request](#prices-sent-in-the-request). |
+| 2 | Price in the request body | The caller sent `input_cost_per_token` or `output_cost_per_token` and the proxy let them through. See [Prices sent in the request](#prices-sent-in-the-request), and the known gap there for service tier calls. |
 | 3 | Cost returned by the provider | The upstream states the cost of the call, and no price from row 2 exists. |
-| 4 | Price on the deployment | The deployment has a price in `litellm_params` or `model_info`, including a price of 0. With `custom_pricing_overrides_provider_returned_cost: true` this row comes before row 3. |
+| 4 | Price on the deployment | The deployment has a price in `litellm_params` or `model_info`, including a price of 0. With `custom_pricing_overrides_provider_returned_cost: true` this row comes before row 3. On a service tier call such as `flex` or `priority`, a tier rate the deployment leaves unset bills at the cost map row's rate for that tier when the row has one, see [Service tiers on a priced deployment](#service-tiers-on-a-priced-deployment). |
 | 5 | Model cost map | The row for the model, or for `base_model` and `pricing_provider` when they are set. |
 
 Within a cost map row, tiered rates (context window tiers, service tiers) take the place of the flat rate, and [provider discounts](./provider_discounts.md) and [provider margins](./provider_margins.md) are applied to the result (from code).
@@ -88,13 +88,19 @@ A deployment price can be set in `litellm_params` or in `model_info`. The two ar
 | Both, with different values | `litellm_params` |
 | Input price in `litellm_params`, output price in `model_info` | Input at the `litellm_params` rate, output at the `model_info` rate |
 
-The model management endpoints store every price on `litellm_params`. `POST /model/new`, `PATCH /model/{id}/update` and `POST /model/update` accept a price in either object: a price sent in `model_info` is written to `litellm_params` and billed from there. The same per field rule applies to them: `litellm_params` wins only a field that both objects set.
+`POST /model/new`, `PATCH /model/{id}/update` and `POST /model/update` accept a price in either object, keep it in the object it was sent in, and bill it from there <SinceVersion v="1.116.0" /> (from code). The exception is a `PATCH` whose `model_info` price names a field the row already prices in `litellm_params`, which updates `litellm_params` (from code). The same per field rule applies to them: `litellm_params` wins only a field that both objects set.
 
-| Endpoint request | Stored on `litellm_params` | Billed at |
+:::note
+
+`/model/info` lists only the prices sent in `litellm_params` under `litellm_params`, and the prices sent in `model_info` still bill <SinceVersion v="1.116.0" />. An input price in `litellm_params` with an output price in `model_info` billed input and output at those two prices.
+
+:::
+
+| Endpoint request | Stored price | Billed at |
 |---|---|---|
 | Price in `model_info` only | The `model_info` price | The `model_info` price |
 | Price in both, with different values | The `litellm_params` price | `litellm_params` |
-| Input price in `model_info` only | Input price only | Input at the price, output at $0 |
+| Input price in `model_info` only | Input price only | Input at the price, output at the cost map rate |
 | `model_info` price equal to the cost map rate | Nothing | Cost map |
 | `model_info` with a `key` field and prices (a copy of a `/model/info` response) | Nothing | Cost map |
 | `PATCH` with a `model_info` price on a row that has a `litellm_params` price | The new price, for the fields sent; other fields unchanged | The stored prices |
@@ -115,18 +121,62 @@ A later `PATCH` of an unrelated `model_info` field leaves the price on a row wit
 
 ### One-sided prices
 
-A deployment that sets only one of `input_cost_per_token` and `output_cost_per_token` bills the other side at $0. It does not fall back to the cost map rate for that side. This holds for `litellm_params`, for `model_info`, and for prices written through the model management endpoints in either object. On an upstream that returns a cost, the provider's cost bills by default and the one-sided price is not used; with `custom_pricing_overrides_provider_returned_cost: true`, an OpenRouter deployment with only an input price billed input at that price and output at $0.
+A deployment that sets only one of `input_cost_per_token` and `output_cost_per_token` bills the other side at the cost map's rate for that side, or at $0 when the model's cost map row has no such rate <SinceVersion v="1.116.0" />. This holds for `litellm_params`, for `model_info`, and for prices written through the model management endpoints in either object. On an upstream that returns a cost, the provider's cost bills by default and the one-sided price is not used. With `custom_pricing_overrides_provider_returned_cost: true`, an OpenRouter `openai/gpt-4o-mini` deployment with only an input price billed input at that price and output at $0, since the cost map has no rate for that model.
 
 | Price set on the deployment | Result |
 |---|---|
-| Input only | Output tokens, reasoning tokens included, bill at $0. Cached input tokens bill at the cost map's cache read rate. |
-| Output only | Input tokens and cached input tokens bill at $0. Reasoning tokens bill at the output price. |
+| Input only | Output tokens bill at the cost map's output rate. Cached input tokens bill at the cost map's cache read rate (from code). |
+| Output only | Input tokens bill at the cost map's input rate. Cached input tokens bill at its cache read rate and reasoning tokens at the output price (from code). |
 
 Set both sides whenever you set one.
 
+### Service tiers on a priced deployment
+
+A deployment's `input_cost_per_token` and `output_cost_per_token` price input and output tokens on the provider's default service tier. Cached tokens and cache writes are priced on their own. On the default tier they bill at the deployment's `cache_read_input_token_cost` and `cache_creation_input_token_cost` when it sets them (from code), and at the cost map's rates when it does not.
+
+When a deployment sets `input_cost_per_token` or `output_cost_per_token` and no prices for a tier, a `flex` or `priority` call bills at the cost map's rates for that tier, not at the deployment's price, including on the side the deployment priced. A price of 0 counts too, so a deployment priced at 0 bills those calls at the cost map's tier rates. The zero-cost budget skip reads only the two flat prices, so those calls skip budget checks and still add spend (from code). This also holds for any other tier the cost map row prices, such as `ultrafast`, and a tier the row has no rates for bills at the deployment's price (from code). It holds on `/v1/chat/completions` and on `/v1/responses`, streaming or not. The tier that bills is the one the provider reports in its response, or the one the request sent when the response names none or a tier LiteLLM does not know (from code).
+
+Calls bill this way <SinceVersion v="1.105.0" /> (also backported to `v1.103.7` and `v1.104.6`). {/* keep-version-note */} Older versions bill them at the deployment's price (from code).
+
+Each rate of a tier is priced on its own. A tier rate the deployment leaves unset comes from the cost map row, and that covers the tier's cache read and cache write rates and its long-context rates as well as input and output. To bill your own price for a tier, set the tier's form of every rate the model's row has, such as `input_cost_per_token_<tier>`, `output_cost_per_token_<tier>`, `cache_read_input_token_cost_<tier>`, `cache_creation_input_token_cost_<tier>`, `cache_creation_input_token_cost_above_12hr_<tier>`, and the long-context form of each (`_above_272k_tokens_<tier>` or `_above_200k_tokens_<tier>`, whichever the row uses). The model's row in the model cost map lists every rate a tier has. A deployment that sets only `input_cost_per_token_priority` bills priority output at the cost map's priority output rate. To keep a deployment priced at 0 free on every tier, set those tier rates and its `cache_read_input_token_cost` and `cache_creation_input_token_cost` to 0 as well (from code). A price sent in the request is not used on these calls either, see [Request prices on service tier calls](#request-prices-on-service-tier-calls).
+
+```yaml keep-model-ids
+model_list:
+  - model_name: gpt-6-luna
+    litellm_params:
+      model: openai/gpt-6-luna
+      api_key: os.environ/OPENAI_API_KEY
+    model_info:
+      input_cost_per_token: 0.000001
+      output_cost_per_token: 0.000004
+      # Uncached flex and priority input and output bill at the four prices below. Cached tokens, cache writes,
+      # and long prompts on those tiers bill at the cost map's tier rates unless you price them too
+      input_cost_per_token_flex: 0.0000005
+      output_cost_per_token_flex: 0.000002
+      input_cost_per_token_priority: 0.000002
+      output_cost_per_token_priority: 0.000008
+```
+
+```shell keep-model-ids
+curl -i http://localhost:4000/v1/chat/completions \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "gpt-6-luna", "service_tier": "flex", "messages": [{"role": "user", "content": "Say hi"}]}'
+```
+
+The `x-litellm-response-cost` header of a call with 8 input and 5 output tokens read as follows. OpenAI served `priority` requests as `fast`, and LiteLLM billed them at the priority rates. The cost map's `gpt-6-luna` rates at the time were $0.05 input and $0.25 output per million tokens for flex, and $0.20 and $1.00 for priority.
+
+| `service_tier` sent | Without the tier prices | With the tier prices |
+|---|---|---|
+| None | $0.000028, the deployment's price | $0.000028, the deployment's price |
+| `flex` | $0.00000165, the cost map's flex rates | $0.000014, the deployment's flex prices |
+| `priority` | $0.0000066, the cost map's priority rates | $0.000056, the deployment's priority prices |
+
+With the four tier prices above and nothing else, a `priority` call whose 4,093-token prompt hit the cache billed its 4,090 cached tokens at the cost map's priority cache read rate of $0.02 per million, and a `flex` call with a 450,013-token prompt billed at the cost map's long-context flex rates. With the tier's cache prices and its `_above_272k_tokens_flex` prices also set on the deployment, the same kinds of calls billed at the deployment's prices.
+
 ### base_model and pricing_provider
 
-`base_model` and `pricing_provider` choose which cost map row prices the deployment, and they can be combined: `pricing_provider: kyma` with `base_model: gpt-5.6-terra` bills the `kyma/gpt-5.6-terra` row. Both are stored from `config.yaml` and from all three model management endpoints, in `model_info` (and `base_model` also in `litellm_params`). A price on the deployment, in either object, beats both. A cost returned by the provider also beats both, as described above.
+`base_model` and `pricing_provider` choose which cost map row prices the deployment, and they can be combined: `pricing_provider: kyma` with `base_model: gpt-5.6-terra` bills the `kyma/gpt-5.6-terra` row. Both are stored from `config.yaml` and from all three model management endpoints, in `model_info` (and `base_model` also in `litellm_params`). A price on the deployment, in either object, beats both, except for the [service tier rates](#service-tiers-on-a-priced-deployment) it leaves unset, which come from the row `base_model` and `pricing_provider` choose (from code). A cost returned by the provider also beats both, as described above.
 
 ### Prices sent in the request
 
@@ -158,9 +208,17 @@ curl -X POST http://localhost:4000/key/generate \
 
 Once both are in place, a request price beats a price on the deployment and beats a cost returned by the provider. A request price of 0 for both sides bills $0.
 
-A request that sends only one side behaves differently from a one-sided deployment price. The side that was not sent bills at the deployment's price when the deployment has one, otherwise at the cost map rate, and at $0 only when the model has neither.
+A request that sends only one side falls back like a one-sided deployment price, with the deployment's price tried first. The side that was not sent bills at the deployment's price when the deployment has one, otherwise at the cost map rate, and at $0 only when the model has neither.
 
 `base_model` in the request body needs only the metadata flag. Without the flag it is removed. With it, the request bills at that model's cost map row, unless the deployment has a price, which still wins. Prices sent as `metadata.model_info` in the request had no effect, with or without the flag.
+
+#### Request prices on service tier calls
+
+:::note
+
+One known gap: on a service tier call whose tier the model's cost map row prices, such as `flex` or `priority` on `gpt-6-luna`, a price sent in the request is not used, on one side or both, and the call bills as if the request sent none, as [Service tiers on a priced deployment](#service-tiers-on-a-priced-deployment) describes. On a tier the row has no rates for, the request price bills as usual (from code). A fix is in progress.
+
+:::
 
 ## Cost Per Second (e.g. Sagemaker)
 
@@ -218,6 +276,8 @@ model_list:
       output_cost_per_token: 0.000520 # ONLY to track cost per token
 ```
 
+These prices cover the default service tier. For `flex`, `priority`, and other tier calls, see [Service tiers on a priced deployment](#service-tiers-on-a-priced-deployment).
+
 ## Override Model Cost Map
 
 You can override [our model cost map](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json) with your own custom pricing for a mapped model.
@@ -238,6 +298,8 @@ model_list:
       cache_creation_input_token_cost: 0.0000075
       cache_read_input_token_cost: 0.0000006
 ```
+
+A service tier rate you leave out bills at the cost map's tier rate, see [Service tiers on a priced deployment](#service-tiers-on-a-priced-deployment).
 
 ### Additional Cost Keys
 
@@ -314,6 +376,12 @@ With the above configuration:
 
 This ensures your free/on-premises models remain accessible regardless of budget constraints, while paid models are still properly governed.
 
+:::note
+
+One known gap: a model priced at 0 still bills `flex` and `priority` calls at the cost map's tier rates when its cost map row has them <SinceVersion v="1.105.0" /> (also backported to `v1.103.7` and `v1.104.6`), {/* keep-version-note */} and it bills cached prompt tokens at the cost map's cache rates on every tier (from code). Those calls still skip budget checks, since the skip reads only the two flat prices (from code). Until that is fixed, set its tier prices and its `cache_read_input_token_cost` and `cache_creation_input_token_cost` to 0 as well (from code), see [Service tiers on a priced deployment](#service-tiers-on-a-priced-deployment).
+
+:::
+
 ## Set 'base_model' for Cost Tracking (e.g. Azure deployments)
 
 **Problem**: Azure returns `gpt-4` in the response when `azure/gpt-4-1106-preview` is used. This leads to inaccurate cost tracking
@@ -337,7 +405,7 @@ model_list:
 
 ### OpenAI Models with Dated Versions
 
-OpenAI returns a dated model name in the response, such as `gpt-5.5-2026-04-23` for `gpt-5.5`. Custom prices on the deployment still apply to those responses, since LiteLLM prices a deployment with custom pricing from its own `model_info`, not from the response's model name. You don't need `base_model` for this.
+OpenAI returns a dated model name in the response, such as `gpt-5.5-2026-04-23` for `gpt-5.5`. Custom prices on the deployment still apply to those responses, since LiteLLM prices a deployment with custom pricing from its own `model_info`, not from the response's model name. A `flex` or `priority` response follows [Service tiers on a priced deployment](#service-tiers-on-a-priced-deployment). You don't need `base_model` for this.
 
 ```yaml
 model_list:

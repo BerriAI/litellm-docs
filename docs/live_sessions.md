@@ -110,7 +110,7 @@ wss://litellm-domain/v1/live/sessions/{session.id}/attach
 
 Connect with the LiteLLM key that created the session. Another key gets the socket closed with code 1008 and `Unknown session`.
 
-LiteLLM bills a WebRTC session the same way as a WebSocket one. The proxy joins each session with its own connection to read the seconds the provider reports, and a session it cannot join gets `503` and does not start. The [WebRTC guide](/docs/proxy/realtime_webrtc#billing-and-limits) covers rate limits, reconnects, and the `meter_webrtc_calls` setting, which apply here too.
+LiteLLM bills a WebRTC session the same way as a WebSocket one. The proxy joins each session with its own connection to read the seconds the provider reports, and a session it cannot join gets `503` and does not start. The provider has already created that session, so the proxy then ends it and bills the seconds the provider reports for it to the key that asked for it. If that fails, the proxy hangs the session up and logs a warning, because the provider's charge for it is then on no key. The [WebRTC guide](/docs/proxy/realtime_webrtc#billing-and-limits) covers rate limits, reconnects, and the `meter_webrtc_calls` setting, which apply here too.
 
 ## Auth and errors
 
