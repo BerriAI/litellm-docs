@@ -106,7 +106,7 @@ Set `LITELLM_IMAGE` to your tested image reference. Keep `litellm.env` private. 
 
 ## What counts as billable
 
-A request counts when it returns a 2xx status on an LLM inference endpoint (chat completions, embeddings, responses, images, audio, and the other inference routes), the MCP transport, or the A2A `message/send` route. GET reads, management endpoints, health probes, and failed requests do not count.
+A request counts when it returns a 2xx status on an LLM inference endpoint (chat completions, embeddings, responses, images, audio, and the other inference routes), the MCP transport, or the A2A `message/send` route. GET reads, management endpoints, health probes, and failed requests do not count. Token counting calls do not count either, whether native like `/v1/messages/count_tokens` or under a provider pass-through, such as `/bedrock/model/{model}/count-tokens`, `/anthropic/v1/messages/count_tokens`, and Gemini or Vertex `:countTokens`.
 
 The count lines up with the **successful requests** number on the Admin UI usage page.
 
