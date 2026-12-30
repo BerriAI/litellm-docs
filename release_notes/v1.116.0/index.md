@@ -1,6 +1,6 @@
 ---
-title: "LiteLLM v1.116.0 adds Claude on Google Cloud and Claude subscription OAuth"
-description: "Adds Claude on Google Cloud, Claude subscription OAuth with account failover, salt key rotation at boot, beta agent memory and OTLP metrics push."
+title: "LiteLLM v1.116.0 adds Claude on Google Cloud and agent memory"
+description: "Adds Claude on Google Cloud, beta agent memory with content search, Claude subscription OAuth with account failover and salt key rotation at boot."
 slug: "v1-116-0"
 date: 2026-12-29T23:56:17
 authors:
