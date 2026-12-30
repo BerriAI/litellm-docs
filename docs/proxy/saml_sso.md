@@ -30,7 +30,7 @@ The proxy acts as a SAML Service Provider (SP). A user clicking the login button
 
 - A running LiteLLM proxy with a master key and database connection.
 - An identity provider that supplies metadata and signed SAML assertions.
-- The public proxy URL, including `https://` (or `http://` for local development).
+- The public proxy URL, including `https://`. Plain `http://` works for local development only with an IdP on the same site as the proxy, such as both on `localhost`, see [Troubleshooting](#troubleshooting).
 
 ### Install the SAML extra {#1-install-the-saml-extra}
 
@@ -255,7 +255,7 @@ The existing `GET /sso/key/generate` endpoint (the login button on the admin UI)
 
 ### Security
 
-SAML responses use the HTTP-POST binding. SP-initiated logins use an HttpOnly state cookie (`litellm_saml_authn`) to bind the SAML response to the browser that started the login. This prevents login CSRF attacks where a signed response is captured and replayed into a different browser session. The cookie is `Secure; SameSite=None` over HTTPS (so it survives the IdP's cross-site POST) and `SameSite=Lax` over plain HTTP for local development.
+SAML responses use the HTTP-POST binding. SP-initiated logins use an HttpOnly state cookie (`litellm_saml_authn`) to bind the SAML response to the browser that started the login. This prevents login CSRF attacks where a signed response is captured and replayed into a different browser session. The cookie is `Secure; SameSite=None` over HTTPS (so it survives the IdP's cross-site POST) and `SameSite=Lax` over plain HTTP, which only works for local development with an IdP on the same site as the proxy.
 
 Assertions are checked for replay via a consumed-assertion guard keyed on the assertion ID. Each assertion can only be used once within its validity window.
 
@@ -270,6 +270,14 @@ IdP-initiated (unsolicited) responses cannot be browser-bound, which is why they
 **"SAML response references an unknown or already-used login request"** (401 error). The `InResponseTo` in the assertion does not match any pending login. This can happen if the login state expired (10 minute window), the user bookmarked the IdP redirect, or the assertion was replayed. Have the user start a fresh login from `/sso/saml/login`.
 
 **"Unsolicited (IdP-initiated) SAML responses are disabled"** (401 error). The proxy received a SAML response without an `InResponseTo` attribute, meaning it was an IdP-initiated login. Set `SAML_ALLOW_UNSOLICITED=true` if you want to allow this flow.
+
+**"SAML response is not bound to this browser's login request"** (401 error). The IdP's response did not come back with the `litellm_saml_authn` cookie of the sign-in this browser started. Three things cause it. Over plain `http://` that cookie is `SameSite=Lax`, so the browser leaves it off when an IdP on another site, such as a hosted Okta or Entra ID tenant, posts the response back, so serve the proxy over TLS with an `https://` `PROXY_BASE_URL`, local testing included. The cookie also belongs only to the host name the sign-in started on, so start sign-in on the `PROXY_BASE_URL` host name. And an IdP-initiated sign-in within 10 minutes of a sign-in the proxy started in the same browser gets this error too, so start that sign-in from the proxy instead.
+
+**"Could not process SAML response: Found an Attribute element with duplicated Name"** (401 error). The IdP sent the same attribute name more than once. Keycloak's default `role_list` client scope does this, sending one `Role` attribute per role. In the LiteLLM client, remove `role_list` from its default client scopes, then add a **Role list** mapper to the client's dedicated scope with **Single Role Attribute** on, which sends every role as a value of one `Role` attribute and leaves the realm's other SAML clients alone. LiteLLM reads roles from `role`, `roles`, or `litellm_role` by default, so set `SAML_ATTRIBUTE_ROLE=Role` when [SAML permissions](./access_management/sso_permissions.md#assign-roles-and-teams-through-saml) should map them.
+
+**"SAML authentication failed: The InResponseTo of the Response ... does not match the ID of the AuthNRequest sent by the SP"** (401 error). The browser started a newer sign-in after this one, for example in a second tab or with a second click on the sign-in link, and only the newest sign-in in a browser can finish. Finish the newest one, or start again.
+
+**An app's sign-in ends on the Admin UI and the app keeps waiting.** On a proxy whose only SSO is SAML, a sign-in that should return to a waiting app, such as [`lite login --pkce`](./cli_sso.md#browser-sign-in-with-pkce), a hosted app, or an MCP client connecting to the proxy's `/mcp` endpoint, ends on the Admin UI when the browser has no proxy session yet. Open the app's sign-in link again in that browser, which now has a session. With `control_plane_url` set to another origin, these sign-ins and the Admin UI's own SAML sign-in fail with `400` "return_to does not match the configured control_plane_url" instead, and only Claude Code gateway sign-in and `lite login --no-pkce` finish.
 
 **Assertion validation fails after the IdP's cross-site POST.** Make sure `PROXY_BASE_URL` is set to the public URL of the proxy (including `https://`). The ACS URL and audience in the SP metadata are derived from it, and a mismatch causes validation to fail.
 
