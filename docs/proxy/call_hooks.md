@@ -418,6 +418,8 @@ class CustomHeaderLogger(CustomLogger):
 proxy_handler_instance = CustomHeaderLogger()
 ```
 
+The proxy cleans the returned headers before it sends them. A value that is not a string, such as `{"x-callback-count": 5}`, is sent as its text form, so `None` goes out as the text `None`. Header names are sent in lowercase and matched without regard to case, so when two callbacks return `Retry-After` and `retry-after` the response carries one `retry-after` line with the value from the later callback. A callback header also replaces the proxy's own header of the same name. `Set-Cookie` keeps its spelling because a response can carry several cookies. A header whose name or value HTTP cannot carry, such as a value with a line break, is dropped.
+
 ## Advanced - Hide models from the model listing
 
 `async_pre_call_hook` can reject a model at request time, but the model still shows up in `GET /v1/models`, so a client's model picker lists entries that only fail later with a 403. `async_filter_listed_models` closes that gap. It runs on the model listing routes with the model names the caller would otherwise see and returns the subset to keep. Ships with [PR #43027](https://github.com/BerriAI/litellm/pull/43027)

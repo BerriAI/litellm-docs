@@ -119,6 +119,8 @@ The guardrail can be created entirely from the dashboard: Guardrails, Add New Gu
 
 <Image img={require('../../../img/llm_judge_ui_dropdown.png')} />
 
+To change a saved guardrail, open it from the Guardrails page, go to the Settings tab and click Edit Settings. The form shows the saved Judge Model, Minimum Score to Pass, On Failure action and Evaluation Criteria, and saving sends only the fields you changed.
+
 A blocked response as seen from the Playground; the judge's rejection terminates the stream:
 
 <Image img={require('../../../img/llm_judge_playground_blocked.png')} />
