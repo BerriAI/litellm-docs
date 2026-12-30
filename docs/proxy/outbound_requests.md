@@ -21,7 +21,7 @@ Offline mode freezes the model cost map at the point of the copy that came bundl
 
 | What | Host | When | With offline mode on | Per-feature switch |
 |---|---|---|---|---|
-| Model cost map | `raw.githubusercontent.com` or `LITELLM_MODEL_COST_MAP_URL` | Startup, `/reload/model_cost_map` and the scheduled cost map reload | Uses the copy that comes bundled with the package | `LITELLM_LOCAL_MODEL_COST_MAP=true` |
+| Model cost map | `catalog.litellm.ai` (with fallback to `raw.githubusercontent.com`), or `LITELLM_MODEL_COST_MAP_URL` | Startup, `/reload/model_cost_map` and the scheduled cost map reload | Uses the copy that comes bundled with the package | `LITELLM_LOCAL_MODEL_COST_MAP=true` |
 | Anthropic beta headers | `raw.githubusercontent.com`, or `LITELLM_ANTHROPIC_BETA_HEADERS_URL` | First Anthropic or Bedrock request that sends a beta header, `/reload/anthropic_beta_headers` and its scheduled reload | Uses the bundled copy | `LITELLM_LOCAL_ANTHROPIC_BETA_HEADERS=true` |
 | Auto router presets | `raw.githubusercontent.com` or `LITELLM_AUTOROUTER_PRESETS_URL` | `/public/autorouter_presets` (called by the Admin UI auto router form) | use the bundled copy | `LITELLM_LOCAL_AUTOROUTER_PRESETS=true` |
 | Policy templates | `raw.githubusercontent.com` | `/policy/templates` (these are the ones called by the Admin UI Policies page) | use the bundled copy | `LITELLM_LOCAL_POLICY_TEMPLATES=true` |
@@ -33,6 +33,8 @@ Offline mode freezes the model cost map at the point of the copy that came bundl
 | Kimi K3 tokenizer | `huggingface.co` | Token counting for Bedrock Kimi K3 models | Reads the file from the local Hugging Face cache and will estimate the count if it's not already cached | `litellm_settings.disable_hf_tokenizer_download: true` |
 
 The breached password check only sends the first 5 chars of the SHA-1 hash of the password, it never sends the password itself.
+
+The model cost map is served from LiteLLM's dedicated CDN host (`catalog.litellm.ai`) so egress-restricted clusters can allowlist a single LiteLLM-owned domain instead of broad `raw.githubusercontent.com` access, with edge caching and ETag/304 support. During the transition period, LiteLLM automatically falls back to `raw.githubusercontent.com` if `catalog.litellm.ai` is unreachable and falls back to the bundled copy if both fail. The catalog endpoint records only coarse aggregate CDN metrics (LiteLLM surface and version from `User-Agent`, country, ASN, cache status, and request count) and does not log raw client IPs, persistent deployment identifiers, prompts, completions, API keys, or request payloads.
 
 Offline mode overrides the per-feature settings. With offline mode on the breached password check is off regardless of whether `password_policy_check_breached_passwords` is `true` and the `*_URL` variables are ignored. To read a catalog from an internal mirror you need to have offline mode off, set that catalog's `*_URL` variable and turn off the other requests via their per-feature switches.
 
