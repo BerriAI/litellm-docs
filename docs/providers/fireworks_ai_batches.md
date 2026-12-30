@@ -9,7 +9,7 @@ import TabItem from '@theme/TabItem';
 
 # Fireworks AI - Batch + Files API
 
-<SinceVersion v="1.114.0" />
+<SinceVersion v="1.118.0" />
 
 As of November 2026, Fireworks has turned off its own Batch API: new datasets and batch inference jobs are refused while Fireworks rebuilds it, and its inference server has no `/v1/files` route. LiteLLM fills that gap. For a `fireworks_ai` deployment, the proxy stores the batch input itself, runs every line through the deployment, and serves the batch status and the output files, so the OpenAI Batch API works against Fireworks unchanged.
 
@@ -152,7 +152,7 @@ client.files.delete(input_file.id)
 </TabItem>
 </Tabs>
 
-Use `/v1/files` and `/v1/batches` with any virtual key that may call the model. The provider-prefixed `/fireworks_ai/v1/files` and `/fireworks_ai/v1/batches` routes work the same way for the same keys, and the upload still has to name the model.
+Use `/v1/files` and `/v1/batches` with any virtual key that may call the model, and name the model on the upload. The provider-prefixed `/fireworks_ai/v1/files` and `/fireworks_ai/v1/batches` routes answer only the proxy admin key.
 
 ## Where requests run (placement)
 
