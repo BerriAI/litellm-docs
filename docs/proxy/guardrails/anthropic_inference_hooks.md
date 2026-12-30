@@ -75,9 +75,9 @@ Repeated failures trip a circuit breaker on Anthropic's side, which applies **Mo
 
 ## Which guardrails run
 
-A `default_on` guardrail runs when its `mode` includes `pre_call` or `during_call`. A `default_on` guardrail that only runs `post_call` or `logging_only` does not run, because there is no model response to check. A guardrail listed in `guardrails` runs whatever its `mode` is.
+A `default_on` guardrail runs when its `mode` includes `pre_call` or `during_call`. A `default_on` guardrail that only runs `post_call` or `logging_only` does not run, because there is no model response to check. This also holds for tool call requests, which the proxy checks as requests. A guardrail listed in `guardrails` runs whatever its `mode` is, so list a `post_call` guardrail there to run it on prompts and tool calls.
 
-These requests have no LiteLLM key, team or tags. A `default_on` guardrail that is scoped to one team does not run. A `default_on` guardrail with a [tag-based mode](./quick_start#-tag-based-guardrail-modes) runs only when its `default` mode includes `pre_call` or `during_call`. Prompt compression guardrails do not run.
+These requests have no LiteLLM key, team or tags. A guardrail that is set only on a key or a team does not run, and neither does a `default_on` guardrail that is scoped to one team. A guardrail that a [guardrail policy](./guardrail_policies) attaches does not run either, also when the policy applies to every request. List such a guardrail in `guardrails` to run it here. A `default_on` guardrail with a [tag-based mode](./quick_start#-tag-based-guardrail-modes) runs only when its `default` mode includes `pre_call` or `during_call`. Prompt compression guardrails do not run.
 
 Every guardrail checks the original request. A guardrail that masks text cannot hide it from another guardrail.
 
@@ -119,7 +119,7 @@ A guardrail that raises an error which is not a block gets a `503`, and so does 
 
 :::warning
 
-The proxy can only answer `503` for a failure that the guardrail reports. Some guardrails treat an error from their own service as no findings and return normally. One example is Presidio without `pii_entities_config`, which reads an analyzer error as no PII. Such a request is allowed here, as it is on gateway traffic. Before you enforce verdicts, stop the service of each guardrail on this route and check that the proxy answers `503`.
+The proxy can only answer `503` for a failure that the guardrail reports. Some guardrails treat an error from their own service as no findings and return normally. Examples are Presidio without `pii_entities_config`, which reads an analyzer error as no PII, Onyx, which catches every error from its service, and LLM-as-a-judge, which allows a request when the judge call fails or returns no score. Such a request is allowed here, as it is on gateway traffic. Before you enforce verdicts, stop the service of each guardrail on this route and check that the proxy answers `503`.
 
 :::
 
@@ -142,11 +142,15 @@ A custom guardrail that raises a plain `Exception` or `ValueError` to block gets
 
 Anthropic's protocol has no way to return a changed prompt, so a guardrail cannot mask text here as it does on `/chat/completions`. With `block_on_redaction: true`, the default, a request that a guardrail would redact is denied, and the deny reason names the guardrail and the kind of data it found, such as `EMAIL_ADDRESS`. With `block_on_redaction: false`, the request is allowed with its original text, and the log records which guardrail wanted to redact it.
 
+Anthropic sends the whole conversation with each request, including tool results and Claude's earlier replies. With `block_on_redaction: true`, one value that a guardrail would redact therefore denies every later prompt of that conversation. The user cannot remove a value from a tool result, so they have to start a new conversation.
+
 ## What is checked
 
 The proxy checks prompt requests and, when **Validate tool calls** is on in Claude, tool call requests. In a prompt request it checks the text of every message, tool call arguments, tool results, and the file name and extracted text of attachments. In a tool call request it checks the arguments of each tool call.
 
-Each guardrail gets the request the way it gets a `/v1/messages` request on the gateway, so a guardrail that reads only part of a `/v1/messages` request reads the same part here. A guardrail that checks only the last user message, such as Bedrock Guardrails with `experimental_use_latest_role_message_only`, does not check a tool call request, because that request has no user message.
+Each guardrail gets the request the way it gets a `/v1/messages` request on the gateway, so a guardrail that reads only part of a `/v1/messages` request reads the same part here. A guardrail that checks only the last user message, such as Bedrock Guardrails with `experimental_use_latest_role_message_only`, does not check a tool call request, because that request has no user message. Zscaler AI Guard reads the last user message in the same way. Such a guardrail passes every tool call request, so pair it with a guardrail that reads tool calls.
+
+A guardrail gets the messages and the tool calls of a request. It does not get the user, the calling application or Anthropic's `tool_info` for a tool call, so a rule on a user or on an MCP server address cannot work here.
 
 File requests are allowed without a scan. Anthropic sends them when **Check files** is on, and a failed file request counts toward the same circuit breaker as prompt requests, so leave **Check files** off. The proxy also allows a request type it does not know, as Anthropic's protocol asks.
 
