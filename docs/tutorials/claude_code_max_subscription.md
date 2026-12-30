@@ -56,7 +56,7 @@ Use `/model` to select a Claude model your subscription supports. To set a defau
 
 Send: **Reply with exactly Hello.**
 
-You should receive a greeting. In the dashboard, open **Logs** and find the successful session under your virtual key. Open it to inspect the model, tokens, and cost.
+You should receive a greeting. In the dashboard, open **Logs** and find the successful session under your virtual key. Open it to inspect the model and tokens. Cost is $0 when your plan covers the request; see [Limits and billing](#attribution-and-cost).
 
 ### Confirm subscription usage {#seeing-which-requests-were-billed-to-a-seat}
 
@@ -87,7 +87,7 @@ The route accepts `POST /v1/messages` and `POST /v1/messages/count_tokens` only,
 
 Your Claude plan controls model access and quota. Use the LiteLLM virtual key's user and team for gateway attribution, and Claude's admin console for subscription membership.
 
-**LiteLLM reports cost at Anthropic API list prices, even for subscription requests.** Use these amounts for [budgets](../proxy/virtual_keys.md) in API-equivalent dollars. Anthropic bills subscription requests through your plan; calculate API-billed spend from rows that used configured API credentials.
+**By default, LiteLLM records $0 for requests your Claude plan covers** <SinceVersion v="1.112.0" />. Logs still show their tokens, but these requests add no model cost to spend or [budgets](../proxy/virtual_keys.md). To cap them, set request or token rate limits on the virtual key. When Anthropic bills a request to usage credits instead of your plan's allowance, LiteLLM prices it at API rates and it counts toward budgets.
 
 Have each developer sign in with their own subscription, following [Anthropic's usage terms](https://code.claude.com/docs/en/legal-and-compliance). Team and Enterprise administration stays in Claude's admin console; use [`forceLoginOrgUUID`](https://code.claude.com/docs/en/authentication#restrict-login-to-your-organization) to restrict Claude Code to your organization.
 
