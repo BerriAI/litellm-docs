@@ -245,7 +245,7 @@ model_list:
 Replace the two example prices with your contract prices in USD per token. See [Custom Pricing](../proxy/custom_pricing) for the other pricing fields.
 
 
-## Reasoning
+## Thinking output
 
 Cohere's reasoning models, such as `command-a-reasoning-08-2025`, return their thinking in `message.reasoning_content` and the reasoning token count in `usage.completion_tokens_details.reasoning_tokens` <SinceVersion v="1.118.0" />. The thinking is also returned on `/v1/messages` and `/v1/responses`, streamed or not.
 
