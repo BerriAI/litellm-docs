@@ -1,14 +1,14 @@
 ---
 title: "HIPS API with LiteLLM: Python SDK and Gateway"
 sidebar_label: "HIPS"
-description: "Call open-weight chat models on HIPS from the LiteLLM Python SDK or AI Gateway, with streaming, tool calls and reasoning effort."
+description: "Call chat, embedding, image and audio models on HIPS from the LiteLLM Python SDK or AI Gateway."
 ---
 
 # HIPS
 
 <SinceVersion v="1.117.0" />
 
-[HIPS](https://hips.com) is an AI inference marketplace that serves open-weight models from a distributed GPU network. Use it through LiteLLM with the `hips/` model prefix. LiteLLM reads `HIPS_API_KEY` and sends requests to `https://ai.hips.com/v1`. Set `HIPS_API_BASE` to use another base URL.
+[HIPS](https://hips.com) is an AI inference marketplace on a distributed GPU network. It serves open-weight and frontier chat models, and embedding, image, speech and transcription models. Use it through LiteLLM with the `hips/` model prefix. LiteLLM reads `HIPS_API_KEY` and sends requests to `https://ai.hips.com/v1`. Set `HIPS_API_BASE` to use another base URL.
 
 ## Get started
 
@@ -64,11 +64,31 @@ for chunk in stream:
 
 `tools`, `tool_choice` and `parallel_tool_calls` are supported. Your application runs the tools and returns a tool result for each call. See [function calling](../completion/function_call.md). `reasoning_effort` applies to reasoning models.
 
+## Embeddings, images and audio
+
+```python
+from litellm import embedding, image_edit, image_generation, speech, transcription
+
+vectors = embedding(model="hips/qwen3-embedding-8b", input=["Hello"])
+
+image = image_generation(model="hips/flux-2-pro", prompt="A lighthouse at dawn")
+
+edited = image_edit(model="hips/fibo-edit", image=open("photo.png", "rb"), prompt="Make the sky orange")
+
+audio = speech(model="hips/kokoro-82m", voice="af_heart", input="Hello from HIPS")
+audio.write_to_file("hello.mp3")
+
+transcript = transcription(model="hips/whisper-large-v3", file=open("hello.mp3", "rb"))
+print(transcript.text)
+```
+
 ## Models and pricing
 
-The [HIPS model list](https://hips.com/api/models) publishes the context window and the price in USD per million tokens for each model. Use the model ID with the `hips/` prefix, such as `hips/glm-5.3` or `hips/qwen3.8-27b`.
+The [HIPS model list](https://hips.com/api/models) publishes each model's limits and prices. Use the model ID with the `hips/` prefix, such as `hips/glm-5.3` or `hips/claude-opus-5-5`.
 
-LiteLLM records the Certified pool price of each model. HIPS bills the price of the pool that served the request, so a bill can differ from the LiteLLM estimate.
+Models with zero data retention run in HIPS pools. The others, such as the frontier chat models and most image models, run in no HIPS pool and are not zero data retention.
+
+LiteLLM records the Certified pool price of a model that runs in a pool, and the list price of the others. HIPS bills the price of the pool that served the request, so a bill can differ from the LiteLLM estimate. For images, LiteLLM records the price of a 1K (1024x1024) output image; larger sizes and input images can cost more.
 
 ## Gateway setup
 
@@ -103,6 +123,6 @@ curl http://localhost:4000/v1/chat/completions \
 
 ## Endpoint support
 
-LiteLLM sends chat completions to HIPS. It translates `/v1/responses` and `/v1/messages` requests to chat completions.
+LiteLLM sends chat completions, embeddings, image generations, image edits, speech and transcriptions to HIPS. It translates `/v1/responses` and `/v1/messages` requests to chat completions.
 
-HIPS does not accept `functions`, `function_call`, `modalities`, `audio`, `prediction`, `web_search_options`, `service_tier`, `prompt_cache_retention`, `n` above 1 or `store=true`. LiteLLM raises `UnsupportedParamsError` for these unless `drop_params` is on.
+For chat completions, HIPS does not accept `functions`, `function_call`, `modalities`, `audio`, `prediction`, `web_search_options`, `service_tier`, `prompt_cache_retention`, `n` above 1 or `store=true`. LiteLLM raises `UnsupportedParamsError` for these unless `drop_params` is on.
