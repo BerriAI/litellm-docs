@@ -377,7 +377,7 @@ This section covers the proxy. In the Python SDK, `Router.acompletion` does not 
 
 `timeout` limits one call to a provider, so retries, retry backoffs, guardrails and moderation checks can add up to much more than it. `total_timeout` limits the whole request instead: send it in the request body, or send the `x-litellm-total-timeout` header when you can't change the body. The header wins when both are set, and the body value is then ignored, even an invalid one. The value is a number of seconds, or a string holding one, and must be positive and finite; anything else, including `0`, `null` or `"ten"`, returns a `400`.
 
-It applies to non-streaming `/v1/chat/completions`, `/v1/messages` and `/v1/responses` requests. A request without it behaves exactly as before, and it never changes `timeout`, `stream_timeout` or the deployment's own timeouts, which still limit each provider call inside the total.
+It applies to non-streaming `/v1/chat/completions`, `/v1/messages` and `/v1/responses` requests, and to the proxy's other paths for them, such as `/chat/completions`, `/openai/deployments/{model}/chat/completions`, `/responses`, `/openai/v1/responses` and `/cursor/chat/completions`. The OpenAI pass-through at `/openai/v1/chat/completions` is not one of them and sends the field on to OpenAI. A request without it behaves exactly as before, and it never changes `timeout`, `stream_timeout` or the deployment's own timeouts, which still limit each provider call inside the total.
 
 The budget starts once the request is authenticated and ends when the response is ready to send. It covers the pre-call hooks, every retry and fallback attempt, the waits between retries, the moderation checks that run during the call and the post-call hooks. Authentication, reading the request body and sending the response to the client are outside it. A pre-call hook that outlasts the budget is cut short like any other step. The one exception is the default rate limit check, which finishes the quota reservation it started so that the reservation can be handed back, and the `408` follows right after it.
 
@@ -387,7 +387,7 @@ When the budget runs out, the proxy cancels the upstream call and answers `408`:
 {"error": {"message": "the request did not finish within its total_timeout of 2.0s", "type": "timeout", "param": "total_timeout", "code": "408"}}
 ```
 
-On `/v1/messages` the `408` and the `400` refusals come back in Anthropic's error shape instead, so match on the status code rather than this body:
+On `/v1/messages` the `408` and the `400` refusals come back in Anthropic's error shape instead. A provider call that outlasts its own `timeout` also answers `408` on both routes, so tell the two apart by the message, which names `total_timeout`:
 
 ```json
 {"type": "error", "error": {"type": "api_error", "message": "the request did not finish within its total_timeout of 2.0s"}}
@@ -445,7 +445,7 @@ response = client.chat.completions.create(
 </TabItem>
 </Tabs>
 
-The OpenAI and Anthropic SDKs retry a `408` twice by default, and each retry is a new request with its own budget and its own bill. Set `max_retries=0` to keep the caller's whole wait inside the budget, on the client as the example does or on single calls with `client.with_options(max_retries=0)`, since it also turns off the SDK's retries of `429` and `5xx` answers.
+The OpenAI and Anthropic SDKs retry a `408` twice by default, and each retry is a new request with its own budget and its own bill. Set `max_retries=0` to keep the caller's whole wait inside the budget. That also turns off the SDK's retries of `429` and `5xx` answers, so set it only on the calls that carry a budget with `client.with_options(max_retries=0)` when other calls should keep them, or on the client as the example does.
 
 
 ## Testing timeout handling 
