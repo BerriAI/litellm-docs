@@ -322,6 +322,8 @@ To change the list later, send the full new list to `PUT /v1/mcp/server` with th
 
 For a server built from an OpenAPI spec (`spec_path`), send the token in `x-mcp-<server>-authorization`. LiteLLM refuses it in `Authorization`.
 
+On `/v1/responses`, also send the token in `x-mcp-<server>-authorization`. If it's in `Authorization`, the server's tools are missing from the response and there's no error.
+
 Listing an issuer here doesn't let its users sign in to LiteLLM. If you set `litellm_jwtauth.custom_validate`, it also runs on these tokens.
 
 :::warning[Removing the last issuer]
