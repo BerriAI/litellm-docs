@@ -75,6 +75,8 @@ Only POST requests to LLM and provider pass-through routes, MCP requests and A2A
 
 Provider pass-through requests are counted, but their rows have no provider, provider attempts or token counts yet, except Bedrock and GigaChat requests for a model on your model list. Most are recorded under their prefix, so `/anthropic/v1/messages` reads as `/anthropic`. A pass-through path that ends like an LLM route is recorded under that route instead, so `/openai/v1/chat/completions` reads as `/chat/completions` and looks like a native request that called no provider.
 
+Batch, file, fine-tuning, and other management calls under a provider pass-through, such as `/azure/openai/batches`, `/openai_passthrough/v1/files`, or `/anthropic/v1/messages/batches`, are not counted and leave no rows.
+
 **Request rows** hold one row per distinct combination of:
 
 | Field | Meaning |
