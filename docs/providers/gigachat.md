@@ -52,9 +52,9 @@ os.environ['GIGACHAT_SCOPE'] = "GIGACHAT_API_PERS"  # or GIGACHAT_API_B2B for bu
 
 Get your credentials at: https://developers.sber.ru/studio/
 
-If the host also sets `GIGACHAT_ACCESS_TOKEN`, that token is used only for calls with no credentials of their own. A call with its own `api_key` (on the proxy deployment or passed to the SDK call) that differs from the host's `GIGACHAT_CREDENTIALS` and `GIGACHAT_API_KEY` (and from `litellm.api_key` and `litellm.gigachat_key` in the SDK), or with its own `gigachat_access_token`, gets a token minted from those credentials, on chat, embeddings and image uploads. A wrong credential on the call returns GigaChat's 401 and does not fall back to the host token.
+If the host also sets `GIGACHAT_ACCESS_TOKEN` then that token is used only for calls that have no credentials of their own. A call that has its own `api_key` (on the proxy deployment or passed to the SDK call) which is different from the host's `GIGACHAT_CREDENTIALS` and `GIGACHAT_API_KEY` (and different from `litellm.api_key` and `litellm.gigachat_key` in the SDK) or which has its own `gigachat_access_token` will get a token minted from those credentials for chat, embeddings and image uploads. A wrong credential on the call will result in GigaChat's 401 and will not fall back to the host token.
 
-On the proxy, `gigachat_auth_url` in a request body is rejected unless the admin allows client-side credentials (`general_settings.allow_client_side_credentials: true` or `configurable_clientside_auth_params` on the deployment), the same opt-in `api_base` needs. A request that sets it must also send its own `api_key` or `gigachat_access_token`.
+On the proxy `gigachat_auth_url` is rejected in the request body unless the admin has opted in to allow client side credentials (`general_settings.allow_client_side_credentials: true` or `configurable_clientside_auth_params` on the deployment) the same opt-in `api_base` needs. A request that sets it must also send its own `api_key` or `gigachat_access_token`.
 
 ## Sample Usage
 

@@ -418,7 +418,7 @@ class CustomHeaderLogger(CustomLogger):
 proxy_handler_instance = CustomHeaderLogger()
 ```
 
-The proxy cleans the returned headers before it sends them. A value that is not a string, such as `{"x-callback-count": 5}`, is sent as its text form, so `None` goes out as the text `None`. Header names are sent in lowercase and matched without regard to case, so when two callbacks return `Retry-After` and `retry-after` the response carries one `retry-after` line with the value from the later callback. A callback header also replaces the proxy's own header of the same name. `Set-Cookie` keeps its spelling because a response can carry several cookies. A header whose name or value HTTP cannot carry, such as a value with a line break, is dropped.
+The proxy sanitizes the headers it returns before sending them. A non-string value (e.g. `{"x-callback-count": 5}`) is sent as its string form so `None` is sent out as the string `None`. Header names are sent in lowercase and are matched case-insensitively. So if two callbacks both return `Retry-After` and `retry-after` then the response will contain one `retry-after` line with the value from the second callback. A callback header will also replace the proxy's own header of the same name. `Set-Cookie` keeps its spelling because a response can contain multiple cookies. Any header whose name or value is not something that HTTP can carry (e.g. a value which contains a line break) is simply dropped.
 
 ## Advanced - Hide models from the model listing
 
