@@ -310,7 +310,7 @@ Set it below your analyzer deployment's request body limit, leaving headroom for
 
 ### Supported Entity Types
 
-LiteLLM Supports all Presidio entity types. See the complete list of presidio entity types [here](https://microsoft.github.io/presidio/supported_entities/).
+LiteLLM Supports all Presidio entity types. See the complete list of presidio entity types [here](https://presidio.dataprivacystack.org/supported_entities/).
 
 ### Supported Actions
 
@@ -446,7 +446,7 @@ The request will be processed as follows:
 
 ###  Set `language` per request
 
-The Presidio API [supports passing the `language` param](https://microsoft.github.io/presidio/api-docs/api-docs.html#tag/Analyzer/paths/~1analyze/post). Here is how to set the `language` per request
+The Presidio API [supports passing the `language` param](https://presidio.dataprivacystack.org/api-docs/api-docs.html#tag/Analyzer/paths/~1analyze/post). Here is how to set the `language` per request
 
 <Tabs>
 <TabItem label="curl" value = "curl">
@@ -540,7 +540,7 @@ Presidio supports multiple languages for PII detection. Common language codes in
 - `es` - Spanish
 - `de` - German  
 
-For a complete list of supported languages, refer to the [Presidio documentation](https://microsoft.github.io/presidio/analyzer/languages/).
+For a complete list of supported languages, refer to the [Presidio documentation](https://presidio.dataprivacystack.org/analyzer/languages/).
 
 #### Language Precedence
 

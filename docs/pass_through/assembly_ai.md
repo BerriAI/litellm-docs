@@ -22,7 +22,7 @@ Supports **ALL** AssemblyAI Endpoints
 
 ## Quick Start
 
-Let's call the AssemblyAI [`/v2/transcripts` endpoint](https://www.assemblyai.com/docs/api-reference/transcripts)
+Let's call the AssemblyAI [`/v2/transcripts` endpoint](https://www.assemblyai.com/docs/api-reference)
 
 1. Add AssemblyAI API Key to your environment
 
@@ -40,7 +40,7 @@ litellm
 
 3. Test it!
 
-Let's call the AssemblyAI [`/v2/transcripts` endpoint](https://www.assemblyai.com/docs/api-reference/transcripts). Includes commented-out [Speech Understanding](https://www.assemblyai.com/docs/speech-understanding) features you can toggle on.
+Let's call the AssemblyAI [`/v2/transcripts` endpoint](https://www.assemblyai.com/docs/api-reference). Includes commented-out [Speech Understanding](https://www.assemblyai.com/docs/speech-understanding) features you can toggle on.
 
 ```python
 import assemblyai as aai
@@ -80,7 +80,7 @@ print(f"\nFull Transcript:\n\n{transcript.text}")
 #     print(f"Speaker {utterance.speaker}: {utterance.text}")
 ```
 
-4. [Prompting with Universal-3 Pro](https://www.assemblyai.com/docs/speech-to-text/prompting) (optional)
+4. [Prompting with Universal-3 Pro](https://www.assemblyai.com/docs/pre-recorded-audio/prompting) (optional)
 
 ```python
 import assemblyai as aai

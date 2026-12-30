@@ -425,7 +425,7 @@ print(response)
 
 Continue-Dev brings ChatGPT to VSCode. See how to [install it here](https://continue.dev/docs/quickstart).
 
-In the [config.py](https://continue.dev/docs/reference/Models/openai) set this as your default model.
+In the [config.py](https://docs.continue.dev/reference/config) set this as your default model.
 ```python
   default=OpenAI(
       api_key="IGNORED",
