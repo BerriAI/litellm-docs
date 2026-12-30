@@ -104,23 +104,23 @@ We will update this table in place as items complete, and say so when they do no
 | 12 | Identity-aware proxy in front of all internal deployments | Complete | Nov 30, 2026 |
 | 13 | Alerts on every action the threat actor took in GitHub on October 10 | Complete | Nov 30, 2026 |
 | 14 | Alerts on policy violations and overrides the threat actor did not make use of | Complete | Nov 30, 2026 |
-| 15 | Chainguard Libraries for Python and Chainguard Catalog in use for dependencies and build images | Delayed<sup>1</sup> | Nov 30, 2026 |
+| 15 | Chainguard Libraries for Python and Chainguard Catalog in use for dependencies and build images | Delayed<sup><a href="#commitment-note-1">1</a></sup> | Nov 30, 2026 |
 | 16 | Trail of Bits application code hardening engagement, first round of fixes shipped | Complete | Nov 30, 2026 |
 | 17 | Organization-level restrictions on third-party OAuth apps and approval required for fine-grained personal access tokens | Complete | Dec 31, 2026 |
 | 18 | Enterprise-level rulesets protecting `main` and the release repository with no bypass actors | Planned | Dec 31, 2026 |
 | 19 | Post-publish verifier, running outside GitHub, comparing PyPI wheels and sdist against the tag and alerting a human on mismatch | Complete | Dec 31, 2026 |
 | 20 | Post-publish verifier extended to Docker Hub and GHCR images | Complete | Dec 31, 2026 |
-| 21 | Automatic yank or tag removal on verifier mismatch | Deferred<sup>2</sup> | Dec 31, 2026 |
+| 21 | Automatic yank or tag removal on verifier mismatch | Deferred<sup><a href="#commitment-note-2">2</a></sup> | Dec 31, 2026 |
 | 22 | Anomaly detection: unexpected geographic sources and impossible travel | Complete | Dec 31, 2026 |
-| 23 | Two security hires: security engineer and security operations | Partial<sup>3</sup> | Dec 31, 2026 |
+| 23 | Two security hires: security engineer and security operations | Partial<sup><a href="#commitment-note-3">3</a></sup> | Dec 31, 2026 |
 | 24 | Automations that used human tokens stay off until rebuilt on GitHub Apps or scoped, expiring tokens | In progress | Jan 31, 2027 |
 | 25 | Actions secrets moved from repository level into environments restricted to protected branches | Planned | Jan 31, 2027 |
 
-<sup>1</sup> We put the commitments that close the October attack path ahead of this one. Chainguard defends against a compromised upstream dependency, a risk the CI/CD v2 controls already reduce, so the delay leaves less exposed than any other item on this list would. Adopting it also requires significant restructuring of our builds: open source users cannot build from Chainguard's sources, so the public build has to keep working without them. The work remains planned, and we have not yet set a new target date.
+<sup id="commitment-note-1">1</sup> We put the commitments that close the October attack path ahead of this one. Chainguard defends against a compromised upstream dependency, a risk the CI/CD v2 controls already reduce, so the delay leaves less exposed than any other item on this list would. Adopting it also requires significant restructuring of our builds: open source users cannot build from Chainguard's sources, so the public build has to keep working without them. The work remains planned, and we have not yet set a new target date.
 
-<sup>2</sup> The verifier is live for PyPI, Docker Hub and GHCR and alerts a human on any mismatch. It does not yank or remove tags, and it will not in the immediate future. An automatic yank on a false positive would pull a legitimate release from everyone who depends on it, so we first need to see that the verifier's false positive rate is essentially zero.
+<sup id="commitment-note-2">2</sup> The verifier is live for PyPI, Docker Hub and GHCR and alerts a human on any mismatch. It does not yank or remove tags, and it will not in the immediate future. An automatic yank on a false positive would pull a legitimate release from everyone who depends on it, so we first need to see that the verifier's false positive rate is essentially zero.
 
-<sup>3</sup> One of the two roles is filled. We are still looking for the other; you can apply [here](https://jobs.ashbyhq.com/litellm/93705fde-0daa-49ce-94be-4551d3ac662d).
+<sup id="commitment-note-3">3</sup> One of the two roles is filled. We are still looking for the other; you can apply [here](https://jobs.ashbyhq.com/litellm/93705fde-0daa-49ce-94be-4551d3ac662d).
 
 ## Reaching us
 
