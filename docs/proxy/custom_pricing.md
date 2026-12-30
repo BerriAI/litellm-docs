@@ -130,6 +130,43 @@ A deployment that sets only one of `input_cost_per_token` and `output_cost_per_t
 
 Set both sides whenever you set one.
 
+### Service tiers on a priced deployment
+
+A price on the deployment covers the provider's default service tier. When a deployment sets `input_cost_per_token` and `output_cost_per_token` and no tier prices, a response the provider served at `flex` or `priority` bills at the cost map's rate for that tier, not at the deployment's price. This also holds for any other tier the cost map row prices, such as `ultrafast` (from code). It holds on `/v1/chat/completions` and on `/v1/responses`.
+
+To bill your own price for a tier, set `input_cost_per_token_<tier>` and `output_cost_per_token_<tier>` on the deployment. A tier rate the deployment leaves unset still comes from the cost map, so a deployment that sets only `input_cost_per_token_priority` bills priority output at the cost map's priority output rate (from code). Set both sides for each tier you price.
+
+```yaml keep-model-ids
+model_list:
+  - model_name: gpt-6-luna
+    litellm_params:
+      model: openai/gpt-6-luna
+      api_key: os.environ/OPENAI_API_KEY
+    model_info:
+      input_cost_per_token: 0.000001
+      output_cost_per_token: 0.000004
+      # Without the four lines below, flex and priority responses bill at the cost map's tier rates
+      input_cost_per_token_flex: 0.0000005
+      output_cost_per_token_flex: 0.000002
+      input_cost_per_token_priority: 0.000002
+      output_cost_per_token_priority: 0.000008
+```
+
+```shell keep-model-ids
+curl -i http://localhost:4000/v1/chat/completions \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "gpt-6-luna", "service_tier": "flex", "messages": [{"role": "user", "content": "Say hi"}]}'
+```
+
+The `x-litellm-response-cost` header of a call with 8 input and 5 output tokens read as follows. OpenAI served `priority` requests as `fast`, and LiteLLM billed them at the priority rates. The cost map's `gpt-6-luna` rates at the time were $0.05 input and $0.25 output per million tokens for flex, and $0.20 and $1.00 for priority.
+
+| `service_tier` sent | Without the tier prices | With the tier prices |
+|---|---|---|
+| None | $0.000028, the deployment's price | $0.000028, the deployment's price |
+| `flex` | $0.00000165, the cost map's flex rates | $0.000014, the deployment's flex prices |
+| `priority` | $0.0000066, the cost map's priority rates | $0.000056, the deployment's priority prices |
+
 ### base_model and pricing_provider
 
 `base_model` and `pricing_provider` choose which cost map row prices the deployment, and they can be combined: `pricing_provider: kyma` with `base_model: gpt-5.6-terra` bills the `kyma/gpt-5.6-terra` row. Both are stored from `config.yaml` and from all three model management endpoints, in `model_info` (and `base_model` also in `litellm_params`). A price on the deployment, in either object, beats both. A cost returned by the provider also beats both, as described above.
