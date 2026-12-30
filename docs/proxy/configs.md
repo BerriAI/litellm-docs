@@ -624,7 +624,7 @@ custom_tokenizer:
   auth_token: Optional[str] # huggingface auth token, only needed for a private or gated repo
 ```
 
-`revision` and `auth_token` can be left out or set to null, and for a public repo on its `main` revision the repo id alone works <SinceVersion v="1.114.0" />
+`revision` and `auth_token` can be left out or set to null, and for a public repo on its `main` revision the repo id alone works <SinceVersion v="1.118.0" />
 
 ```yaml
     model_info:
