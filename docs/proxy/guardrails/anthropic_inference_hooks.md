@@ -71,11 +71,11 @@ Under **Failure handling** in Claude, set **Mode** to **Shadow mode** and turn o
 
 When the verdicts look right, change **Mode** to **Block the request**. Anthropic treats any answer other than a `200` with a verdict as a failure, and **Mode** decides what happens then. With **Allow the request**, which is Anthropic's default, a prompt reaches Claude without a check each time the proxy is down or a guardrail cannot run.
 
-Repeated failures trip a circuit breaker on Anthropic's side, which applies **Mode** to every request until the proxy answers again. With **Block the request**, a guardrail outage therefore blocks every prompt of the organization until the guardrail is back. This is the safe result, but plan for it: keep the guardrails on this route reliable and fast.
+Repeated failures trip a circuit breaker on Anthropic's side, which applies **Mode** to every request until the proxy answers again. With **Block the request**, a guardrail outage therefore blocks every prompt of the organization until the guardrail is back. This is the safe result, but plan for it: keep the guardrails on this route reliable and fast. With **Allow the request**, the same outage lets every prompt through, also a prompt that a healthy guardrail would deny.
 
 ## Which guardrails run
 
-A `default_on` guardrail runs when its `mode` includes `pre_call` or `during_call`. A `default_on` guardrail that only runs `post_call` or `logging_only` does not run, because there is no model response to check. This also holds for tool call requests, which the proxy checks as requests. A guardrail listed in `guardrails` runs whatever its `mode` is, so list a `post_call` guardrail there to run it on prompts and tool calls.
+A `default_on` guardrail runs when its `mode` includes `pre_call` or `during_call`. A `default_on` guardrail that only runs `post_call` or `logging_only` does not run, because there is no model response to check. This also holds for tool call requests, which the proxy checks as requests. A guardrail listed in `guardrails` runs whatever its `mode` is, so list a `post_call` guardrail there to run it on prompts and tool calls. The proxy always gives a guardrail the request as its input. A guardrail that acts only on model responses, such as Tool Policy, therefore passes every request here, also when it is listed.
 
 These requests have no LiteLLM key, team or tags. A guardrail that is set only on a key or a team does not run, and neither does a `default_on` guardrail that is scoped to one team. A guardrail that a [guardrail policy](./guardrail_policies) attaches does not run either, also when the policy applies to every request. List such a guardrail in `guardrails` to run it here. A `default_on` guardrail with a [tag-based mode](./quick_start#-tag-based-guardrail-modes) runs only when its `default` mode includes `pre_call` or `during_call`. Prompt compression guardrails do not run.
 
@@ -119,7 +119,7 @@ A guardrail that raises an error which is not a block gets a `503`, and so does 
 
 :::warning
 
-The proxy can only answer `503` for a failure that the guardrail reports. Some guardrails treat an error from their own service as no findings and return normally. Examples are Presidio without `pii_entities_config`, which reads an analyzer error as no PII, Onyx, which catches every error from its service, and LLM-as-a-judge, which allows a request when the judge call fails or returns no score. Such a request is allowed here, as it is on gateway traffic. Before you enforce verdicts, stop the service of each guardrail on this route and check that the proxy answers `503`.
+The proxy can only answer `503` for a failure that the guardrail reports. Some guardrails treat an error from their own service as no findings and return normally. Examples are Presidio without `pii_entities_config`, which reads an analyzer error as no PII, Onyx and Rubrik, which catch every error from their service, and LLM-as-a-judge, which allows a request when the judge call fails or returns no score. Such a request is allowed here, as it is on gateway traffic. Before you enforce verdicts, stop the service of each guardrail on this route and check that the proxy answers `503`.
 
 :::
 
@@ -160,7 +160,7 @@ Each request writes one row to the spend logs, which you can see on the Logs pag
 
 ## Request size and latency
 
-Anthropic sends the whole conversation with each request. Bodies are normally under about 10 MB and the protocol allows up to 64 MiB. Anthropic waits 5 seconds for a verdict by default, and a slow answer is a failure. Keep slow guardrails, such as a judge model, off this route or raise the verdict timeout in Claude. A large body also takes CPU time on the worker that reads it, so raise `max_request_size_mb` only when your conversations need it. If `general_settings.max_request_size_mb` is set to a lower value, that lower value applies.
+Anthropic sends the whole conversation with each request. Bodies are normally under about 10 MB and the protocol allows up to 64 MiB. Anthropic waits 5 seconds for a verdict by default, and a slow answer is a failure. The proxy waits for every guardrail before it answers, also when one has already blocked, so the slowest guardrail sets the time of every verdict. Keep slow guardrails, such as a judge model, off this route or raise the verdict timeout in Claude. A large body also takes CPU time on the worker that reads it, so raise `max_request_size_mb` only when your conversations need it. If `general_settings.max_request_size_mb` is set to a lower value, that lower value applies.
 
 ## Rotate the signing secret
 
