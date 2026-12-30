@@ -16,7 +16,7 @@ LiteLLM has image editing capability which maps to the OpenAI `/images/edits` AP
 | Supported operations | Create image edits | Single and multiple images supported |
 | Supported LiteLLM SDK Versions | <SinceVersion v="1.63.8" /> | Gemini support <SinceVersion v="1.79.3" /> |
 | Supported LiteLLM Proxy Versions | <SinceVersion v="1.71.1" /> | Gemini support <SinceVersion v="1.79.3" /> |
-| Supported LLM providers | **OpenAI**, **Gemini (Google AI Studio)**, **Vertex AI**, **OpenRouter**, **Stability AI**, **AWS Bedrock (Stability)**, **Black Forest Labs**, **Azure AI (FLUX)**, **Hosted vLLM (vLLM-Omni)** | Gemini now supports the new `gemini-2.5-flash-image` family. Vertex AI supports the Gemini image models. OpenRouter routes image edits via chat completions. Stability AI and Bedrock Stability both support a range of image editing operations. Black Forest Labs supports FLUX Kontext models. Hosted vLLM routes to a vLLM-Omni server's OpenAI compatible `/v1/images/edits`. |
+| Supported LLM providers | **OpenAI**, **Gemini (Google AI Studio)**, **Vertex AI**, **OpenRouter**, **Stability AI**, **AWS Bedrock (Stability)**, **Black Forest Labs**, **Higgsfield**, **Azure AI (FLUX)**, **Hosted vLLM (vLLM-Omni)** | Gemini now supports the new `gemini-2.5-flash-image` family. Vertex AI supports the Gemini image models. OpenRouter routes image edits via chat completions. Stability AI and Bedrock Stability both support a range of image editing operations. Black Forest Labs supports FLUX Kontext models. Hosted vLLM routes to a vLLM-Omni server's OpenAI compatible `/v1/images/edits`. |
 
  #### See all supported models and providers at [models.litellm.ai](https://models.litellm.ai/)
 
