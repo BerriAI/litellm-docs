@@ -188,7 +188,9 @@ Some models count the prompt and the reply against one window. Set `max_context_
 }
 ```
 
-`litellm.get_model_info("gemini/gemini-4-argon")`, `/model/info`, `/v1/model/info`, and `/v2/model/info` return `max_context_tokens`, so a client can keep the prompt plus `max_tokens` within it. It is `null` on a model whose entry doesn't set it, which means the cost map records no shared window for that model, not that its input and output limits are separate. LiteLLM only reports the field and does not reject or trim a request that goes over it. Only set it when the provider documents a shared window, since equal input and output limits alone don't prove one. A proxy deployment can override it under `model_info`, and the override applies to that deployment only.
+`litellm.get_model_info("gemini/gemini-4-argon")`, `/model/info`, `/v1/model/info`, and `/v2/model/info` return `max_context_tokens`, so a client can keep the prompt plus `max_tokens` within it. It is `null` on a model whose entry doesn't set it, which means the cost map records no shared window for that model, not that its input and output limits are separate. LiteLLM only reports the field and does not reject or trim a request that goes over it. Only set it when the provider documents a shared window, since equal input and output limits alone don't prove one. To override the window for one deployment, set `model_info.max_context_tokens` to an integer. Values like `"1M"` can cause requests that supply their own prices to fail.
+
+Let LiteLLM generate the deployment ID or choose a unique `model_info.id` that differs from every catalog key. If the ID matches a key such as `gemini/gemini-4-argon`, the override can change the window reported for other deployments of that model.
 
 ```yaml
 model_list:
