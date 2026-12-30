@@ -189,7 +189,7 @@ With `response_format: "native"`, the response instead contains the sanitized st
 }
 ```
 
-**Note**: If Bedrock guardrail blocks the content, the endpoint will return an error with the blocking reason.
+**Note**: If Bedrock guardrail blocks the content, the endpoint will return an error with the blocking reason. <SinceVersion v="1.116.0" /> Guardrails configured with `disable_exception_on_block: true` return HTTP 200 with the modified response instead of an error when they block content on `/guardrails/apply_guardrail`.
 
 </TabItem>
 </Tabs>

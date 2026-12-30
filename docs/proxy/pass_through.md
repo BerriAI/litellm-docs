@@ -302,6 +302,8 @@ LiteLLM still reads those keys from its own copy of the body as per the table ab
 
 `strip_litellm_params: false` doesn't lift the 401 on credential, endpoint, pricing and logging integration keys as that check occurs prior to the request even reaching the endpoint.
 
+<SinceVersion v="1.116.0" /> Pass-through routes also read the `x-litellm-spend-logs-metadata` request header and attach its parsed JSON object to the request's spend log metadata.
+
 When client side creds are allowed and the key or team has `allow_client_pricing_override: true` in its metadata then an endpoint which has the default will return a 400 for `pricing_currency` as LiteLLM only does the currency conversion on `/v1/chat/completions`. With `strip_litellm_params: false` the endpoint just passes it through as with any other key.
 
 The setting also applies to endpoints created via `POST /config/pass_through_endpoint`. An update which omits `strip_litellm_params` will simply preserve the endpoint's current value. If the API is asked for a value it can't read as `true` or `false` (e.g. `flase`) it will return a 422. The config file will retain the default for that endpoint and will log one error per worker indicating the path in question, so the proxy's other endpoints will still start. Until the value is fixed that endpoint will continue to serve requests but will be absent from `GET /config/pass_through_endpoint`, the endpoint list in the Admin UI, and the public Model Hub even with `show_in_model_hub: true`.

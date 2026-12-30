@@ -134,6 +134,8 @@ Example poll response (after SSO completes):
 
    The browser page is going to ask for the verification code that the terminal printed. To skip entering it you can either have the proxy [pre-fill the verification code](#pre-fill-the-verification-code) or (if the browser already has your SSO session) use [`lite login --pkce`](#browser-sign-in-with-pkce) which requires no code at all.
 
+   <SinceVersion v="1.116.0" /> Pass `--team <id-or-alias>` (or export `LITELLM_PROXY_TEAM`) to skip the terminal team prompt in the classic SSO flow or preselect that team on the PKCE consent page, which you still approve in the browser. Set `LITELLM_PROXY_LOGIN_PKCE=true` to use PKCE by default without passing `--pkce`. Both environment variables also apply when `lite up` or an agent launcher starts login. If the named team does not match one of your teams, the normal team picker is shown instead.
+
    The credential gets stored in your OS keychain and `lite login` will tell you where it's stored. On a machine with no keychain it defaults to `~/.litellm/token.json` with owner only permissions. See [the `lite login` credential](./management_cli.md#the-lite-login-credential) for the details and for how to turn keychain storage off.
 
 4. **Make a test request to view models**

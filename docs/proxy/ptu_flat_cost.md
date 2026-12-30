@@ -232,7 +232,7 @@ Web search rates are handled the same way. Note that xAI models bill their list 
 
 ## Limitations
 
-The legacy `POST /model/update` does not run the rules above, so a PTU deployment configured through it keeps billing per token and never accrues flat cost. Use `POST /model/new`, `PATCH /model/{model_id}/update`, the Admin UI, or `config.yaml`
+<SinceVersion v="1.116.0" /> `POST /model/update` runs through the `PATCH /model/{model_id}/update` handler and applies the PTU rules above. On earlier releases, `POST /model/update` skipped these rules so a PTU deployment configured through it kept billing per token; use `POST /model/new`, `PATCH /model/{model_id}/update`, the Admin UI, or `config.yaml` there.
 
 The Python `Router` used on its own zeroes per-token pricing at registration, but nothing schedules the daily job outside the proxy, so flat cost is not accrued there
 
