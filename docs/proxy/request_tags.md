@@ -106,7 +106,7 @@ curl -X POST 'http://0.0.0.0:4000/chat/completions' \
 The `tags` field must be an array of strings.
 
 :::info
-When tags are provided via header or request body, they override any tags configured in the model deployment. If both header and body tags are provided, body tags take precedence.
+Tags sent via header or request body are matched against deployment tags for tag routing, and the spend log records them along with the tags of each deployment the request was sent to. If both header and body tags are provided, the request carries both lists, with repeats dropped <SinceVersion v="1.114.0" />. On the 1.108.x LTS line this starts with the first patch release after v1.108.25. On earlier versions, body `tags` could replace the header tags for tag routing and spend logs, depending on the route and on whether the body also had a `metadata` or `litellm_metadata` object. An empty body `tags` list no longer clears the header tags. Tag routing, tag budgets, tag rate limits and tag-scoped guardrail policies use the merged list, so leave out the header on a request whose body tags should replace it.
 :::
 
 ## Set Tags on Keys or Teams
