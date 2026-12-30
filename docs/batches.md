@@ -606,8 +606,8 @@ The limits apply to the `/v1/files` routes above, including `/files` and `/{prov
 
 Batch rate limits are enforced when the client makes the `POST /v1/batches` call, not when the input file is uploaded.
 
-1. The client uploads the JSONL input file with `POST /v1/files`. That upload doesn't use up any of the batch TPM or RPM allowance.
-2. When the client creates the batch, LiteLLM will download and assess the referenced input file.
+1. The client uploads the JSONL input file with `POST /v1/files`. That upload doesn't use up any of the batch TPM or RPM allowance. For Gemini, which never serves an uploaded file back, LiteLLM counts the file during the upload and keeps the count for step 2 (see [Files LiteLLM can't read back](#files-litellm-cant-read-back)).
+2. When the client creates the batch, LiteLLM will download and assess the referenced input file, or use the count it kept at upload.
 3. LiteLLM atomically checks the entire file against all applicable limits.
 4. If a limit would be exceeded then LiteLLM returns `429` and doesn't submit the batch to the provider. Otherwise it records the usage and creates the provider batch.
 
@@ -794,9 +794,15 @@ Only a proxy admin can set or change `model_batch_enqueued_token_limit` on a tea
 | Behavior | Operational impact |
 | --- | --- |
 | Accounting is based on the submitted file | Batch TPM and RPM counters are not reconciled against the provider's actual usage. Final cost tracking is a separate exercise. |
-| The complete file cannot be downloaded or evaluated | LiteLLM will log the error and submit the batch without charging it to TPM, RPM or any enqueued token limit or pool. Watch out for these errors if your deployment has strict rate limit enforcement. |
+| The file can't be read or counted while a TPM, RPM, enqueued token limit, or pool applies | LiteLLM refuses the batch and doesn't submit it. It returns `400` when the provider refused the file and `503` when the provider was unavailable or rate limited, so a `503` can be retried. Set `disable_batch_input_file_rate_limiting: true` to submit such batches uncharged instead. |
 | No applicable rate limit is configured | LiteLLM submits the batch without downloading it for rate-limit accounting. |
-| The API key has a model allowlist | LiteLLM reads the file and validates each and every `body.model` prior to submission. |
+| The API key has a model allowlist | LiteLLM reads the file and validates each and every `body.model` prior to submission. When no limit applies and the batch's own deployment refuses to serve the file, as Gemini does, LiteLLM logs a warning and submits the batch. Any other read failure refuses the batch. |
+
+### Files LiteLLM can't read back
+
+Gemini never serves an uploaded file back, so LiteLLM can't download a Gemini batch input file when the batch is created. Instead it counts the file when it's uploaded through `POST /v1/files` and stores the count with the file's record in the database. A file uploaded through a `litellm_proxy/...` deployment is counted the same way, whatever provider the other proxy uses. The upload waits for the count, which takes a few seconds for a file of several megabytes and longer for files with many short rows. Files over 20 MB aren't counted, and neither are uploads to a proxy without a database. Each proxy worker counts two uploads at a time, and an upload that arrives while both are busy isn't counted either, so no upload waits behind another one's count.
+
+When the batch is created LiteLLM charges the stored count, exactly as it would charge a file it downloaded. A file with no stored count, such as one uploaded before the upgrade, one over 20 MB, or one uploaded straight to Google, is charged an estimate from its size instead. The estimate is one input token per 4 bytes and one request per 100 bytes, each request with no output cap, and it's charged to the same models a counted copy would be. It runs high for English rows and low for rows heavy in non-Latin text, emoji, or image links, and the request count is high enough that RPM and OTPM limits can refuse a file that would fit once counted. Upload the file through LiteLLM to get an exact count. A file on another LiteLLM proxy is read back through that proxy first, and its stored count is used only when that proxy can't serve it.
 
 ### Skipping the input-file pre-read
 
