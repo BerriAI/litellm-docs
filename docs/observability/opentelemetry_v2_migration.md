@@ -52,18 +52,28 @@ v1 stamps team and key identity onto each span with explicit per-span code. v2 p
 
 ### Names legacy compat does not cover
 
-`LITELLM_OTEL_LEGACY_COMPAT=true` does not send the v1 span attributes below, so a trace query that reads one goes empty without an error. Move these queries when you turn v2 on.
+`LITELLM_OTEL_LEGACY_COMPAT=true` keeps many v1 span attributes, but not these. A trace query that reads one goes empty without an error, so update it when you turn v2 on.
 
-| v1 | v2 |
+| v1 span attribute | Use on v2 |
 |---|---|
-| `litellm.model_group` | `gen_ai.request.model`, which holds the model group name on v2 and the provider's model name on v1 |
-| `metadata.<key>` | `litellm.metadata.<key>`, only for the keys listed in [`LITELLM_OTEL_BAGGAGE_METADATA_KEYS`](./opentelemetry_v2#request-metadata). The team ID, team alias and key hash are `litellm.team.id`, `litellm.team.alias` and `litellm.api_key.hash` |
-| `error.code` | `litellm.provider.error.code` |
-| `error.llm_provider` | `litellm.provider.error.llm_provider` |
+| `litellm.model_group` | `gen_ai.request.model` |
+| `metadata.user_api_key_team_id` | `litellm.team.id` |
+| `metadata.user_api_key_team_alias` | `litellm.team.alias` |
+| `metadata.user_api_key_hash` | `litellm.api_key.hash` |
+| `metadata.user_api_key_alias`, `_user_id`, `_org_id`, and `_end_user_id` | the same key under `litellm.metadata.`, such as `litellm.metadata.user_api_key_alias` |
+| `metadata.requester_metadata` | `litellm.metadata.<key>`, for each key you [allowlist](./opentelemetry_v2#request-metadata) |
+| `error.code`, `error.llm_provider`, `error.stack_trace`, and `error.provider_specific_fields` | the same name under `litellm.provider.`, such as `litellm.provider.error.code` |
+| `guardrail_name`, `guardrail_mode`, `guardrail_status`, and `guardrail_response` | `litellm.guardrail.name`, `.mode`, `.status`, and `.response` |
+| `gen_ai.input.messages` and `gen_ai.output.messages` | the same names, once you set [`OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=span_only`](./opentelemetry_v2#capturing-prompts--responses) |
+| `hidden_params` | no replacement |
 
-Legacy compat does send `gen_ai.system` on spans, but with the v2 provider value, the same one as `gen_ai.provider.name`. Update any trace filter on these values:
+`gen_ai.request.model` also changes meaning. On v1 LLM spans it is the provider's model, and on v2 it is the model group. <SinceVersion v="1.117.0" /> To keep both v1 names and meanings on LLM spans, set `LITELLM_OTEL_PROVIDER_MODEL_AS_REQUEST_MODEL=true`.
 
-| v1 `gen_ai.system` | v2 `gen_ai.system` |
+### Values that change under the same name
+
+Legacy compat keeps `gen_ai.system` on spans, but some values are new. Update trace filters that use these:
+
+| v1 value | v2 value |
 |---|---|
 | `azure` | `azure.ai.openai` |
 | `azure_ai` | `azure.ai.inference` |
@@ -76,7 +86,15 @@ Legacy compat does send `gen_ai.system` on spans, but with the v2 provider value
 | `cohere_chat` | `cohere` |
 | `text-completion-openai` | `openai` |
 
-Metrics are different: v2 metrics keep the v1 `gen_ai.system` values, and keep the key, user ID, team and organization labels under `metadata.user_api_key_*`, so leave those metric queries as they are.
+On LLM spans, `gen_ai.operation.name` changes from `acompletion` to `chat` and from `aembedding` to `embeddings`. `llm.is_streaming` is only sent for streaming calls, so a filter on `False` finds nothing.
+
+### Metrics
+
+Metrics keep the v1 `gen_ai.system` and `gen_ai.request.model` values, and the `metadata.user_api_key_*` labels for key hash, key alias, user ID, team ID, team alias, and organization ID. Queries that use only those keep working.
+
+v2 drops every other `metadata.*` label, such as user email, end user, and requester IP address. To add a key that callers send, use [`metric_metadata_keys`](./opentelemetry_v2#add-caller-metadata-keys-to-metrics).
+
+`gen_ai.client.operation.duration` now counts failed calls too, with an `error.type` label. To match your v1 numbers, leave out series that have `error.type`.
 
 ### Success status
 
