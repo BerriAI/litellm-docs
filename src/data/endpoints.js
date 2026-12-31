@@ -761,6 +761,7 @@ export const PASS_THROUGH = [
   {label: 'EU JEV', doc: 'pass_through/eu_jev', route: '/eu_jev/v1/systemone'},
   {label: 'GigaChat', doc: 'pass_through/gigachat', route: '/gigachat'},
   {label: 'Google AI Studio', doc: 'pass_through/google_ai_studio', route: '/gemini'},
+  {label: 'IBM watsonx.ai', doc: 'pass_through/watsonx', route: '/watsonx'},
   {label: 'Langfuse', doc: 'pass_through/langfuse', route: '/langfuse'},
   {label: 'Mistral', doc: 'pass_through/mistral', route: '/mistral'},
   {label: 'OpenAI', doc: 'pass_through/openai_passthrough', route: '/openai_passthrough'},
