@@ -19,6 +19,20 @@ Use `?model=` to select a LiteLLM model group. If you don't specify one then Lit
 
 Send the setup frame as the first message within 10 seconds of connecting. LiteLLM closes the socket with code `1008` if no setup frame arrives in time or if the first message is a keepalive or another control frame, so start keepalives after the setup frame.
 
+## Helm split deployments
+
+The Helm chart routes `/soniox` to the gateway on ALB and ingress-nginx. Azure Application Gateway allows 100 path rules per URL map, so on `ingress.controller: appgw` the chart leaves `/soniox` out and you add it yourself:
+
+```yaml
+ingress:
+  extraPaths:
+    - path: /soniox
+      pathType: Exact
+      service: gateway
+```
+
+If `ingress.extraPaths` already lists `/soniox` on any controller, the chart keeps your entry and adds no route of its own.
+
 ## Why the proxy refuses a connection
 
 - The group must contain an eligible proxy-wide Soniox realtime deployment with a positive per-second price. Wildcard and team-only deployments are excluded. Model access, blocked deployment settings, endpoint restrictions, routing filters and region restrictions all still apply. The eligible deployments in the group must agree on the region, backend model and price.
