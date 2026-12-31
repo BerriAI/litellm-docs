@@ -500,6 +500,8 @@ print(response)
 
 </Tabs>
 
+`language` is the only Presidio setting a request can change. An `extra_body` that a request sets for a Presidio guardrail, such as `"guardrails": [{"presidio-pii": {"extra_body": {"entities": ["PERSON"]}}}]`, is ignored <SinceVersion v="1.118.0" />. The entities, ad-hoc recognizers and score thresholds come only from the guardrail's own config, and the proxy logs a warning the first time a request sends one.
+
 ###  Set default `language` in config.yaml
 
 You can configure a default language for PII analysis in your YAML configuration using the `presidio_language` parameter. This language will be used for all requests unless overridden by a per-request language setting.

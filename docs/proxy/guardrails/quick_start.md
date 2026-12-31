@@ -625,6 +625,8 @@ curl -i http://localhost:4000/v1/chat/completions \
 
 Use this to pass additional parameters to the guardrail API call. e.g. things like success threshold. **[See `guardrails` spec for more details](/docs/proxy/guardrails/quick_start#guardrails-request-parameter)**
 
+[Presidio](./pii_masking_v2#set-language-per-request) ignores a request's `extra_body` and scans only what its own guardrail config sets.
+
 
 
 

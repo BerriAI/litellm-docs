@@ -256,10 +256,13 @@ lite logout             # clear the keychain entry and the token file, and revok
 
   ```bash
   lite models list
-  lite models add {{openai_large}} --param model=openai/{{openai_large}} --param api_key=sk-123
-  lite models update <model-id> -p api_key=sk-456 -i id=<model-id>
+  lite models add {{openai_large}} --param model=openai/{{openai_large}} --param api_key=sk-your-key --param max_tokens=2048
+  lite models update <model-id> -p rpm=100 -p tags='["prod"]' -i id=<model-id>
   lite models delete <model-id>
   ```
+
+- `lite models add` requires `-p model=<provider>/<model>`, the upstream model the name routes to, and exits with an error without it <SinceVersion v="1.118.0" />.
+- On `add` and `update`, a `-p` value that reads as a number, as `true` or `false`, or as a JSON list or object is stored as that type, so `-p max_tokens=2048` stores a number and `-p tags='["prod"]'` stores a list. A parameter that takes text, such as `user`, keeps what you typed as text. To send text that looks like a number for any other parameter, wrap the value in double quotes, like `-p guardrailVersion='"1"'`. A bare `null` is refused.
 
   [API used (OpenAPI)](https://docs.litellm.ai/api-reference/#tag/model~20management)
 
