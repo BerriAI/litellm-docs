@@ -84,7 +84,7 @@ A member's own `max_budget_in_team`, set on `/team/member_add` or `/team/member_
 
 ### Personal budgets on team requests {#apply-user-budget-to-team-keys}
 
-A request scoped to a team skips the internal user's personal `max_budget` by default, and the team and team member budgets cap it instead. The user's spend still counts those requests, so team spend can use up the personal budget their personal keys rely on. To check the personal budget on team keys and team sessions too, set:
+A request scoped to a team skips the internal user's personal `max_budget` by default, and the team and team member budgets cap it instead. The user's spend still counts those requests unless you turn that off as described below, so team spend can use up the personal budget their personal keys rely on. To check the personal budget on team keys and team sessions too, set:
 
 ```yaml
 general_settings:
@@ -92,6 +92,8 @@ general_settings:
 ```
 
 A service account has no user, so no personal budget applies to it either way.
+
+To keep team requests out of the user's spend, set `general_settings.exclude_team_spend_from_user_spend: true`, as [Keep team spend out of personal spend](../internal_user_budgets.md#exclude-team-spend-from-user-spend) describes. It works with or without `apply_user_budget_to_team_keys`. With both on, the personal budget checks team keys and team sessions against the user's personal spend only.
 
 ### Customer budgets {#customer-budget-resolution}
 
