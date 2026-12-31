@@ -8,7 +8,7 @@ description: "Let Claude pause a long answer at a server timeout and resume it w
 
 <SinceVersion v="1.118.0" />
 
-Claude can stop a long answer when it reaches a server-side time limit and hand back a token that continues it, so a client never loses an hour of output to a dropped connection. Anthropic ships this as the `resumption-2026-10-08` beta, described in [Anthropic's resumption guide](https://platform.claude.com/docs/en/build-with-claude/resumption). You turn it on with `"resumption": {"type": "enabled"}` and choose the limit with `server_timeout_minutes` (15 to 60, 60 by default). LiteLLM adds the beta header itself whenever either field is set, so clients do not need to send it.
+Claude can stop a long answer when it reaches a server-side time limit and hand back a token that continues it, so a client never loses an hour of output to a dropped connection. Anthropic ships this as the `resumption-2026-10-08` beta, described in [Anthropic's resumption guide](https://platform.claude.com/docs/en/build-with-claude/resumption). You turn it on with `"resumption": {"type": "enabled"}` and choose the limit with `server_timeout_minutes` (15 to 60, 60 by default). Claude on Google Cloud ends a request at 30 minutes, so set 15 to 29 there. LiteLLM adds the beta header itself whenever either field is set, so clients do not need to send it.
 
 ## Where it works
 
@@ -27,7 +27,7 @@ Claude can stop a long answer when it reaches a server-side time limit and hand 
 
 On Bedrock InvokeModel, LiteLLM forwards resumption only for the models the cost map marks with `bedrock_supports_resumption`, since Bedrock rejects the beta on newer models before it serves them. A deployment can override that with `bedrock_supports_resumption` in its `model_info`. Bedrock and Mantle in AWS GovCloud never get the fields, because Anthropic does not serve the beta there. On `/v1/messages` LiteLLM drops them, and on Chat Completions it drops them under `drop_params` and otherwise returns the host's 400.
 
-A Chat Completions deployment written as `bedrock/<claude model>` runs on Bedrock Converse, where LiteLLM does not send resumption yet. LiteLLM answers it with a 400 that names the `bedrock/invoke/<model>` form to switch to, or drops the fields with a warning when `drop_params` is on. When the client sends the `resumption-2026-10-08` beta itself in the request body's `anthropic_beta` list, LiteLLM passes the fields to Converse as before, but the reply carries no resumption token. Databricks returns its own 400. Anthropic serves the beta on Claude Platform on AWS and Claude on Google Cloud, but LiteLLM's Chat Completions route does not add it there yet, so the host rejects the fields. On Claude on Google Cloud, `/v1/messages` already resumes. `/v1/responses` refuses both fields with a 400 on Claude routes, or drops them under `drop_params`, because a Responses reply has nowhere to carry the token. When the client sends the beta itself, LiteLLM passes the fields on as before, and the reply still has no token.
+A Chat Completions deployment written as `bedrock/<claude model>` runs on Bedrock Converse, where LiteLLM does not send resumption yet. LiteLLM answers it with a 400 that names the `bedrock/invoke/<model>` form to switch to, or drops the fields with a warning when `drop_params` is on. When the client sends the `resumption-2026-10-08` beta itself in the request body's `anthropic_beta` list, LiteLLM passes the fields to Converse as before, but the reply carries no resumption token. Databricks returns its own 400. Anthropic serves the beta on Claude Platform on AWS and Claude on Google Cloud, but LiteLLM's Chat Completions route does not add it there yet, so the host rejects the fields. On Claude on Google Cloud, `/v1/messages` already resumes. `/v1/responses` refuses both fields with a 400 on Claude routes, or drops them under `drop_params`, because the Responses API has no field for the token and resuming through it is not supported yet. When the client sends the beta itself, LiteLLM passes the fields on as before, and the reply's `provider_specific_fields` holds `stop_details` with the token.
 
 ## Quick start
 
@@ -53,11 +53,12 @@ with client.beta.messages.stream(
 ) as stream:
     first = stream.get_final_message()
 
-if first.stop_reason == "server_timeout":
-    token = first.stop_details.resumption.token
+resumption = first.stop_details.resumption if first.stop_details else None
+if resumption is not None and resumption.type == "available":
+    token = resumption.token
 ```
 
-When the server stops the answer, `stop_reason` is `server_timeout` and `stop_details.resumption.token` holds the token. To continue, send the same request again with the paused answer's finished blocks as the last assistant message and the token inside `resumption`. Leave out the cut-off block that came back in `incomplete_content`, since the server replays it.
+When the server stops the answer, `stop_reason` is `server_timeout` and `stop_details.resumption.token` holds the token. An answer that stops at `max_tokens` or with `pause_turn` can carry a token too, so check `stop_details.resumption` rather than the stop reason. To continue, send the same request again with the paused answer's finished blocks as the last assistant message and the token inside `resumption`. Leave out the cut-off block that came back in `incomplete_content`, since the server replays it.
 
 ```python
 with client.beta.messages.stream(
