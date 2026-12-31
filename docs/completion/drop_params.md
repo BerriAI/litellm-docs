@@ -79,6 +79,10 @@ litellm_settings:
 
 To drop them on one deployment only, list them in `additional_drop_params` in its `litellm_params`: `["tools", "tool_choice", "parallel_tool_calls", "functions", "function_call"]`.
 
+### Claude params that conflict with extended thinking
+
+Anthropic returns a 400 when a request with `thinking` turned on also sets `temperature` to anything other than 1, `top_p` below 0.95, `top_k`, or a forced `tool_choice`. With `drop_params` on, a chat completion request to an `anthropic/` model removes those params before it is sent <SinceVersion v="1.118.0" />. A forced `tool_choice` (`any` or a named tool) is changed to `auto` so the tools stay available, and only when `thinking.type` is `enabled`; adaptive thinking keeps it. Values Anthropic accepts, such as `temperature: 1` or `top_p: 0.95`, are sent unchanged. LiteLLM logs a warning that lists what was removed. Without `drop_params` the request is sent as written and Anthropic's error is returned.
+
 ## Pass drop_params in `completion(..)`
 
 Just drop_params when calling specific models 

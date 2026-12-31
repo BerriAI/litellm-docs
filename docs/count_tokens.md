@@ -180,6 +180,19 @@ print(response.json())
 {"object": "response.input_tokens", "input_tokens": 13}
 ```
 
+OpenAI's `access_programs` field is forwarded with the count request <SinceVersion v="1.118.0" />, so a count for a model that needs an access program matches the request you send to `/v1/responses`. Earlier versions removed it.
+
+```bash
+curl -X POST "http://localhost:4000/v1/responses/input_tokens" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -d '{
+    "model": "{{openai_large}}",
+    "input": "Hello, how are you?",
+    "access_programs": {"cyber": "standard"}
+  }'
+```
+
 ### Anthropic Format: `/v1/messages/count_tokens`
 
 See [Anthropic Token Counting](./anthropic_count_tokens.md) for full documentation.
