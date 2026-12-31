@@ -2381,6 +2381,7 @@ const providersSidebar = {
     "providers/synthetic",
     "providers/tencent",
     "providers/tensormesh",
+    "providers/textmine",
     "providers/togetherai",
     "providers/topaz",
     "providers/v0",
