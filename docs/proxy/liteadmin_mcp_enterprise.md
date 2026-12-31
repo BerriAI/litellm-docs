@@ -176,9 +176,13 @@ Set these variables on the LiteLLM or backend container, then restart it
 | Variable | Default | Options |
 | --- | --- | --- |
 | `LITELLM_ADMIN_READ_ONLY` | `false` | `true` restricts discovery and execution to reviewed read operations |
-| `LITELLM_ADMIN_TOOLS` | All available reviewed operations | Comma-separated [tool names](https://github.com/BerriAI/liteadmin-mcp/blob/main/src/litellm_admin_mcp/operations.json), such as `list_keys,list_teams`; combines with read-only restrictions |
+| `LITELLM_ADMIN_TOOLS` | The connector's reviewed operations, plus the router settings and fallback tools | Comma-separated tool names, such as `list_keys,list_teams`, or `*` for every management route; combines with read-only restrictions |
 | `LITELLM_ADMIN_RESPONSE_VIEW` | `full` | `full` returns results inline; `compact` can return saved-result references |
 | `LITELLM_ADMIN_SCHEMA_MODE` | `full` | `discovery` defers parameter details to `describe_admin_tool`; execution validates the full schema |
+
+From v1.118.0 the server names each tool after its gateway route, so the tool for `/key/info` is `info_key_fn` <SinceVersion v="1.118.0" />. `LITELLM_ADMIN_TOOLS` takes the names the server lists, and it also takes the connector's names from the [operation catalog](https://github.com/BerriAI/liteadmin-mcp/blob/main/src/litellm_admin_mcp/operations.json), such as `get_key`. When both use a name, the server's own tool wins. A name that matches neither is ignored
+
+`LITELLM_ADMIN_TOOLS=*` lists more than 500 tools. OpenAI Chat Completions takes at most 128 tools in a request, so use `*` only with a client that does not send the whole list to a model, and count the client's own tools toward that limit when you choose a list
 
 Saved results are available only to proxy admins. Keep `full` responses for multiple workers or replicas. With `compact`, send `read_admin_result` calls to the same worker process; pod affinity alone is insufficient. Results expire and disappear on worker restart. Inspect gateway state before retrying a write
 

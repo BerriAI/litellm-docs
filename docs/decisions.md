@@ -740,9 +740,9 @@ response = litellm.systemone(
 print(response.answers["is_refund_request"].noul)
 ```
 
-`use_litellm_proxy=True` on the call, or `litellm.use_litellm_proxy = True`, sends a model without the prefix to the same proxy. A `drop_params` you pass on the call goes to the proxy too, while the global `litellm.drop_params` stays local.
+`use_litellm_proxy=True` on the call, or `litellm.use_litellm_proxy = True`, sends a model without the prefix to the same proxy. A `drop_params` you pass on the call goes to the proxy too. The global `litellm.drop_params` follows the rule for `litellm_settings` below.
 
-On a proxy, a `litellm_proxy/` deployment forwards decision calls to the LiteLLM proxy its `api_base` names. The deployment's own `drop_params` goes to that proxy too, while `drop_params` in `litellm_settings` stays local.
+On a proxy, a `litellm_proxy/` deployment forwards decision calls to the LiteLLM proxy its `api_base` names. The deployment's own `drop_params` goes to that proxy too. `drop_params: true` in `litellm_settings` goes to it when the server at `api_base` answers `GET /health/liveliness` as a LiteLLM proxy does <SinceVersion v="1.118.0" />. LiteLLM sends that check without credentials, waits at most 2 seconds or a quarter of the call's timeout, whichever is shorter, and reuses the answer for 5 minutes. For any other server, such as OpenAI, the global setting stays local. If the proxy hides `/health/liveliness`, set `drop_params: true` on the deployment to send it anyway, and set `drop_params: false` on the deployment or the call to keep the global setting local. When the server returns an error that mentions `drop_params`, LiteLLM sends the call once more without it. Before v1.118.0 the global setting always stayed local.
 
 ```yaml showLineNumbers
 model_list:

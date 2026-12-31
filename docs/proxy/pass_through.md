@@ -109,7 +109,7 @@ If everything is configured correctly, you should receive a response from the Br
 
 ## Config.yaml Setup
 
-You can also create pass through endpoints using the `config.yaml` file. Here's how to add a `/v1/rerank` route that forwards to Cohere's API:
+You can also create pass through endpoints using the `config.yaml` file. Here's how to add a `/special/rerank` route that forwards to Cohere's API:
 
 ### Example Configuration
 
@@ -117,7 +117,7 @@ You can also create pass through endpoints using the `config.yaml` file. Here's 
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
   pass_through_endpoints:
-    - path: "/v1/rerank"                                  # Route on LiteLLM Proxy
+    - path: "/special/rerank"                             # Route on LiteLLM Proxy
       target: "https://api.cohere.com/v1/rerank"          # Target endpoint
       headers:                                            # Headers to forward
         Authorization: "bearer os.environ/COHERE_API_KEY"
@@ -129,6 +129,10 @@ general_settings:
         format: "json"                                    # Default format (can be overridden)
 ```
 
+### Choose a path
+
+Pick a path that LiteLLM does not already serve. When a built-in route answers the same path and method, such as `POST /v1/rerank`, that route keeps the traffic and the pass-through entry never forwards. From v1.118.0 the `auth` and `litellm_user_api_key` settings of an entry at that exact path also have no effect on the built-in route, and the proxy logs `Pass through endpoint /v1/rerank with methods [...] never serves, since a built-in route already answers it` <SinceVersion v="1.118.0" />. Creating such an entry through the API still returns a 200, so check the log.
+
 ### Start and Test
 
 1. **Start the proxy:**
@@ -139,7 +143,7 @@ general_settings:
 2. **Make a test request:**
    ```shell
    curl --request POST \
-     --url http://localhost:4000/v1/rerank \
+     --url http://localhost:4000/special/rerank \
      --header 'accept: application/json' \
      --header 'content-type: application/json' \
      --data '{
