@@ -68,6 +68,8 @@ curl http://localhost:4000/watsonx/ml/v1/text/generation \
 
 ## How LiteLLM picks the deployment
 
+<SinceVersion v="1.118.0" />
+
 Only deployments with `use_in_pass_through: true` and a `watsonx/` model are considered. Team-scoped deployments (those with a `team_id` in `model_info`) are never used.
 
 LiteLLM reads these fields from the JSON body and the query string:
@@ -85,6 +87,8 @@ A deployment with neither `project_id` nor `space_id` accepts any project or spa
 The request then goes to the selected deployment's `api_base` with its `api_key`, `token` or `zen_api_key`.
 
 ## Access checks
+
+<SinceVersion v="1.118.0" />
 
 The key and its team must have access to the selected deployment's `model_name`, the same way as on `/chat/completions`. If the key or team uses [tag based routing](../proxy/tag_routing.md) and its tags do not allow the selected deployment, the request is rejected.
 
