@@ -637,13 +637,38 @@ Request-side keys:
 |---|---|
 | `gen_ai.operation.name` | always (`chat`, `text_completion`, `embeddings`); a route under `pass_through_endpoints` reads `litellm.passthrough`, and any pass-through target can name its own with [`x-litellm-operation-name`](../proxy/pass_through_cost_tracking#naming-the-operation) |
 | `gen_ai.provider.name` | always |
-| `gen_ai.request.model` | always (the user-facing model group name) |
+| `gen_ai.request.model` | always (the user-facing model group name, or the provider model with [`provider_model_as_request_model`](#provider-model-as-request-model)) |
+| `litellm.model_group` | the user-facing model group name, only with [`provider_model_as_request_model`](#provider-model-as-request-model) |
 | `gen_ai.request.temperature`, `top_p`, `top_k`, `max_tokens` | when set on the request |
 | `gen_ai.request.frequency_penalty`, `presence_penalty`, `seed` | when set |
 | `gen_ai.request.stop_sequences` | when set (string array) |
 | `gen_ai.tool.{idx}.name`, `description`, `parameters` | one set per tool definition, for the leading tools only ([why](#tool-definitions-are-capped)) |
 | `litellm.request.tools.declared` | when the request declares tools; the full count, capped or not |
 | `server.address`, `server.port` | when the provider endpoint is known |
+
+#### Report the provider model as the request model {#provider-model-as-request-model}
+
+<SinceVersion v="1.118.0" /> By default `gen_ai.request.model` on the LLM-call span is the model group name the caller asked for. Turn on `provider_model_as_request_model` to report the model LiteLLM sent to the provider instead, without the provider prefix, and to put the group name in `litellm.model_group`:
+
+```yaml title="config.yaml"
+callback_settings:
+  otel:
+    provider_model_as_request_model: true
+```
+
+For a group `support-bot` that points at `openai/gpt-4o-mini`:
+
+| Attribute | Default | Setting on |
+|---|---|---|
+| `gen_ai.request.model` | `support-bot` | `gpt-4o-mini` |
+| `litellm.model_group` | not set | `support-bot` |
+| `litellm.provider.model` | `openai/gpt-4o-mini` | `openai/gpt-4o-mini` |
+
+This matches what [OpenTelemetry v1](./opentelemetry_integration) spans and the v2 metrics report. Dashboards that group LLM-call spans by `gen_ai.request.model` need to group by `litellm.model_group` once it is on. The span name, the attributes a vendor mapper adds, and the `gen_ai.request.model` that [other spans in the request](#request-identity-on-every-span) carry keep the group name.
+
+On a [pass-through](../pass_through/intro) call, the span reports the model named in the request. If the provider answers with a more specific name, such as `claude-haiku-4-5-20251001` for `claude-haiku-4-5`, v1 spans and the v2 metrics can report that name instead.
+
+You can also set it with `LITELLM_OTEL_PROVIDER_MODEL_AS_REQUEST_MODEL=true`, which applies to every destination. The YAML key applies to the `otel` callback and wins there if both are set, so use the environment variable when you list a preset such as `arize` or `langfuse_otel` in `callbacks`.
 
 #### Tool definitions are capped
 
