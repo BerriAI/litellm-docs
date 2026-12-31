@@ -215,6 +215,7 @@ A literal type with two possible values:
 | `start_time`          | `Optional[float]` | Start time of the guardrail                                                                                                                                               |
 | `end_time`            | `Optional[float]` | End time of the guardrail                                                                                                                                                 |
 | `duration`            | `Optional[float]` | Duration of the guardrail in seconds                                                                                                                                      |
+| `latency_added`       | `Optional[float]` | <SinceVersion v="1.118.0" /> Seconds a `during_call` or `during_mcp_call` guardrail added to the request. It counts the time the guardrail ran past the call it runs beside, plus the time it held the proxy's event loop before that call ended, and is never more than `duration`. It is `null` for other modes, for Custom Code and your own guardrail classes, and for a run that hands its work to other tasks. The Guardrails Monitor's **Avg. latency added** uses this value, or `duration` when it is `null` |
 | `masked_entity_count` | `Optional[Dict[str, int]]` | Count of masked entities                                                                                                                                                  |
 
 ## StandardLoggingPayloadStatusFields
