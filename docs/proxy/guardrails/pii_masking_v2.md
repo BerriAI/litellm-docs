@@ -310,22 +310,12 @@ Set it below your analyzer deployment's request body limit, leaving headroom for
 
 ### Concurrent Presidio calls
 
-By default each proxy worker sends a Presidio guardrail's analyzer and anonymizer calls one at a time, so a short request can wait behind another request's long scan. Set `presidio_concurrent_calls: true` to send them at the same time:
+Each proxy worker sends a Presidio guardrail's analyzer and anonymizer calls at the same time, so a short request doesn't wait behind another request's long scan.
 
-```yaml
-guardrails:
-  - guardrail_name: "presidio-pii"
-    litellm_params:
-      guardrail: presidio
-      mode: "pre_call"
-      presidio_concurrent_calls: true  # optional, default false
-```
-
-- Calls now wait at Presidio instead of in the proxy, and that wait counts toward the guardrail's `timeout`. Under a burst, a slow analyzer can time out calls that would have waited in line before, so raise `timeout` or add analyzer capacity when you turn this on.
-- A timed-out scan in `logging_only` mode logs the unmasked text, and a timed-out scan of a streamed response sends the unmasked chunks. Leave the setting off if those must stay masked under load.
+- Calls wait at Presidio rather than in the proxy, and that wait counts toward the guardrail's `timeout`. Under a burst, a slow analyzer can time out calls, so raise `timeout` or add analyzer capacity if that happens.
+- A timed-out scan in `logging_only` mode logs the unmasked text, and a timed-out scan of a streamed response sends the unmasked chunks.
 - Each worker sends up to 100 calls at once for the guardrail's request scans and another 100 for its response scans. Calls past that wait in the proxy, and no setting changes the limit.
 - A call whose connection Presidio closes or resets before answering is sent once more on a new connection, so Presidio can receive the same scan twice and a failing call can take up to twice the `timeout`.
-- If you also run Presidio guardrails with `mode: logging_only`, turn the setting on for them too. Without it, requests that a request-time guardrail lets through together reach those logging scans together, the scans go one at a time, and with a slow analyzer the 20 s logging limit (`LOGGING_WORKER_MAX_TIME_PER_COROUTINE`) drops those requests' success logs and spend rows.
 
 ### Supported Entity Types
 
