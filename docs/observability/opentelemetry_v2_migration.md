@@ -67,7 +67,7 @@ v1 stamps team and key identity onto each span with explicit per-span code. v2 p
 | `gen_ai.input.messages` and `gen_ai.output.messages` | the same names, once you set [`OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=span_only`](./opentelemetry_v2#capturing-prompts--responses) |
 | `hidden_params` | no replacement |
 
-`gen_ai.request.model` also changes meaning. On v1 LLM spans it is the provider's model, and on v2 it is the model group. <SinceVersion v="1.117.0" /> To keep both v1 names and meanings on LLM spans, set `LITELLM_OTEL_PROVIDER_MODEL_AS_REQUEST_MODEL=true`.
+`gen_ai.request.model` also changes meaning. On v1 LLM spans it is the provider's model, and on v2 it is the model group. <SinceVersion v="1.118.0" /> To keep both v1 names and meanings on LLM spans, set `LITELLM_OTEL_PROVIDER_MODEL_AS_REQUEST_MODEL=true`.
 
 ### Values that change under the same name
 
