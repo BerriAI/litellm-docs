@@ -14,6 +14,8 @@ Allow your end-users to pass their model list, api base, OpenAI API key (any Lit
 
 **You can pass a litellm.RouterConfig as `user_config`, See all supported params here https://github.com/BerriAI/litellm/blob/main/litellm/types/router.py **
 
+The Redis settings are the exception. A request whose `user_config` sets `redis_url`, `redis_host`, `redis_port`, `redis_password` or `redis_db` will get a 401 Authentication Error (same as every other request field that is refused) as the Redis that the proxy connects to is chosen by the proxy admin. The router a `user_config` builds keeps its routing state on each proxy worker. `cache_responses: true` uses the response cache as configured by the proxy admin and on a proxy with no response cache it will cache nothing. <SinceVersion v="1.118.0" />
+
 :::
 
 <Tabs>

@@ -208,6 +208,19 @@ lite claude disconnect work                          # remove the credential and
 
 `--model NAME` adds the Claude model called NAME under that name in place of the three defaults, and `--model NAME=CLAUDE_MODEL` adds another Claude model under NAME, as in `--model fast=claude-haiku-5-5`. Repeat the flag for several models. Connect a second account under another name to share the same model names, and the router balances between them like any other deployments.
 
+From `v1.117.0`, an Anthropic deployment can name the subscription credential and also carry its own API key. LiteLLM then spends the subscription first. When Anthropic answers 429 on the subscription, the request is sent again with the deployment's API key, and the subscription is skipped until the time in the 429's `retry-after` or `anthropic-ratelimit-unified-reset` header, or for 60 seconds when neither is present. One wildcard deployment then covers every Claude model on both.
+
+```yaml title="config.yaml"
+model_list:
+  - model_name: "anthropic/*"
+    litellm_params:
+      model: "anthropic/*"
+      api_key: os.environ/ANTHROPIC_API_KEY
+      litellm_credential_name: claude-subscription
+```
+
+Only a 429 from Anthropic moves a request to the API key; a 401 or 5xx on the subscription is returned as is. The pause is kept in memory, so each proxy worker learns of a 429 on its own.
+
 The token lasts one year, so run `reconnect` before the expiry `status` shows. `disconnect` does not revoke the token at Anthropic. Revoke it in your Claude account.
 
 Point a client at one of the models, for example `lite claude --model claude-subscription-sonnet`. To pass one of these words to Claude Code as a prompt, put `--` first, as in `lite claude -- status`. To run Claude Code on your own subscription without storing a token on the proxy, see [Claude subscription through gateway](../tutorials/claude_code_gateway.md#claude-subscription).

@@ -369,6 +369,85 @@ print(response)
 </Tabs>
 
 
+### Total Timeout - Per Request
+
+<SinceVersion v="1.110.0" />
+
+This section is about the proxy. In the Python SDK `Router.acompletion` doesn't apply `total_timeout` and just passes it on to the provider, which can then reject it.
+
+`timeout` limits one call to a provider so retries, retry backoffs, guardrails and moderation checks can easily end up being far more than that. `total_timeout` limits the entire request instead: you can either put it in the request body or set the `x-litellm-total-timeout` header if you can't change the body. The header takes precedence if both are present and in that case the body value is ignored (even if it's invalid). The value is a number of seconds (or a string containing a number of seconds) and must be positive and finite. Any other value (including `0`, `null` or `"ten"`) will result in a `400`.
+
+It applies to non-streaming `/v1/chat/completions`, `/v1/messages` and `/v1/responses` requests and to the proxy's other paths for them (such as `/chat/completions`, `/openai/deployments/{model}/chat/completions`, `/responses`, `/openai/v1/responses`, `/cursor/chat/completions`). The OpenAI pass-through at `/openai/v1/chat/completions` is not included in this and will pass the field on to OpenAI. A request without the field is exactly as it was before and the field makes no difference to `timeout`, `stream_timeout` or the deployment's own timeouts (which as ever will cap each individual provider call within the total).
+
+The budget starts when the request is authenticated and ends when the response is ready to be sent. It covers the pre-call hooks, all the retries and fallbacks that occur, the waits between retries, the moderation checks that happen during the call and the post-call hooks. Authentication, reading the request body and sending the response to the client are outside of the budget. A pre-call hook which exceeds the budget is simply truncated like any other step. The only exception to this is the default rate limit check which will finish the quota reservation it started so that the reservation can be released, and the `408` comes straight after it.
+
+When the budget runs out, the proxy cancels the upstream call and answers `408`:
+
+```json
+{"error": {"message": "the request did not finish within its total_timeout of 2.0s", "type": "timeout", "param": "total_timeout", "code": "408"}}
+```
+
+On `/v1/messages` the `408` and `400` refusals come back in Anthropic's error shape. A provider call which outlasts its own `timeout` will also answer `408` on both routes, so you can tell the two apart by the message which names `total_timeout`:
+
+```json
+{"type": "error", "error": {"type": "api_error", "message": "the request did not finish within its total_timeout of 2.0s"}}
+```
+
+A retry which would have to wait past the budget doesn't wait. Take `"total_timeout": 10`, `num_retries: 2` and a model group with one deployment whose upstream answers `503` with `retry-after: 6`. The proxy makes the first retry at 6s, sees that a second 6s wait would finish after 10s and just returns that last `503` immediately rather than waiting out the budget for a `408`. The proxy will wait out a `retry-after` before it falls back too, so when that wait can't fit, the group's fallbacks are also skipped (with `num_retries: 1` too). A group with `num_retries: 0` falls back immediately.
+
+After a timeout the proxy can take a few seconds to hand back the rate limit reservations and in-flight counts for the call that was cancelled, log the failure and then run any failure hooks. The `408` can therefore arrive slightly after the budget. That cleanup time is not counted against the budget. How LiteLLM bills a timed out request in its spend tracking will vary depending on where it stopped. If it stopped prior to the provider being called (e.g. in a slow pre-call hook) it will be billed nothing. If it stopped while the provider was still answering it will be billed at the estimated cost of the prompt. If it stopped after the provider had answered (i.e. while a moderation check or post-call hook was still in progress) it will be billed what the provider reported for that answer. The provider's own bill for a cancelled call may be different from what LiteLLM records.
+
+Streaming and background requests are unbounded. A body `total_timeout` on a `"stream": true` request or a `"background": true` Responses request will return a `400`. Most other endpoints don't apply it. It will be rejected with a `400` (`/v1/embeddings`) on some endpoints, dropped (`/v1/moderations`) on others and sent on to the provider, which may reject it (`/v1/images/generations` and the provider pass-through routes). So only send it to the three endpoints listed above. The header is ignored on those requests regardless of its value so a client that sets `x-litellm-total-timeout` on every call via its default headers will still get its streaming requests through unbounded.
+
+<Tabs>
+<TabItem value="body" label="Request body">
+
+```shell
+curl http://0.0.0.0:4000/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -d '{
+    "model": "{{openai_small}}",
+    "messages": [{"role": "user", "content": "what color is red"}],
+    "total_timeout": 10
+  }'
+```
+
+</TabItem>
+<TabItem value="header" label="Header">
+
+```shell
+curl http://0.0.0.0:4000/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "x-litellm-total-timeout: 10" \
+  -d '{
+    "model": "{{openai_small}}",
+    "messages": [{"role": "user", "content": "what color is red"}]
+  }'
+```
+
+</TabItem>
+<TabItem value="openai" label="OpenAI v1.0.0+">
+
+```python
+import openai
+
+client = openai.OpenAI(api_key="anything", base_url="http://0.0.0.0:4000", max_retries=0)
+
+response = client.chat.completions.create(
+    model="{{openai_small}}",
+    messages=[{"role": "user", "content": "what color is red"}],
+    extra_body={"total_timeout": 10},
+)
+```
+
+</TabItem>
+</Tabs>
+
+The OpenAI and Anthropic SDKs by default retry a `408` twice and each of those retries is a new request with its own budget and its own bill. Set `max_retries=0` to keep the caller's entire wait in the budget. That also disables the SDK's retries of `429` and `5xx` answers so you should only set it on the calls that have a budget with `client.with_options(max_retries=0)` when you want other calls to keep theirs, or on the client as the example does.
+
+
 ## Testing timeout handling 
 
 To test if your retry/fallback logic can handle timeouts, you can set `mock_timeout=True` for testing. 

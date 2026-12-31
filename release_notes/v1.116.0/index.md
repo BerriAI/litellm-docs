@@ -1,8 +1,8 @@
 ---
-title: "LiteLLM v1.116.0rc1 adds Claude on Google Cloud and fixes pip Admin UI"
-description: "Adds Claude on Google Cloud, Claude subscription OAuth with account failover and salt key rotation at boot, and restores the Admin UI on pip installs."
-slug: "v1-116-0-rc-1"
-date: 2026-12-23T05:52:02
+title: "LiteLLM v1.116.0 adds Claude on Google Cloud and agent memory"
+description: "Adds Claude on Google Cloud, beta agent memory with content search, Claude subscription OAuth with account failover and salt key rotation at boot."
+slug: "v1-116-0"
+date: 2026-12-29T23:56:17
 authors:
   - name: Krrish Dholakia
     title: CEO, LiteLLM
@@ -33,26 +33,26 @@ docker run \
 -e DATABASE_URL=postgresql://<user>:<password>@<host>:5432/<dbname> \
 -e STORE_MODEL_IN_DB=True \
 -p 4000:4000 \
-docker.litellm.ai/berriai/litellm:1.116.0-rc.1
+docker.litellm.ai/berriai/litellm:1.116.0
 ```
 
 </TabItem>
 <TabItem value="pip" label="Pip">
 
 ```bash
-pip install 'litellm[proxy]==1.116.0rc1'
+pip install 'litellm[proxy]==1.116.0'
 ```
 
 </TabItem>
 </Tabs>
 
-This release is published as [`ghcr.io/berriai/litellm:v1.116.0-rc.1`](https://github.com/BerriAI/litellm/pkgs/container/litellm). See the [GitHub release](https://github.com/BerriAI/litellm/releases/tag/v1.116.0-rc.1) and the full [releases page](https://github.com/BerriAI/litellm/releases).
+This release is published as [`ghcr.io/berriai/litellm:v1.116.0`](https://github.com/BerriAI/litellm/pkgs/container/litellm). See the [GitHub release](https://github.com/BerriAI/litellm/releases/tag/v1.116.0) and the full [releases page](https://github.com/BerriAI/litellm/releases).
 
-The published GitHub tag is `v1.116.0-rc.1`. These notes compare it with `v1.115.0-rc.2`, the previous release candidate. Changes backported onto the 1.115 line and already shipped in `v1.115.0` are omitted. The release adds four database migrations, for artifact comments and agent memory. The `v1.116.0-rc.1` tag points at [`60aa2ce`](https://github.com/BerriAI/litellm/commit/60aa2ce0ee369bde6d7f666ca9545b3f64d66175).
+These notes compare `v1.116.0` with [`v1.115.0`](/release_notes/v1.115.0/v1-115-0) and leave out changes that `v1.115.0` already shipped. Changes added to the release line after rc.1 are under [Included after the v1.116.0-rc.1 cut](#included-after-the-v11160-rc1-cut). The release adds four database migrations, for artifact comments and agent memory. The `v1.116.0` tag points at [`ebddb94`](https://github.com/BerriAI/litellm/commit/ebddb944097ff8699a4b6c9478b7f08287c2cbcb).
 
 :::danger Breaking Changes
 
-Changes from [`v1.115.0`](https://github.com/BerriAI/litellm/releases/tag/v1.115.0), the latest stable release, that need action when upgrading.
+Changes from [`v1.115.0`](/release_notes/v1.115.0/v1-115-0) that need action when upgrading.
 
 **Deployments with a custom price now bill the total cost the provider returns, when it returns one.** Set `litellm_settings.custom_pricing_overrides_provider_returned_cost: true` to keep billing your custom price. See [PR #59332](https://github.com/BerriAI/litellm/pull/59332).
 
@@ -60,26 +60,106 @@ Changes from [`v1.115.0`](https://github.com/BerriAI/litellm/releases/tag/v1.115
 
 **`POST /model/update` now follows the same rules as `PATCH /model/{model_id}/update`.** Sending `null` no longer resets or removes a `litellm_params` key, so list the key in `litellm_params_to_remove` instead. `model_info` fields the route used to ignore, such as `team_id`, now apply. See [PR #59472](https://github.com/BerriAI/litellm/pull/59472).
 
-**The Terraform `litellm_team` resource keeps a limit on the proxy when you remove it from your config.** Clear a limit with `clear_fields`. Limits set to `0` used to be dropped and are now sent, so remove any `0` limit you do not want enforced. See [PR #58581](https://github.com/BerriAI/litellm/pull/58581).
+**The Terraform `litellm_team` resource keeps a limit on the proxy when you remove it from your config.** Clear a limit with `clear_fields`. On `litellm_team` and `litellm_key`, limits set to `0` were previously dropped and are now being sent so remove any `0` limit you don't want in force. See [PR #58581](https://github.com/BerriAI/litellm/pull/58581).
+
+**Deployments that set `litellm_settings.public_mcp_hub_strict_whitelist: false` no longer list unpublished MCP servers on the public MCP hub.** The setting is removed, so `GET /public/mcp_hub` will only list a server with `available_on_public_internet: true` (the default) if its server ID is in `litellm_settings.public_mcp_servers`. For any other server the Admin UI's **AI Hub** > **MCP Hub** tab will show Unlisted and `GET /v1/mcp/server` will return `mcp_info.is_public: false`. To keep a server listed you need to copy its server ID from the Admin UI's **MCP Servers** page or from `GET /v1/mcp/server`, add it to `public_mcp_servers` in your config and restart the proxy. Your config will then take precedence over any list that may have been saved in the Admin UI so it will have to contain every server you wish to keep listed. A server defined in `config.yaml` with no `server_id` will have an ID constructed from its name, URL, transport, auth type and alias so if you want to prevent that ID from changing as you edit any of those fields you must set `server_id` on it. With `store_model_in_db: true` and no list in your config you can publish the server in the Admin UI under **AI Hub** > **MCP Hub** > **Manage MCP Hub Visibility**. Tool access by client IP is unaffected. See [PR #58719](https://github.com/BerriAI/litellm/pull/58719).
+
+**The Supabase logging integration is removed.** Having `"supabase"` in `success_callback`, `failure_callback` or `input_callback` still results in successful requests, just no rows making it to Supabase and there's no warning of that. `litellm.modify_integration` is also removed so calling it will give `AttributeError` and importing it will give `ImportError`. Before you upgrade, move that logging to a [custom callback](/docs/observability/custom_callback), which will get the same success and failure events, or to `generic_api`. The `s3` and `dynamodb` loggers only record successes. See [PR #59218](https://github.com/BerriAI/litellm/pull/59218).
+
+**The OpenAI and Azure Assistants API is removed.** `litellm.create_thread`, `litellm.run_thread`, `litellm.get_assistants`, the other Assistants SDK and Router functions and the proxy's `/assistants`/`/threads` routes are all gone. You need to move to the [Responses API](/docs/response_api) or the Azure AI Foundry Agents prior to the upgrade, using OpenAI's [Assistants migration guide](https://platform.openai.com/docs/assistants/migration). A self-hosted server that still serves the Assistants API will be accessible via the `/openai` pass-through once `OPENAI_API_BASE` is pointing at it, which will also alter the default `api_base` of every `openai/` deployment that has none set. See [PR #58361](https://github.com/BerriAI/litellm/pull/58361).
+
+**LiteLLM Wrapped is removed, so `GET /wrapped/summary` now returns 404.** The recap no longer appears in the Admin UI. Stop calling the route prior to your upgrade. See [PR #59589](https://github.com/BerriAI/litellm/pull/59589).
+
+**Vertex embedding models that use `embedContent`, such as `vertex_ai/gemini-embedding-2` and `vertex_ai/gemini-embedding-2-preview`, now return one embedding per input.** This covers every `vertex_ai/` model with `uses_embed_content: true` in the cost map or in its `model_info`. A flat list such as `input=[text, image]` used to return a single combined vector. To return a single combined vector you need to wrap your inputs in a single inner list `input=[[text, image]]` as you upgrade (v1.115.0 rejects the nested form). See [PR #58106](https://github.com/BerriAI/litellm/pull/58106).
+
+**Decision models need `mode: decisions`.** `mode: evaluation` is no longer a recognized model mode, so Terraform will reject it and the Admin UI decision model pickers can stop showing those models (they still answer decisions calls). Rename `mode: evaluation` to `mode: decisions` prior to the upgrade. See [PR #59037](https://github.com/BerriAI/litellm/pull/59037).
+
+**Requests now get a 403 when the model a route takes from its URL is not one the key, JWT, team, user, customer, or project may use.** A key allowed only `gpt-4o` that called `POST /openai/deployments/other-model/chat/completions` with `"model": "gpt-4o"` used to reach `other-model`. Per model budgets now also apply to the URL's model. If a JWT contains multiple teams then spend can also be directed to a different team depending on the model that the URL chooses. Check the deployment names your clients are sending against every model list prior to the upgrade or set `litellm_settings.check_url_model_against_key_models: false` to retain the old check. See [PR #57188](https://github.com/BerriAI/litellm/pull/57188).
+
+**Deployments with `model_info.base_model` now bill the total cost the provider returns in its usage block, when it returns one.** Calls which only got that total in the usage block (e.g. streamed calls via an upstream LiteLLM proxy or OpenRouter) would have previously been billed at the base model rate, and a reported total of `0` now bills $0. `litellm_settings.custom_pricing_overrides_provider_returned_cost: true` by itself won't bring the base model rate back as `base_model` is not a custom price. You can bring it back by copying the base model's token rates onto the deployment as a custom price and turning that setting on. That setting then causes every deployment with a custom price to bill at that price rather than the provider's total. See [PR #59528](https://github.com/BerriAI/litellm/pull/59528).
+
+**`/v1/messages` now returns the provider's 400 when a thinking block belongs to a different conversation.** LiteLLM used to strip every thinking block, retry and answer 200. Claude Code deals with this 400 by dropping its stale thinking, but other clients that are re-sending thinking from another conversation will need to drop it themselves or send `thinking.block_binding.prefix_mismatch_behavior: "drop_block"` (which keeps the 200). See [PR #59824](https://github.com/BerriAI/litellm/pull/59824).
+
+**Azure deployments of GPT-4.1 and GPT-4.1 mini, and of GPT-4o under the name `gpt-4o` or `azure/gpt-4o`, named directly or through `base_model`, now forward `service_tier` to Azure.** This also covers `azure_ai/` deployments of those models which point at an Azure OpenAI `api_base`, although a `base_model` under `azure/us-gov/` will still drop it. A request which used to run on the default tier with `service_tier: "flex"` and `drop_params: true` now gets an Azure 400 on a deployment without flex, and `"priority"` on GPT-4.1 and GPT-4.1 mini now bills at priority rates. Set `additional_drop_params: ["service_tier"]` on the deployment to continue to drop it as `model_info.supports_service_tier: false` is ignored on a deployment which has `base_model` set. See [PR #59165](https://github.com/BerriAI/litellm/pull/59165).
+
+**Embedding calls on `openai_like/`, LM Studio, llamafile, Databricks, and JSON-configured providers now send `extra_body` fields such as `dimensions`, `normalized`, or `instruct` to the provider.** On LM Studio, llamafile and JSON configured providers a top level field such as `instruct` that LiteLLM used to nest is now also sent. The same call can return a different vector so the vectors that were stored prior to the upgrade will no longer match the new ones. Re-embed the stored vectors or remove those fields to keep the old output. See [PR #59746](https://github.com/BerriAI/litellm/pull/59746).
+
+**The team member permission for `/key/delete` now works.** On v1.115.0 the box did nothing and now every member and service account of a team that has ticked it can delete that team's keys. Untick it prior to your upgrade if members should not be able to delete keys, and remove `/key/delete` from the default team permissions so new teams do not get it, in `default_team_params.team_member_permissions` if your config has it (the config file wins in that case) or else under Default Team Settings in the Admin UI. See [PR #59280](https://github.com/BerriAI/litellm/pull/59280).
+
+**On an Enterprise proxy, a virtual key with S3 or SQS under Disabled Callbacks in the Admin UI now stops that logging.** On a proxy that has cold storage in S3, a key with S3 disabled loses its Responses API calls with `previous_response_id` and its request/response bodies on the Logs page. If the key requires either of those then prior to the upgrade you need to either clear S3 from the Disabled Callbacks picker and also delete it from the key's Metadata box in the Admin UI, or send `/key/update` the key's full `metadata` with `s3` removed (that call replaces the whole object). See [PR #59212](https://github.com/BerriAI/litellm/pull/59212) and [PR #59224](https://github.com/BerriAI/litellm/pull/59224).
+
+**`frequency_penalty` on `ollama_chat/` models now sets Ollama's frequency penalty instead of its repeat penalty.** Outputs change with no error. With `drop_params` on, `presence_penalty` on the `ollama/` and `ollama_chat/` models now goes to Ollama rather than being dropped. To maintain the old sampling, send in `repeat_penalty` rather than `frequency_penalty`. See [PR #59234](https://github.com/BerriAI/litellm/pull/59234).
+
+**Gemini and Vertex AI web search citations in `url_citation` annotations now give positions in Unicode code points instead of UTF-8 bytes.** An app which converts them from bytes now converts twice and highlights the wrong text on non-ASCII answers. Remove that conversion in the same deploy as the upgrade. JavaScript will count some characters (e.g. emoji) as two positions and `vertex_ai_grounding_metadata` still counts bytes. See [PR #61733](https://github.com/BerriAI/litellm/pull/61733).
+
+**With `LITELLM_OTEL_V2=true` and `gen_ai_latest_experimental` in `OTEL_SEMCONV_STABILITY_OPT_IN`, OpenTelemetry gen_ai message attributes now use the semantic conventions' role and parts shape on every v2 destination.** Code that's reading a message's `content` or `tool_calls` from those attributes will no longer be able to find them as both have now moved into `parts`. Before you upgrade, make sure your code is reading both shapes or remove `gen_ai_latest_experimental` from `OTEL_SEMCONV_STABILITY_OPT_IN`. See [PR #59167](https://github.com/BerriAI/litellm/pull/59167).
+
+**Non-streamed `/v1/responses` calls bridged to Chat Completions now return `"arguments": "{}"` for a tool call with no arguments, where they returned `""`.** Update clients that check for an empty string. See [PR #59761](https://github.com/BerriAI/litellm/pull/59761).
+
+**`litellm.encode` and `litellm.decode` now use the same tokenizer as `token_counter` for gpt-4o and newer OpenAI models.** Token IDs stored from v1.115.0 decode to a different text so re-encode them. For IDs you kept without their text, first decode them with `litellm.decode(model="gpt-3.5-turbo", ...)`. See [PR #58812](https://github.com/BerriAI/litellm/pull/58812).
+
+**With `alerting: ["email"]`, key-created emails now include the usable key.** That covers the new email switch in the Admin UI, the API calls with `send_invite_email: true` and bulk key creation. Set `EMAIL_INCLUDE_API_KEY=false` prior to your upgrade to keep the keys out of email. See [PR #58887](https://github.com/BerriAI/litellm/pull/58887).
+
+**Streamed `/v1/responses` `response.content_part.done` events for `reasoning_text` parts now carry the reasoning only in `text`, with no `reasoning` key.** Clients that read the `reasoning` key on those parts must read `text`. See [PR #59201](https://github.com/BerriAI/litellm/pull/59201).
+
+**`POST /organization/new` now returns a 400 for a `budget_duration` it cannot read, such as `""`.** Send `null` or leave the field out to indicate no duration. See [PR #58863](https://github.com/BerriAI/litellm/pull/58863).
+
+**`bedrock/converse_like/` deployments of Grok, GPT 5.6 and newer, and models LiteLLM used to call through Invoke, such as Mistral 7B, Mixtral, and Cohere Command R, now need `api_base` set to the model's full Converse URL.** With a bare host `api_base` they get a 404, with no `api_base` they fail with `api_base is required`. Set the full Converse URL or use `bedrock/<model>`. See [PR #58400](https://github.com/BerriAI/litellm/pull/58400).
+
+**A deployment that puts a path after a GPT-5 name, such as `openai/gpt-5/prod`, no longer gets GPT-5's parameter rules.** It now sends `max_tokens` and OpenAI answers 400. Put the model name last, as in `openai/prod/gpt-5-mini`, or send `max_completion_tokens`. See [PR #59235](https://github.com/BerriAI/litellm/pull/59235).
+
+**Claude Code's billing header now reaches `/v1/messages` guardrails.** Claude Code requests with a `--workload` or custom request name, behind Bedrock Guardrails, Gray Swan, Straiker's v1 API or a masking guardrail, now have that header scanned so a filter that matches it can block the request or mask the matched word within the header. Check the guardrails' word filters against Claude Code's workload and request names prior to upgrading. See [PR #55336](https://github.com/BerriAI/litellm/pull/55336).
+
+**An older Claude Code calling a new Claude model on Azure or Bedrock now gets the provider's 400 asking for an upgrade.** LiteLLM would hide it by stripping out the Claude Code billing header block. Upgrade Claude Code. See [PR #59901](https://github.com/BerriAI/litellm/pull/59901).
+
+**Bedrock guardrails in `during_call` mode now scan `/v1/embeddings` input.** That adds latency and Bedrock cost, and embedding calls now get a 400 for a bad guardrail ID and a 429 when Bedrock throttles. To scan the chat but not the embeddings, apply the guardrail by model via the `models` list on a policy attachment, a policy `condition` on `model`, or the `guardrails` of the chat deployments rather than on keys, teams, requests or with `default_on`. See [PR #59756](https://github.com/BerriAI/litellm/pull/59756).
+
+**Hugging Face deployments with a configured price now bill it.** A key or team with a budget can begin to get `budget_exceeded` (422) on calls that were previously free. See [PR #59773](https://github.com/BerriAI/litellm/pull/59773).
 
 :::
 
 If you upgrade from a release before `v1.115.0`, also read the [v1.115.0 breaking changes](/release_notes/v1.115.0/v1-115-0).
 
+Every change in [`v1.115.1`](/release_notes/v1.115.1/v1-115-1) is also in `v1.116.0`. {/* keep-version-note */}
+
 ## Key Highlights
 
-`v1.116.0rc1` is the current release candidate for 1.116.0.
-
 - **Other providers**: added a provider for Anthropic-managed Claude on Google Cloud (`claude.googleapis.com`) - [PR #57694](https://github.com/BerriAI/litellm/pull/57694)
-- **Anthropic**: added Claude subscription OAuth credentials for Anthropic deployments, with account failover - [PR #59837](https://github.com/BerriAI/litellm/pull/59837), [PR #59895](https://github.com/BerriAI/litellm/pull/59895)
-- **Deployment**: fixed `/ui` returning 404 on pip installs because PyPI wheels shipped without the Admin UI, broken since v1.114.0 - [PR #60755](https://github.com/BerriAI/litellm/pull/60755)
-- **Deployment**: added `LITELLM_SALT_KEY` rotation at boot with `LITELLM_MIGRATE_FROM_SALT_KEY`, keeping stored credentials - [PR #58756](https://github.com/BerriAI/litellm/pull/58756)
+- **Anthropic**: added Claude subscription OAuth credentials for Anthropic deployments, with account failover. Use the official Claude Code client, since plain HTTP requests got a 429 in testing - [PR #59837](https://github.com/BerriAI/litellm/pull/59837), [PR #59895](https://github.com/BerriAI/litellm/pull/59895)
+- **Anthropic**: added pricing and limits for `claude-opus-5-6` and `claude-sonnet-5-6` on the Anthropic API - [PR #60229](https://github.com/BerriAI/litellm/pull/60229)
+- **Anthropic**: fixed 400 `Invalid signature in thinking block` when Claude thinks again after text, then calls a tool - [PR #60994](https://github.com/BerriAI/litellm/pull/60994), [PR #61090](https://github.com/BerriAI/litellm/pull/61090), [PR #61320](https://github.com/BerriAI/litellm/pull/61320)
+- **Deployment**: added `LITELLM_SALT_KEY` rotation at boot with `LITELLM_MIGRATE_FROM_SALT_KEY`, keeping stored credentials. [Stop every proxy instance first](/docs/proxy/master_key_rotations#rotating-the-salt-key), since a rolling restart is not supported - [PR #58756](https://github.com/BerriAI/litellm/pull/58756)
 - **Agents**: added beta memory with content search and native MCP tools alongside `/v1/memory` - [PR #59860](https://github.com/BerriAI/litellm/pull/59860), [PR #60050](https://github.com/BerriAI/litellm/pull/60050)
+- **Other**: added threaded comments on artifacts in the reader, which agents can read, address, and resolve - [PR #59871](https://github.com/BerriAI/litellm/pull/59871), [PR #60049](https://github.com/BerriAI/litellm/pull/60049)
 - **Logging and observability**: added pushing operational proxy metrics over OTLP as an alternative to multi-worker Prometheus scraping - [PR #57416](https://github.com/BerriAI/litellm/pull/57416)
 - **Guardrails**: added an option to refuse proxy startup when a configured guardrail fails to initialize - [PR #56623](https://github.com/BerriAI/litellm/pull/56623)
 - **Messages API**: fixed forced web search on `/v1/messages` repeating until the loop cap and billing about 3x input tokens - [PR #58672](https://github.com/BerriAI/litellm/pull/58672)
-- **Routing and fallbacks**: fixed `-latest` names mapped in `model_group_alias` returning 400 or hitting and billing the wrong model, broken since v1.114.0 - [PR #59338](https://github.com/BerriAI/litellm/pull/59338)
-- **Guardrails**: fixed Presidio `output_parse_pii` holding back streamed chat responses until generation finished - [PR #58821](https://github.com/BerriAI/litellm/pull/58821)
+
+## Included after the v1.116.0-rc.1 cut
+
+- **Anthropic:** Added pricing and limits for `claude-opus-5-6` and `claude-sonnet-5-6` on the Anthropic API - [PR #60229](https://github.com/BerriAI/litellm/pull/60229)
+- **Anthropic:** Fixed 400 `Invalid signature in thinking block` when Claude thinks again after text, then calls a tool - [PR #60994](https://github.com/BerriAI/litellm/pull/60994), [PR #61090](https://github.com/BerriAI/litellm/pull/61090), [PR #61320](https://github.com/BerriAI/litellm/pull/61320)
+- **Anthropic:** Fixed 400 on resent Claude turns that think after text, through a second proxy or after a cut stream, broken since v1.115.1 - [PR #61642](https://github.com/BerriAI/litellm/pull/61642), [PR #61861](https://github.com/BerriAI/litellm/pull/61861)
+- **Anthropic:** Fixed 400 on follow-ups to a thinking turn when compression interception shortens the history, broken since v1.116.0-rc.1 - [PR #61271](https://github.com/BerriAI/litellm/pull/61271)
+- **AWS Bedrock:** Fixed 400 `Invalid signature in thinking block` on Converse when Claude thinks again after text, then calls a tool - [PR #61118](https://github.com/BerriAI/litellm/pull/61118), [PR #61365](https://github.com/BerriAI/litellm/pull/61365)
+- **AWS Bedrock:** Fixed Converse 400s on Claude turns with prompt-cached text ahead of a thinking block, broken since v1.115.1 - [PR #61394](https://github.com/BerriAI/litellm/pull/61394)
+- **AWS Bedrock:** Fixed 400 on `/v1/responses` with `web_search` in regions where AWS lacks it, `drop_params` now drops the tool - [PR #61254](https://github.com/BerriAI/litellm/pull/61254), [PR #61514](https://github.com/BerriAI/litellm/pull/61514), [PR #61651](https://github.com/BerriAI/litellm/pull/61651), [PR #61770](https://github.com/BerriAI/litellm/pull/61770)
+- **Vertex AI and Gemini:** Fixed Gemini search citations covering the wrong text in non-ASCII and multi-part answers - [PR #61733](https://github.com/BerriAI/litellm/pull/61733), [PR #61855](https://github.com/BerriAI/litellm/pull/61855), [PR #61978](https://github.com/BerriAI/litellm/pull/61978)
+- **Responses API:** Fixed 400 `Invalid signature in thinking block` in multi-step tool calls on `/v1/responses` with Claude 5.6 models - [PR #60872](https://github.com/BerriAI/litellm/pull/60872)
+- **Responses API:** Fixed 400 on follow-ups after code execution or remote MCP plus a client tool call on older Claude models, broken since v1.115.1 - [PR #61280](https://github.com/BerriAI/litellm/pull/61280), [PR #61628](https://github.com/BerriAI/litellm/pull/61628), [PR #61859](https://github.com/BerriAI/litellm/pull/61859), [PR #61972](https://github.com/BerriAI/litellm/pull/61972), [PR #62303](https://github.com/BerriAI/litellm/pull/62303)
+- **Responses API:** Fixed 400 on saved tool conversations with older Claude models that wrote text between thinking blocks, broken since v1.115.1 - [PR #61715](https://github.com/BerriAI/litellm/pull/61715), [PR #61870](https://github.com/BerriAI/litellm/pull/61870)
+- **Responses API:** Fixed 400 on Claude 5.6 follow-ups when a client such as Open WebUI regroups thinking and text - [PR #61246](https://github.com/BerriAI/litellm/pull/61246), [PR #61813](https://github.com/BerriAI/litellm/pull/61813)
+- **Responses API:** Fixed streams merging text and reasoning into earlier items when reasoning resumes after text - [PR #61709](https://github.com/BerriAI/litellm/pull/61709)
+- **Responses API:** Fixed Claude web search streams crashing the OpenAI Python SDK and file search answers cut after one sentence - [PR #61670](https://github.com/BerriAI/litellm/pull/61670), [PR #61848](https://github.com/BerriAI/litellm/pull/61848)
+- **MCP:** Fixed 400 from LiteLLM-run MCP tools on Claude 4.x when Claude writes text between thinking blocks, broken since v1.115.1 - [PR #61570](https://github.com/BerriAI/litellm/pull/61570)
+- **MCP:** Fixed worker memory growing when MCP clients send headers that change on every request, broken since v1.106.0 - [PR #62116](https://github.com/BerriAI/litellm/pull/62116)
+- **Routing and fallbacks:** Fixed `silent_model` copies of Responses and Messages calls losing the logged request, tags, and `anthropic-beta`, broken since v1.115.0 - [PR #61680](https://github.com/BerriAI/litellm/pull/61680), [PR #61851](https://github.com/BerriAI/litellm/pull/61851), [PR #61971](https://github.com/BerriAI/litellm/pull/61971), [PR #62063](https://github.com/BerriAI/litellm/pull/62063)
+- **Cost tracking and pricing:** Fixed bridged Gemini and Interactions streams sending `x-litellm-response-cost` before the cost is known - [PR #60183](https://github.com/BerriAI/litellm/pull/60183), [PR #61473](https://github.com/BerriAI/litellm/pull/61473), [PR #61753](https://github.com/BerriAI/litellm/pull/61753)
+- **Performance:** Fixed overlapping requests reading HashiCorp Vault and CyberArk secrets one at a time, broken since v1.115.0 - [PR #61667](https://github.com/BerriAI/litellm/pull/61667)
+- **Deployment:** Fixed the spend-log collector sidecar not starting with PgBouncer on when the database user has no password, broken since v1.115.1 - [PR #61441](https://github.com/BerriAI/litellm/pull/61441)
+- **Deployment:** Changed the bundled PgBouncer from 1.26.0 to 1.26.2, which refuses logins with an empty password - [PR #61154](https://github.com/BerriAI/litellm/pull/61154)
+
+The fixes for `Invalid signature in thinking block` and the PgBouncer update also ship in [`v1.114.3`](/release_notes/v1.114.3/v1-114-3) and [`v1.115.1`](/release_notes/v1.115.1/v1-115-1). {/* keep-version-note */}
 
 ## New Models / Updated Models
 
@@ -609,4 +689,4 @@ If you upgrade from a release before `v1.115.0`, also read the [v1.115.0 breakin
 
 ## Full Changelog
 
-https://github.com/BerriAI/litellm/compare/v1.115.0-rc.2...v1.116.0-rc.1
+https://github.com/BerriAI/litellm/compare/v1.115.0...v1.116.0

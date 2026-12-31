@@ -151,6 +151,8 @@ curl -i http://localhost:4000/v1/chat/completions \
 
 `pre_call` and `during_call` guardrails check what a request attaches as well as its text. This covers `/v1/chat/completions`, `/v1/messages`, `/v1/responses` and the Bedrock Converse pass-through (`/bedrock/model/{model}/converse`), including attachments returned inside tool results. Settings that narrow which messages get scanned, such as `experimental_use_latest_role_message_only`, narrow the attachment check the same way.
 
+The [Decisions routes](/docs/decisions) are covered too. On `/v1/decisions`, the content parts in `input` are checked the same way as on `/v1/responses`: an inline base64 PNG or JPEG `input_image` is scanned, while an image sent by URL, a WebP or GIF image and an `input_file` return HTTP 400. Every entry in the top-level `documents` list also returns HTTP 400, on `/v1/decisions`, `/v1/systemone` and `/v1beta/decisions` alike. Setting `skip_unscannable_attachments: true` lets all of these through unscanned. Images sent in `images` or `assets` on `/v1/systemone` and `/v1beta/decisions` are not checked.
+
 | Attachment | What happens |
 |---|---|
 | Inline base64 PNG or JPEG, up to 4 MB and 8000 pixels on a side | Sent to ApplyGuardrail as an image. A blocked image returns HTTP 400 |

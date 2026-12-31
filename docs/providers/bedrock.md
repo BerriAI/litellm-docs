@@ -6,6 +6,8 @@ description: "Call any AWS Bedrock model via LiteLLM from the Python SDK or AI G
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import QuickStartBox from '@site/src/components/QuickStartBox';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # AWS Bedrock
 ALL Bedrock models (Anthropic, Meta, Deepseek, Mistral, Amazon, etc.) are Supported
@@ -19,6 +21,29 @@ ALL Bedrock models (Anthropic, Meta, Deepseek, Mistral, Amazon, etc.) are Suppor
 | Rerank Endpoint | `/rerank` |
 | Pass-through Endpoint | [Supported](../pass_through/bedrock.md) |
 | Error Guides | [ThrottlingException (429)](/docs/errors/bedrock/throttling-exception), [AccessDeniedException (403)](/docs/errors/bedrock/access-denied-exception), [ValidationException (400)](/docs/errors/bedrock/validation-exception), [ServiceUnavailable & Timeouts](/docs/errors/bedrock/service-unavailable-timeout) |
+
+<QuickStartBox variant="gateway" showTitle={false} heading="Run LiteLLM locally with Bedrock" source="provider-bedrock">
+
+Start the OpenAI-compatible AI Gateway locally on `http://localhost:4000/ui`, then add your AWS Bedrock models in the Admin UI or `config.yaml`. For full proxy setup, see the [Docker Quickstart](/docs/proxy/docker_quick_start).
+
+</QuickStartBox>
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'LiteLLM GitHub Repository',
+      path: 'BerriAI/litellm',
+      description: 'Explore the open-source AI Gateway, Python SDK, and AWS Bedrock provider support.',
+      href: 'https://github.com/BerriAI/litellm',
+    },
+    {
+      title: 'Releases & Changelog',
+      path: 'BerriAI/litellm/releases',
+      description: 'Check recent Bedrock model additions, Docker image tags, and release notes.',
+      href: 'https://github.com/BerriAI/litellm/releases',
+    },
+  ]}
+/>
 
 
 LiteLLM requires `boto3` to be installed on your system for Bedrock requests
@@ -1848,13 +1873,21 @@ The trade-off is that the OpenAI-compatible endpoint has no equivalent for a few
 | `requestMetadata`, `performanceConfig`, `serviceTier`, or `outputConfig` in the request body | Converse | These Converse body fields are rejected as malformed input on the OpenAI-compatible endpoint |
 | `bedrock_request_metadata_fields` set in `litellm_settings` | Converse, for every request | LiteLLM only writes the operator's request metadata onto the Converse body |
 | Application inference profile ARN as the model | Converse | LiteLLM cannot tell from the ARN which model it fronts |
-| Function `tools` with `reasoning_effort` other than `"none"` (or unset), on a model without `"supports_bedrock_runtime_chat_completions_tools_with_reasoning": true` in the cost map (the GPT-5.6, GPT-6, and GPT-6.1 families today) | Converse | AWS only accepts function tools on Chat Completions for these models when `reasoning_effort` is `"none"`, and GPT-6.1 does not accept `"none"` at all, so its tool calls always go through Converse; GPT-OSS and Grok carry the flag and take tools with any effort |
+| Function `tools` with `reasoning_effort` other than `"none"` (or unset), on a model without `"supports_bedrock_runtime_chat_completions_tools_with_reasoning": true` in the cost map (the GPT-5.6, GPT-6, and GPT-6.1 families today) | bedrock-runtime's native Responses API for async calls (the proxy and `acompletion`) when the model lists `/v1/responses` under `supported_endpoints`, first in `v1.117.0`; Converse otherwise | AWS only accepts function tools on Chat Completions for these models when `reasoning_effort` is `"none"`, and GPT-6.1 does not accept `"none"` at all, so its tool calls never take the Chat Completions route; GPT-OSS and Grok carry the flag and take tools with any effort. See [Function tools with reasoning](#function-tools-with-reasoning) for the requests that stay on Converse |
 | `response_format` with `"type": "json_object"`, with or without LiteLLM's `response_schema` key, on any model | Converse | AWS's OpenAI-compatible endpoint answers 400 for `json_object` unless a message contains the word "json", so LiteLLM keeps Converse's handling: a `response_schema` becomes a forced `json_tool_call` tool that returns the JSON you asked for, and a schema-less `json_object` behaves as it did on Converse before |
 | A JSON schema `response_format` (`{"type": "json_schema", ...}` or a Pydantic model), on a model without `"supports_bedrock_runtime_chat_completions_response_format": true` in the cost map (GPT-OSS today) | Converse | AWS accepts `response_format` for GPT-OSS on Chat Completions but answers with free text anyway, so LiteLLM keeps the Converse emulation (a forced `json_tool_call` tool) that returns the JSON you asked for; GPT-5.6 and newer and Grok carry the flag and enforce the schema natively |
 | `stop` sequences | Converse | Converse forwards `stop` as `stopSequences`, which AWS answers with a 400 for these models, the same as before this route existed; sent natively, GPT-OSS and Grok apply `stop` to their hidden reasoning too and answer with empty content, which is worse than the error |
 | `top_k` or `additionalModelRequestFields` | Converse | Only Converse forwards these model-specific fields |
 | A `thinking` block on `/chat/completions` | Converse | The OpenAI-compatible endpoint has no `thinking` field; on `/v1/messages` LiteLLM maps `thinking` to `reasoning_effort` and the request stays native |
 | `bedrock/converse/<model>` | Converse | You asked for it explicitly |
+
+#### Function tools with reasoning
+
+From `v1.117.0`, an async call (the proxy, or `acompletion` in the SDK) that sends function `tools` with reasoning on to one of these models is sent to `https://bedrock-runtime.{region}.amazonaws.com/openai/v1/responses` and the answer is translated back to the Chat Completions shape. Earlier releases sent it to Converse. This is a breaking change for callers that read Converse-shaped details: the answer comes from AWS's Responses API instead of Converse, and the request is sent with `store: false` and `include: ["reasoning.encrypted_content"]` unless you set `store: true`, so the encrypted reasoning comes back in the response.
+
+The request stays on Converse when any of these is true: the call is the sync `completion()`; the model has a region path in its name or does not list `/v1/responses` under `supported_endpoints`; the request uses the legacy `functions` parameter, a tool that is not a function tool, or a function name outside `[a-zA-Z0-9_-]{1,64}`; it sets `n` above 1, `seed`, `presence_penalty`, `frequency_penalty`, `logprobs`, `top_logprobs`, `logit_bias`, `modalities`, `audio`, `prediction`, `web_search_options`, or `function_call`; its `extra_body` carries `previous_response_id`, `instructions`, `prompt`, `max_output_tokens`, a `prompt_cache_options.comparison_response_id`, or a key the Responses API does not take; it passes a provider-specific parameter or an `aws_bedrock_client`; or `reasoning_effort` is not a string. The other Converse rows in the table above still apply first.
+
+Bedrock's Responses endpoint also authorizes the `project/default` resource, which Converse never checks. When a principal scoped to the model and inference profile is denied on that resource, LiteLLM sends the same request again on Converse, so those principals keep working.
 
 What you'll see on the native route is that the response contains AWS's own `id` and `service_tier` fields, the tool call ids are AWS's own (`call_0` for the GPT-5.6 and newer families and Grok, `chatcmpl-tool-...` for GPT-OSS) rather than `tooluse_...`, `max_tokens` is sent as `max_completion_tokens`, the JSON schema `response_format` is sent through as you wrote it, `service_tier` follows the [Service Tier](#usage---service-tier) table with the tier sent as a string, first in `v1.114.0-rc.1` <SinceVersion v="1.114.0" /> (earlier releases send it as you wrote it), `n` greater than 1 is not supported (as on Converse), GPT-OSS reasoning comes back in `reasoning_content` (LiteLLM splits it out of the inline `<reasoning>...</reasoning>` prefix that AWS returns) without the Converse only `thinking_blocks` field, an `http(s)://` image URL in a message is downloaded by LiteLLM and sent inline as a `data:` URL as the endpoint doesn't itself fetch remote images, and Grok drops `reasoning_effort: "none"` (it always reasons) whilst `low`, `medium`, `high` and `xhigh` are all sent through.
 
@@ -2779,6 +2812,8 @@ response = completion(
 | `aws_role_name` | `RoleArn` | The Amazon Resource Name (ARN) of the role to assume | [AssumeRole API](https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/sts.html#STS.Client.assume_role) |
 | `aws_session_name` | `RoleSessionName` | An identifier for the assumed role session | [AssumeRole API](https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/sts.html#STS.Client.assume_role) |
 | `aws_session_tags` | `Tags` | Optional. A list of `{"Key": <str>, "Value": <str>}` pairs sent as session tags on the AssumeRole call, for example `[{"Key": "team", "Value": "genai"}]` | [AssumeRole API](https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/sts.html#STS.Client.assume_role) |
+
+When `aws_role_name` is the role LiteLLM already runs as, for example the pod's IRSA role or the ECS task role, and you set neither `aws_session_name` nor `aws_session_tags`, LiteLLM skips the AssumeRole call and signs with its own credentials. If you set `aws_session_name`, or the `AWS_SESSION_NAME` environment variable, LiteLLM assumes the role so the session name shows up in CloudTrail. This needs the role's trust policy to let the role assume itself. If STS denies that call, requests still go out on LiteLLM's own credentials and the proxy logs a warning.
 
 #### Session tags
 

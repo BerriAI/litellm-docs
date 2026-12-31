@@ -660,6 +660,22 @@ curl -X POST http://localhost:4000/chat/completions \
 
 Cross-region inference profiles are also supported for the models above.
 
+#### Keep a cache TTL on a model the cost map does not know
+
+LiteLLM forwards the `ttl` on a `cache_control` mark (`"5m"` or `"1h"`) to Bedrock only for a model known to accept one, and drops it otherwise so Bedrock applies its 5 minute default. This applies to `/v1/messages` and Converse calls on `bedrock` and `bedrock_mantle` deployments. A model counts as accepting a TTL when its cost map entry sets `bedrock_supports_prompt_cache_ttl` or prices the 1 hour cache write with `cache_creation_input_token_cost_above_1hr`. For a model the cost map does not list yet, set the flag in the deployment's `model_info` <SinceVersion v="1.118.0" />. The deployment's value is read first, so `false` drops the caller's TTL on a model the cost map lists as supporting it.
+
+```yaml
+model_list:
+  - model_name: claude-profile
+    litellm_params:
+      model: bedrock/arn:aws:bedrock:us-east-1:<account-id>:application-inference-profile/<profile-id>
+    model_info:
+      bedrock_supports_prompt_cache_ttl: true
+      cache_creation_input_token_cost_above_1hr: 0.000006
+```
+
+Only `true` or `false` counts, and LiteLLM logs a warning for any other value. A 1 hour price in `model_info` without the flag does not keep the TTL. A deployment that sets the flag with no 1 hour cache write price, in its `model_info` or in the cost map, logs a warning when the router loads it because LiteLLM then estimates what its 1 hour cache writes cost.
+
 #### Control Bedrock Converse cache points
 
 LiteLLM decides whether a Converse request carries `cachePoint` blocks in this order. OpenAI-family models on Bedrock never get them. Then `supports_bedrock_converse_cache_point` decides when the deployment's `model_info` or the cost map sets it to `true` or `false`, with the deployment's value first. Otherwise the model's `supports_prompt_caching` decides, and a model the cost map does not list, such as an application inference profile ARN, keeps getting them. Set the flag to `false` for a model that caches on its own but rejects the `cachePoint` field (the cost map already does this for Kimi K3), or to `true` for an inference profile ARN or a model newer than the cost map. Setting it to `true` on a model without prompt caching makes Bedrock answer 400.
@@ -674,6 +690,17 @@ model_list:
 ```
 
 `supports_bedrock_converse_cache_point` needs a LiteLLM version that includes [PR #52180](https://github.com/BerriAI/litellm/pull/52180). From v1.106.0 until that version, Bedrock read `supports_prompt_cache_breakpoint` for this decision, so `false` there turned off caching for the model. With the fix Bedrock ignores `supports_prompt_cache_breakpoint`, and a Bedrock deployment that still sets it without `supports_bedrock_converse_cache_point` logs a warning once per model. Move a Bedrock opt-out or opt-in to `supports_bedrock_converse_cache_point` to keep it.
+
+Claude on Bedrock Converse answers 400 to a `cachePoint` placed right after a txt, csv or other non-PDF document unless there's an earlier `cachePoint` in the same message. For models whose ID names Claude, LiteLLM will move that `cachePoint` to the end of a message or drop it and log a warning <SinceVersion v="1.118.0" />. An ID that's hiding the model (e.g. an application inference profile ARN) is passed through unaltered. For a Claude deployment behind such an ID, you need to set `base_model` on an application inference profile or set the flag to `false`:
+
+```yaml
+model_list:
+  - model_name: claude-profile
+    litellm_params:
+      model: bedrock/converse/arn:aws:bedrock:us-east-1:<account-id>:application-inference-profile/<profile-id>
+    model_info:
+      bedrock_supports_converse_cache_point_after_non_pdf_document: false
+```
 
 See the [AWS Bedrock prompt caching docs](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html) for the full list of supported models and regions.
 

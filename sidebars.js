@@ -346,6 +346,7 @@ const sidebars = {
           { type: "doc", id: "proxy/guardrails/bedrock", customProps: { icon: "/img/integrations/aws.png" } },
           { type: "doc", id: "proxy/guardrails/compresr", customProps: { icon: "/img/integrations/compresr.png" } },
           { type: "doc", id: "proxy/guardrails/decision_model", customProps: { icon: "/img/brand/litellm-monogram-blue.svg" } },
+          "proxy/guardrails/trendai",
           "proxy/guardrails/typesafe",
           { type: "doc", id: "proxy/guardrails/crowdstrike_aidr", customProps: { icon: "/img/integrations/crowdstrike.png" } },
           { type: "doc", id: "proxy/guardrails/enkryptai", customProps: { icon: "/img/integrations/enkrypt.png" } },
@@ -2055,6 +2056,7 @@ const sidebars = {
             "migrate/from-tensorzero",
             "compare/litellm-vs-bifrost",
             "compare/litellm-vs-openrouter",
+            "compare/litellm-vs-portkey",
             "compare/litellm-vs-new-api",
           ],
         },
@@ -2346,6 +2348,7 @@ const providersSidebar = {
     "providers/oci",
     "providers/openinfer",
     "providers/ovhcloud",
+    "providers/pareto",
     { type: "category", label: "Perplexity AI", className: "sidebar-provider", link: { type: "doc", id: "providers/perplexity" }, items: [
       "providers/perplexity_embedding",
       "providers/perplexity_orchestrator",

@@ -665,6 +665,7 @@ Response, usage, cost, identity:
 |---|---|
 | `gen_ai.response.id`, `gen_ai.response.model` | on success |
 | `gen_ai.response.finish_reasons` | on success (string array) |
+| `gen_ai.response.cached` | `true` when the reply came from the LiteLLM response cache; not set on a cache miss |
 | `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens` | on success |
 | `gen_ai.input.messages`, `gen_ai.output.messages` | content capture on |
 | `gen_ai.system_instructions` | content capture on, when a system prompt is present |
@@ -692,7 +693,25 @@ Status and errors:
 
 **MCP tool-call span**: `gen_ai.operation.name=execute_tool`, `mcp.method.name`, `mcp.session.id`, `gen_ai.tool.name`, `litellm.mcp.server.name`, `litellm.call_id`, `litellm.cost.total`. `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result` are gated by the same content-capture setting as prompt content.
 
-**Root HTTP server span**: the HTTP semconv keys `http.request.method`, `http.route`, `http.response.status_code`, `url.path`, stamped by the FastAPI instrumentation (not by any of LiteLLM's mappers). It also carries the [request identity](#request-identity-on-every-span) attributes and any `spend_logs_metadata` keys you list in [`server_span_metadata_keys`](#spend-logs-metadata-on-the-server-span).
+**Root HTTP server span**: the HTTP semconv keys `http.method`, `http.route`, `http.status_code`, `http.target`, stamped by the FastAPI instrumentation (not by any of LiteLLM's mappers). To get the current OpenTelemetry names instead, set [`OTEL_SEMCONV_STABILITY_OPT_IN=http`](#http-attribute-names). The span also carries the [request identity](#request-identity-on-every-span) attributes and any `spend_logs_metadata` keys you list in [`server_span_metadata_keys`](#spend-logs-metadata-on-the-server-span).
+
+#### HTTP attribute names on the server span {#http-attribute-names}
+
+The FastAPI instrumentation uses the older OpenTelemetry HTTP names by default. Set this variable on the proxy and restart it to switch the server span to the current names:
+
+```shell
+OTEL_SEMCONV_STABILITY_OPT_IN=http
+```
+
+| Default | With `OTEL_SEMCONV_STABILITY_OPT_IN=http` |
+|---|---|
+| `http.method` | `http.request.method` |
+| `http.status_code` | `http.response.status_code` |
+| `http.target` | `url.path` |
+| `http.scheme` | `url.scheme` |
+| `http.route` | `http.route` |
+
+The new names replace the old ones, so update any query that reads the old names when you set it. The variable takes a comma-separated list, so add `http` to any value you already set.
 
 #### Which guardrails ran {#which-guardrails-ran}
 
@@ -1270,6 +1289,18 @@ This routing applies to traces only. The GenAI client metrics (see [Metrics](#me
 
 If the incoming request has a W3C `traceparent` header, LiteLLM continues that trace instead of starting a new one. Your LiteLLM spans then appear inline inside whatever distributed trace your application already has, so you can follow a request from your app, through the proxy, to the LLM provider, in one view.
 
+### Start a new trace for every request
+
+Set `OTEL_IGNORE_CONTEXT_PROPAGATION=true` in the proxy environment when the proxy's own span has to be the root of every trace, for example when callers you do not control send a `traceparent`. A request that sends `traceparent` then gets a server span with no parent and a new trace ID, and all of the request's spans sit in that trace. The caller's sampling decision is ignored too, so the proxy's own sampler decides whether the request is recorded. By default that records every request, including ones a caller marked as not sampled (`-00`), so set `OTEL_TRACES_SAMPLER=parentbased_traceidratio` and `OTEL_TRACES_SAMPLER_ARG` if callers sample out part of their traffic. A `trace_id` in the request metadata still names the trace.
+
+Calls the proxy makes upstream, such as pass-through routes, MCP servers, and A2A `message/send` and `message/stream` calls, carry the proxy's trace, so the upstream's spans join it. That holds even when a route forwards the caller's `traceparent` or sets one in its headers. No `tracestate` goes with the proxy's trace, even one the route or MCP server sets or forwards. Headers a call copies as sent still carry the caller's values: `forward_traceparent_to_llm_provider`, A2A agents served through a model provider (`custom_llm_provider`), A2A `tasks/get`, and A2A `tasks/resubscribe`. Set `preserve_trace_context: true` on a pass-through route to send the caller's trace context as is.
+
+Everything else reads the caller's `traceparent` and `baggage` as it does without the flag. LiteLLM's request trace ID, the spend log's session, and the `langfuse` callback's trace keep the caller's trace ID, and a `session.id` in `baggage` still sets the session. MCP `_meta` trace context is handled as it is without the flag.
+
+This is the same variable OpenTelemetry v1 reads, where it detaches only the `litellm_request` span. Only `true`, in any letter case, turns it on, so `1` or `yes` leave it off.
+
+If your proxy already runs OpenTelemetry v2 with `OTEL_IGNORE_CONTEXT_PROPAGATION=true` set, for example from the Langfuse setup above, upgrading turns this behavior on: earlier versions of v2 did not read the variable and continued the caller's trace. Unset it before you upgrade to keep your spans in the caller's trace.
+
 <span id="keep-redis-and-postgres-spans-out-of-tenant-traces"></span>
 <span id="override-exclusions-for-one-team-or-key"></span>
 
@@ -1314,7 +1345,9 @@ All values are environment variables. Boolean flags accept `true`/`false`.
 | `OTEL_SERVICE_NAME` | `litellm` | `service.name` resource attribute shown in your backend. |
 | `OTEL_ENVIRONMENT_NAME` | none | `deployment.environment` resource attribute (e.g. `production`). |
 | `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` | `no_content` | Prompt/response capture: `no_content`, `span_only`, `event_only`, `span_and_event`. |
+| `OTEL_IGNORE_CONTEXT_PROPAGATION` | `false` | `true`, in any letter case, starts every request's server span as the root of a new trace. See [Start a new trace for every request](#start-a-new-trace-for-every-request). |
 | `OTEL_PYTHON_FASTAPI_EXCLUDED_URLS` | health/metrics/UI routes | Comma-separated paths to exclude from tracing (substring match). Set to `""` to trace everything. |
+| `OTEL_SEMCONV_STABILITY_OPT_IN` | none | Set to `http` to put the current HTTP names, such as `http.response.status_code`, on the server span. See [HTTP attribute names](#http-attribute-names). |
 | `LITELLM_OTEL_INTEGRATION_ENABLE_METRICS` | `false` | Also emit the GenAI client metrics (duration, token usage, cost, streaming timings). See [Metrics](#metrics). |
 | `OTEL_METRIC_EXPORT_INTERVAL` | `5000` | How often metrics are exported, in milliseconds. See [How often metrics are exported](#how-often-metrics-are-exported). |
 | `LITELLM_OTEL_LEGACY_COMPAT` | `true` | Also emit attributes under the older Traceloop key names. See [Attribute conventions](#attribute-conventions). |
