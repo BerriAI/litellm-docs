@@ -121,11 +121,20 @@ export function buildModel(catalog: CatalogInput): Model {
   });
 
   const goals = catalog.goals.map(({components: ids, ...goal}): Goal => {
-    if (goal.endsOn !== undefined && (isoDay(goal.endsOn, goal.id) !== goal.endsOn || goal.endsOn <= after)) {
-      fail(`${goal.id} needs to end after ${after}: ${goal.endsOn}`);
+    const latest = RELEASES.at(-1)!.date;
+    if (goal.endsOn !== undefined && (isoDay(goal.endsOn, goal.id) !== goal.endsOn || goal.endsOn <= latest)) {
+      fail(`${goal.id} needs to end after ${latest}: ${goal.endsOn}`);
     }
     if (new Set(ids).size !== ids.length) {
       fail(`${goal.id} lists a component twice`);
+    }
+    for (const target of goal.targets ?? []) {
+      if (isoDay(target.date, goal.id) !== target.date || target.date > latest) {
+        fail(`${goal.id} targets need a past day, on or before ${latest}: ${target.date}`);
+      }
+      if (!(target.percent > 0 && target.percent <= 100)) {
+        fail(`${goal.id} target ${target.date} needs a percent in (0, 100]: ${target.percent}`);
+      }
     }
     const components = ids.map(id => {
       const component = componentsById.get(id);

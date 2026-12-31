@@ -1,12 +1,12 @@
 ---
 title: Use your Claude subscription with Claude Code
-sidebar_label: Claude subscription
+sidebar_label: Claude Ultra and other subscriptions
 description: Connect Claude Code to LiteLLM with your Claude subscription. Configure the proxy, create a virtual key, sign in, and verify usage.
 ---
 
 # Use your Claude subscription with Claude Code
 
-Send Claude Code requests through LiteLLM using your own Claude Pro, Max, Team, or Enterprise subscription. LiteLLM applies access controls, budgets, and guardrails and records usage. Claude Code keeps your login and refreshes it.
+Send Claude Code requests via LiteLLM using either Claude Ultra or any other Claude subscription that includes Claude Code. LiteLLM will apply the access controls, budgets, and guardrails and will record the usage. Claude Code will keep your login and refresh it for you.
 
 ## Prerequisites
 
@@ -56,17 +56,37 @@ Use `/model` to select a Claude model your subscription supports. To set a defau
 
 Send: **Reply with exactly Hello.**
 
-You should receive a greeting. In the dashboard, open **Logs** and find the successful session under your virtual key. Open it to inspect the model, tokens, and cost.
+You should receive a greeting. In the dashboard, open **Logs** and find the successful session under your virtual key. Open it to inspect the model and tokens. Cost is $0 when your plan covers the request; see [Limits and billing](#attribution-and-cost).
 
 ### Confirm subscription usage {#seeing-which-requests-were-billed-to-a-seat}
 
 Filter **Logs** with **Credential: Client OAuth token** <SinceVersion v="1.105.0" />; Request Details shows the same value. Spend-log metadata records `used_client_oauth_token=true` for subscription requests and `false` for configured credentials. For API access, query `/spend/logs/ui` with that filter and UTC `start_date` / `end_date` values in `YYYY-MM-DD HH:MM:SS` format.
 
+## Per-user connections
+
+A proxy admin can also require each developer to connect their own Claude Code client before their subscription traffic is forwarded. Each request then needs the developer's virtual key and the subscription login Claude Code sends. This needs a proxy with a database.
+
+As a proxy admin, open **Models + Endpoints** > **LLM Credentials**, add a credential for Anthropic, and choose **Claude Code per user**. The name can only contain letters, digits, underscores, and hyphens, and the credential holds no API key or other values.
+
+Each developer signs in to the dashboard with their own LiteLLM user account, finds the credential under **Your connections**, and clicks **Connect**. Internal users can connect, and from `v1.117.0` so can proxy admins and org admins signed in as themselves. The master key, the UI username and password login, and view-only roles get HTTP 403, since they are not one person's account. The same call through the API is `POST /credentials/{credential_name}/user_connection` with the developer's virtual key and no body; it returns `base_path`. Earlier versions also issued a connection token that each request had to send in `x-litellm-claude-connection-token`. The proxy no longer issues or checks it, so remove that header from `ANTHROPIC_CUSTOM_HEADERS` after you upgrade.
+
+Sign in with `claude auth login`, remove any API key, auth token, and `apiKeyHelper` overrides, then point Claude Code at the credential's route with your virtual key in `x-litellm-api-key`. For a credential named `personal`:
+
+```bash
+unset ANTHROPIC_AUTH_TOKEN ANTHROPIC_API_KEY
+export ANTHROPIC_BASE_URL="http://localhost:4000/anthropic/claude-code/personal"
+export ANTHROPIC_CUSTOM_HEADERS="x-litellm-api-key: Bearer sk-<your-litellm-virtual-key>"
+
+claude
+```
+
+The route accepts `POST /v1/messages` and `POST /v1/messages/count_tokens` only, and forwards them to Anthropic. A request from a user who has not connected, or who has disconnected, gets HTTP 403. A request without the virtual key in `x-litellm-api-key`, with an `x-api-key` header, or without the subscription login gets HTTP 401. Clicking **Disconnect** under **Your connections** turns that user's access off from the next request, and **Connect** turns it on again.
+
 ## Limits and billing {#attribution-and-cost}
 
 Your Claude plan controls model access and quota. Use the LiteLLM virtual key's user and team for gateway attribution, and Claude's admin console for subscription membership.
 
-**LiteLLM reports cost at Anthropic API list prices, even for subscription requests.** Use these amounts for [budgets](../proxy/virtual_keys.md) in API-equivalent dollars. Anthropic bills subscription requests through your plan; calculate API-billed spend from rows that used configured API credentials.
+**By default, LiteLLM records $0 for requests your Claude plan covers** <SinceVersion v="1.112.0" />. Logs still show their tokens, but these requests add no model cost to spend or [budgets](../proxy/virtual_keys.md). To cap them, set request or token rate limits on the virtual key. When Anthropic bills a request to usage credits instead of your plan's allowance, LiteLLM prices it at API rates and it counts toward budgets.
 
 Have each developer sign in with their own subscription, following [Anthropic's usage terms](https://code.claude.com/docs/en/legal-and-compliance). Team and Enterprise administration stays in Claude's admin console; use [`forceLoginOrgUUID`](https://code.claude.com/docs/en/authentication#restrict-login-to-your-organization) to restrict Claude Code to your organization.
 

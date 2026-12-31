@@ -1,3 +1,7 @@
+---
+keywords: [gateway health endpoints, health checks]
+---
+
 import Image from '@theme/IdealImage';
 
 # Health Checks
@@ -180,8 +184,11 @@ The health check picks the operation to test from the model's `model_info.mode`.
 | `video_generation` | video generation |
 | `image_edit` | image edit |
 | `anthropic_messages` | `/v1/messages` |
+| `interactions` | Interactions API |
 
 Bedrock Mantle serves Claude models only on the Anthropic Messages API, so a `bedrock_mantle/anthropic.claude-*` deployment with `mode` unset is probed with `anthropic_messages` instead of a chat completion. An explicit `mode` still wins
+
+A model whose cost map row lists `/v1beta/interactions` as its only supported endpoint, such as a Gemini Omni model, is probed through the Interactions API when `mode` is unset. LiteLLM reads that row for `health_check_model` when it is set, and for `litellm_params.model` otherwise. The probe sends the input `Reply with only the word OK.` with `store: false`, and it leaves out the deployment's `stream` and `background` settings. Test Connect accepts `interactions` as a mode too.
 
 For a wildcard route (`*` in `litellm_params.model`), set `health_check_model` to the concrete model the probe should call. With `mode` unset on a wildcard route, `max_tokens` is left unset on the probe request.
 

@@ -4,7 +4,7 @@ sidebar_label: "Web Search Interception"
 
 # Web Search Integration
 
-Enable transparent server-side web search execution for any LLM provider. LiteLLM automatically intercepts web search tool calls and executes them using your configured search provider (Parallel, Perplexity, Tavily, and others).
+Enable transparent server side web search execution for any LLM provider. LiteLLM will intercept any web search tool calls and run them via your configured search provider (Parallel, Perplexity, Tavily etc).
 
 ## Quick Start
 
@@ -98,7 +98,7 @@ sequenceDiagram
 
 ## The Search Tool the Model Sees
 
-Whatever web search tool the request carries, LiteLLM replaces it with its own `litellm_web_search` definition before the model sees it. Anthropic's `web_search_20250305`, the Responses API's `web_search_preview`, Claude Code's `web_search`, and a `litellm_web_search` function tool you define yourself with only a `query` parameter all reach the model as the schema below, in the tool format of the API you called (an Anthropic `input_schema`, a Chat Completions `function.parameters`, or a flat Responses function tool).
+Whatever web search tool the request contains gets replaced by LiteLLM's own `litellm_web_search` before the model even sees it. Whether it's Anthropic's `web_search_20250305`, the Responses API's `web_search_preview`, Claude Code's `web_search` or your own `litellm_web_search` function tool (with just a `query` parameter) they all get to the model as the schema below, in the tool format of the API you invoked (i.e. an Anthropic `input_schema`, a Chat Completions `function.parameters` or a flat Responses function tool).
 
 ```json title="litellm_web_search input schema"
 {
@@ -122,11 +122,11 @@ Whatever web search tool the request carries, LiteLLM replaces it with its own `
 }
 ```
 
-`query` is required and is what most search providers receive. `objective` and `search_queries` are optional: they let the model say what it is after and fan out several keyword searches in one tool call. LiteLLM forwards them only to search providers whose API takes that shape natively, which today means [Parallel AI](../search/parallel_ai.md). There the `search_queries` list becomes the provider's queries and `objective` goes alongside it, unless the search tool's `litellm_params` already sets an `objective`, which is kept over the model's. Every other search provider (Perplexity, Tavily, Exa, and the rest) keeps receiving the single `query` string, and a model that fills only `query` behaves exactly as before on every provider.
+`query` is required and is what the vast majority of search providers will receive. `objective` and `search_queries` are optional and allow the model to state what it is looking for and to fan out a number of keyword searches in a single tool call. LiteLLM only passes through `objective` and `search_queries` to search providers whose API is native to that format (i.e. [Parallel AI](../search/parallel_ai.md)). In that case the `search_queries` list becomes the provider's queries and `objective` is passed alongside it unless the search tool's `litellm_params` already sets an `objective` in which case that will be retained. All the other search providers (Perplexity, Tavily, Exa and the like) will continue to receive the single `query` string and a model that only fills `query` will behave exactly as it did previously on all providers.
 
-The optional fields are validated before they are forwarded: a blank `objective` is ignored, `search_queries` has to be an array (a bare string is ignored rather than split into characters), entries that are not non-empty strings are dropped, and only the first five queries are kept, matching Parallel's own cap.
+The optional fields are validated prior to being passed on: a blank `objective` is simply ignored, `search_queries` has to be an array (a plain string is ignored rather than being split into individual characters), any entries that aren't non-empty strings are dropped and only the first five queries are retained which is of course in line with Parallel's own limit.
 
-With a Parallel AI search tool configured, a tool call from the model and the request LiteLLM builds from it look like this. The outbound body is what `--detailed_debug` prints as the request sent to `https://api.parallel.ai/v1/search`.
+With a Parallel AI search tool configured, a tool call from the model and the request LiteLLM builds up from that looks like this. The outbound body is what `--detailed_debug` prints out as the request that LiteLLM sends to `https://api.parallel.ai/v1/search`.
 
 ```json title="Tool call emitted by the model"
 {
@@ -148,7 +148,7 @@ With a Parallel AI search tool configured, a tool call from the model and the re
 }
 ```
 
-The same tool call with a Tavily search tool sends Tavily `"query": "latest stable Node.js release"` and nothing from the other two fields. For clients that sent an Anthropic-native `web_search_*` tool, the `server_tool_use` block in the final response still shows only `query`.
+The same tool call with a Tavily search tool results in Tavily `"query": "latest stable Node.js release"` being sent and nothing from the other two fields. For clients that had sent an Anthropic native `web_search_*` tool the `server_tool_use` block in the final response still only contains `query`.
 
 ## Supported Providers
 
@@ -201,8 +201,9 @@ Web search integration works with **all providers** that use:
 
 | Parameter | Type | Required | Description | Example |
 |-----------|------|----------|-------------|---------|
-| `enabled_providers` | List[String] | Yes | List of providers to enable web search for | `[openai, minimax, anthropic]` |
-| `search_tool_name` | String | No | Specific search tool from `search_tools` config. If not set, uses first available. | `perplexity-search` |
+| `enabled_providers` | List[String] | No | Providers to intercept web search for. Omit to intercept Bedrock only. From v1.114.0 `[]` also means Bedrock only and `["*"]` intercepts all providers. Prior to v1.114.0 setting either one in `config.yaml` intercepted nothing. | `[openai, minimax, anthropic]` |
+| `search_tool_name` | String | No | Specific search tool from `search_tools` config. If not set then uses the first available. | `perplexity-search` |
+| `live_streaming` | Boolean | No | <SinceVersion v="1.118.0" /> Whether a streamed `/v1/messages` request streams live on providers that serve the Messages API natively. Defaults to `true`. Set `false` to have LiteLLM get the full answer before it sends anything, so a model failure at any point still reaches your router fallbacks. | `false` |
 
 ### Provider Values
 
@@ -224,6 +225,34 @@ Use these values in `enabled_providers`:
 | Compactif | `compactif` | Cometapi | `cometapi` |
 | A2A | `a2a` | Bytez | `bytez` |
 
+### Intercept Every Provider
+
+<SinceVersion v="1.114.0" />
+
+Set `enabled_providers` to `["*"]` to intercept web search on all providers (those not in the table above included).
+
+```yaml
+litellm_settings:
+  callbacks: ["websearch_interception"]
+  websearch_interception_params:
+    enabled_providers: ["*"]
+    search_tool_name: tavily-search
+
+search_tools:
+  - search_tool_name: tavily-search
+    litellm_params:
+      search_provider: tavily
+      api_key: os.environ/TAVILY_API_KEY
+```
+
+If a provider is intercepted (whether you named it or `"*"` matched it) a request with an Anthropic `web_search_*`, OpenAI `web_search`, OpenAI `web_search_preview` or `litellm_web_search` tool will use your configured search tool in place of the provider's own search. So will `web_search_options` on a `/v1/chat/completions` request to an OpenAI, Azure or ChatGPT model that LiteLLM is sending through the Responses API (e.g. an `openai/responses/` deployment). On other intercepted providers a `/v1/chat/completions` request with `web_search_options` will use your configured search tool when the model doesn't take `web_search_options` and will always do so for Claude on Bedrock <SinceVersion v="1.117.0" /> (first in `v1.117.0-rc.1`). LiteLLM will leave `web_search_options` alone if `additional_drop_params` lists `web_search_options`, if `tool_choice` is anything other than `auto` or a web search tool or if a `tool_permission` guardrail denies `web_search`. A `tool_choice` that forces a hosted search tool (e.g. `{"type": "web_search"}`) will force your configured search tool instead <SinceVersion v="1.117.0" /> (first in `v1.117.0-rc.1`). All other ways of turning on search (e.g. a Gemini `googleSearch` tool, a model that always searches) will continue to use the provider's own search.
+
+<SinceVersion v="1.118.0" />
+
+On those other providers a streamed request with `web_search_options` (or one with `drop_params` on the request, on the deployment or in `litellm_settings`) will only get the search when the model is able to call tools and the caller may use the search tool (see [Restrict Search Tool Access](../search/index.md#restrict-search-tool-access)). Otherwise LiteLLM will handle `web_search_options` as it would with interception off. The model will be able to call tools when LiteLLM's parameter list for its provider contains `tools` and its cost map entry has `supports_function_calling`. For a deployment the cost map doesn't list (e.g. a Bedrock application inference profile on a `bedrock/converse/` route), `model_info.base_model` or `model_info.supports_function_calling: true` is required. A deployment on a provider that LiteLLM keeps no parameter list for at all (e.g. Crusoe) also requires `allowed_openai_params: ["tools"]`. A streamed request that LiteLLM takes over in this way will get the entire answer in one chunk at the end even if the model ends up not searching. With `drop_params` on, a request with `web_search_options` can now cost a search and a second model call and with `additional_drop_params: ["web_search_options"]` on the deployment LiteLLM will keep dropping it instead. Prior to v1.118.0 LiteLLM would leave `web_search_options` alone on those providers whenever the request was streamed or had `drop_params` on.
+
+If web search is the only tool in the `/v1/messages` request then LiteLLM will do the search and reply with the results (no model call). This is what Claude Code's search requests are expecting. This occurs on the providers that LiteLLM gets to via the chat completion translation (e.g. OpenAI, Azure, Gemini, Bedrock's Nova, Llama and `bedrock/converse/` routes) and on DashScope, Databricks and GitHub Copilot. The other providers that take the request in Anthropic's own format (e.g. Anthropic, DeepSeek, MiniMax, Tencent and Claude on Vertex AI, Azure AI and all the Bedrock routes except `bedrock/converse/`) still do the search and then answer with the model. This is the case for every provider we've intercepted, not just the ones that `"*"` adds.
+
 ## Search Providers
 
 Configure which search provider to use. LiteLLM supports multiple search providers:
@@ -243,8 +272,9 @@ Configure which search provider to use. LiteLLM supports multiple search provide
 | **Serper** | `serper` | `SERPER_API_KEY` |
 | **SearchAPI.io** | `searchapi` | `SEARCHAPI_API_KEY` |
 | **Microsoft Web IQ** | `webiq` | `WEBIQ_API_KEY` |
+| **Seltz** | `seltz` | `SELTZ_API_KEY` |
 
-See [Search Providers Documentation](../search/index.md) for detailed setup instructions.
+See [Search Providers Documentation](../search/index.md) for full setup instructions.
 
 ## Complete Configuration Example
 
@@ -460,8 +490,10 @@ Web search integration is implemented as a custom callback (`WebSearchIntercepti
 
 - ✅ **Chat Completions API** (OpenAI format)
 - ✅ **Anthropic Messages API** (Anthropic format)
-- ✅ **Streaming** (automatically converted)
+- ✅ **Streaming**
 - ✅ **Non-streaming**
+
+With `stream: true` on `/v1/messages` a deployment served via the provider's own Messages API (e.g. Claude on Anthropic, Bedrock Invoke or Vertex AI, Claude on GitHub Copilot) streams live <SinceVersion v="1.118.0" />, and text comes as the model generates it. When the model does a search it's the LiteLLM that holds back the internal `litellm_web_search` tool call, performs the search and then streams the search result blocks and the subsequent answer. Deployments that LiteLLM is translating for `/v1/messages` (such as OpenAI, Gemini and Bedrock Converse) and all streaming `/v1/chat/completions` requests are sent directly to the provider without streaming and LiteLLM returns the full answer as a stream.
 
 ### Response Format Detection
 
@@ -477,4 +509,4 @@ The handler automatically detects response format:
 
 ## Contributing
 
-Found a bug or want to add support for a new provider? See our [Contributing Guide](https://github.com/BerriAI/litellm/blob/main/.github/CONTRIBUTING.md).
+Found a bug or want to add support for a new provider? Head over to our [Contributing Guide](https://github.com/BerriAI/litellm/blob/main/.github/CONTRIBUTING.md).

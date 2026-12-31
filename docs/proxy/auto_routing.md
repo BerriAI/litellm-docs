@@ -1,13 +1,14 @@
 ---
-title: "[Beta] Auto Routing"
-sidebar_label: "Auto Routing (Beta)"
+keywords: [proxy model routing strategies, gateway auto routing]
+title: "Auto Routing"
+sidebar_label: "Auto Routing"
 ---
 
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# [Beta] Auto Routing
+# Auto Routing
 
 One router for complexity, semantic, and adaptive routing. Classify each request with heuristics, an LLM classifier, JEV through TypeSafe System One Choice, lexical/semantic keyword rules, or your own classifier plugin, then route to a pinned model, a random pool, or a Thompson-sampled pool per tier
 
@@ -15,7 +16,7 @@ One router for complexity, semantic, and adaptive routing. Classify each request
 
 <SinceVersion v="1.94.0" />
 
-Auto routing is in **beta**, so config keys and defaults can still change between releases. Suggestions and feedback: [discussion #32168](https://github.com/BerriAI/litellm/discussions/32168).
+Suggestions and feedback: [discussion #32168](https://github.com/BerriAI/litellm/discussions/32168).
 
 :::
 
@@ -266,6 +267,8 @@ The classifier deadline bounds waiting for classification. It does not guarantee
 #### Customization, licensing and authorization
 
 Built-in JEV classification is available without an Enterprise license under the same policy as the built-in LLM classifier. Replacing `instructions` or defining `tier_definitions` uses the existing Enterprise custom-classifier capability. With `tier_definitions`, each description becomes the corresponding Choice criterion. JEV also supports the normal `enable_non_reasoning_tier` configuration
+
+<SinceVersion v="1.115.0" /> A complexity router supports up to 32 custom entries in `tier_definitions`.
 
 Dependency authorization identifies JEV as `typesafe/<configured model>` with role `evaluation`, alongside the router's tier, default and embedding dependencies. Restricted keys and team members need access to the dependencies they can invoke. Team-member management writes cannot supply `api_key` or `api_base`, even when the user can edit a router. Choosing JEV does not grant additional model or management permissions
 

@@ -362,29 +362,74 @@
   color: var(--lb-ink);
 }
 
-/* ── Breakpoints (the website's own) ──────────────────────────────────── */
-@media (max-width: 991px) {
+/* ── Breakpoints ──────────────────────────────────────────────────────────
+   Each layer (page, frame, wrap, post, inner) used to add its own side
+   padding, which left about 260px of text on a 375px phone. Phones now drop
+   the frame and box sides so the text column is the viewport minus 32px;
+   wider screens keep the framed look with tighter, capped gutters. */
+@media (min-width: 992px) {
+  .page {
+    padding: 0 clamp(16px, 2.5vw, 40px);
+  }
+
   .wrap {
-    padding-top: 5rem;
+    padding: 4rem clamp(16px, 2.5vw, 40px) 96px;
+  }
+
+  .inner,
+  .body,
+  .paginator {
+    padding-left: 32px;
+    padding-right: 32px;
   }
 }
 
-@media (max-width: 767px) {
+@media (min-width: 601px) and (max-width: 991px) {
+  .page {
+    padding: 0 16px;
+  }
+
   .wrap {
-    padding-top: 4rem;
+    padding: 3rem 16px 72px;
   }
 }
 
 @media (max-width: 600px) {
+  .page {
+    padding: 0;
+  }
+
+  .frame {
+    border: 0;
+  }
+
+  .wrap {
+    padding: 0 0 48px;
+  }
+
+  .post {
+    border-left: 0;
+    border-right: 0;
+  }
+
+  .post::before {
+    display: none;
+  }
+
   .inner,
   .body,
   .paginator {
-    padding-left: 20px;
-    padding-right: 20px;
+    padding-left: 16px;
+    padding-right: 16px;
   }
 
   .top {
-    padding: 12px 20px;
+    padding: 12px 16px;
+  }
+
+  .pill {
+    padding: 4px 12px;
+    font-size: 14px;
   }
 
   .byline .inner {
@@ -393,7 +438,7 @@
   }
 
   .head .title {
-    font-size: 32px;
+    font-size: 28px;
   }
 }
 
@@ -417,6 +462,12 @@
 .immersive > :global(.markdown) > :not([aria-hidden='true']) {
   max-width: min(712px, calc(100% - 48px));
   margin-inline: auto !important;
+}
+
+@media (max-width: 600px) {
+  .immersive > :global(.markdown) > :not([aria-hidden='true']) {
+    max-width: calc(100% - 32px);
+  }
 }
 
 .immersive > :global(.markdown) > [data-full-width] {

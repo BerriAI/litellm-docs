@@ -260,7 +260,7 @@ Give a customer's dedicated virtual key an Opus allowance, then configure a lowe
 
 <CustomerBudgetFallback />
 
-Set `model_max_budget` and `budget_fallbacks` on the key with your configured model aliases. These [per-model key budgets](/docs/proxy/users#-virtual-key-model-specific) require Enterprise. A shared key pools its model budget across callers; customer organization, team, and member hard caps still stop requests when exhausted. See [Budget Fallbacks](/docs/proxy/budget_fallbacks) for the API setup.
+Set `model_max_budget` and `budget_fallbacks` on the key with your configured model aliases. These [per-model key budgets](/docs/proxy/per_model_budgets#add-model-specific-budgets-to-keys) require Enterprise. A shared key pools its model budget across callers; customer organization, team, and member hard caps still stop requests when exhausted. See [Budget Fallbacks](/docs/proxy/budget_fallbacks) for the API setup.
 
 ## OSS and Enterprise
 

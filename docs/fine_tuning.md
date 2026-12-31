@@ -7,12 +7,13 @@ import TabItem from '@theme/TabItem';
 
 | Feature | Supported | Notes | 
 |-------|-------|-------|
-| Supported Providers | OpenAI, Azure OpenAI, Vertex AI | - |
+| Supported Providers | Azure OpenAI, Vertex AI | - |
 
 #### See an exhaustive list of supported models and providers at [models.litellm.ai](https://models.litellm.ai/)
 | Cost Tracking | Not yet | [Let us know if you need this](https://github.com/BerriAI/litellm/issues) |
 | Logging | ✅ | Works across all logging integrations |
 
+OpenAI turned off its self-serve fine-tuning API on 15th December 2026 ([OpenAI deprecations](https://developers.openai.com/api/docs/deprecations)). You can't create a job or look up/list/cancel an existing one via OpenAI. Azure OpenAI does still do fine-tuning on `gpt-4.1`, `gpt-4.1-mini` and `gpt-4o-mini` until at least April 2027, but only for Azure subscriptions that have already deployed that model version, as Azure has deprecated all three ([Azure model retirement schedule](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule)). A subscription that has never deployed those models can fine-tune `gpt-oss-20b` instead, which Azure has not deprecated. Azure has no `Standard` training for `gpt-oss-20b` so you're stuck with `trainingType` at `GlobalStandard` ([Azure fine-tuning models](https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview#supported-models)).
 
 Add `finetune_settings` and `files_settings` to your litellm config.yaml to use the fine-tuning endpoints.
 ## Example config.yaml for `finetune_settings` and `files_settings`
@@ -27,24 +28,20 @@ model_list:
 # For /fine_tuning/jobs endpoints
 finetune_settings:
   - custom_llm_provider: azure
-    api_base: https://exampleopenaiendpoint-production.up.railway.app
+    api_base: os.environ/AZURE_API_BASE
     api_key: os.environ/AZURE_API_KEY
-    api_version: "2023-03-15-preview"
-  - custom_llm_provider: openai
-    api_key: os.environ/OPENAI_API_KEY
+    api_version: "2025-04-01-preview"
   - custom_llm_provider: "vertex_ai"
     vertex_project: "adroit-crow-413218"
-    vertex_location: "us-central1"
+    vertex_location: "us"
     vertex_credentials: "/Users/ishaanjaffer/Downloads/adroit-crow-413218-a956eef1a2a8.json"
 
 # for /files endpoints
 files_settings:
   - custom_llm_provider: azure
-    api_base: https://exampleopenaiendpoint-production.up.railway.app
-    api_key: fake-key
-    api_version: "2023-03-15-preview"
-  - custom_llm_provider: openai
-    api_key: os.environ/OPENAI_API_KEY
+    api_base: os.environ/AZURE_API_BASE
+    api_key: os.environ/AZURE_API_KEY
+    api_version: "2025-04-01-preview"
 ```
 
 ## Create File for fine-tuning
@@ -69,7 +66,7 @@ response = await client.files.create(
 curl http://localhost:4000/v1/files \
     -H "Authorization: Bearer $LITELLM_API_KEY" \
     -H "custom-llm-provider: azure" \
-    -F purpose="batch" \
+    -F purpose="fine-tune" \
     -F file="@mydata.jsonl"
 ```
 </TabItem>
@@ -87,7 +84,10 @@ curl http://localhost:4000/v1/files \
 ft_job = await client.fine_tuning.jobs.create(
     model="gpt-4.1-2025-04-14",                   # Azure OpenAI model you want to fine-tune
     training_file="file-abc123",                 # file_id from create file response
-    extra_headers={"custom-llm-provider": "azure"}, # tell litellm proxy which provider to use
+    extra_body={
+        "custom_llm_provider": "azure",          # tell litellm proxy which provider to use
+        "trainingType": "GlobalStandard",        # Azure training type, see below
+    },
 )
 ```
 </TabItem>
@@ -98,10 +98,11 @@ ft_job = await client.fine_tuning.jobs.create(
 curl http://localhost:4000/v1/fine_tuning/jobs \
     -H "Content-Type: application/json" \
     -H "Authorization: Bearer $LITELLM_API_KEY" \
-    -H "custom-llm-provider: azure" \
     -d '{
     "model": "gpt-4.1-2025-04-14",
-    "training_file": "file-abc123"
+    "training_file": "file-abc123",
+    "custom_llm_provider": "azure",
+    "trainingType": "GlobalStandard"
     }'
 ```
 </TabItem>
@@ -110,6 +111,8 @@ curl http://localhost:4000/v1/fine_tuning/jobs \
 </TabItem>
 
 </Tabs>
+
+`GlobalStandard` trains wherever Azure has capacity and then copies the training data and weights to that region. Use `Standard` if you need the data to stay in your resource's region and Azure provides Standard training for the model in that region.
 
 ### Request Body
 
@@ -127,48 +130,48 @@ curl http://localhost:4000/v1/fine_tuning/jobs \
     **Type:** `Literal["azure", "openai", "vertex_ai"]`
 
     **Required:** Yes
-    The name of the model to fine-tune. You can select one of the [**supported providers**](/docs/fine_tuning#supported-hyperparameters)
+    The provider that runs the job. LiteLLM will still accept `openai` but OpenAI shut down its fine-tuning API on 15th December 2026 so those jobs will fail.
 
 * `training_file`
 
     **Type:** string  
     **Required:** Yes  
-    The ID of an uploaded file that contains training data.
-    - See **upload file** for how to upload a file.
-    - Your dataset must be formatted as a JSONL file.
+    The ID of an uploaded file which contains the training data.
+    - See **upload file** on how to upload a file.
+    - Your dataset must be a JSONL file.
 
 * `hyperparameters`
 
     **Type:** object  
     **Required:** No  
-    The hyperparameters used for the fine-tuning job.
+    The hyperparameters used in the fine-tuning job.
     > #### Supported `hyperparameters`
     > #### batch_size
     **Type:** string or integer  
     **Required:** No  
-    Number of examples in each batch. A larger batch size means that model parameters are updated less frequently, but with lower variance.
+    Number of examples in each batch. A larger batch size means the model parameters are updated less frequently (but with lower variance).
     > #### learning_rate_multiplier
     **Type:** string or number  
     **Required:** No  
-    Scaling factor for the learning rate. A smaller learning rate may be useful to avoid overfitting.
+    Scaling factor for the learning rate. A smaller learning rate may be useful to avoid over-fitting.
 
     > #### n_epochs
     **Type:** string or integer  
     **Required:** No  
-    The number of epochs to train the model for. An epoch refers to one full cycle through the training dataset.
+    The number of epochs to train the model for. An epoch is one full pass through the training data.
 
 * `suffix`
     **Type:** string or null  
     **Required:** No  
     **Default:** null  
-    A string of up to 18 characters that will be added to your fine-tuned model name.
-    Example: A `suffix` of "custom-model-name" would produce a model name like `ft:gpt-4o-mini:openai:custom-model-name:7p4lURel`.
+    A string of up to 18 characters which will be appended to the name of your fine-tuned model.
+    Example: A `suffix` of "custom-model-name" would give you a model name of `ft:gpt-4o-mini:openai:custom-model-name:7p4lURel`.
 
 * `validation_file`
     **Type:** string or null  
     **Required:** No  
-    The ID of an uploaded file that contains validation data.
-    - If provided, this data is used to generate validation metrics periodically during fine-tuning.
+    The ID of the uploaded file which contains the validation data.
+    - If available, this data is used to generate the validation metrics on a periodic basis during fine-tuning.
 
 
 * `integrations`
@@ -179,7 +182,7 @@ curl http://localhost:4000/v1/fine_tuning/jobs \
 * `seed`
     **Type:** integer or null  
     **Required:** No  
-    The seed controls the reproducibility of the job. Passing in the same seed and job parameters should produce the same results, but may differ in rare cases. If a seed is not specified, one will be generated for you.
+    The seed is what controls the reproducibility of the job. With the same seed and the same job parameters you should get the same results (though in very rare cases you may not). If you don't specify a seed, one will be generated for you.
 
 </TabItem>
 <TabItem value="example" label="Example Request Body">
@@ -187,6 +190,7 @@ curl http://localhost:4000/v1/fine_tuning/jobs \
 ```json
 {
   "model": "gpt-4.1-mini-2025-04-14",
+  "custom_llm_provider": "azure",
   "training_file": "file-abcde12345",
   "hyperparameters": {
     "batch_size": 4,
@@ -210,7 +214,7 @@ curl http://localhost:4000/v1/fine_tuning/jobs \
 # cancel specific fine tuning job
 cancel_ft_job = await client.fine_tuning.jobs.cancel(
     fine_tuning_job_id="123",                          # fine tuning job id
-    extra_headers={"custom-llm-provider": "azure"},       # tell litellm proxy which provider to use
+    extra_body={"custom_llm_provider": "azure"},       # tell litellm proxy which provider to use
 )
 
 print("response from cancel ft job={}".format(cancel_ft_job))
@@ -223,7 +227,7 @@ print("response from cancel ft job={}".format(cancel_ft_job))
 curl -X POST http://localhost:4000/v1/fine_tuning/jobs/ftjob-abc123/cancel \
   -H "Authorization: Bearer $LITELLM_API_KEY" \
   -H "Content-Type: application/json" \
-  -H "custom-llm-provider: azure"
+  -d '{"custom_llm_provider": "azure"}'
 ```
 </TabItem>
 
@@ -237,7 +241,7 @@ curl -X POST http://localhost:4000/v1/fine_tuning/jobs/ftjob-abc123/cancel \
 
 ```python
 list_ft_jobs = await client.fine_tuning.jobs.list(
-    extra_headers={"custom-llm-provider": "azure"}   # tell litellm proxy which provider to use
+    extra_query={"custom_llm_provider": "azure"}   # tell litellm proxy which provider to use
 )
 
 print("list of ft jobs={}".format(list_ft_jobs))
@@ -247,10 +251,9 @@ print("list of ft jobs={}".format(list_ft_jobs))
 <TabItem value="curl" label="curl">
 
 ```shell
-curl -X GET 'http://localhost:4000/v1/fine_tuning/jobs' \
+curl -X GET 'http://localhost:4000/v1/fine_tuning/jobs?custom_llm_provider=azure' \
      -H "Content-Type: application/json" \
-     -H "Authorization: Bearer $LITELLM_API_KEY" \
-     -H "custom-llm-provider: azure"
+     -H "Authorization: Bearer $LITELLM_API_KEY"
 ```
 </TabItem>
 

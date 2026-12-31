@@ -72,6 +72,8 @@ asyncio.run(completion())
 - `async_post_call_success_hook` - Access user data + modify responses
 - `async_pre_call_hook` - Modify requests before sending
 
+Proxy hooks take the caller as `user_api_key_dict`. For a developer signed in via the Claude Code gateway or `lite login`, [Identify the developer in a custom callback](../tutorials/claude_code_gateway_reference.md#identify-the-developer-in-a-custom-callback) will list the fields that name them.
+
 ### Per-Attempt Deployment Hooks
 
 `async_log_success_event` and `async_log_failure_event` are documented as request-level hooks: each is meant to fire once per logical client request. The per-attempt deployment hooks below are a different contract entirely: each one is guaranteed to fire once for every real deployment call, including the original attempt, every retry, and every fallback step, with no dedup logic involved. Reach for these, not the request-level hooks, whenever you need a signal per deployment attempt rather than per logical request; a Prometheus-style per-deployment counter or a circuit breaker keyed on individual attempt failures is exactly what these are for.
@@ -261,6 +263,20 @@ def custom_callback(kwargs, completion_response, start_time, end_time):
 - `response_cost` - Calculated cost
 - `cache_hit` - Whether response was cached
 - `litellm_params.metadata` - Your custom metadata
+
+### Read the model reported by the provider
+
+In a Python SDK chat completion success hook, `response_obj.model` and `kwargs["standard_logging_object"]["response"]["model"]` can contain the requested model on a streamed call even when the provider returns a different name. On a non-streamed call, those fields can contain the name the provider returned.
+
+To read the provider's model in `log_success_event` or `async_log_success_event`, use the same lookup for both call modes. It returns `None` when LiteLLM has no provider model in the callback metadata.
+
+```python
+def provider_response_model(kwargs):
+    params = kwargs.get("litellm_params") or {}
+    metadata = params.get("metadata") or {}
+    hidden = metadata.get("hidden_params") or {}
+    return hidden.get("provider_response_model")
+```
 
 ## Practical Examples
 

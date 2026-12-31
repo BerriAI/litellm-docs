@@ -38,6 +38,11 @@ function modelSteps(steps, inspect = () => {}) {
 }
 const ask = (fetchImpl, extra = {}) => answerQuestion({question: 'How do I set up Lens?', index, documents, config, fetchImpl, ...extra});
 
+test.beforeEach(t => {
+  const {OTLPTraceExporter} = require('@opentelemetry/exporter-trace-otlp-proto');
+  t.mock.method(OTLPTraceExporter.prototype, 'export', (_spans, callback) => callback({code: 0}));
+});
+
 test('gateway requests fix model options and keep credentials out of prompt data', async () => {
   const upstream = modelSteps([accepted, readLens, citedAnswer], (body, request, url) => {
     assert.equal(url, config.baseUrl + '/chat/completions');
@@ -436,27 +441,30 @@ test('100 authenticated bot questions from one worker bypass website quotas with
   }, {config: {...config, botServiceToken: 'service-token', botApiKey: 'bot-key'}, fetchImpl});
 });
 
-test('Lens requires an explicit opt-in and both Cloudflare credentials for Access', async t => {
+test('tracing reuses gateway credentials and verifies spans through the gateway', async t => {
   const env = {
+    LITELLM_PROXY_API_BASE: 'https://gateway.example.com/proxy/v1/', LITELLM_PROXY_API_KEY: 'docs-gateway-key',
     CF_ACCESS_CLIENT_ID: 'docs-client-id', CF_ACCESS_CLIENT_SECRET: 'docs-client-secret',
-    LITELLM_TRACING_KEY: 'docs-trace-key', OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: 'https://lens.example.com/v1/traces',
+    LITELLM_TRACING_KEY: 'unused-trace-key', OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: 'https://lens.example.com/v1/traces',
   };
-  assert.deepEqual(traceHeaders(readConfig(env).tracing), {Authorization: 'Bearer docs-trace-key'});
-  env.LENS_USE_DOCS_CLOUDFLARE_ACCESS = 'true';
   const {tracing} = readConfig(env);
+  assert.equal(tracing.endpoint, 'https://gateway.example.com/proxy/v1/traces');
   const headers = {
-    Authorization: 'Bearer docs-trace-key',
+    Authorization: 'Bearer docs-gateway-key',
     'CF-Access-Client-Id': 'docs-client-id',
     'CF-Access-Client-Secret': 'docs-client-secret',
   };
   assert.deepEqual(traceHeaders(tracing), headers);
-  const record = {trace_id: 'trace-id', span_ids: ['span-id']};
+  const record = {trace_id: '1'.repeat(32), span_ids: ['2'.repeat(16), '3'.repeat(16)]};
+  const requested = [];
   const fetch = t.mock.method(globalThis, 'fetch', async (url, request) => {
-    assert.equal(url, 'https://lens.example.com/v1/traces/receipt');
-    assert.deepEqual(request.headers, {'Content-Type': 'application/json', ...headers});
+    const spanId = record.span_ids[requested.length];
+    requested.push(url);
+    assert.equal(url, `${tracing.endpoint}/${record.trace_id}/spans/${spanId}`);
+    assert.deepEqual(request.headers, headers);
+    assert.equal(request.method, 'GET');
     assert.equal(request.redirect, 'error');
-    assert.deepEqual(JSON.parse(request.body), record);
-    return Response.json({received: true});
+    return Response.json({span_id: spanId});
   });
   assert.deepEqual(await waitForReceipt(tracing, record), {received: true});
   delete env.CF_ACCESS_CLIENT_SECRET;
@@ -464,18 +472,61 @@ test('Lens requires an explicit opt-in and both Cloudflare credentials for Acces
   t.mock.method(console, 'warn', () => {});
   assert.equal(getTracing(partial).enabled, false);
   await assert.rejects(waitForReceipt(partial.tracing, record), /Invalid Lens Cloudflare Access configuration/);
-  assert.equal(fetch.mock.callCount(), 1);
+  assert.equal(fetch.mock.callCount(), 2);
 });
 
-test('bot tracing uses its dedicated key and keeps website tracing and agent names unchanged', async t => {
+test('trace verification rejects auth failures, redirects, unsafe identifiers and unconfirmed spans', async t => {
+  const tracing = readConfig({LITELLM_PROXY_API_BASE: 'https://gateway.example.com/v1', LITELLM_PROXY_API_KEY: 'example-gateway-key'}).tracing;
+  const record = {trace_id: '1'.repeat(32), span_ids: ['2'.repeat(16)]};
+  for (const status of [401, 403, 307]) {
+    const request = t.mock.method(globalThis, 'fetch', async () => new Response(null, {status}));
+    await assert.rejects(waitForReceipt(tracing, record), status === 307 ? /HTTP 307/ : /authentication failed/);
+    assert.equal(request.mock.callCount(), 1);
+    request.mock.restore();
+  }
+  const request = t.mock.method(globalThis, 'fetch', async () => Response.json({span_id: '3'.repeat(16)}));
+  await assert.rejects(waitForReceipt(tracing, {...record, trace_id: '../other'}), /Invalid Lens trace identifiers/);
+  assert.equal(request.mock.callCount(), 0);
+  // End the bounded poll after the first mismatched response, without a real wait.
+  let now = 0;
+  t.mock.method(Date, 'now', () => now++ < 4 ? 0 : 60000);
+  await assert.rejects(waitForReceipt(tracing, record), /Trace receipt is unconfirmed/);
+  assert.equal(request.mock.callCount(), 1);
+});
+
+test('tracing needs only gateway configuration and cannot redirect its key to a Lens endpoint', async t => {
+  t.mock.method(console, 'warn', () => {});
+  const env = {LITELLM_PROXY_API_BASE: 'https://gateway.example.com', LITELLM_PROXY_API_KEY: 'docs-gateway-key'};
+  const config = readConfig(env);
+  assert.equal(config.tracing.endpoint, 'https://gateway.example.com/v1/traces');
+  assert.deepEqual(traceHeaders(config.tracing), {Authorization: 'Bearer docs-gateway-key'});
+  const tracing = getTracing(config);
+  assert.equal(tracing.enabled, true);
+  await tracing.shutdown();
+  for (const input of [
+    readConfig({LITELLM_PROXY_API_BASE: env.LITELLM_PROXY_API_BASE, DOCS_AI_API_KEY: 'old-key'}),
+    readConfig({LITELLM_PROXY_API_KEY: env.LITELLM_PROXY_API_KEY, DOCS_AI_BASE_URL: env.LITELLM_PROXY_API_BASE}),
+    readConfig({...env, CF_ACCESS_CLIENT_ID: 'partial-access'}),
+    readConfig({...env, LITELLM_PROXY_API_BASE: 'http://gateway.example.com'}),
+    readConfig({...env, LITELLM_PROXY_API_BASE: 'https://gateway.example.com/v1?example=1'}),
+    readConfig({...env, OTEL_SDK_DISABLED: 'true'}),
+    readConfig({...env, OTEL_EXPORTER_OTLP_TRACES_PROTOCOL: 'grpc'}),
+    {...config, tracing: {...config.tracing, endpoint: 'https://lens.example.com/v1/traces'}},
+  ]) assert.equal(getTracing(input).enabled, false);
+});
+
+test('bot tracing uses its own gateway endpoint, key and Access credentials', async t => {
   const {createHmac} = require('node:crypto');
-  const {OTLPTraceExporter} = require('@opentelemetry/exporter-trace-otlp-proto');
+  const exporterModule = require('@opentelemetry/exporter-trace-otlp-proto');
+  const {OTLPTraceExporter} = exporterModule;
+  const options = [];
+  t.mock.method(exporterModule, 'OTLPTraceExporter', () => function(config) {options.push(config); return new OTLPTraceExporter(config);}, {getter: true});
   const agentName = 'litellm-docs-search';
   const spans = [];
   t.mock.method(OTLPTraceExporter.prototype, 'export', (batch, callback) => {spans.push(...batch); callback({code: 0});});
   const env = {DOCS_AI_PUBLIC_ENABLED: 'true', LITELLM_PROXY_API_BASE: config.baseUrl, LITELLM_PROXY_API_KEY: config.apiKey,
     CF_ACCESS_CLIENT_ID: 'website-access-client-id', CF_ACCESS_CLIENT_SECRET: 'website-access-secret',
-    DOCS_BOT_AI_BASE_URL: config.baseUrl, DOCS_BOT_AI_API_KEY: 'bot-key', DOCS_BOT_SERVICE_TOKEN: 'service-token',
+    DOCS_BOT_AI_BASE_URL: 'https://bot-gateway.example.com/v1', DOCS_BOT_AI_API_KEY: 'bot-key', DOCS_BOT_SERVICE_TOKEN: 'service-token',
     DOCS_BOT_CF_ACCESS_CLIENT_ID: 'bot-access-client-id', DOCS_BOT_CF_ACCESS_CLIENT_SECRET: 'bot-access-secret',
     DOCS_BOT_TRACING_KEY: 'bot-tracing-key', LITELLM_TRACING_KEY: 'website-tracing-key',
     OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: 'https://lens.example.com/v1/traces'};
@@ -490,7 +541,7 @@ test('bot tracing uses its dedicated key and keeps website tracing and agent nam
       const traceContext = response.headers.get('x-docs-trace-context');
       assert.ok(traceContext, 'The answer should carry a signed Lens trace reference');
       const [traceId, spanId, signature] = traceContext.split('.');
-      const key = service ? traced.botTracingKey : traced.tracing.key;
+      const key = service ? traced.botApiKey : traced.apiKey;
       assert.equal(signature, createHmac('sha256', key).update(`${agentName}:conversation:v1:${traceId}.${spanId}`).digest('base64url'));
       const root = spans.find(span => span.spanContext().spanId === spanId);
       assert.equal(root.attributes['gen_ai.agent.name'], agentName);
@@ -517,14 +568,22 @@ test('bot tracing uses its dedicated key and keeps website tracing and agent nam
       assert.ok(spans.filter(span => span.spanContext().traceId === traceId)
         .some(span => span.attributes['input.value'] === 'What about the gateway?'));
       const attributes = JSON.stringify(spans.map(span => span.attributes));
-      for (const secret of [env.CF_ACCESS_CLIENT_SECRET, env.DOCS_BOT_CF_ACCESS_CLIENT_SECRET]) {
+      for (const secret of [env.CF_ACCESS_CLIENT_SECRET, env.DOCS_BOT_CF_ACCESS_CLIENT_SECRET, env.LITELLM_TRACING_KEY, env.DOCS_BOT_TRACING_KEY]) {
         assert.ok(!attributes.includes(secret));
       }
     }, {config: traced, fetchImpl: modelSteps([accepted, readLens, citedAnswer, accepted, readLens, citedAnswer], body => {
       assert.ok(!JSON.stringify(body).includes('tracing-key'));
     }).fetch});
   }
-  assert.equal(traced.tracing.key, 'website-tracing-key');
+  assert.equal(traced.tracing.key, config.apiKey);
+  assert.deepEqual(options.map(option => ({url: option.url, headers: option.headers})), [
+    {url: `${config.baseUrl.replace(/\/v1$/, '')}/v1/traces`, headers: {
+      Authorization: `Bearer ${config.apiKey}`, 'CF-Access-Client-Id': 'website-access-client-id', 'CF-Access-Client-Secret': 'website-access-secret',
+    }},
+    {url: 'https://bot-gateway.example.com/v1/traces', headers: {
+      Authorization: 'Bearer bot-key', 'CF-Access-Client-Id': 'bot-access-client-id', 'CF-Access-Client-Secret': 'bot-access-secret',
+    }},
+  ]);
 });
 
 test('gateway cutover selects endpoint and key together and keeps Access credentials server-side', () => {

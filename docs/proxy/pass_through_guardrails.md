@@ -59,13 +59,15 @@ guardrails:
 
 general_settings:
   pass_through_endpoints:
-    - path: "/v1/rerank"
+    - path: "/special/rerank"
       target: "https://api.cohere.com/v1/rerank"
       headers:
         Authorization: "bearer os.environ/COHERE_API_KEY"
       guardrails:
         pii-guard:
 ```
+
+Use a path that LiteLLM does not already serve, such as `/special/rerank`. A built-in route such as `/v1/rerank` keeps its own traffic, so [the pass-through entry never forwards](./pass_through.md#choose-a-path) and its guardrails never run.
 
 #### 2. Start proxy
 
@@ -76,7 +78,7 @@ litellm --config config.yaml
 #### 3. Test request
 
 ```bash
-curl -X POST "http://localhost:4000/v1/rerank" \
+curl -X POST "http://localhost:4000/special/rerank" \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $LITELLM_API_KEY" \
   -d '{
@@ -163,7 +165,7 @@ guardrails:
 
 general_settings:
   pass_through_endpoints:
-    - path: "/v1/rerank"
+    - path: "/special/rerank"
       target: "https://api.cohere.com/v1/rerank"
       headers:
         Authorization: "bearer os.environ/COHERE_API_KEY"
@@ -207,7 +209,7 @@ guardrails:
 
 general_settings:
   pass_through_endpoints:
-    - path: "/v1/rerank"
+    - path: "/special/rerank"
       target: "https://api.cohere.com/v1/rerank"
       guardrails:
         pii-detection:
@@ -239,7 +241,7 @@ guardrails:
 
 general_settings:
   pass_through_endpoints:
-    - path: "/v1/rerank"
+    - path: "/special/rerank"
       target: "https://api.cohere.com/v1/rerank"
       guardrails:
         pii-detection:

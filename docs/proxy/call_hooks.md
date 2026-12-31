@@ -418,6 +418,8 @@ class CustomHeaderLogger(CustomLogger):
 proxy_handler_instance = CustomHeaderLogger()
 ```
 
+The proxy sanitizes the headers it returns before sending them. A non-string value (e.g. `{"x-callback-count": 5}`) is sent as its string form so `None` is sent out as the string `None`. Header names are sent in lowercase and are matched case-insensitively. So if two callbacks both return `Retry-After` and `retry-after` then the response will contain one `retry-after` line with the value from the second callback. A callback header will also replace the proxy's own header of the same name. `Set-Cookie` keeps its spelling because a response can contain multiple cookies. Any header whose name or value is not something that HTTP can carry (e.g. a value which contains a line break) is simply dropped.
+
 ## Advanced - Hide models from the model listing
 
 `async_pre_call_hook` can reject a model at request time, but the model still shows up in `GET /v1/models`, so a client's model picker lists entries that only fail later with a 403. `async_filter_listed_models` closes that gap. It runs on the model listing routes with the model names the caller would otherwise see and returns the subset to keep. Ships with [PR #43027](https://github.com/BerriAI/litellm/pull/43027)
@@ -527,3 +529,7 @@ curl -s http://0.0.0.0:4000/v1/models/restricted-model \
 ```
 {"detail":"The model `restricted-model` does not exist or is not accessible"}
 ```
+
+## Advanced - Check the model on file uploads
+
+On `POST /v1/files`, `async_pre_call_hook` runs with `call_type="acreate_file"` and `data["model"]` unset. Read `data["target_model_names"]` instead, a tuple of the model names the upload is for, to allow or reject uploads per model. It needs the release that includes [PR #60463](https://github.com/BerriAI/litellm/pull/60463).

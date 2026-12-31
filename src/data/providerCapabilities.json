@@ -424,6 +424,12 @@
       "chat"
     ]
   },
+  "providers/coreweave": {
+    "prefix": "coreweave",
+    "capabilities": [
+      "chat"
+    ]
+  },
   "providers/crusoe": {
     "prefix": "crusoe",
     "capabilities": [
@@ -607,6 +613,13 @@
       "embeddings"
     ]
   },
+  "providers/lyceum": {
+    "prefix": "lyceum",
+    "capabilities": [
+      "chat",
+      "embeddings"
+    ]
+  },
   "providers/manus": {
     "prefix": "manus",
     "capabilities": [
@@ -724,6 +737,12 @@
       "chat",
       "embeddings",
       "audio"
+    ]
+  },
+  "providers/pareto": {
+    "prefix": "pareto",
+    "capabilities": [
+      "chat"
     ]
   },
   "providers/perplexity": {

@@ -8,7 +8,7 @@ mdx:
   format: md
 ---
 
-<!-- Generated from BerriAI/litellm-lens-example/codex/README.md at d68cea11157f037e43eac02aae76fb70c984b123. Edit the source README. -->
+<!-- Generated from BerriAI/litellm-lens-example/codex/README.md at 2038bf88cecef0ed0fcce91cf79efb0794e8fdb5. Edit the source README. -->
 
 # Codex
 
@@ -16,7 +16,7 @@ Send your personal Codex sessions to [LiteLLM Lens](/docs/proxy/lens) with the [
 
 ## Prerequisites
 
-You need a Codex version with plugin support on macOS or Linux, Python 3.11 or later, and a running [Lens installation](/docs/proxy/lens/deployment). Setup takes an address and a key. With standalone Lens, use your Lens address and a dedicated Lens tracing key; open **Home** in Lens, choose **Standalone Lens**, and create one. When your Codex model calls already go through a LiteLLM gateway connected to Lens, use the gateway address and the LiteLLM key Codex already uses. Ask your administrator for a tracing key if you cannot create one. <!-- keep-python-version: Codex plugin prerequisite -->
+You need a Codex version with plugin support on macOS or Linux, Python 3.11 or later, and a running [Lens installation](/docs/proxy/lens/deployment). Setup takes an address and a key. With standalone Lens, use your Lens address and a dedicated Lens tracing key; [create a tracing key](/docs/proxy/lens/first-trace#connect-your-agent) in **Agents > Connect agent**. When your Codex model calls already go through a LiteLLM gateway connected to Lens, use the gateway address and the LiteLLM key Codex already uses. Ask your administrator for a tracing key if you cannot create one. <!-- keep-python-version: Codex plugin prerequisite -->
 
 ## Setup
 

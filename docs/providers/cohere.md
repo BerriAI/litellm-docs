@@ -245,6 +245,28 @@ model_list:
 Replace the two example prices with your contract prices in USD per token. See [Custom Pricing](../proxy/custom_pricing) for the other pricing fields.
 
 
+## Thinking output
+
+Cohere's reasoning models, such as `command-a-reasoning-08-2025`, return their thinking in `message.reasoning_content` and the reasoning token count in `usage.completion_tokens_details.reasoning_tokens` <SinceVersion v="1.118.0" />. The thinking is also returned on `/v1/messages` and `/v1/responses`, streamed or not.
+
+```python showLineNumbers title="Read the thinking and reasoning tokens"
+from litellm import completion
+
+response = completion(
+    model="cohere_chat/command-a-reasoning-08-2025",
+    messages=[{"role": "user", "content": "What is 17 * 23?"}],
+)
+
+print(response.choices[0].message.reasoning_content)
+print(response.usage.completion_tokens_details.reasoning_tokens)
+```
+
+Send the assistant message back with its `reasoning_content` or `thinking_blocks` on the next turn, and LiteLLM passes the thinking on to Cohere for models it knows to reason. For a model the cost map does not list, set `supports_reasoning: true` in the deployment's `model_info`.
+
+`reasoning_effort: "none"` turns thinking off. The levels `minimal`, `low`, `medium`, `high`, `xhigh` and `max` turn it on with a token budget that is capped at `max_tokens`.
+
+`usage.prompt_tokens` and `usage.completion_tokens` are the tokens Cohere bills (its `billed_units`) when the response carries them, so spend matches your Cohere invoice. `prompt_tokens` can be far below the number of tokens the model read.
+
 ## Embedding
 
 ```python

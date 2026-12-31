@@ -1,6 +1,6 @@
 ---
 title: "Lens MCP server"
-description: "Connect a coding agent to the read-only Lens MCP endpoint to list traces, open a run with its steps and cost, and read its turns."
+description: "Connect an MCP client to Lens to inspect agent traces and, with administrator access, read findings, trace signals, and reports."
 slug: "/proxy/lens/mcp"
 ---
 
@@ -8,42 +8,65 @@ slug: "/proxy/lens/mcp"
 
 {/* keep-version-note: The MCP endpoint ships with the Lens server, independent of a LiteLLM release. */}
 
-Lens serves a read-only [MCP](https://modelcontextprotocol.io) endpoint at `/lens/mcp`, so a coding agent can look up its own runs: list traces, open one with its steps and cost, and read its turns. It is part of the Lens server, so there is nothing to install and it always matches your Lens version.
+The read-only [Lens MCP server](https://modelcontextprotocol.io) is built into Lens. Use it to inspect agent runs, steps, errors, and recorded spend. Proxy admins and read-only admin viewers can also inspect findings, trace signals, and reports when using an admin credential.
 
-## Add it to Claude Code
+## Standard MCP setup
 
-For standalone Lens, use the Lens address and `LENS_ADMIN_TOKEN`:
+Open **Connectors > Set up Lens MCP**. Choose your client or **Other**, name the connection, and select an expiry. After creating it, copy the URL from **Standard MCP setup**. Configure the client with Streamable HTTP and an `Authorization: Bearer <credential>` header.
 
-```bash
-claude mcp add --transport http lens http://localhost:4318/lens/mcp \
-  --header "Authorization: Bearer <LENS_ADMIN_TOKEN>"
+| Deployment | URL | Credential |
+| --- | --- | --- |
+| Lens through LiteLLM | `https://gateway.example.com/lens/mcp/<connection-id>` | Use your LiteLLM key, or create a key with Lens read access for the same user. |
+| Standalone Lens | `https://lens.example.com/lens/mcp/<connection-id>` | Use the dedicated Lens MCP token shown once during creation. Save it in a secret store. |
+
+Use the exact URL shown in Setup. A tracing key can send traces but cannot read them. Viewer roles cannot create a named connection themselves.
+
+## Client-specific setup
+
+Expand **Client-specific setup** for instructions for Codex, Claude Code, or Cursor. Set the credential environment variable shown in Setup before starting your client, then copy the generated configuration. For example, a gateway connection in Codex uses:
+
+```sh
+codex mcp add lens --url 'https://gateway.example.com/lens/mcp/<connection-id>' \
+  --bearer-token-env-var LITELLM_API_KEY
 ```
 
-For Lens connected to LiteLLM, use your gateway address and a LiteLLM key instead. The gateway forwards the request to Lens signed in as that key's user:
+Try the starter prompt in Setup. **Connected** appears after Lens records a successful tool call in the selected time window. If the call succeeds but finds no traces, send a trace or widen the filters. Turn off Demo data to create a real connection.
 
-```bash
-claude mcp add --transport http lens https://<your-litellm-proxy>/lens/mcp \
-  --header "Authorization: Bearer <your LiteLLM key>"
-```
+## Check access and usage
 
-Run `claude mcp list` and check that `lens` shows as connected. Then ask something that needs trace data, such as "Use Lens to find my most recent trace and tell me what it cost".
+**Access** lists connection owners, scope, expiry, and revocation. **Usage** records tool names, errors, and last use, without storing arguments, results, prompts, or credentials.
 
-Any MCP client that speaks Streamable HTTP works the same way: send JSON-RPC with `POST` to `/lens/mcp` and the same `Authorization` header.
+A dedicated standalone MCP token can read all workspace traces through its named endpoint. It does not grant access to findings, signals, reports, or other Lens APIs. Gateway connections enforce the caller's current LiteLLM user, team, and role permissions. A key belonging to a different user cannot use a named connection. Revoking the connection does not revoke the LiteLLM key or its other permissions.
 
-## Credentials
+The direct `/lens/mcp` endpoint also accepts LiteLLM keys through a connected gateway and the standalone Lens administrator credential on Lens itself. Use that direct endpoint when you do not need a named connection. On standalone deployments, keep the administrator credential private; it also grants administrator access outside MCP. See the [Lens access reference](./api.md#access).
 
-The endpoint takes the same credentials as the trace read API. `LENS_ADMIN_TOKEN` reads every trace, and whoever runs the Lens deployment holds it. Through the gateway, a LiteLLM key returns only the traces [its user and their teams may see](./api.md#access). A tracing key can only send traces, so it is rejected here with `401`.
+## Use Lens through the LiteLLM MCP Gateway
+
+On LiteLLM versions with the built-in Lens MCP integration, a connected Lens instance appears as the `lens` server without manual registration. Set your MCP client's Streamable HTTP URL to `https://gateway.example.com/mcp` and send your own LiteLLM key as the bearer credential. Keys and teams need the same MCP server grants they use for other servers. For a regular user, assign the key to that user with `user_id`, even when the team supplies the server grant. LiteLLM forwards requests to Lens with the authenticated caller's identity, and Lens applies that caller's trace scope and administrator role. No shared MCP credential or named Lens connection is needed.
+
+If you already registered a server named `lens`, LiteLLM leaves that registration in place. To use the built-in server, rename the existing entry and restart the gateway.
+
+On older LiteLLM versions, you can use the direct `/lens/mcp` endpoint or manually register a [remote Streamable HTTP server](/docs/mcp). For manual registration, the upstream request needs a credential Lens accepts at that URL. You can register a separate named Lens URL per user and use that user's credential. Do not configure a shared administrator credential for those entries; Lens evaluates the credential it receives.
 
 ## Tools
 
-| Tool | What it returns |
-| --- | --- |
-| `list_agents` | The agents that sent traces, with run and failure counts |
-| `list_traces` | Recent traces, newest first, with input preview, status, models, token counts, and cost. Filter with `agent`, widen the window with `hours` (24 by default), and page with `cursor` |
-| `get_trace` | One trace: its summary with total cost, its agents, and its spans in order. Page with `cursor` and `page_size` |
-| `get_trace_conversation` | The earlier turns of the session a trace belongs to: each previous user input with the agent's answer, oldest first. The trace's own input and output are in `get_trace` and `get_span` |
-| `get_span` | One span with its full input, output, and attributes. Its cost is on the span in `get_trace` |
+Use `tools/list` to see what your Lens version and credential support. If your Lens version provides only the five trace tools, they still work through the built-in gateway. Upgrade Lens to add the analysis tools for administrators.
 
-Cost is the `spend` field in USD. It is filled when the calls went through a LiteLLM gateway, which is where the price is known.
+| Tool | What it returns | Required access |
+| --- | --- | --- |
+| `list_agents` | Agents that sent traces, with run and failure counts. | Trace read |
+| `list_traces` | Recent traces with status, model, tokens, cost, and input preview. Filter by `agent` or `hours` (default 24); page with `cursor`. | Trace read |
+| `get_trace` | A run's summary, agents, and spans. Page with `cursor` and `page_size`. | Trace read |
+| `get_trace_conversation` | Earlier user and agent turns in a run's session, oldest first. | Trace read |
+| `get_span` | A span's full input, output, and attributes for the given `trace_id` and `span_id`. | Trace read |
+| `list_findings` | Finding summaries with IDs, titles, priorities, and statuses. Optionally filter by `investigation_id`. | Admin read |
+| `get_finding` | A finding with evidence, given its `investigation_id` and `finding_id`. | Admin read |
+| `get_trace_signals` | Stored signal flags and classification status for a `trace_id`. Pass the `trace_ref` from `list_traces` when present to read the classification for that run. This tool does not run signal evaluation. | Admin read |
+| `list_reports` | Saved Lens report summaries, newest first. | Admin read |
+| `get_report` | A saved report and its available results and citations, given its `report_id`. | Admin read |
 
-Every tool is read only. The endpoint answers each request, or each batch of up to 16 requests, with one JSON response. It keeps no session between requests and does not open an event stream, so `GET /lens/mcp` returns `405`.
+**Trace read** is scoped to the traces the credential can read. Pass `trace_ref` whenever the trace list supplies it so the follow-up tool reads the same run. The `spend` field is in USD when the LiteLLM gateway priced the calls.
+
+**Admin read** requires a proxy admin, a read-only admin viewer, or a standalone administrator using the direct endpoint. Trace access alone does not grant access to findings, signals, or reports, even if they reference a readable trace. Lens only advertises analysis tools to eligible credentials and rejects unauthorized calls.
+
+The endpoint accepts JSON-RPC POSTs, including batches of up to 16 requests. It keeps no MCP session and does not offer OAuth or a server event stream. A GET to the MCP URL returns HTTP 405. The tools cannot change findings, trigger evaluations, or generate reports.
