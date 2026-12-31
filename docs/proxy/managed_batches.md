@@ -153,7 +153,7 @@ curl -s "${LITELLM_BASE_URL}/v1/files/${OUTPUT_FILE_ID}/content" \
 
 ### 5. List batches
 
-Returns the managed batches owned by the calling key, user, or team, newest first. `limit` must be between 0 and 100 and defaults to 20; page with `after`. Pass `provider`, or call `/{provider}/v1/batches`, to list only the batches that ran on that provider's deployments <SinceVersion v="1.118.0" />. A raw provider batch id the proxy cannot place on a deployment, or a batch whose model is gone from the config or now spans several providers, lists only without `provider`. The `target_model_names` filter is not supported for managed batches and returns `400`.
+Returns the managed batches owned by the calling key, user, or team, newest first. `limit` must be between 0 and 100 and defaults to 20; page with `after`. Pass `provider`, or call `/{provider}/v1/batches`, to list only the batches that ran on that provider's deployments <SinceVersion v="1.118.0" />. A batch created from a provider's own file id with no model lists under the provider the create went to. A batch like that from an older proxy, or a batch whose model is gone from the config or now spans several providers, lists only without `provider`. The `target_model_names` filter is not supported for managed batches and returns `400`.
 
 ```bash showLineNumbers
 curl -s "${LITELLM_BASE_URL}/v1/batches?limit=10" \
