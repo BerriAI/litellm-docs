@@ -50,6 +50,52 @@ v1 picks a vendor attribute flavor from the callback name through a branch in it
 
 v1 stamps team and key identity onto each span with explicit per-span code. v2 promotes a small allowlist of identity values into OpenTelemetry Baggage once, and a span processor copies them onto every span. This is usually invisible to dashboards, since the resulting keys (`litellm.team.id`, `litellm.api_key.hash`, and so on) are the same idea; the difference is that the set is now an explicit, configurable allowlist. See [Identity baggage](/docs/observability/opentelemetry_v2).
 
+### Names legacy compat does not cover
+
+`LITELLM_OTEL_LEGACY_COMPAT=true` keeps many v1 span attributes, but not these. A trace query that reads one goes empty without an error, so update it when you turn v2 on.
+
+| v1 span attribute | Use on v2 |
+|---|---|
+| `litellm.model_group` | `gen_ai.request.model` |
+| `metadata.user_api_key_team_id` | `litellm.team.id` |
+| `metadata.user_api_key_team_alias` | `litellm.team.alias` |
+| `metadata.user_api_key_hash` | `litellm.api_key.hash` |
+| `metadata.user_api_key_alias`, `_user_id`, `_org_id`, and `_end_user_id` | the same key under `litellm.metadata.`, such as `litellm.metadata.user_api_key_alias` |
+| `metadata.requester_metadata` | `litellm.metadata.<key>`, for each key you [allowlist](./opentelemetry_v2#request-metadata) |
+| `error.code`, `error.llm_provider`, `error.stack_trace`, and `error.provider_specific_fields` | the same name under `litellm.provider.`, such as `litellm.provider.error.code` |
+| `guardrail_name`, `guardrail_mode`, `guardrail_status`, and `guardrail_response` | `litellm.guardrail.name`, `.mode`, `.status`, and `.response` |
+| `gen_ai.input.messages` and `gen_ai.output.messages` | the same names, once you set [`OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=span_only`](./opentelemetry_v2#capturing-prompts--responses) |
+| `hidden_params` | no replacement |
+
+`gen_ai.request.model` also changes meaning. On v1 LLM spans it is the provider's model, and on v2 it is the model group. <SinceVersion v="1.118.0" /> To keep both v1 names and meanings on LLM spans, set `LITELLM_OTEL_PROVIDER_MODEL_AS_REQUEST_MODEL=true`.
+
+### Values that change under the same name
+
+Legacy compat keeps `gen_ai.system` on spans, but some values are new. Update trace filters that use these:
+
+| v1 value | v2 value |
+|---|---|
+| `azure` | `azure.ai.openai` |
+| `azure_ai` | `azure.ai.inference` |
+| `bedrock` | `aws.bedrock` |
+| `gemini` | `gcp.gemini` |
+| `vertex_ai`, `vertex_ai_beta` | `gcp.vertex_ai` |
+| `mistral` | `mistral_ai` |
+| `watsonx` | `ibm.watsonx.ai` |
+| `xai` | `x_ai` |
+| `cohere_chat` | `cohere` |
+| `text-completion-openai` | `openai` |
+
+On LLM spans, `gen_ai.operation.name` changes from `acompletion` to `chat` and from `aembedding` to `embeddings`. `llm.is_streaming` is only sent for streaming calls, so a filter on `False` finds nothing.
+
+### Metrics
+
+Metrics keep the v1 `gen_ai.system` and `gen_ai.request.model` values, and the `metadata.user_api_key_*` labels for key hash, key alias, user ID, team ID, team alias, and organization ID. Queries that use only those keep working.
+
+v2 drops every other `metadata.*` label, such as user email, end user, and requester IP address. To add a key that callers send, use [`metric_metadata_keys`](./opentelemetry_v2#add-caller-metadata-keys-to-metrics).
+
+`gen_ai.client.operation.duration` now counts failed calls too, with an `error.type` label. To match your v1 numbers, leave out series that have `error.type`.
+
 ### Success status
 
 v1 sets a successful span's status to `OK`. v2 leaves it `UNSET`, the semantic-convention default that matches the FastAPI server span, and sets `ERROR` only on a genuine error. An alert keyed on status `OK` should switch to counting non-error spans.
