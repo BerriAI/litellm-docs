@@ -9,6 +9,7 @@ import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import QuickStartBox from '@site/src/components/QuickStartBox';
 import {OneClickDeploy} from '@site/src/components/Conversion';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # Quickstart
 
@@ -28,9 +29,34 @@ printf 'LITELLM_MASTER_KEY=sk-%s\nLITELLM_SALT_KEY=sk-%s\n' "$(openssl rand -hex
 docker compose -f docker-compose.quickstart.yml up -d
 ```
 
-The [compose file](https://github.com/BerriAI/litellm/blob/f52f26d9c636038c6e3609cc7d17cf625d434c3e/docker/docker-compose.quickstart.yml) starts the full LiteLLM proxy on port 4000 and PostgreSQL. Pin a tested release tag or digest before production.
+The [compose file](https://github.com/BerriAI/litellm/blob/main/litellm/deploy/docker/docker-compose.quickstart.yml) starts the full LiteLLM proxy on port 4000 and PostgreSQL. Pin a tested release tag or digest before production.
 
 For Kubernetes, see the [Helm guide](./deploy/helm.md).
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'Quickstart Docker Compose',
+      path: 'docker-compose.quickstart.yml',
+      description: 'Inspect the quickstart compose stack (LiteLLM proxy on port 4000 and PostgreSQL) before running it.',
+      href: 'https://github.com/BerriAI/litellm/blob/main/litellm/deploy/docker/docker-compose.quickstart.yml',
+    },
+    {
+      title: 'LiteLLM on GitHub',
+      path: 'BerriAI/litellm',
+      description: 'Browse the AI Gateway source code, production compose files, and releases.',
+      href: 'https://github.com/BerriAI/litellm',
+    },
+  ]}
+/>
+
+### Where did the `litellm-non_root` Docker image go? {#non-root-docker-image}
+
+**Before v1.111.0:** The standard `litellm` image runs as root by default. To run as non-root, use `ghcr.io/berriai/litellm-non_root:<tag>` from GitHub Container Registry (GHCR) or `docker.litellm.ai/berriai/litellm-non_root:<tag>` from the LiteLLM mirror, where the variant is available for your release (for example, `v1.94.0` or `v1.110.1`). It runs as `nobody` (UID/GID `65534:65534`).
+
+**v1.111.0 and later:** Use the standard image, `ghcr.io/berriai/litellm:<tag>` or `docker.litellm.ai/berriai/litellm:<tag>`. It runs as `nonroot` (UID/GID `65532:65532`) by default. LiteLLM [stopped publishing separate `litellm-non_root` tags](/release_notes/v1.111.0/v1-111-0) starting with this release.
+
+**Upgrading from `litellm-non_root`:** The default UID/GID changes from `65534:65534` to `65532:65532`. Check access if mounted files or volumes grant permissions to `65534`, or if your Kubernetes security context pins `runAsUser` or `fsGroup` to `65534`. Make sure the deployed user can still read its config and write to any mounts it needs to update.
 
 <OneClickDeploy source="docker-quickstart" />
 

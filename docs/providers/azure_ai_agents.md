@@ -340,6 +340,17 @@ response2 = await litellm.acompletion(
 print(response2.choices[0].message.content)  # Should mention "Alice"
 ```
 
+## Citations
+
+A non-streamed answer keeps its URL citations in `message.annotations`. Annotations of any other type, such as the `file_citation` and `file_path` entries an agent returns when it cites an uploaded file, are returned in `message.provider_specific_fields["annotations"]` as the agent sent them <SinceVersion v="1.118.0" />. Earlier versions answered such a reply with a 500.
+
+```python showLineNumbers title="Read URL and file citations"
+message = response.choices[0].message
+
+print(message.annotations)  # [{"type": "url_citation", "url_citation": {...}}]
+print(message.provider_specific_fields["annotations"])  # [{"type": "file_citation", "file_citation": {"file_id": "assistant-notes"}, ...}]
+```
+
 ## Provider-specific Parameters
 
 Azure AI Foundry Agents support additional parameters that can be passed to customize the agent invocation.

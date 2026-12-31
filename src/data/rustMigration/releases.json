@@ -84,10 +84,26 @@
     {
       "version": "v1.111.0-rc.2",
       "releasedAt": "2026-11-19T05:40:13Z"
+    },
+    {
+      "version": "v1.111.0-rc.3",
+      "releasedAt": "2026-11-20T05:55:56Z"
+    },
+    {
+      "version": "v1.112.0-rc.1",
+      "releasedAt": "2026-11-24T22:30:00Z"
+    },
+    {
+      "version": "v1.112.0-rc.2",
+      "releasedAt": "2026-11-29T01:38:09Z"
+    },
+    {
+      "version": "v1.113.0-rc.1",
+      "releasedAt": "2026-12-02T08:29:46Z"
     }
   ],
   "main": {
-    "version": "v1.112.0-rc.1",
-    "plannedFor": "2026-11-21"
+    "version": "v1.113.0-rc.2",
+    "plannedFor": "2026-12-05"
   }
 }

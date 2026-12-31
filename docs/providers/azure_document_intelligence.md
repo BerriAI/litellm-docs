@@ -478,6 +478,65 @@ response = litellm.ocr(
 print(f"Cost: ${response._hidden_params.get('response_cost', 0)}")
 ```
 
+<SinceVersion v="1.118.0" /> Azure also charges for the paid add-on features (`ocrHighResolution`, `formulas` and `styleFont`) at $6.00 per 1,000 pages for each feature and Query Fields (`queryFields`) at $10.00 per 1,000 pages. LiteLLM adds these to the logged cost. Each paid add-on is counted once per analyzed page (regardless of how many times it's listed). Query Fields require `queryFields` in `features` and Azure will answer 400 to a `queryFields` field list sent without it. LiteLLM counts every analyzed page as a Query Fields page on `prebuilt-layout`. On every other model (including custom models) LiteLLM counts one Query Fields page per document Azure extracts and only if the request also contains a `queryFields` list. `prebuilt-contract` counts none, since Azure doesn't run Query Fields on it. `barcodes`, `languages` and `keyValuePairs` are all free. The response's `usage_info` shows the counts as `pages_processed_add_on` (i.e. pages x paid add-ons), so a 2-page call with three add-ons would show 6, and `pages_processed_query_fields`. The proxy's JSON response will omit a count of zero and the SDK will read it as `None`.
+
+The cost map prices the add-ons on the `prebuilt-read` and `prebuilt-layout` and Query Fields on the `prebuilt-layout`. To price a different model or to use your own rates, you set them on the deployment. On a model for which the cost map has no page price (e.g. `prebuilt-invoice`), you need to set `ocr_cost_per_page` as well. Otherwise, its pages will log at $0. A deployment's own rate will replace the cost map rate one key at a time, so you need to set `ocr_add_on_cost_per_page` and `ocr_query_fields_cost_per_page` to `0` to stop billing of the add-ons and Query Fields.
+
+```yaml showLineNumbers title="config.yaml"
+model_list:
+  - model_name: azure-di-invoice
+    litellm_params:
+      model: azure_ai/doc-intelligence/prebuilt-invoice
+      api_base: os.environ/AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT
+      api_key: os.environ/AZURE_DOCUMENT_INTELLIGENCE_API_KEY
+      ocr_cost_per_page: 0.01
+      ocr_add_on_cost_per_page: 0.006
+      ocr_query_fields_cost_per_page: 0.01
+    model_info:
+      mode: ocr
+```
+
+A request to `azure-di-invoice` with `"features": ["ocrHighResolution", "queryFields"]` and `"queryFields": ["Total"]` on a 2-page invoice logs about $0.042 (2 pages @ $0.01, 2 high res pages @ $0.006 and 1 Query Fields page for the one invoice found). The default response omits Azure's `documents`, so the `Total` answer comes back only with `"req_format": "native"`. That response is Azure's raw body with no `usage_info`. The cost header and spend log still have the cost.
+
+<Tabs>
+<TabItem value="sdk" label="SDK">
+
+```python showLineNumbers title="Add-on cost - SDK"
+response = litellm.ocr(
+    model="azure_ai/doc-intelligence/prebuilt-invoice",
+    document={"type": "document_url", "document_url": "https://example.com/invoice.pdf"},
+    features=["ocrHighResolution", "queryFields"],
+    queryFields=["Total"],
+    ocr_cost_per_page=0.01,
+    ocr_add_on_cost_per_page=0.006,
+    ocr_query_fields_cost_per_page=0.01,
+)
+
+print(response.usage_info)
+print(response._hidden_params.get("response_cost"))
+```
+
+</TabItem>
+<TabItem value="proxy" label="Proxy">
+
+```bash showLineNumbers title="Add-on cost - cURL Request"
+curl -X POST http://localhost:4000/v1/ocr \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -d '{
+    "model": "azure-di-invoice",
+    "document": {
+      "type": "document_url",
+      "document_url": "https://example.com/invoice.pdf"
+    },
+    "features": ["ocrHighResolution", "queryFields"],
+    "queryFields": ["Total"]
+  }'
+```
+
+</TabItem>
+</Tabs>
+
 ## Additional Resources
 
 - [Azure Document Intelligence Documentation](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/)

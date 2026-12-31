@@ -50,8 +50,8 @@ Both fields are required. The username accepts 1 to 256 characters. The password
 | Scope | Grants | Default roles |
 | --- | --- | --- |
 | `dataplanes:read` | Read registry entries, check data plane health, and inspect effective identity. | `admin`, `editor`, `viewer` |
-| `fleet:read` | List models and teams across data planes and read adopted team status. | `admin`, `editor`, `viewer` |
-| `fleet:write` | Adopt existing teams and set their desired budgets. | `admin` |
+| `fleet:read` | List models and teams across data planes, read adopted team status, and report fleet drift. | `admin`, `editor`, `viewer` |
+| `fleet:write` | Adopt existing teams, set their desired budgets, and delete or release managed fleet resources. | `admin` |
 | `usage:read` | Read usage summaries, daily usage, and top spenders. | `admin`, `editor`, `viewer`, `usage_viewer` |
 | `proxy:read` | Forward `GET` and `HEAD` requests to supported data plane management routes. | `admin`, `editor`, `viewer` |
 | `proxy:write` | Forward `POST`, `PUT`, `PATCH`, and `DELETE` requests to supported data plane management routes. | `admin`, `editor` |
@@ -218,9 +218,23 @@ If a registered URL changes, the control plane stops reconciling the affected li
 
 Omit a budget field to leave it unmanaged. Use `null` to clear a field; `max_budget: 0` is a zero budget. The reconciler reads each team and updates only the fields that differ. Keeping the same `budget_duration` preserves the existing reset schedule. Regional budget validation still applies.
 
-Status reports `pending` until the revision applies, `unreachable` if the data plane cannot be read, `applied` when the managed values match, and `drifted` if a local edit changed a managed value after application. Drift is report-only. Submit a new PUT to reapply the desired values. There is no fleet team creation, deletion, or spend reconciliation.
+Status reports `pending` until the revision applies, `unreachable` if the data plane cannot be read, `applied` when the managed values match, and `drifted` if a local edit changed a managed value after application. <SinceVersion v="1.115.0" /> Reconciliation overwrites regional edits to managed team budgets. To keep a change, update the budget on the control plane instead of on the data plane.
 
 If the control plane stops after a regional update commits but before it records progress, it reads the team again on retry and skips the write when the values match. A local edit made in that window can be overwritten once on retry.
+
+### Release, delete, or inspect drift
+
+<SinceVersion v="1.115.0" />
+
+These operations apply to managed teams, models, and virtual keys. In the paths below, substitute `teams`, `models`, or `keys` for `{resource}`.
+
+| Method | Path | Required scope | Behavior |
+| --- | --- | --- | --- |
+| `POST` | `/api/v1/fleet/{resource}/{fleet_id}/release` | `fleet:write` | Stop managing regional resources without deleting them. Send a `dataplanes` list to release selected targets, or an empty list to release them all. |
+| `DELETE` | `/api/v1/fleet/{resource}/{fleet_id}` | `fleet:write` | Return `202` and queue deletion on every target. Deleting a team also deletes its keys on the data plane. |
+| `GET` | `/api/v1/fleet/drift` | `fleet:read` | Report missing resources, changed fields, and reconciliation state on the visible data planes. Only callers with `fleet:write` also see unmanaged resources. The response includes `items`, `partial`, and `unreachable`. |
+
+To stop managing a model or key on a target but keep the regional resource, use release. Removing that target from the resource's desired state queues deletion instead.
 
 ### Usage {#usage}
 

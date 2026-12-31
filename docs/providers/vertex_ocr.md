@@ -240,7 +240,7 @@ Deepseek OCR is only available in global region.
 ## Supported Models
 
 - `mistral-ocr-2505` - Latest Mistral OCR model on Vertex AI
-- `deepseek-ocr-maas` - Lates Deepseek OCR model on Vertex AI
+- `deepseek-ocr-maas` - Latest DeepSeek OCR model on Vertex AI
 
 Use the Vertex AI provider prefix: `vertex_ai/<model-name>`
 

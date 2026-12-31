@@ -8,10 +8,13 @@ slug: "/proxy/lens/integrations/litellm-python-sdk"
 
 <SinceVersion v="1.113.0" />
 
-Install LiteLLM and the OpenTelemetry packages:
+The `lens` callback and `trace_agent` ship in the published LiteLLM package. To trace an app on an older LiteLLM, follow the [OpenTelemetry guide](../imported/integrations/opentelemetry.md).
+
+Check for the agent tracing API and install the exporter:
 
 ```sh
-python -m pip install -U litellm opentelemetry-sdk opentelemetry-exporter-otlp-proto-http
+python -c "from litellm import trace_agent"
+python -m pip install opentelemetry-sdk opentelemetry-exporter-otlp-proto-http
 ```
 
 Set the destination and its key. The callback sends OTLP over HTTP to `/v1/traces` with Bearer authentication in both setups.

@@ -59,16 +59,16 @@ litellm --config config.yaml --detailed_debug
 <Tabs>
 <TabItem label="Unsuccessful call" value = "not-allowed">
 
-Expect this to fail since since `ishaan@berri.ai` in the request is PII
+Expect this to fail since since `bob@example.com` in the request is PII
 
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-npnwjPQciVRok5yNZgKmFQ" \
+  -H "Authorization: Bearer sk-your-key" \
   -d '{
     "model": "{{openai_small}}",
     "messages": [
-      {"role": "user", "content": "hi my email is ishaan@berri.ai"}
+      {"role": "user", "content": "hi my email is bob@example.com"}
     ],
     "guardrails": ["bedrock-pre-guard"]
   }'
@@ -132,7 +132,7 @@ Expected response on failure
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-npnwjPQciVRok5yNZgKmFQ" \
+  -H "Authorization: Bearer sk-your-key" \
   -d '{
     "model": "{{openai_small}}",
     "messages": [
@@ -150,6 +150,8 @@ curl -i http://localhost:4000/v1/chat/completions \
 ## Images and Attachments
 
 `pre_call` and `during_call` guardrails check what a request attaches as well as its text. This covers `/v1/chat/completions`, `/v1/messages`, `/v1/responses` and the Bedrock Converse pass-through (`/bedrock/model/{model}/converse`), including attachments returned inside tool results. Settings that narrow which messages get scanned, such as `experimental_use_latest_role_message_only`, narrow the attachment check the same way.
+
+The [Decisions routes](/docs/decisions) are covered too. On `/v1/decisions`, the content parts in `input` are checked the same way as on `/v1/responses`: an inline base64 PNG or JPEG `input_image` is scanned, while an image sent by URL, a WebP or GIF image and an `input_file` return HTTP 400. Every entry in the top-level `documents` list also returns HTTP 400, on `/v1/decisions`, `/v1/systemone` and `/v1beta/decisions` alike. Setting `skip_unscannable_attachments: true` lets all of these through unscanned. Images sent in `images` or `assets` on `/v1/systemone` and `/v1beta/decisions` are not checked.
 
 | Attachment | What happens |
 |---|---|
@@ -462,7 +464,7 @@ When `disable_exception_on_block: false` (default):
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-npnwjPQciVRok5yNZgKmFQ" \
+  -H "Authorization: Bearer sk-your-key" \
   -d '{
     "model": "{{openai_small}}",
     "messages": [
@@ -500,7 +502,7 @@ When `disable_exception_on_block: true`:
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-npnwjPQciVRok5yNZgKmFQ" \
+  -H "Authorization: Bearer sk-your-key" \
   -d '{
     "model": "{{openai_small}}",
     "messages": [

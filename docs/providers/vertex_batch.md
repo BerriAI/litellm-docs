@@ -219,20 +219,26 @@ curl --request GET \
     "status": "completed",
     "cancelled_at": null,
     "cancelling_at": null,
-    "completed_at": null,
+    "completed_at": 1758328296,
     "error_file_id": null,
     "errors": null,
     "expired_at": null,
     "expires_at": null,
     "failed_at": null,
     "finalizing_at": null,
-    "in_progress_at": null,
+    "in_progress_at": 1758328101,
     "metadata": null,
     "output_file_id": "gs://my-batch-bucket/litellm-vertex-files/publishers/google/models/{{gemini_flash}}/prediction-model-2025-09-19T21:26:51.569037Z/predictions.jsonl",
-    "request_counts": null,
+    "request_counts": {
+        "completed": 19,
+        "failed": 1,
+        "total": 20
+    },
     "usage": null
 }
 ```
+
+`in_progress_at` is the job's `startTime` on Vertex AI. The time the job finished is its `endTime`, which goes in `completed_at`, `failed_at`, `cancelled_at` or `expired_at` depending on how it ended. When Vertex AI leaves `endTime` out, the job's `updateTime` is used instead. `request_counts` comes from the job's `completionStats`, where `total` is the successful, failed and incomplete rows added up. It is `null` when Vertex AI sends no `completionStats`, and when it reports a count of `-1` because it could not count the rows.
 
 #### 5. Get file content
 

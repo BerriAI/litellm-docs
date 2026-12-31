@@ -6,30 +6,15 @@ slug: /proxy/lens/model-optimizations-demo
 
 # Model optimizations demo
 
-{/* keep-version-note: This walkthrough runs the Lens source demo, independent of a LiteLLM release. */}
+{/* keep-version-note: This walkthrough uses Lens demo data, independent of a LiteLLM release. */}
 
-Run the actual LiteLLM gateway dashboard with the local Lens package. Lens's existing **Demo data** mode provides synthetic traffic, comparisons, datasets, and runner connections
+Lens's **Demo data** mode provides synthetic traffic, comparisons, datasets, and runner connections for Model optimizations. Comparisons, connections, and scores are simulated in your browser
 
 The demo starts with four completed optimizations, each for a different agent: support with live user feedback, sales with a live LLM judge, research with Shadow, and release reviews with Offline
 
-## Start locally
+## Start
 
-Use Node 24.14.1 or newer, npm 11.10.0 or newer, Docker, and a separate LiteLLM development checkout with its dashboard dependencies and proxy Python environment installed. The proxy source needs its normal Rust extension and Prisma client. Keep this checkout separate from a daily-use gateway
-
-From the Lens repository:
-
-```sh
-npm ci
-export LENS_GATEWAY_SOURCE=/path/to/litellm
-export LENS_GATEWAY_PYTHON=/path/to/litellm/.venv/bin/python
-npm run demo:gateway
-```
-
-Open [the local gateway](http://127.0.0.1:3100/). The launcher signs into a dedicated local demo gateway and opens its regular Lens page. Keep the terminal open; press Ctrl+C to stop the gateway and dashboard
-
-The launcher installs the local Lens package in the gateway checkout's `node_modules`. It leaves gateway source and package manifests unchanged. The gateway has a dedicated Postgres container. Credentials are generated for the running session and never written to configuration files. No model provider is configured
-
-If the dashboard checkout uses a separate prepared proxy checkout, set `LENS_GATEWAY_BACKEND_SOURCE` to that checkout. `LENS_DEMO_PORT` changes the starting port; the dashboard, gateway, and database ports are derived from it. Diagnostic logs live in `.lens-dev/gateway-demo/gateway.log`
+Open Lens, turn on **Demo data** in the top bar, select **Developer** beside it, and open **Model optimizations**. To look around without signing in, select **Explore demo data** on the Lens sign-in page
 
 ## Rehearse
 
@@ -48,6 +33,4 @@ Use **Reset demo** on the Model optimizations list before presenting. It restore
 
 Comparisons, connections, dataset revisions, and eval definitions persist in the browser. Offline batches resume when Model optimizations is opened. Live and Shadow traffic advances while that section is open
 
-Datasets support edits, revision history, adding trace cases, and JSONL export. The existing Evals section includes a sample eval and a simulated **Run eval** action. Findings and signal settings can be changed within the demo session
-
-The product changes live in the Lens UI package and load through the gateway's existing `EmbeddedLens` integration. Restart the launcher after editing Lens source to refresh the installed package
+Datasets support edits, revision history, adding trace cases, and JSONL export. The existing Evals section includes a sample eval and a simulated **Run eval** action. Signal settings can be changed within the demo session

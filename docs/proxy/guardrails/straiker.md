@@ -136,6 +136,22 @@ With a collection-scoped API key, each distinct `agent_id` is discovered as its 
 
 Caller identity is taken from LiteLLM's own key, team, and user records, so creating virtual keys with an alias and a user attributes every call automatically. The OpenAI `user` field is carried through as the end user on whose behalf the call was made.
 
+## Sessions and coding tools
+
+<SinceVersion v="1.116.0" />
+
+Straiker groups the requests of one conversation into a session. With an `sk_agt_` key, LiteLLM sends the first session id it finds in this order:
+
+1. The `x-claude-code-session-id` header, which Claude Code sends
+2. The `x-parent-session-id` header, so a subagent's requests join the conversation that started it
+3. The session LiteLLM found for the request, from `x-litellm-session-id`, `session_id` in request metadata, or another client header such as `x-opencode-session-id`
+4. The `x-session-affinity` header
+5. An id derived from the caller, the system prompt and the first message
+
+Because `x-parent-session-id` comes before `x-litellm-session-id`, a request that sends both is grouped under the parent. The `x-claude-code-session-id`, `x-parent-session-id` and `x-session-affinity` headers accept up to 200 letters, digits, `_`, `.`, `:` or `-`, and the last two need at least 8. LiteLLM ignores any other value and still checks the request.
+
+LiteLLM also sends Straiker its own version, the first 200 characters of the client's `User-Agent`, and the `x-parent-session-id`, `x-session-affinity` and `x-opencode-session-id` headers, so Straiker can tell which coding tool made the request. The request sent to the model does not change.
+
 ## Supported parameters
 
 `api_key` is required. There is no environment variable fallback, so set it in the config.
