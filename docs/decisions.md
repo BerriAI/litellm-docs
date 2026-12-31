@@ -280,7 +280,7 @@ Changing `"model"` to `"jev"` sends the same questions to TypeSafe and returns t
 |-------|------|-------------|
 | `model` | string | A proxy model name, or `<provider>/<model>` in the SDK |
 | `input` | string or array | A string, or messages shaped like `{"type": "message", "role": "user", "content": ...}`. `content` is a string or a list of `input_text`, `input_image` and [`input_json`](#json-input) parts |
-| `questions` | array | One or more questions. Answers come back in the same order. LiteLLM sets no limit of its own from v1.114.0 (earlier versions reject more than 128), so each provider applies its own per-request limit |
+| `questions` | array | One or more questions. Answers come back in the same order. LiteLLM sets no limit of its own from v1.118.0 (earlier versions reject more than 128), so each provider applies its own per-request limit |
 | `safety_identifier` | string, optional | A stable ID for your end user. Sent to OpenAI. Other providers return a 400, or drop it under `drop_params` |
 | `audio` | array, optional | Up to 4 audio clips, with the rules in [Audio and video input](#audio-and-video-input) |
 | `videos` | array, optional | Up to 2 video clips, with the rules in [Audio and video input](#audio-and-video-input) |
