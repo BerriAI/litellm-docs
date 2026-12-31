@@ -29,6 +29,7 @@ liteLLM provides `input_callbacks`, `success_callbacks` and `failure_callbacks`,
 - [PostHog](https://posthog.com/docs/libraries/python)
 - [Slack](https://slack.dev/bolt-python/concepts)
 - [Arize](https://docs.arize.com/)
+- [cetra](https://cetra.sh/docs/integrations/litellm-proxy/)
 - [PromptLayer](https://docs.promptlayer.com/)
 
 This is **not** an extensive list. Please check the dropdown for all logging integrations.
