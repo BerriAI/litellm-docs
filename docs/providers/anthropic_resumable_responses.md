@@ -27,7 +27,7 @@ Claude can stop a long answer when it reaches a server-side time limit and hand 
 
 On Bedrock InvokeModel, LiteLLM forwards resumption only for the models the cost map marks with `bedrock_supports_resumption`, since Bedrock rejects the beta on newer models before it serves them. A deployment can override that with `bedrock_supports_resumption` in its `model_info`. Bedrock and Mantle in AWS GovCloud never get the fields, because Anthropic does not serve the beta there. On `/v1/messages` LiteLLM drops them, and on Chat Completions it drops them under `drop_params` and otherwise returns the host's 400.
 
-A Chat Completions deployment written as `bedrock/<claude model>` runs on Bedrock Converse, where LiteLLM does not send resumption yet. LiteLLM answers it with a 400 that names the `bedrock/invoke/<model>` form to switch to, or drops the fields with a warning when `drop_params` is on. When the client sends the `resumption-2026-10-08` beta itself, LiteLLM passes the fields to Converse as before, but the reply carries no resumption token. Databricks returns its own 400. Anthropic serves the beta on Claude Platform on AWS and Claude on Google Cloud, but LiteLLM's Chat Completions route does not add it there yet, so the host rejects the fields. On Claude on Google Cloud, `/v1/messages` already resumes. `/v1/responses` refuses both fields with a 400 on Claude routes, or drops them under `drop_params`, because a Responses reply has nowhere to carry the token. When the client sends the beta itself, LiteLLM passes the fields on as before, and the reply still has no token.
+A Chat Completions deployment written as `bedrock/<claude model>` runs on Bedrock Converse, where LiteLLM does not send resumption yet. LiteLLM answers it with a 400 that names the `bedrock/invoke/<model>` form to switch to, or drops the fields with a warning when `drop_params` is on. When the client sends the `resumption-2026-10-08` beta itself in the request body's `anthropic_beta` list, LiteLLM passes the fields to Converse as before, but the reply carries no resumption token. Databricks returns its own 400. Anthropic serves the beta on Claude Platform on AWS and Claude on Google Cloud, but LiteLLM's Chat Completions route does not add it there yet, so the host rejects the fields. On Claude on Google Cloud, `/v1/messages` already resumes. `/v1/responses` refuses both fields with a 400 on Claude routes, or drops them under `drop_params`, because a Responses reply has nowhere to carry the token. When the client sends the beta itself, LiteLLM passes the fields on as before, and the reply still has no token.
 
 ## Quick start
 
@@ -60,7 +60,7 @@ if first.stop_reason == "server_timeout":
 When the server stops the answer, `stop_reason` is `server_timeout` and `stop_details.resumption.token` holds the token. To continue, send the same request again with the paused answer's finished blocks as the last assistant message and the token inside `resumption`. Leave out the cut-off block that came back in `incomplete_content`, since the server replays it.
 
 ```python
-second = client.beta.messages.create(
+with client.beta.messages.stream(
     model="claude-sonnet",
     max_tokens=64000,
     messages=[
@@ -68,7 +68,8 @@ second = client.beta.messages.create(
         {"role": "assistant", "content": first.content},
     ],
     resumption={"type": "enabled", "token": token},
-)
+) as stream:
+    second = stream.get_final_message()
 ```
 
 ## Chat Completions
@@ -91,4 +92,4 @@ A resumption token works only in the Anthropic workspace, AWS account, or Google
 
 ## Logging
 
-With `turn_off_message_logging` on, or for a callback that opts out of message logging, LiteLLM replaces resumption tokens in requests and responses with a redaction marker and keeps the rest of `stop_details`, the usage, and the cost.
+With `turn_off_message_logging` on, or for a callback that opts out of message logging, LiteLLM replaces resumption tokens in requests and responses with a redaction marker and keeps the rest of `stop_details`, the usage, and the cost. The raw provider reply and a streamed Chat Completions call's raw request, which callbacks also receive, still hold the token, as they hold the prompt and the answer.
