@@ -128,6 +128,24 @@ Expected output on Datadog
 
 <Image img={require('../../img/dd_small1.png')} />
 
+### Sessions
+
+<SinceVersion v="1.117.0" /> When a request carries a session id, for example in the `x-litellm-session-id` header, LiteLLM sends it as `session_id` on the LLM Observability span, so Datadog groups the calls of one conversation. A request without a session id is sent without the field. An `x-litellm-trace-id` value is not used as the session.
+
+```shell
+curl --location 'http://0.0.0.0:4000/chat/completions' \
+    --header 'Content-Type: application/json' \
+    --header 'x-litellm-session-id: my-session-1' \
+    --data '{
+    "model": "{{openai_small}}",
+    "messages": [{"role": "user", "content": "what llm are you"}]
+}'
+```
+
+### Decision calls
+
+<SinceVersion v="1.117.0" /> For [decision](../decisions) calls, the span output holds the answers the caller received, and the span metadata carries `decision_confidence` with one number per question that returned a `confidence`. The keys are the question names. If a question has no name, or two share one, the keys are the question positions (`"0"`, `"1"`). With [redaction](#redacting-messages-and-responses) on, the span carries no answers and no `decision_confidence`.
+
 ### Redacting Messages and Responses
 
 This section covers how to redact sensitive data from messages and responses in the logged payload on Datadog LLM Observability.

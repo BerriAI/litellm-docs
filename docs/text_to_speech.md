@@ -99,6 +99,7 @@ litellm --config /path/to/config.yaml
 | Provider    | Link to Usage      |
 |-------------|--------------------|
 | OpenAI      |   [Usage](#quick-start)                 |
+| OpenRouter  |   [Usage](./providers/openrouter.md#text-to-speech) |
 | Azure OpenAI|   [Usage](/docs/providers/azure/azure_speech)                 |
 | Azure AI Speech Service (AVA)|   [Usage](../docs/providers/azure_ai_speech)                 |
 | AWS Polly   |   [Usage](#aws-polly-text-to-speech)                 |

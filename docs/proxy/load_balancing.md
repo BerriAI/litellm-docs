@@ -116,6 +116,8 @@ router_settings:
 
 `rpm` and `tpm` can be set at the top level of the deployment, inside `litellm_params`, or inside `model_info`. `rpd`, `tpd` and `daily_reset_time` go inside `litellm_params`.
 
+<SinceVersion v="1.115.0" /> Deployment TPM counts cached input tokens by default. Set `tpm_counts_cached_tokens: false` under a deployment's `litellm_params` to leave prompt cache reads out of its TPM usage. Cache writes and output tokens still count. This setting does not change the proxy's [caller rate limits](./rate_limits.md).
+
 ### How It Works
 
 | Limit Type | Enforcement | Accuracy |
@@ -157,6 +159,8 @@ router_settings:
   redis_port: 6379
   redis_password: your-password
 ```
+
+`router_settings` Redis holds the router's own load-balancing state, including model-level rate limits, cooldowns, and usage-based routing counters; key, user, and team rate limits use the [coordination Redis](./coordination_redis) instead, and the router falls back to it when it has no Redis of its own.
 
 
 :::info
@@ -245,6 +249,8 @@ curl -X POST 'http://0.0.0.0:4000/chat/completions' \
 ## Load Balancing using multiple litellm instances (Kubernetes, Auto Scaling)
 
 LiteLLM Proxy supports sharing rpm/tpm shared across multiple litellm instances, pass `redis_host`, `redis_password` and `redis_port` to enable this. (LiteLLM will use Redis to track rpm/tpm usage )
+
+This covers the router's deployment-level state. Rate limits on virtual keys, users, and teams are tracked on the [coordination Redis](./coordination_redis), configured under `general_settings.coordination_redis`.
 
 Example config
 
@@ -360,7 +366,7 @@ model_list:
 
 ### How order-based fallback works
 
-When a request to an `order=1` deployment fails (connection error, 404, 429, etc.), the router automatically tries `order=2` deployments, then `order=3`, and so on. Each order level gets its own set of retries before escalating to the next.
+If a request to an `order=1` deployment fails (connection error, 404, 429 etc.) the router will automatically attempt `order=2` deployments, then `order=3`, etc. Each order level has its own number of retries before it escalates to the next. A file, batch, video, character, or container create the provider may already have (e.g. one which timed out) is neither retried nor sent to the next level, see [Creates that time out are sent once](./reliability.md#creates-that-time-out-are-sent-once).
 
 If all order levels are exhausted, the router falls through to any configured [model-level fallbacks](./reliability.md).
 

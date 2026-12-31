@@ -9,6 +9,7 @@ Terminal success and failure callback events include `kwargs["standard_logging_o
 |-------|------|-------------|
 | `id` | `str` | Unique identifier |
 | `trace_id` | `str` | Trace multiple LLM calls belonging to same overall request |
+| `litellm_version` | `str` | <SinceVersion v="1.118.0" /> Version of LiteLLM that handled the request, e.g. `1.118.0` |
 | `session_id` | `str` | End-user/conversation session id, from `litellm_session_id`. Independent of `trace_id`; only populated when `litellm_settings.request_correlation_in_logs` is enabled. [Further docs](./debugging#request-correlation-ids) |
 | `call_type` | `str` | Type of call |
 | `response_cost` | `float` | Cost of the response in USD ($) |
@@ -123,7 +124,7 @@ Inherits from `StandardLoggingUserAPIKeyMetadata` and adds:
 | `mcp_tool_call_metadata` | `Optional[StandardLoggingMCPToolCall]` | MCP (Model Context Protocol) tool call information and cost tracking |
 | `applied_guardrails` | `Optional[List[str]]` | List of applied guardrail names |
 | `usage_object` | `Optional[dict]` | Raw usage object from the LLM provider |
-| `cold_storage_object_key` | `Optional[str]` | S3/GCS object key for cold storage retrieval |
+| `cold_storage_object_key` | `Optional[str]` | Object key (S3) or file path (Azure Blob Storage) used for cold storage retrieval |
 
 
 ## StandardLoggingVectorStoreRequest
@@ -215,6 +216,7 @@ A literal type with two possible values:
 | `start_time`          | `Optional[float]` | Start time of the guardrail                                                                                                                                               |
 | `end_time`            | `Optional[float]` | End time of the guardrail                                                                                                                                                 |
 | `duration`            | `Optional[float]` | Duration of the guardrail in seconds                                                                                                                                      |
+| `latency_added`       | `Optional[float]` | <SinceVersion v="1.118.0" /> Seconds a `during_call` or `during_mcp_call` guardrail made the request wait, never more than `duration`. `null` for other modes, Custom Code and your own guardrail classes. The Guardrails Monitor averages this value, or `duration` when it is `null` |
 | `masked_entity_count` | `Optional[Dict[str, int]]` | Count of masked entities                                                                                                                                                  |
 
 ## StandardLoggingPayloadStatusFields

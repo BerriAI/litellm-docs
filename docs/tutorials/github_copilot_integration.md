@@ -27,12 +27,12 @@ When you use VS Code chat with LiteLLM you get the following benefits:
 
 Before you begin, ensure you have:
 - A running LiteLLM Proxy instance
-- A LiteLLM Proxy API key, or on a gateway where users sign in through SSO, the [`lite` CLI](#sign-in-with-sso-instead-of-a-virtual-key)
+- A LiteLLM Proxy API key, or a gateway where users [sign in through SSO](#sign-in-with-sso-instead-of-a-virtual-key)
 - VS Code 1.115 or newer with the GitHub Copilot Chat extension (the chat view and model picker come from it)
 
 ## Option 1: LiteLLM extension for VS Code
 
-The extension lives in the LiteLLM repository under [`vscode-extension/`](https://github.com/BerriAI/litellm/tree/main/litellm/vscode-extension). It reads the gateway's `GET /model_group/info` for the key you configure, so the picker shows exactly the chat models that key can use, each with its input and output price per 1M tokens. Models whose gateway entry lists `supported_reasoning_efforts` get a Reasoning Effort option in the model picker, and the effort you pick is sent as `reasoning_effort` on every request to that model. Requests go to `POST /v1/chat/completions` as streaming chat completions with tools and images passed through, so routing, fallbacks, guardrails, and spend tracking all apply as usual.
+The extension lives in the LiteLLM repository under [`vscode-extension/`](https://github.com/BerriAI/litellm/tree/main/litellm/vscode-extension). It reads the gateway's `GET /model_group/info` for the SSO sign-in or key you use, so the picker shows exactly the chat models that key can use, each with its input and output price per 1M tokens. Models whose gateway entry lists `supported_reasoning_efforts` get a Reasoning Effort option in the model picker, and the effort you pick is sent as `reasoning_effort` on every request to that model. Requests go to `POST /v1/chat/completions` as streaming chat completions with tools and images passed through, so routing, fallbacks, guardrails, and spend tracking all apply as usual.
 
 ### Step 1: Build and install the extension
 
@@ -41,31 +41,60 @@ git clone https://github.com/BerriAI/litellm.git
 cd litellm/litellm/vscode-extension
 npm ci
 npm run package
-code --install-extension litellm-vscode-0.1.0.vsix
+code --install-extension litellm-vscode-*.vsix
 ```
 
 Every push to `main` that touches the extension also builds a `litellm-vscode` artifact on the [VS Code Extension workflow](https://github.com/BerriAI/litellm/actions/workflows/test-vscode-extension.yml), which you can download and install the same way.
 
 ### Step 2: Connect to your gateway
 
-1. Run `Chat: Manage Language Models` from the Command Palette. In the Language Models editor, click **Add Models** and select **LiteLLM**. The extension from Step 1 adds this provider. If **LiteLLM** is missing, open the Extensions view and check that the LiteLLM extension is installed and enabled in the current profile. Then run `Developer: Reload Window` and open **Add Models** again.
-2. Enter a name for the connection, the gateway URL (for example `https://litellm.example.com`), and a LiteLLM API key: a virtual key, or on an SSO gateway the output of `lite auth print-token` (see [the next section](#sign-in-with-sso-instead-of-a-virtual-key)). The key is stored in VS Code's secret storage
+Version 2.0.0 of the extension signs in to the gateway from VS Code. Run `LiteLLM: Sign In` from the Command Palette, or click **Sign in** on the Get started page that opens after the install. Enter the gateway URL (for example `https://litellm.example.com`) when VS Code asks for it, then finish the sign-in.
 
-The Language Models editor now lists the chat models that key can reach under the name you chose. Add `LiteLLM` again with another name to reach a second gateway or a second key.
+These user settings control the sign-in. They are machine-wide, so a workspace cannot change them.
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| `litellm.gatewayUrl` | empty | Address of the gateway. `LiteLLM: Sign In` asks for it when it is empty |
+| `litellm.signIn` | `sso` | `sso` signs in through the browser. `key` asks for a LiteLLM virtual key |
+| `litellm.connectCopilotSeat` | `true` | After you sign in, offers to connect your GitHub Copilot seat when the gateway has models that run on one |
+
+The status bar then shows the budget that runs out first. Click it for budget details, to refresh the models, or to sign out. `LiteLLM: Sign Out` also revokes an SSO sign-in on the gateway.
+
+To add a second gateway or a second key, run `Chat: Manage Language Models`, click **Add Models**, select **LiteLLM**, and enter a name, the gateway URL, and a virtual key. The key is stored in VS Code's secret storage. If **LiteLLM** is missing, check in the Extensions view that the extension is installed and enabled in the current profile, then run `Developer: Reload Window`.
 
 ### Sign in with SSO instead of a virtual key
 
-If your users sign in to LiteLLM through your identity provider and nobody issues them virtual keys, each developer gets the extension's key from the LiteLLM CLI instead. This needs a proxy with SSO configured and `EXPERIMENTAL_UI_LOGIN=True`, as described in [CLI sign-in](../proxy/cli_sso.md). Option 2 below sets no LiteLLM credential on the client, so use this option on an SSO-only gateway
+With `litellm.signIn` set to `sso`, `LiteLLM: Sign In` opens the gateway's sign-in page in your browser, where you sign in at your identity provider and pick the team to attribute requests to. The extension keeps the sign-in in VS Code's secret storage and renews it in the background, so developers paste no key. The picker lists the chat models that user and team can reach, and spend is logged against the signed-in user.
 
-```shell
-export LITELLM_PROXY_URL=https://litellm.example.com
-lite login --pkce
-lite auth print-token
+SSO sign-in needs a gateway that serves `/.well-known/litellm-cli-auth` (LiteLLM v1.99.0 or newer) at an `https` URL. Plain `http` works only for a gateway on `localhost`. On an older gateway, the extension asks for a virtual key instead. In VS Code in the browser, such as Codespaces, SSO sign-in cannot finish, so set `litellm.signIn` to `key` there. To cut off a developer's access as an admin, see [End a user's session as an admin](../proxy/cli_sso#end-a-users-session-as-an-admin).
+
+### Connect a GitHub Copilot seat
+
+Models that run on each developer's own [GitHub Copilot](../providers/github_copilot.md) seat need that seat connected to the gateway. Run `LiteLLM: Connect GitHub Copilot Seat`. The extension copies a code and opens GitHub's device page, where you paste the code and authorize. The gateway must run LiteLLM <SinceVersion v="1.107.0" /> or newer.
+
+When the seat is not connected and the gateway answers from a fallback model, the extension shows a warning. Set `expose_fallback_errors_to_caller: true` in the proxy's `general_settings` so the warning can give the exact reason.
+
+### Set the gateway for every developer
+
+Platform admins can push one JSON policy with an MDM tool, so developers never type a URL. Policy values win over the user's own settings.
+
+| OS | Location |
+| --- | --- |
+| macOS | File `/Library/Application Support/LiteLLM/vscode-policy.json` |
+| Windows | Registry value `Policy` (REG_SZ) under `HKLM\SOFTWARE\Policies\LiteLLM\VSCode`, holding the same JSON |
+| Linux | File `/etc/litellm/vscode-policy.json` |
+
+```json title="vscode-policy.json"
+{
+  "litellm.gatewayUrl": "https://litellm.example.com",
+  "litellm.signIn": "sso",
+  "litellm.lockConnection": true,
+  "litellm.connectCopilotSeat": true,
+  "litellm.organization": "Platform Engineering"
+}
 ```
 
-`lite login --pkce` opens your browser at your identity provider's sign-in, then at a LiteLLM consent page where you pick the team to attribute requests to and click Approve. `lite auth print-token` prints the resulting key, which starts with `litellm_login_`; paste it as the API key in Step 2. The picker then lists the chat models that user and team can reach, and spend is logged against the signed-in user
-
-The key expires after `LITELLM_CLI_JWT_EXPIRATION_HOURS` (24 hours by default), and the extension keeps the key you pasted without renewing it. When requests start failing with an authentication error, run `lite auth print-token` again, which renews the key without a browser sign-in, and paste the new value through the gear on the connection's row and `Update API Key`. If it prints `Key expired. Run 'lite login --pkce' again.`, sign in again first. To make this less frequent, raise `LITELLM_CLI_JWT_EXPIRATION_HOURS` on the proxy
+`litellm.lockConnection` limits the extension to that gateway and turns off provider groups that developers add by hand. It needs `litellm.gatewayUrl`. `litellm.organization` is the name the extension shows as the source of the gateway setting. A policy that is not valid JSON, or has a bad value for one of these keys, stops the extension from sending any request until an admin fixes it. In Remote-SSH, WSL, and dev container windows the extension runs on the remote machine, so put the policy there too. VS Code's built-in models stay in the picker, so hide them through your GitHub Copilot organization policy.
 
 ### Step 3: Pick a model and its reasoning effort
 
@@ -73,7 +102,7 @@ Open the chat view and click the model name in the toolbar. The gateway's models
 
 ### Keeping the list current
 
-Run `LiteLLM: Refresh Models` after the gateway's model list or pricing changes. To rotate the key of a connection, use the gear on its row in the Language Models editor and pick `Update API Key`; `Delete` removes the connection, and `Open in Language Models (JSON)` opens the entry to change its URL. If the stored key is ever lost, the editor shows a `missing its API key` row for that connection until you update the key.
+Run `LiteLLM: Refresh Models` after the gateway's model list or pricing changes. To rotate the key of a connection you added by hand, use the gear on its row in the Language Models editor and pick `Update API Key`; `Delete` removes the connection, and `Open in Language Models (JSON)` opens the entry to change its URL. If the stored key is ever lost, the editor shows a `missing its API key` row for that connection until you update the key.
 
 ## Option 2: Route GitHub Copilot through LiteLLM
 

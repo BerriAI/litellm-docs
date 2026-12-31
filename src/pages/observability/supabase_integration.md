@@ -76,5 +76,5 @@ litellm.modify_integration("supabase",{"table_name": "litellm_logs"})
 Here's how to map your llm call to an end-user 
 
 ```python
-litellm.identify({"end_user": "krrish@berri.ai"})
+litellm.identify({"end_user": "alice@example.com"})
 ```
