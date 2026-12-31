@@ -1,8 +1,16 @@
+---
+title: "Cohere API with LiteLLM: Chat, Embed, Rerank"
+sidebar_label: "Cohere"
+description: "Use Cohere Command A and Command R chat, Embed v3 with input_type, rerank and Parse OCR from the Python SDK or AI Gateway, on the v1 or v2 chat API."
+---
+
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
 # Cohere
+
+Cohere provides Command chat models plus embedding and rerank models; LiteLLM calls chat with the `cohere_chat/` prefix and rerank with `cohere/` from the Python SDK or AI Gateway.
 
 ## API KEYS
 
@@ -211,6 +219,7 @@ print(response)
 ## Supported Models
 | Model Name | Function Call |
 |------------|----------------|
+| north-large-01-2026 | `litellm.completion('cohere_chat/north-large-01-2026', messages)` |
 | command-a-03-2025 | `litellm.completion('command-a-03-2025', messages)` |
 | command-r-plus-08-2024 | `litellm.completion('command-r-plus-08-2024', messages)` |  
 | command-r-08-2024 | `litellm.completion('command-r-08-2024', messages)` |
@@ -219,6 +228,44 @@ print(response)
 | command-light | `litellm.completion('command-light', messages)` |  
 | command-nightly | `litellm.completion('command-nightly', messages)` |
 
+### Cost tracking for north-large-01-2026
+
+Cohere does not publish a per-token price for `north-large-01-2026`, so LiteLLM has no default price for it and records its spend as $0 until you set one. Set your contract price on the deployment to track cost:
+
+```yaml
+model_list:
+  - model_name: north-large
+    litellm_params:
+      model: cohere_chat/north-large-01-2026
+      api_key: os.environ/COHERE_API_KEY
+      input_cost_per_token: 0.000001
+      output_cost_per_token: 0.000002
+```
+
+Replace the two example prices with your contract prices in USD per token. See [Custom Pricing](../proxy/custom_pricing) for the other pricing fields.
+
+
+## Thinking output
+
+Cohere's reasoning models, such as `command-a-reasoning-08-2025`, return their thinking in `message.reasoning_content` and the reasoning token count in `usage.completion_tokens_details.reasoning_tokens` <SinceVersion v="1.118.0" />. The thinking is also returned on `/v1/messages` and `/v1/responses`, streamed or not.
+
+```python showLineNumbers title="Read the thinking and reasoning tokens"
+from litellm import completion
+
+response = completion(
+    model="cohere_chat/command-a-reasoning-08-2025",
+    messages=[{"role": "user", "content": "What is 17 * 23?"}],
+)
+
+print(response.choices[0].message.reasoning_content)
+print(response.usage.completion_tokens_details.reasoning_tokens)
+```
+
+Send the assistant message back with its `reasoning_content` or `thinking_blocks` on the next turn, and LiteLLM passes the thinking on to Cohere for models it knows to reason. For a model the cost map does not list, set `supports_reasoning: true` in the deployment's `model_info`.
+
+`reasoning_effort: "none"` turns thinking off. The levels `minimal`, `low`, `medium`, `high`, `xhigh` and `max` turn it on with a token budget that is capped at `max_tokens`.
+
+`usage.prompt_tokens` and `usage.completion_tokens` are the tokens Cohere bills (its `billed_units`) when the response carries them, so spend matches your Cohere invoice. `prompt_tokens` can be far below the number of tokens the model read.
 
 ## Embedding
 
@@ -405,7 +452,7 @@ Test request
 
 ```bash
 curl http://0.0.0.0:4000/v1/ocr \
-  -H "Authorization: Bearer sk-1234" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "model": "cohere-parse",

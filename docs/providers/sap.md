@@ -1,3 +1,9 @@
+---
+title: "SAP Generative AI Hub with LiteLLM: Setup"
+sidebar_label: "SAP Generative AI Hub"
+description: "Call models on SAP Generative AI Hub's Orchestration Service via LiteLLM from the Python SDK or AI Gateway, with AI Core service key auth and streaming."
+---
+
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
@@ -165,7 +171,7 @@ try:
         max_tokens=20
     )
     print(f"✓ API Response: {response.choices[0].message.content}")
-    print("\n🎉 Setup complete! You're ready to use SAP Gen AI Hub with LiteLLM.")
+    print("\n Setup complete! You're ready to use SAP Gen AI Hub with LiteLLM.")
 except Exception as e:
     print(f"✗ API Error: {e}")
     print("\nTroubleshooting tips:")
@@ -192,7 +198,7 @@ python verify_sap_setup.py
 
 ✓ API Response: Connection successful!
 
-🎉 Setup complete! You're ready to use SAP Gen AI Hub with LiteLLM.
+Setup complete! You're ready to use SAP Gen AI Hub with LiteLLM.
 ```
 
 ## Authentication
@@ -346,6 +352,22 @@ environment_variables:
   AICORE_SERVICE_KEY: '{"credentials": {"clientid": "...", "clientsecret": "...", "url": "...", "serviceurls": {"AI_API_URL": "..."}}}'
   AICORE_RESOURCE_GROUP: "default"
 ```
+
+### Using a Different Service Key per Model
+
+To run a model on its own SAP account, set `api_key` on it to a full service key JSON. Chat models will use that key rather than the proxy's `AICORE_SERVICE_KEY` and so will embedding models <SinceVersion v="1.118.0" />:
+
+```yaml showLineNumbers title="config.yaml"
+model_list:
+  - model_name: team-a-embedding
+    litellm_params:
+      model: sap/text-embedding-3-small
+      api_key: os.environ/TEAM_A_SAP_SERVICE_KEY
+```
+
+Add a top level `resource_group` to the key JSON to pick its resource group. You'll end up with the proxy's `AICORE_RESOURCE_GROUP` if you don't.
+
+A key can point to certificate files on the proxy's disk via `cert_file_path` and `key_file_path`. Only a proxy admin can save such a key onto a model, credential or vector store and a request which sends one will be rejected <SinceVersion v="1.118.0" />. Put the PEM text in the key's `certificate` and `key` fields instead.
 
 ### Starting the Proxy
 

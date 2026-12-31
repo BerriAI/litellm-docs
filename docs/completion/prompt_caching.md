@@ -9,6 +9,7 @@ Supported Providers:
 - Google AI Studio (`gemini/`)
 - Vertex AI (`vertex_ai/`, `vertex_ai_beta/`)
 - Bedrock (`bedrock/`, `bedrock/invoke/`, `bedrock/converse`) ([All models bedrock supports prompt caching on](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html))
+- Bedrock Mantle, OpenAI GPT-5.6 and newer (`bedrock_mantle/openai.gpt-5.6-*`, `bedrock_mantle/openai.gpt-6*`), see [Bedrock Mantle explicit breakpoints](#bedrock-mantle-explicit-breakpoints-openai-gpt-56-and-newer)
 - Deepseek API (`deepseek/`)
 - xAI (`xai/`)
 
@@ -104,8 +105,6 @@ for _ in range(2):
                 ],
             },
         ],
-        temperature=0.2,
-        max_tokens=10,
     )
 
 print("response=", response)
@@ -183,14 +182,12 @@ for _ in range(2):
                 ],
             },
         ],
-        temperature=0.2,
-        max_tokens=10,
     )
 
 print("response=", response)
 print("response.usage=", response.usage)
 
-assert "prompt_tokens_details" in response.usage
+assert response.usage.prompt_tokens_details is not None
 assert response.usage.prompt_tokens_details.cached_tokens > 0
 ```
 
@@ -271,7 +268,7 @@ print(response.usage)
 
 ### OpenAI explicit breakpoints (GPT-5.6 and newer)
 
-GPT-5.6 and newer also accept [explicit cache breakpoints](https://developers.openai.com/api/docs/guides/prompt-caching#prompt-cache-breakpoints): a `prompt_cache_breakpoint` marker on a content block plus a request-level `prompt_cache_options` that picks the mode (`implicit` keeps OpenAI's automatic breakpoint on the latest message alongside yours, `explicit` uses only yours) and the cache `ttl` (`30m`). LiteLLM passes both through on `/chat/completions`, `/responses` and, for Anthropic-shaped clients, `/v1/messages`. Models that accept the marker carry `supports_prompt_cache_breakpoint: true` in the cost map, and a GPT-5.6 or newer OpenAI model name the map has not flagged yet is treated the same way. To have LiteLLM place the marker for you from the deployment config, see the [auto-inject tutorial](../tutorials/prompt_caching.md#openai-gpt-56-and-newer)
+GPT-5.6 and newer also accept [explicit cache breakpoints](https://developers.openai.com/api/docs/guides/prompt-caching#prompt-cache-breakpoints): a `prompt_cache_breakpoint` marker on a content block plus a request-level `prompt_cache_options` that picks the mode (`implicit` keeps OpenAI's automatic breakpoint on the latest message alongside yours, `explicit` uses only yours) and the cache `ttl` (`30m`, or `12h` on `/responses`). LiteLLM passes both through on `/chat/completions`, `/responses` and, for Anthropic-shaped clients, `/v1/messages`. A `12h` write bills at 2.5x the input rate instead of 1.25x for `30m`, and OpenAI reports the split in `usage.input_tokens_details.cache_write_tokens_details` as `ttl_30m_tokens` and `ttl_12h_tokens`. LiteLLM prices the `12h` share from the model's `cache_creation_input_token_cost_above_12hr` and the rest from `cache_creation_input_token_cost`; a model without the 12-hour rate bills every write at the 30-minute rate. Models that accept the marker carry `supports_prompt_cache_breakpoint: true` in the cost map, and a GPT-5.6 or newer OpenAI model name the map has not flagged yet is treated the same way. On a deployment, `supports_openai_prompt_cache_breakpoint` sets the same thing and wins when both are set. `supports_prompt_cache_breakpoint` stays accepted as its deprecated name and only controls this OpenAI marker, never Bedrock `cachePoint` blocks ([Bedrock cache points](#control-bedrock-converse-cache-points)). The `supports_openai_prompt_cache_breakpoint` name needs a LiteLLM version that includes [PR #52180](https://github.com/BerriAI/litellm/pull/52180). To have LiteLLM place the marker for you from the deployment config, see the [auto-inject tutorial](../tutorials/prompt_caching.md#openai-gpt-56-and-newer)
 
 <Tabs>
 <TabItem value="sdk" label="SDK">
@@ -346,6 +343,95 @@ print(response.usage.input_tokens_details)
 </TabItem>
 </Tabs>
 
+### Bedrock Mantle explicit breakpoints (OpenAI GPT-5.6 and newer)
+
+The OpenAI GPT-5.6 and newer models on [Amazon Bedrock Mantle](../providers/bedrock_mantle.md) take the same `prompt_cache_breakpoint` marker and `prompt_cache_options` request field, on the Responses API only. LiteLLM passes both through on `/responses`, and a `/chat/completions` call to one of these models is bridged onto the Responses API with the marker kept on the content block, so `cache_control_injection_points` on the deployment work the same way they do for `openai/gpt-5.6` ([auto-inject tutorial](../tutorials/prompt_caching.md#openai-gpt-56-and-newer)). Mantle's limits, from the [AWS announcement](https://aws.amazon.com/blogs/machine-learning/introducing-explicit-prompt-caching-for-openai-gpt-5-6-models-on-amazon-bedrock/): each cached prefix needs at least 1,024 tokens, a request can carry up to 4 breakpoints on `input_text`, `input_image` and `input_file` blocks, a cached prefix stays available for at least 30 minutes, cache writes bill at 1.25x the input rate and cache reads at a 90% discount. The response reports `usage.input_tokens_details.cache_write_tokens` on the call that writes the cache and `cached_tokens` on the calls that read it, and LiteLLM prices both from the model's `cache_creation_input_token_cost` and `cache_read_input_token_cost`
+
+<Tabs>
+<TabItem value="sdk" label="SDK">
+
+```python
+import litellm
+import os
+
+os.environ["AWS_BEARER_TOKEN_BEDROCK"] = ""
+
+response = litellm.responses(
+    model="bedrock_mantle/openai.gpt-5.6-sol",
+    aws_region_name="us-east-1",
+    input=[
+        {
+            "type": "message",
+            "role": "developer",
+            "content": [
+                {
+                    "type": "input_text",
+                    "text": "You are an AI assistant tasked with analyzing legal documents. "
+                    + "Here is the full text of a complex legal agreement " * 400,
+                    "prompt_cache_breakpoint": {"mode": "explicit"},
+                }
+            ],
+        },
+        {
+            "type": "message",
+            "role": "user",
+            "content": [{"type": "input_text", "text": "What are the key terms and conditions?"}],
+        },
+    ],
+    prompt_cache_options={"mode": "explicit", "ttl": "30m"},
+)
+print(response.usage.input_tokens_details)
+```
+
+</TabItem>
+<TabItem value="proxy" label="PROXY">
+
+```yaml
+model_list:
+  - model_name: gpt-5.6-mantle
+    litellm_params:
+      model: bedrock_mantle/openai.gpt-5.6-sol
+      aws_region_name: us-east-1
+      api_key: os.environ/AWS_BEARER_TOKEN_BEDROCK
+```
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    api_key="LITELLM_PROXY_KEY",
+    base_url="LITELLM_PROXY_BASE",
+)
+
+response = client.responses.create(
+    model="gpt-5.6-mantle",
+    input=[
+        {
+            "type": "message",
+            "role": "developer",
+            "content": [
+                {
+                    "type": "input_text",
+                    "text": "You are an AI assistant tasked with analyzing legal documents. "
+                    + "Here is the full text of a complex legal agreement " * 400,
+                    "prompt_cache_breakpoint": {"mode": "explicit"},
+                }
+            ],
+        },
+        {
+            "type": "message",
+            "role": "user",
+            "content": [{"type": "input_text", "text": "What are the key terms and conditions?"}],
+        },
+    ],
+    extra_body={"prompt_cache_options": {"mode": "explicit", "ttl": "30m"}},
+)
+print(response.usage.input_tokens_details)
+```
+
+</TabItem>
+</Tabs>
+
 ### Anthropic Example 
 
 Anthropic charges for cache writes. 
@@ -362,7 +448,7 @@ from litellm import completion
 import litellm 
 import os 
 
-litellm.set_verbose = True # 👈 SEE RAW REQUEST
+litellm.set_verbose = True # SEE RAW REQUEST
 os.environ["ANTHROPIC_API_KEY"] = "" 
 
 response = completion(
@@ -574,6 +660,48 @@ curl -X POST http://localhost:4000/chat/completions \
 
 Cross-region inference profiles are also supported for the models above.
 
+#### Keep a cache TTL on a model the cost map does not know
+
+LiteLLM forwards the `ttl` on a `cache_control` mark (`"5m"` or `"1h"`) to Bedrock only for a model known to accept one, and drops it otherwise so Bedrock applies its 5 minute default. This applies to `/v1/messages` and Converse calls on `bedrock` and `bedrock_mantle` deployments. A model counts as accepting a TTL when its cost map entry sets `bedrock_supports_prompt_cache_ttl` or prices the 1 hour cache write with `cache_creation_input_token_cost_above_1hr`. For a model the cost map does not list yet, set the flag in the deployment's `model_info` <SinceVersion v="1.118.0" />. The deployment's value is read first, so `false` drops the caller's TTL on a model the cost map lists as supporting it.
+
+```yaml
+model_list:
+  - model_name: claude-profile
+    litellm_params:
+      model: bedrock/arn:aws:bedrock:us-east-1:<account-id>:application-inference-profile/<profile-id>
+    model_info:
+      bedrock_supports_prompt_cache_ttl: true
+      cache_creation_input_token_cost_above_1hr: 0.000006
+```
+
+Only `true` or `false` counts, and LiteLLM logs a warning for any other value. A 1 hour price in `model_info` without the flag does not keep the TTL. A deployment that sets the flag with no 1 hour cache write price, in its `model_info` or in the cost map, logs a warning when the router loads it because LiteLLM then estimates what its 1 hour cache writes cost.
+
+#### Control Bedrock Converse cache points
+
+LiteLLM decides whether a Converse request carries `cachePoint` blocks in this order. OpenAI-family models on Bedrock never get them. Then `supports_bedrock_converse_cache_point` decides when the deployment's `model_info` or the cost map sets it to `true` or `false`, with the deployment's value first. Otherwise the model's `supports_prompt_caching` decides, and a model the cost map does not list, such as an application inference profile ARN, keeps getting them. Set the flag to `false` for a model that caches on its own but rejects the `cachePoint` field (the cost map already does this for Kimi K3), or to `true` for an inference profile ARN or a model newer than the cost map. Setting it to `true` on a model without prompt caching makes Bedrock answer 400.
+
+```yaml
+model_list:
+  - model_name: claude-profile
+    litellm_params:
+      model: bedrock/arn:aws:bedrock:us-east-1:<account-id>:application-inference-profile/<profile-id>
+    model_info:
+      supports_bedrock_converse_cache_point: true
+```
+
+`supports_bedrock_converse_cache_point` needs a LiteLLM version that includes [PR #52180](https://github.com/BerriAI/litellm/pull/52180). From v1.106.0 until that version, Bedrock read `supports_prompt_cache_breakpoint` for this decision, so `false` there turned off caching for the model. With the fix Bedrock ignores `supports_prompt_cache_breakpoint`, and a Bedrock deployment that still sets it without `supports_bedrock_converse_cache_point` logs a warning once per model. Move a Bedrock opt-out or opt-in to `supports_bedrock_converse_cache_point` to keep it.
+
+Claude on Bedrock Converse answers 400 to a `cachePoint` placed right after a txt, csv or other non-PDF document unless there's an earlier `cachePoint` in the same message. For models whose ID names Claude, LiteLLM will move that `cachePoint` to the end of a message or drop it and log a warning <SinceVersion v="1.118.0" />. An ID that's hiding the model (e.g. an application inference profile ARN) is passed through unaltered. For a Claude deployment behind such an ID, you need to set `base_model` on an application inference profile or set the flag to `false`:
+
+```yaml
+model_list:
+  - model_name: claude-profile
+    litellm_params:
+      model: bedrock/converse/arn:aws:bedrock:us-east-1:<account-id>:application-inference-profile/<profile-id>
+    model_info:
+      bedrock_supports_converse_cache_point_after_non_pdf_document: false
+```
+
 See the [AWS Bedrock prompt caching docs](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html) for the full list of supported models and regions.
 
 ### Google AI Studio / Vertex AI (Gemini) Example
@@ -585,6 +713,12 @@ Use the same Anthropic-style `cache_control` format; LiteLLM automatically trans
 2. The cached content ID is then passed as `cachedContent` in the Gemini request body
 3. Works across all three providers: `gemini/` (Google AI Studio), `vertex_ai/`, and `vertex_ai_beta/`
 4. Requires a minimum of **1024 tokens** in the cached content. Below that, caching is silently skipped
+
+:::warning
+
+Gemini 2.5 and newer already cache repeated prefixes implicitly, for free. Sending `cache_control` (by hand or through `cache_control_injection_points`) opts the request into explicit caching instead: the marked prefix is moved into a `cachedContents` object, so implicit caching no longer applies to it, and Google charges storage for each cache object. Only add `cache_control` for Gemini when you want explicit caching on purpose. See the [auto-inject tutorial](../tutorials/prompt_caching.md)
+
+:::
 
 <Tabs>
 <TabItem value="sdk" label="SDK">
@@ -778,7 +912,7 @@ print(response.usage)
 </TabItem>
 </Tabs>
 
-### Deepeek Example 
+### DeepSeek Example
 
 Works the same as OpenAI. 
 
@@ -789,7 +923,7 @@ import os
 
 os.environ["DEEPSEEK_API_KEY"] = "" 
 
-litellm.set_verbose = True # 👈 SEE RAW REQUEST
+litellm.set_verbose = True # SEE RAW REQUEST
 
 model_name = "deepseek/deepseek-chat"
 messages_1 = [
@@ -867,7 +1001,7 @@ from litellm import completion, completion_cost
 import litellm 
 import os 
 
-litellm.set_verbose = True # 👈 SEE RAW REQUEST
+litellm.set_verbose = True # SEE RAW REQUEST
 os.environ["ANTHROPIC_API_KEY"] = "" 
 model = "anthropic/{{anthropic}}"
 response = completion(
@@ -985,7 +1119,7 @@ curl -L -X GET 'http://0.0.0.0:4000/v1/model/info' \
             "model_info": {
                 "key": "{{anthropic}}",
                 ...
-                "supports_prompt_caching": true # 👈 LOOK FOR THIS!
+                "supports_prompt_caching": true # LOOK FOR THIS!
             }
         }
     ]

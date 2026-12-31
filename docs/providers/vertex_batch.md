@@ -1,3 +1,9 @@
+---
+title: "Vertex AI Batch Prediction with LiteLLM"
+sidebar_label: "Vertex Batch APIs"
+description: "Run batch prediction on Gemini Enterprise Agent Platform (formerly Vertex AI) with the LiteLLM Batch API: set gcs_bucket_name in config.yaml."
+---
+
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
@@ -213,26 +219,36 @@ curl --request GET \
     "status": "completed",
     "cancelled_at": null,
     "cancelling_at": null,
-    "completed_at": null,
+    "completed_at": 1758328296,
     "error_file_id": null,
     "errors": null,
     "expired_at": null,
     "expires_at": null,
     "failed_at": null,
     "finalizing_at": null,
-    "in_progress_at": null,
+    "in_progress_at": 1758328101,
     "metadata": null,
     "output_file_id": "gs://my-batch-bucket/litellm-vertex-files/publishers/google/models/{{gemini_flash}}/prediction-model-2025-09-19T21:26:51.569037Z/predictions.jsonl",
-    "request_counts": null,
+    "request_counts": {
+        "completed": 19,
+        "failed": 1,
+        "total": 20
+    },
     "usage": null
 }
 ```
+
+`in_progress_at` is the job's `startTime` on Vertex AI. The time the job finished is its `endTime`, which goes in `completed_at`, `failed_at`, `cancelled_at` or `expired_at` depending on how it ended. When Vertex AI leaves `endTime` out, the job's `updateTime` is used instead. `request_counts` comes from the job's `completionStats`, where `total` is the successful, failed and incomplete rows added up. It is `null` when Vertex AI sends no `completionStats`, and when it reports a count of `-1` because it could not count the rows.
 
 #### 5. Get file content
 
 Once the batch is completed, retrieve the results using the `output_file_id` from the batch response.
 
 **Important:** The `output_file_id` must be URL encoded when used in the request path.
+
+:::warning Proxy admin key required for raw `gs://` ids
+Starting in v1.108.0, `GET /files/{file_id}/content` only serves a raw `gs://` output id to a proxy admin key (the master key or a key with the `proxy_admin` role). Any other key gets a `403` telling it to use the LiteLLM managed file id. To read batch results with a non-admin key, upload the file with `target_model_names` set (see [managed batches](../proxy/managed_batches)) so the proxy hands back a managed `file-...` id, and pass that id to every later call instead of the `gs://` path
+:::
 
 <Tabs>
 <TabItem value="python" label="Python">

@@ -13,6 +13,8 @@ For example, if you send `temperature=0.2` to a model that doesn't support the `
 
 **When `drop_params=True` is set**, LiteLLM will drop the unsupported parameter instead of raising an exception. This lets your code work across different providers without having to customize parameters for each one.
 
+On the proxy, requests from Claude Code and Codex drop unsupported params by default. See [Claude Code and Codex on the proxy](#claude-code-and-codex-on-the-proxy).
+
 ## Quick Start 
 
 ```python 
@@ -22,7 +24,7 @@ import os
 # set keys 
 os.environ["COHERE_API_KEY"] = "co-.."
 
-litellm.drop_params = True # 👈 KEY CHANGE
+litellm.drop_params = True # KEY CHANGE
 
 response = litellm.completion(
                 model="command-r",
@@ -44,6 +46,38 @@ If a provider/model doesn't support a particular param, you can drop it.
 litellm_settings:
     drop_params: true
 ```
+
+### Claude Code and Codex on the proxy
+
+Requests from Claude Code and Codex, found by their user agent, drop unsupported params by default even when `drop_params` is unset, so their client-specific params do not fail on other providers. Set `drop_params: false` in `litellm_settings` to raise for them too. A `drop_params: false` on a single model in `model_list` does not turn this default off.
+
+```yaml
+litellm_settings:
+    drop_params: false
+```
+
+On v1.103.0 to v1.108.x a bug makes these requests ignore `drop_params: false` in `litellm_settings`, and v1.109.0 fixes it.
+
+### Tool params on models missing from the cost map
+
+Providers that LiteLLM defines in JSON, such as [NanoGPT](../providers/nano-gpt.md), keep `tools`, `tool_choice` and the other tool params for a chat model that has no entry in the model cost map <SinceVersion v="1.118.0" />. Earlier versions dropped them under `drop_params`, so a new model answered in plain text. A model the cost map lists still follows its `supports_function_calling` value.
+
+If the provider rejects tools for an unlisted model, the request now gets the provider's error. To keep dropping tool params for that model, set `supports_function_calling: false` in its `model_info`. This applies to every deployment of the model.
+
+```yaml
+model_list:
+  - model_name: my-model
+    litellm_params:
+      model: nano-gpt/my-new-model
+      api_key: os.environ/NANOGPT_API_KEY
+    model_info:
+      supports_function_calling: false
+
+litellm_settings:
+    drop_params: true
+```
+
+To drop them on one deployment only, list them in `additional_drop_params` in its `litellm_params`: `["tools", "tool_choice", "parallel_tool_calls", "functions", "function_call"]`.
 
 ## Pass drop_params in `completion(..)`
 
@@ -73,7 +107,7 @@ response = litellm.completion(
 - litellm_params:
     api_base: my-base
     model: openai/my-model
-    drop_params: true # 👈 KEY CHANGE
+    drop_params: true # KEY CHANGE
   model_name: my-model
 ```
 </TabItem>
@@ -109,13 +143,26 @@ response = litellm.completion(
 - litellm_params:
     api_base: my-base
     model: openai/my-model
-    additional_drop_params: ["response_format"] # 👈 KEY CHANGE
+    additional_drop_params: ["response_format"] # KEY CHANGE
   model_name: my-model
 ```
 </TabItem>
 </Tabs>
 
 **additional_drop_params**: List or null - Is a list of openai params you want to drop when making a call to the model.
+
+`additional_drop_params` takes a list of parameter names. A request that sends anything else, such as a single string, a number, or a list with a non-string entry, is answered with a `400` whose `param` is `additional_drop_params` <SinceVersion v="1.118.0" />:
+
+```json
+{
+  "error": {
+    "message": "litellm.BadRequestError: additional_drop_params must be a list of parameter names, such as [\"temperature\"].",
+    "type": "invalid_request_error",
+    "param": "additional_drop_params",
+    "code": "400"
+  }
+}
+```
 
 ### Nested Field Removal
 

@@ -4,6 +4,8 @@ import TabItem from '@theme/TabItem';
 
 # Open WebUI
 
+Rolling Open WebUI out to a whole company with SSO, IdP groups mapped to LiteLLM teams, skills, and artifacts? See [Open WebUI for Organizations](./openwebui_org_rollout.md).
+
 This guide walks you through connecting Open WebUI to LiteLLM. Using LiteLLM with Open WebUI allows teams to 
 - Access 100+ LLMs on Open WebUI
 - Track Spend / Usage, Set Budget Limits 
@@ -31,10 +33,10 @@ On LiteLLM, you can create Organizations, Teams, Users and Virtual Keys. For thi
 
 - `Organization` - An Organization is a group of Teams. (US Engineering, EU Developer Tools)
 - `Team` - A Team is a group of Users. (Open WebUI Team, Data Science Team, etc.)
-- `User` - A User is an individual user (employee, developer, eg. `krrish@litellm.ai`)
+- `User` - A User is an individual user (employee, developer, eg. `alice@example.com`)
 - `Virtual Key` - A Virtual Key is an API Key that allows you to authenticate to LiteLLM Proxy. A Virtual Key is associated with a User or Team.
 
-Once the Team is created, you can invite Users to the Team. You can read more about LiteLLM's User Management [here](https://docs.litellm.ai/docs/proxy/user_management_heirarchy).
+Once the Team is created, you can invite Users to the Team. You can read more about LiteLLM's User Management [here](https://docs.litellm.ai/docs/proxy/multi_tenant_architecture).
 
 ### 2.2 Create a Team on LiteLLM
 

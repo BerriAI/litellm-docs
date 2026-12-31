@@ -1,10 +1,16 @@
+---
+title: "Ollama with LiteLLM: OpenAI-Compatible API"
+sidebar_label: "Ollama"
+description: "Call local Ollama models through LiteLLM with the ollama_chat/ prefix from the Python SDK or AI Gateway. Stream, use JSON mode, call tools and send images."
+---
+
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
 # Ollama 
 LiteLLM supports all models from [Ollama](https://github.com/ollama/ollama)
 
-<a target="_blank" href="https://colab.research.google.com/github/BerriAI/litellm/blob/main/cookbook/liteLLM_Ollama.ipynb">
+<a target="_blank" href="https://colab.research.google.com/github/BerriAI/litellm/blob/89a6b5fbb26b632ef0faf633b0d3cf317d73deaa/cookbook/liteLLM_Ollama.ipynb">
   <img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"/>
 </a>
 
@@ -249,8 +255,8 @@ litellm --config /path/to/config.yaml --detailed_debug
 from openai import OpenAI
 
 client = OpenAI(
-    api_key="anything", # 👈 PROXY KEY (can be anything, if master_key not set)
-    base_url="http://0.0.0.0:4000" # 👈 PROXY BASE URL
+    api_key="anything", # PROXY KEY (can be anything, if master_key not set)
+    base_url="http://0.0.0.0:4000" # PROXY BASE URL
 )
 
 response = client.completions.create(
@@ -275,6 +281,12 @@ response = completion(
 )
 print(response)
 ```
+## Ollama API key
+
+For an Ollama server that checks a key, such as Ollama Cloud, set `api_key` on the deployment or call, or set the `OLLAMA_API_KEY` environment variable. In the Admin UI, an Ollama credential under **Models + Endpoints** > **LLM Credentials** has an optional **API Key** field next to the API base.
+
+LiteLLM asks the Ollama server for a model's context window and capabilities. When the lookup is given no `api_base`, it goes to `OLLAMA_API_BASE` (or `http://localhost:11434`) with the first key that is set, in this order: the `api_key` passed in, `OLLAMA_API_KEY`, `litellm.ollama_key` for `ollama_chat/` models when `litellm.api_base` is not set, then `litellm.api_key`. A lookup that passes its own `api_base` only sends the `api_key` passed with it.
+
 ## Ollama Models
 Ollama supported models: https://github.com/ollama/ollama
 
@@ -343,8 +355,8 @@ from pydantic import BaseModel
 from openai import OpenAI
 
 client = OpenAI(
-    api_key="anything", # 👈 PROXY KEY (can be anything, if master_key not set)
-    base_url="http://0.0.0.0:4000" # 👈 PROXY BASE URL
+    api_key="anything", # PROXY KEY (can be anything, if master_key not set)
+    base_url="http://0.0.0.0:4000" # PROXY BASE URL
 )
 
 class Step(BaseModel):
@@ -376,7 +388,7 @@ math_reasoning = completion.choices[0].message.parsed
 
 #### Using Ollama Vision Models
 
-Call `ollama/llava` in the same input/output format as OpenAI [`gpt-4-vision`](https://docs.litellm.ai/docs/providers/openai#openai-vision-models)
+Call `ollama/llava` in the same input/output format as [OpenAI vision models](https://docs.litellm.ai/docs/providers/openai#openai-vision-models)
 
 LiteLLM Supports the following image types passed in `url`
 - Base64 encoded svgs

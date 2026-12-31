@@ -28,8 +28,8 @@ Endpoint activity is **automatically tracked** whenever you make API calls throu
 When you make a request to any endpoint, activity is automatically recorded:
 
 ```bash showLineNumbers title="Endpoint activity is automatically tracked"
-# /chat/completions: 👈 ENDPOINT AUTOMATICALLY TRACKED
-# Authorization: 👈 YOUR PROXY KEY
+# /chat/completions: ENDPOINT AUTOMATICALLY TRACKED
+# Authorization: YOUR PROXY KEY
 curl -X POST 'http://0.0.0.0:4000/chat/completions' \
   --header 'Content-Type: application/json' \
   --header "Authorization: Bearer $LITELLM_API_KEY" \
@@ -95,6 +95,8 @@ Each endpoint displays the following metrics:
 The **Successful Requests** and **Failed Requests** tiles on the Usage page, along with the **Gateway Requests by Endpoint** chart below them, are counted by the proxy itself rather than derived from spend logs. LiteLLM's request-metrics middleware sits at the ASGI edge, classifies each inbound LLM, MCP and A2A call, and records the status the gateway returned. Those counts are folded into the `LiteLLM_DailyGatewayRequests` table, keyed by date, category and route. The key holds nothing a caller supplies and no per-key, per-user or per-deployment dimension, so the table grows with how many route classes your deployment serves and how long it has been running, never with traffic
 
 Counting at the edge changes what the number means. A request is recorded whether or not it ever reached LiteLLM's logging callbacks, so authentication rejections, rate limit responses and provider errors land in the failed column instead of going missing; every status is counted, not just 2xx. One inbound request also counts exactly once however many upstream calls LiteLLM made to serve it, so router retries, fallbacks and internal fan-out do not inflate the total
+
+Batch, file, fine-tuning, and other management calls under a provider pass-through, such as `/azure/openai/batches` or `/anthropic/v1/messages/batches`, are left out of these counts, the same as the native batch and file routes. Inference through the same pass-through prefixes is still counted
 
 Counts accumulate in memory and are committed on the same interval as the spend batch writer, `proxy_batch_write_at`, which defaults to 10 seconds, so a request can take a few seconds to appear. A commit that fails is merged back and retried on the next flush rather than dropped, and the accumulator is drained once more during shutdown. None of this is gated behind an enterprise license; any deployment with a database configured records these counts
 

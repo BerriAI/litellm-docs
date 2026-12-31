@@ -7,6 +7,9 @@ authors:
   - krrish
   - ishaan-alt
 description: "Day 0 support for Claude Fable 5 on the LiteLLM AI Gateway. Use it across Anthropic, Azure, Vertex AI, and Bedrock."
+card_title: "Claude Fable 5"
+card_summary: "Anthropic's new frontier model: 1M context, adaptive thinking only, $10 / $50 per 1M, Opus 4.8 fallback when flagged."
+image: /img/litellm_claude_fable_5_announcement.png
 tags: [anthropic, claude, fable 5, day 0 support]
 hide_table_of_contents: false
 ---
@@ -35,7 +38,7 @@ Fable 5 is Anthropic's first publicly available Mythos-class model, priced at 2x
 
 Fable 5 requires a data sharing opt-in on some clouds; prompts are shared with Anthropic and retained for up to 30 days.
 
-- **Bedrock**: set your account's data retention mode to `provider_data_share`, and invoke through an inference profile (`us.`, `eu.`, or `global.` prefix); direct model ID invocation is not supported.
+- **Bedrock**: set your account's data retention mode to `aws_review` (the legacy `provider_data_share` mode also works; see [Data retention mode for newer Claude models](/docs/providers/bedrock#data-retention-mode-for-newer-claude-models)), and invoke through an inference profile (`us.`, `eu.`, or `global.` prefix); direct model ID invocation is not supported.
 - **Vertex AI**: enable Anthropic data sharing for your project and accept the Fable 5 terms in Model Garden.
 - **Azure AI Foundry**: create a `claude-fable-5` deployment; the model's TPM quota meter starts at 0 on some subscriptions, so you may need a quota request first.
 

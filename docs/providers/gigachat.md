@@ -1,3 +1,9 @@
+---
+title: "GigaChat API with LiteLLM: Python SDK and Gateway"
+sidebar_label: "GigaChat"
+description: "Call Sber GigaChat models via LiteLLM with the gigachat/ prefix from the Python SDK or AI Gateway. Stream, call functions, get structured output and embed."
+---
+
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
@@ -45,6 +51,10 @@ os.environ['GIGACHAT_SCOPE'] = "GIGACHAT_API_PERS"  # or GIGACHAT_API_B2B for bu
 ```
 
 Get your credentials at: https://developers.sber.ru/studio/
+
+If the host also sets `GIGACHAT_ACCESS_TOKEN` then that token is used only for calls that have no credentials of their own. A call that has its own `api_key` (on the proxy deployment or passed to the SDK call) which is different from the host's `GIGACHAT_CREDENTIALS` and `GIGACHAT_API_KEY` (and different from `litellm.api_key` and `litellm.gigachat_key` in the SDK) or which has its own `gigachat_access_token` will get a token minted from those credentials for chat, embeddings and image uploads. A wrong credential on the call will result in GigaChat's 401 and will not fall back to the host token.
+
+On the proxy `gigachat_auth_url` is rejected in the request body unless the admin has opted in to allow client side credentials (`general_settings.allow_client_side_credentials: true` or `configurable_clientside_auth_params` on the deployment) the same opt-in `api_base` needs. A request that sets it must also send its own `api_key` or `gigachat_access_token`.
 
 ## Sample Usage
 

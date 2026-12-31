@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 310" width="1040" height="310" role="img" aria-labelledby="sub-title sub-desc">
+  <title id="sub-title">Multi-agent delegation chain using Okta token exchange</title>
+  <desc id="sub-desc">Chat app exchanges its token to Assistant, Assistant exchanges to Research Subagent, and Research Subagent calls LiteLLM. LiteLLM enforces the bound subagent's own permissions and records up to 5 token actor IDs as a comma-separated string in agent_actor_chain.</desc>
+  <defs>
+    <marker id="arrow-b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#2e55b9"/>
+    </marker>
+  </defs>
+
+  <rect width="1040" height="310" rx="10" fill="#fbfcfe" stroke="#dce5f0" stroke-width="1.3"/>
+
+  <!-- Box 1: Chat App -->
+  <rect x="32" y="44" width="192" height="122" rx="8" fill="#ffffff" stroke="#b9c9dc" stroke-width="1.4"/>
+  <text x="50" y="72" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#597189" letter-spacing="0.6">HOP 1</text>
+  <text x="50" y="100" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#18334b">Chat App</text>
+  <text x="50" y="126" font-family="Courier New, monospace" font-size="13" fill="#294fa7">0oa1chatapp</text>
+  <text x="50" y="148" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#597189">User signs in here</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="224" y1="105" x2="282" y2="105" stroke="#2e55b9" stroke-width="2" marker-end="url(#arrow-b)"/>
+  <text x="253" y="92" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="700" fill="#294fa7">Okta</text>
+  <text x="253" y="124" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#597189">exchange</text>
+
+  <!-- Box 2: Assistant -->
+  <rect x="290" y="44" width="196" height="122" rx="8" fill="#ffffff" stroke="#b9c9dc" stroke-width="1.4"/>
+  <text x="308" y="72" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#597189" letter-spacing="0.6">HOP 2</text>
+  <text x="308" y="100" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#18334b">Assistant</text>
+  <text x="308" y="126" font-family="Courier New, monospace" font-size="13" fill="#294fa7">0oa1assistant</text>
+  <text x="308" y="148" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#597189">Delegates task</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="486" y1="105" x2="544" y2="105" stroke="#2e55b9" stroke-width="2" marker-end="url(#arrow-b)"/>
+  <text x="515" y="92" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="700" fill="#294fa7">Okta</text>
+  <text x="515" y="124" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#597189">exchange</text>
+
+  <!-- Box 3: Subagent -->
+  <rect x="552" y="44" width="204" height="122" rx="8" fill="#eaf0ff" stroke="#4f73ce" stroke-width="1.8"/>
+  <text x="570" y="72" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#294fa7" letter-spacing="0.6">HOP 3 · BOUND ACTOR</text>
+  <text x="570" y="100" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#18334b">Research Subagent</text>
+  <text x="570" y="126" font-family="Courier New, monospace" font-size="13" fill="#294fa7">0oa1research</text>
+  <text x="570" y="148" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#18334b">Owns permissions</text>
+
+  <!-- Arrow 3 -> 4 -->
+  <line x1="756" y1="105" x2="812" y2="105" stroke="#2e55b9" stroke-width="2" marker-end="url(#arrow-b)"/>
+  <text x="784" y="92" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="700" fill="#294fa7">nested</text>
+  <text x="784" y="124" text-anchor="middle" font-family="Courier New, monospace" font-size="11.5" fill="#597189">act</text>
+
+  <!-- Box 4: LiteLLM -->
+  <rect x="820" y="44" width="188" height="122" rx="8" fill="#18334b" stroke="#18334b" stroke-width="1.4"/>
+  <text x="838" y="72" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#9fb9e8" letter-spacing="0.6">GATEWAY</text>
+  <text x="838" y="102" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#ffffff">LiteLLM</text>
+  <text x="838" y="128" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#d7e4f8">Checks subagent</text>
+  <text x="838" y="148" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#d7e4f8">&amp; caller grant</text>
+
+  <!-- Bottom Audit Strip -->
+  <rect x="32" y="198" width="976" height="80" rx="8" fill="#f4f7fb" stroke="#cbd8e8" stroke-width="1.3"/>
+  <text x="54" y="226" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#597189" letter-spacing="0.6">SPEND LOG AUDIT DATA FROM TOKEN (MAX 5 HOPS, COMMA-SEPARATED)</text>
+  <text x="54" y="256" font-family="Courier New, monospace" font-size="14" font-weight="700" fill="#18334b">agent_actor_chain: "0oa1research,0oa1assistant,0oa1chatapp"</text>
+  <text x="646" y="256" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#597189">+ verified_human_user_id</text>
+</svg>

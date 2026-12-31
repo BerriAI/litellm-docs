@@ -102,6 +102,8 @@ response = client.post("/azure/openai/v1/fine_tuning/jobs", json={
 # { "model": "gpt-4o-mini", "training_file": "file-2dbc75...", "validation_file": "file-2dbc75..." }
 ```
 
+Azure lists `gpt-4o-mini` as deprecated, so the only subscription that can still fine-tune it is one that has already deployed it ([Azure model retirement schedule](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule)).
+
 ## Request flow - any endpoint
 
 This applies to **any** OpenAI or Azure passthrough endpoint, not just fine-tuning. The same path/query/body scan runs on every request; the example below uses a fine-tuning job with a managed file ID in the body.

@@ -1,10 +1,10 @@
 # Security Best Practices
 
-Security is a top priority at LiteLLM. Use the following practices for production and enterprise deployments. For a control-by-control view against the OWASP Top 10 for LLM Applications 2026, including the limits of each control, see the [OWASP LLM Top 10 mapping](./security_owasp_llm_top10).
+Use this checklist to harden production and enterprise LiteLLM deployments. This page covers the security half of going live; for sizing, workers, Redis, database tuning, and migrations, work through [Production Best Practices](./prod) alongside it. For a control-by-control view against the OWASP Top 10 for LLM Applications 2026, including the limits of each control, see the [OWASP LLM Top 10 mapping](./security_owasp_llm_top10).
 
 ## 1. Monitor security emails and upgrade promptly
 
-Monitor the email address associated with your LiteLLM Enterprise account for CVE alerts and security updates. For large or major security updates, LiteLLM notifies Enterprise customers by email 7 days before public disclosure. Use this window to test and deploy the updated version, and reply with any upgrade issues.
+Monitor the email address associated with your LiteLLM Enterprise account for CVE alerts and security updates. For the most severe vulnerabilities, LiteLLM sometimes releases embargoed fixes in its [private container registry](../enterprise/private_registry.md) before public disclosure. If you have access, use that time to test and deploy the updated version, and reply with any upgrade issues.
 
 Make sure these emails reach both your security and platform teams.
 
@@ -65,7 +65,7 @@ Enable [SCIM](../tutorials/scim_litellm) to automatically provision and deprovis
 
 ## 5. Restrict network access
 
-Run the LiteLLM Gateway on a private network when possible and expose only the routes clients need. Review [public route settings](./public_routes) before deployment.
+Do not expose the LiteLLM Gateway to the public internet. Deploy it on a private network (VPC or VNet) behind an internal load balancer, private ingress, or VPN so only your applications, CI runners, and authorized operators can reach it, and keep PostgreSQL and Redis on private subnets with no public endpoints. If external clients must reach the gateway, front it with a reverse proxy or API gateway that enforces IP allowlists or mTLS, restrict exposed routes at the ingress or with [public route settings](./public_routes), and keep the Admin UI and management endpoints off the public edge. See [Cloud Deployments](./deploy/cloud/overview) for private-network reference architectures.
 
 Use TLS for client-to-gateway and gateway-to-provider traffic. Keep certificate verification enabled; if your organization uses a private CA, configure a [custom CA bundle](../guides/security_settings).
 
@@ -73,7 +73,7 @@ Use TLS for client-to-gateway and gateway-to-provider traffic. Keep certificate 
 
 Store provider credentials, the master key, and the salt key in your platform's secret store or a supported [secret manager](../secret_managers/overview). Do not commit secrets to `config.yaml` or source control. Follow the [master key rotation guide](./master_key_rotations), and do not rotate `LITELLM_SALT_KEY` after credentials have been stored.
 
-Enable [audit logs](./multiple_admins) and review administrative changes such as key creation, key deletion, role changes, and team updates.
+Enable [audit logs](./audit_logs) and review administrative changes such as key creation, key deletion, role changes, and team updates.
 
 ## 7. Avoid disclosing internals through error responses and headers
 
@@ -103,15 +103,14 @@ Without one of these configured, a deployment behind TLS termination gets cookie
 
 ## 9. Disable API documentation in production
 
-By default the proxy serves Swagger UI at `/`, ReDoc at `/redoc`, and the raw OpenAPI schema at `/openapi.json` without authentication. Security scanners flag this as a reconnaissance surface because it lists every route and request schema. Disable all three in production:
+By default the proxy serves the Scalar API reference at `/` and the raw OpenAPI schema at `/openapi.json` without authentication. Disable both in production if you do not want to expose the route list and schemas:
 
 ```env
 NO_DOCS="True"
-NO_REDOC="True"
 NO_OPENAPI="True"
 ```
 
-Each variable controls a separate surface, so setting only `NO_DOCS` still leaves `/redoc` and `/openapi.json` readable; set all three and restart the proxy. `/redoc` and `/openapi.json` then return 404 and `/` returns only the plain `"LiteLLM: RUNNING"` status string, while inference and management routes are unaffected. See [Restrict all API documentation](./configs#restrict-all-api-documentation-for-productionair-gapped-deployments) for the per-surface variables and for moving the docs to a different path instead of disabling them.
+Setting only `NO_DOCS` leaves `/openapi.json` readable. Set both variables and restart the proxy. Then `/openapi.json` returns 404 and `/` returns the `"LiteLLM: RUNNING"` status string. Inference and management routes are unaffected. See [Restrict all API documentation](./configs#restrict-all-api-documentation-for-productionair-gapped-deployments).
 
 ## 10. Restrict file uploads
 
@@ -121,7 +120,7 @@ Set `allowed_file_extensions` under `general_settings` to the extensions your wo
 
 ```yaml
 general_settings:
-  master_key: sk-1234
+  master_key: os.environ/LITELLM_MASTER_KEY
   allowed_file_extensions: [".jsonl", ".pdf", ".txt"]
   max_file_size_mb: 50
   max_batch_file_size_mb: 200

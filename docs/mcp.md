@@ -1,6 +1,11 @@
+---
+keywords: [mcp gateway, model context protocol gateway]
+---
+
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import Image from '@theme/IdealImage';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # MCP Overview
 
@@ -11,6 +16,23 @@ LiteLLM Proxy provides an MCP Gateway that allows you to use a fixed endpoint fo
   style={{width: '100%', display: 'block', margin: '2rem auto'}}
 />
 <p style={{textAlign: 'left', color: '#666'}}>LiteLLM MCP Architecture: Use MCP tools with all LiteLLM supported models</p>
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'MCP Gateway Source',
+      path: 'litellm/proxy/mcp_server',
+      description: 'Inspect the MCP server manager, tool routing, OAuth discovery, and transport handlers.',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/proxy/mcp_server',
+    },
+    {
+      title: 'Built-In MCP Registry',
+      path: 'litellm/proxy/mcp_registry.json',
+      description: 'Browse preconfigured MCP server definitions and metadata shipped with the proxy.',
+      href: 'https://github.com/BerriAI/litellm/blob/main/litellm/proxy/mcp_registry.json',
+    },
+  ]}
+/>
 
 ## Overview
 | Feature | Description |
@@ -82,6 +104,8 @@ LiteLLM supports the following MCP transports:
 
 <Image 
   img={require('../img/add_mcp.png')}
+  dark={require('../img/add_mcp_dark.png')}
+  alt="Add New MCP Server form with a Streamable HTTP server"
   style={{width: '80%', display: 'block', margin: '0'}}
 />
 
@@ -108,10 +132,22 @@ This video walks through adding and using an SSE MCP server on LiteLLM UI and us
 
 ### Add STDIO MCP Server
 
+:::warning stdio is off by default
+
+stdio MCP servers are disabled unless the proxy is started with `LITELLM_ENABLE_MCP_STDIO=true` in its environment. While it is off, the stdio transport is greyed out in the UI, creating or updating a stdio server returns an error, and existing stdio servers stay listed but never start: their tools are left out of tool listings, direct tool calls return `403`, and their health check reports them as unhealthy
+
+The flag is read from the proxy's process environment only. Setting it under `environment_variables` in config.yaml or in the database has no effect
+
+:::
+
+**Upgrading with existing stdio servers?** Add `LITELLM_ENABLE_MCP_STDIO=true` to the proxy's environment and restart it. Until you do, the proxy logs a warning naming each stdio server it will not start
+
 For stdio MCP servers, select "Standard Input/Output (stdio)" as the transport type and provide the stdio configuration in JSON format:
 
 <Image 
   img={require('../img/add_stdio_mcp.png')}
+  dark={require('../img/add_stdio_mcp_dark.png')}
+  alt="Stdio configuration for an MCP server"
   style={{width: '80%', display: 'block', margin: '0'}}
 />
 
@@ -126,6 +162,8 @@ LiteLLM attempts [OAuth 2.0 Authorization Server Discovery](https://datatracker.
 
 <Image 
   img={require('../img/mcp_oauth.png')}
+  dark={require('../img/mcp_oauth_dark.png')}
+  alt="OAuth authentication settings for an MCP server"
   style={{width: '80%', display: 'block', margin: '0'}}
 />
 
@@ -140,12 +178,14 @@ For MCP servers hosted on [AWS Bedrock AgentCore](https://docs.aws.amazon.com/be
 
 <Image
   img={require('../img/mcp_aws_sigv4_ui.png')}
+  dark={require('../img/mcp_aws_sigv4_ui_dark.png')}
+  alt="AWS SigV4 authentication settings for an MCP server"
   style={{width: '80%', display: 'block', margin: '0'}}
 />
 
 Fill in your AWS region, service name (defaults to `bedrock-agentcore`), and optionally your AWS access key and secret. If credentials are omitted, LiteLLM falls back to the boto3 credential chain (IAM roles, environment variables, etc.).
 
-[**See full SigV4 setup guide**](./mcp_aws_sigv4.md)
+[SigV4 setup and troubleshooting](./mcp_aws_sigv4.md) · [Add GPU-backed tools to the LiteLLM MCP Gateway](./mcp_aws_sigv4.md#gpu-backed-tools)
 
 <br/>
 
@@ -155,6 +195,8 @@ Sometimes your MCP server needs specific headers on every request. Maybe it's an
 
 <Image 
   img={require('../img/static_headers.png')}
+  dark={require('../img/static_headers_dark.png')}
+  alt="Static headers in the MCP server permission settings"
   style={{width: '80%', display: 'block', margin: '0'}}
 />
 
@@ -205,6 +247,7 @@ mcp_servers:
     url: "https://actions.zapier.com/mcp/sk-akxxxxx/sse"
   
   # Standard Input/Output (stdio) Server - CircleCI Example
+  # Requires LITELLM_ENABLE_MCP_STDIO=true in the proxy's environment
   circleci_mcp:
     transport: "stdio"
     command: "npx"
@@ -349,6 +392,43 @@ curl -s http://localhost:4000/v1/mcp/server \
 `server_id` must be a non-empty string. Config entries cannot reuse an id or another entry's name or alias. Clashes with a database-backed server only log a warning: if the id matches, the database server wins and the config one is unreachable, and if it matches that server's name or alias, permissions naming it reach the config server instead.
 
 If `LITELLM_USE_SHORT_MCP_TOOL_PREFIX` is enabled, changing the id also changes the server's tool prefix. Servers added through the UI or `/v1/mcp/server` already have stable ids.
+
+### Forwarding client `_meta`
+
+<SinceVersion v="1.114.0" />
+
+By default, LiteLLM does not forward client-supplied `params._meta` fields to upstream MCP servers. Set `forward_client_meta: true` on a server in `config.yaml` (or via `/v1/mcp/server`) to forward client `_meta` keys on `tools/call` requests:
+
+```yaml
+mcp_servers:
+  internal_docs:
+    url: "https://docs.internal.example/mcp"
+    transport: "http"
+    forward_client_meta: true
+```
+
+LiteLLM always strips `progressToken`, W3C tracing headers (`traceparent`, `tracestate`, `baggage`), and keys starting with `io.modelcontextprotocol/` so the proxy's own envelope is never overwritten. A `_meta` object that is not JSON-serializable or exceeds 16 KiB is dropped whole.
+
+### Skipping Tool Output Validation
+
+<SinceVersion v="1.110.0" />
+
+When a tool declares an `outputSchema`, the MCP client library checks each result against it. To find the schema, the client needs the server's tool list. A caller that does not send an `Mcp-Session-Id` header gets a fresh upstream session for every call, so the client has nothing cached and downloads the full `tools/list` before every `tools/call`. For a server with hundreds of tools this can be hundreds of kilobytes per call.
+
+Set `skip_tool_output_validation` in the server's `mcp_info` to skip the check and the extra list request:
+
+```yaml
+mcp_servers:
+  internal_docs:
+    url: "https://docs.internal.example/mcp"
+    transport: "http"
+    mcp_info:
+      skip_tool_output_validation: true
+```
+
+The value must be a boolean and defaults to `false`. The same key works in `mcp_info` on `POST /v1/mcp/server` and `PUT /v1/mcp/server`.
+
+With the setting on, LiteLLM returns the upstream's result as is, even if its structured content does not match the declared `outputSchema`. Callers that need that guarantee should leave it off. Servers pinned to `protocol_version: "2026-07-28"` ignore the setting, because that revision lists tools before every call anyway.
 
 ### MCP Walkthroughs
 
@@ -743,7 +823,7 @@ config = {
             "url": "http://localhost:4000/github_mcp/mcp",
             "headers": {
                 "x-litellm-api-key": "Bearer sk-<your-litellm-api-key>",
-                "x-litellm-end-user-id": "customer_123",  # 👈 CUSTOMER ID
+                "x-litellm-end-user-id": "customer_123",  # CUSTOMER ID
                 "Authorization": "Bearer gho_token"
             }
         }
@@ -783,7 +863,7 @@ asyncio.run(main())
 - Customer budgets are applied
 - All tool calls are tracked under `customer_123`
 
-[Learn more about customer management →](./proxy/customers)
+[Legacy customer object permissions](./proxy/legacy_end_users.md#setting-customer-object-permissions). For customer spend and budgets from v1.111, use [Customer Management](./proxy/customers.md).
 
 ## Calling the Proxy's /v1/responses Endpoint
 
@@ -1096,14 +1176,16 @@ This video demonstrates how you can onboard an MCP server to LiteLLM Proxy, use 
 LiteLLM Python SDK acts as a MCP bridge to use MCP tools with all LiteLLM supported models. LiteLLM offers the following features for using MCP
 
 - **List** Available MCP Tools: OpenAI clients can view all available MCP tools
-  - `litellm.experimental_mcp_client.load_mcp_tools` to list all available MCP tools
+  - `litellm.mcp_client.load_mcp_tools` to list all available MCP tools
 - **Call** MCP Tools: OpenAI clients can call MCP tools
-  - `litellm.experimental_mcp_client.call_openai_tool` to call an OpenAI tool on an MCP server
+  - `litellm.mcp_client.call_openai_tool` to call an OpenAI tool on an MCP server
+
+`litellm.experimental_mcp_client` is a deprecated alias of `litellm.mcp_client`. It still works and emits a `DeprecationWarning` on import, so update imports to the new name.
 
 
 ### 1. List Available MCP Tools
 
-In this example we'll use `litellm.experimental_mcp_client.load_mcp_tools` to list all available MCP tools on any MCP server. This method can be used in two ways:
+In this example we'll use `litellm.mcp_client.load_mcp_tools` to list all available MCP tools on any MCP server. This method can be used in two ways:
 
 - `format="mcp"` - (default) Return MCP tools 
   - Returns: `mcp.types.Tool`
@@ -1119,7 +1201,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 import os
 import litellm
-from litellm import experimental_mcp_client
+from litellm import mcp_client
 
 
 server_params = StdioServerParameters(
@@ -1134,7 +1216,7 @@ async with stdio_client(server_params) as (read, write):
         await session.initialize()
 
         # Get tools
-        tools = await experimental_mcp_client.load_mcp_tools(session=session, format="openai")
+        tools = await mcp_client.load_mcp_tools(session=session, format="openai")
         print("MCP TOOLS: ", tools)
 
         messages = [{"role": "user", "content": "what's (3 + 5)"}]
@@ -1159,7 +1241,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 import os
 from openai import OpenAI
-from litellm import experimental_mcp_client
+from litellm import mcp_client
 
 server_params = StdioServerParameters(
     command="python3",
@@ -1173,7 +1255,7 @@ async with stdio_client(server_params) as (read, write):
         await session.initialize()
 
         # Get tools using litellm mcp client
-        tools = await experimental_mcp_client.load_mcp_tools(session=session, format="openai")
+        tools = await mcp_client.load_mcp_tools(session=session, format="openai")
         print("MCP TOOLS: ", tools)
 
         # Use OpenAI SDK pointed to LiteLLM proxy
@@ -1197,12 +1279,12 @@ async with stdio_client(server_params) as (read, write):
 ### 2. List and Call MCP Tools
 
 In this example we'll use 
-- `litellm.experimental_mcp_client.load_mcp_tools` to list all available MCP tools on any MCP server
-- `litellm.experimental_mcp_client.call_openai_tool` to call an OpenAI tool on an MCP server
+- `litellm.mcp_client.load_mcp_tools` to list all available MCP tools on any MCP server
+- `litellm.mcp_client.call_openai_tool` to call an OpenAI tool on an MCP server
 
-The first llm response returns a list of OpenAI tools. We take the first tool call from the LLM response and pass it to `litellm.experimental_mcp_client.call_openai_tool` to call the tool on the MCP server.
+The first llm response returns a list of OpenAI tools. We take the first tool call from the LLM response and pass it to `litellm.mcp_client.call_openai_tool` to call the tool on the MCP server.
 
-#### How `litellm.experimental_mcp_client.call_openai_tool` works
+#### How `litellm.mcp_client.call_openai_tool` works
 
 - Accepts an OpenAI Tool Call from the LLM response
 - Converts the OpenAI Tool Call to an MCP Tool
@@ -1218,7 +1300,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 import os
 import litellm
-from litellm import experimental_mcp_client
+from litellm import mcp_client
 
 
 server_params = StdioServerParameters(
@@ -1233,7 +1315,7 @@ async with stdio_client(server_params) as (read, write):
         await session.initialize()
 
         # Get tools
-        tools = await experimental_mcp_client.load_mcp_tools(session=session, format="openai")
+        tools = await mcp_client.load_mcp_tools(session=session, format="openai")
         print("MCP TOOLS: ", tools)
 
         messages = [{"role": "user", "content": "what's (3 + 5)"}]
@@ -1247,7 +1329,7 @@ async with stdio_client(server_params) as (read, write):
 
         openai_tool = llm_response["choices"][0]["message"]["tool_calls"][0]
         # Call the tool using MCP client
-        call_result = await experimental_mcp_client.call_openai_tool(
+        call_result = await mcp_client.call_openai_tool(
             session=session,
             openai_tool=openai_tool,
         )
@@ -1285,7 +1367,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 import os
 from openai import OpenAI
-from litellm import experimental_mcp_client
+from litellm import mcp_client
 
 server_params = StdioServerParameters(
     command="python3",
@@ -1299,7 +1381,7 @@ async with stdio_client(server_params) as (read, write):
         await session.initialize()
 
         # Get tools using litellm mcp client
-        tools = await experimental_mcp_client.load_mcp_tools(session=session, format="openai")
+        tools = await mcp_client.load_mcp_tools(session=session, format="openai")
         print("MCP TOOLS: ", tools)
 
         # Use OpenAI SDK pointed to LiteLLM proxy
@@ -1320,7 +1402,7 @@ async with stdio_client(server_params) as (read, write):
         tool_call = llm_response.choices[0].message.tool_calls[0]
         
         # Call the tool using MCP client
-        call_result = await experimental_mcp_client.call_openai_tool(
+        call_result = await mcp_client.call_openai_tool(
             session=session,
             openai_tool=tool_call.model_dump(),
         )

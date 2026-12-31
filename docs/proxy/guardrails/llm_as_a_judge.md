@@ -1,3 +1,8 @@
+---
+title: "LLM-as-a-Judge Guardrails on LiteLLM AI Gateway"
+sidebar_label: "LLM-as-a-Judge"
+description: "Score each request or response 0-100 against weighted criteria with a judge model on the LiteLLM AI Gateway, and block or log calls below a threshold."
+---
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -113,6 +118,8 @@ A response that meets the threshold is returned unchanged. With `on_failure: log
 The guardrail can be created entirely from the dashboard: Guardrails, Add New Guardrail, provider "LiteLLM LLM as a Judge". The judge model dropdown is populated from your proxy's model list, and the criteria, threshold, and failure action map to the config fields above. Guardrails created this way are stored in the database and load on startup with no config file entry.
 
 <Image img={require('../../../img/llm_judge_ui_dropdown.png')} />
+
+To change a saved guardrail you open it from the Guardrails page, go to the Settings tab and click Edit Settings. The form will show the saved Judge Model, Minimum Score to Pass, On Failure action and Evaluation Criteria and of course saving only sends the fields that you've changed.
 
 A blocked response as seen from the Playground; the judge's rejection terminates the stream:
 

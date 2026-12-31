@@ -1,8 +1,13 @@
+---
+title: "Guardrail Policies for Teams, Keys and Models"
+sidebar_label: "Guardrail Policies"
+description: "Group guardrails into policies on the LiteLLM AI Gateway and attach them globally, by model, or by team or key (Enterprise), with inheritance and defaults."
+---
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# [Beta] Guardrail Policies
+# Guardrail Policies
 
 Use policies to group guardrails and control which ones run for specific teams, keys, or models.
 
@@ -207,7 +212,7 @@ policies:
       add:
         - strict_content_filter
     condition:
-      model: "gpt-5.6.*"  # regex - matches {{openai_small}}, {{openai_large}}
+      model: "({{openai_small}}|{{openai_large}})"  # regex - matches {{openai_small}} or {{openai_large}}
 
   bedrock-compliance:
     guardrails:
@@ -307,16 +312,16 @@ Response:
 
 ## Policy Execution Order
 
-When several policies match one request, LiteLLM runs them from the broadest attachment to the narrowest: `scope: "*"` first, then `teams`, then `keys`, then `tags`, then `models`. An attachment that combines several of these is ranked by its narrowest one and after the single-constraint attachments in that tier (`models: [gpt-4o]` before `teams: [finance], models: [gpt-4o]`). Attachments that still tie keep their `config.yaml` order, followed by attachments created through the API or UI, newest first. Policies passed in the request body (`"policies": [...]`) run after every attachment match, in the order given. Across tiers, the order does not depend on how attachments are listed in `config.yaml` or on which proxy worker handles the request.
+When several policies match one request, LiteLLM runs them from the broadest attachment to the narrowest: `scope: "*"` first, then `teams`, then `keys`, then `tags`, then `models`. An attachment that combines several of these is ranked by its narrowest one and after the single-constraint attachments in that tier (`models: [{{openai_large}}]` before `teams: [finance], models: [{{openai_large}}]`). Attachments that still tie keep their `config.yaml` order, followed by attachments created through the API or UI, newest first. Policies passed in the request body (`"policies": [...]`) run after every attachment match, in the order given. Across tiers, the order does not depend on how attachments are listed in `config.yaml` or on which proxy worker handles the request.
 
-This is the order pipelines execute in, so a global blocking policy always rejects a request before a model-scoped one gets to run. It is also the order of `x-litellm-applied-policies` and of `matched_policies` in `/policies/resolve` and the Policy Simulator. When the same policy is attached at more than one matching scope, it runs once, ranked by whichever of its attachments sorts first, and `matched_via` reports that attachment (`scope:*` rather than `model:gpt-4o` when neither has a `priority`).
+This is the order pipelines execute in, so a global blocking policy always rejects a request before a model-scoped one gets to run. It is also the order of `x-litellm-applied-policies` and of `matched_policies` in `/policies/resolve` and the Policy Simulator. When the same policy is attached at more than one matching scope, it runs once, ranked by whichever of its attachments sorts first, and `matched_via` reports that attachment (`scope:*` rather than `model:{{openai_large}}` when neither has a `priority`).
 
 To override the tier order, set an optional integer `priority` on an attachment. Attachments with a `priority` run before every attachment without one, lowest value first, and fall back to the tier order above when two share the same value. Attachments without a `priority` behave exactly as before, so existing configs do not change. Here `model-policy` runs before `tag-policy` even though `tags` is the broader tier:
 
 ```yaml showLineNumbers title="config.yaml"
 policy_attachments:
   - policy: model-policy
-    models: [gpt-4o]
+    models: [{{openai_large}}]
     priority: 1
   - policy: tag-policy
     tags: [production]
@@ -328,14 +333,14 @@ The same field is accepted by `POST /policies/attachments`, returned from `GET /
 ```yaml showLineNumbers title="config.yaml"
 policy_attachments:
   - policy: model-policy
-    models: [gpt-4o]
+    models: [{{openai_large}}]
   - policy: team-policy
     teams: [finance]
   - policy: global-policy
     scope: "*"
 ```
 
-A `gpt-4o` request from a `finance` key runs `global-policy`, then `team-policy`, then `model-policy`, and returns `x-litellm-applied-policies: global-policy,team-policy,model-policy`.
+A `{{openai_large}}` request from a `finance` key runs `global-policy`, then `team-policy`, then `model-policy`, and returns `x-litellm-applied-policies: global-policy,team-policy,model-policy`.
 
 ## Default (Fallback) Attachments
 
@@ -351,6 +356,8 @@ policy_attachments:
 ```
 
 A request carrying the `strict-opt-in` tag runs only `strict-guardrail`. A request without it runs only `standard-guardrail`, and its `matched_via` in `/policies/resolve` and the Policy Simulator is prefixed with `default:` (for example `default:scope:*`). A default attachment still honors `teams`, `keys`, `models` and `tags`, so `teams: [finance], default: true` applies only to finance requests that matched nothing else. Attachments without `default` behave exactly as before.
+
+A default steps aside only for an override that runs on the same hook. When both policies are [pipeline](./policy_flow_builder.md) policies whose guardrails run only on their pipeline's `mode`, a default on `pre_call` stays on for a request that matched a non-default `post_call` pipeline, so a team that adds its own output check keeps the default input check. A policy without a pipeline counts as running on every hook, so it switches off every default in its scope. To keep skipping every default, attach a policy without a pipeline to the override's scope too. <SinceVersion v="1.117.0" />
 
 The same field is accepted by `POST /policies/attachments`, returned from `GET /policies/attachments/list`, and exposed as a Default switch in the Admin UI create-attachment form plus a Default column in the Attachments tab.
 

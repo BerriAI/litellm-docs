@@ -47,13 +47,13 @@ model_list:
       api_key: fake-key
       api_base: https://exampleopenaiendpoint-production.up.railway.app/
     model_info:
-      access_groups: ["beta-models"] # 👈 Model Access Group
+      access_groups: ["beta-models"] # Model Access Group
   - model_name: fireworks-llama-v3-70b-instruct
     litellm_params:
       model: fireworks_ai/accounts/fireworks/models/llama-v3-70b-instruct
       api_key: "os.environ/FIREWORKS"
     model_info:
-      access_groups: ["beta-models"] # 👈 Model Access Group
+      access_groups: ["beta-models"] # Model Access Group
 ```
 
 <Tabs>
@@ -66,7 +66,7 @@ model_list:
 curl --location 'http://localhost:4000/key/generate' \
 -H 'Authorization: Bearer <your-master-key>' \
 -H 'Content-Type: application/json' \
--d '{"models": ["beta-models"], # 👈 Model Access Group
+-d '{"models": ["beta-models"], # Model Access Group
 			"max_budget": 0,}'
 ```
 
@@ -184,7 +184,7 @@ curl -i http://localhost:4000/v1/chat/completions \
 </Tabs>
 
 
-### ✨ Control Access on Wildcard Models
+### Control Access on Wildcard Models
 
 Control access to all models with a specific prefix (e.g. `openai/*`). 
 
@@ -255,6 +255,10 @@ curl -i http://localhost:4000/v1/chat/completions \
 
 </TabItem>
 </Tabs>
+
+### Team admins and access groups
+
+A team admin can add a team model to an access group through `model_info.access_groups` only when no model outside their team is in that group. Their team's own groups and new group names work. Adding a group that a proxy-wide model or another team's model is already in returns HTTP 403 with `param: "access_groups"`, and a proxy admin has to add the model to that group instead. For a team admin, `access_groups` must be a list of group names. Keeping or removing a model's existing groups is always allowed.
 
 ## Managing Access Groups via API
 
@@ -418,7 +422,7 @@ A group can also carry one shared budget that every key granted the group draws 
 
 ### API Reference - Access Group Management
 
-For complete API documentation including all endpoints, parameters, and response schemas, see the [Access Group Management API Reference](https://docs.litellm.ai/api-reference/#/model%20management/create_model_group_access_group_new_post).
+For complete API documentation including all endpoints, parameters, and response schemas, see the [Access Group Management API Reference](https://docs.litellm.ai/api-reference/#tag/model~20management/create_model_group_access_group_new_post).
 
 ## Managing Access Groups via UI
 

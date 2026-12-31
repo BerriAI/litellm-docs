@@ -47,7 +47,10 @@ completion = completion(
 )
 
 for chunk in completion:
-  print(chunk.choices[0].delta)
+  if chunk.choices:
+    print(chunk.choices[0].delta)
+  else:
+    print(chunk.usage)
 
 ```
 
@@ -96,3 +99,41 @@ curl -X POST http://localhost:4000/v1/chat/completions \
 ```
 
 Will automatically receive usage information in the response, without needing to explicitly include `stream_options`.
+
+### Proxy: Streaming Usage for Mistral SDK Clients
+
+Mistral's API reports usage on every stream, so apps built on Mistral's SDKs, such as Mistral Vibe, never send `stream_options` and fail when a stream has no usage. The proxy recognizes these clients by a `User-Agent` that starts with `mistral-client-`. When such a client streams from `/v1/chat/completions` without `stream_options` and `always_include_stream_usage` is not set, the proxy sends the stream in Mistral's shape: `usage` is on the chunk that carries the `finish_reason`, and every chunk has a choice. <SinceVersion v="1.118.0" />
+
+A request that sends `stream_options`, or a proxy that sets `always_include_stream_usage` to `true` or `false`, gets the same stream as any other client. The request sent to the provider does not change.
+
+### Proxy: Include Cost in Streaming Usage
+
+Streams on `/v1/chat/completions` and `/v1/responses` carry `cost` inside the final `usage` object. Streams on `/v1/messages` and the Anthropic and OpenAI pass-through routes do not, unless one of the two switches below is on. Both add `cost` to the usage-carrying stream event (`message_delta` on `/v1/messages`), and the number is the same spend LiteLLM writes to `LiteLLM_SpendLogs`.
+
+#### Configuration
+
+The global switch applies to every stream the proxy serves:
+
+```yaml
+litellm_settings:
+  include_cost_in_streaming_usage: true
+```
+
+The per-request switch is the `x-litellm-include-cost-in-streaming-usage: true` header. It opts in only the request that carries it, so the rest of your traffic keeps the lighter streaming path the proxy uses when nothing inspects each chunk. Only the value `true` counts. <SinceVersion v="1.110.0" />
+
+#### Example
+
+```bash
+curl -N http://localhost:4000/v1/messages \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "x-litellm-include-cost-in-streaming-usage: true" \
+  -H "content-type: application/json" \
+  -d '{"model": "claude-haiku-4-5", "max_tokens": 16, "stream": true, "messages": [{"role": "user", "content": "hi"}]}'
+```
+
+```text
+event: message_delta
+data: {"type": "message_delta", "delta": {"stop_reason": "max_tokens", ...}, "usage": {"input_tokens": 8, "output_tokens": 16, "cost": 8.8e-05}}
+```
+
+Any key that can call the proxy can send the header, and there is no key or team setting that refuses it. Leave the global switch off when only some requests should pay the per-chunk cost.

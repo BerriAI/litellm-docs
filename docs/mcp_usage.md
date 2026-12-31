@@ -1,3 +1,7 @@
+---
+keywords: [mcp tool calls, use mcp tools, call mcp tools]
+---
+
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -6,6 +10,25 @@ import Image from '@theme/IdealImage';
 # Using your MCP
 
 This document covers how to use LiteLLM as an MCP Gateway. You can see how to use it with Responses API, Cursor IDE, and OpenAI SDK. For choosing between endpoints, transports, and auth patterns, see the [MCP Configuration Reference](./mcp_config_reference)
+
+### Connect once with `/mcp`
+
+You don't need one client entry per MCP server. Point any MCP client at `/mcp` with a LiteLLM key and it gets the tools from every server that key can access, each tool name prefixed with its server name (for example `github_mcp-search_issues`). If your client connects to one server and needs the original names, see [Remove the server name from tool names](./mcp_config_reference#remove-the-server-name-from-tool-names).
+
+```json title="One entry for every MCP server the key can access" showLineNumbers
+{
+  "mcpServers": {
+    "LiteLLM": {
+      "url": "http://localhost:4000/mcp",
+      "headers": {
+        "x-litellm-api-key": "Bearer sk-<your-litellm-api-key>"
+      }
+    }
+  }
+}
+```
+
+Which servers and tools the key sees is decided on the proxy by the key's, team's and organization's MCP permissions (see [MCP Permission Management](./mcp_control)). When you grant the key another server, or add a server to an access group the key already has, the client picks it up on its next tool listing with no client config change. A per-server URL such as `/github_mcp/mcp` or the `x-mcp-servers` header only narrows that set and never grants access the key doesn't already have.
 
 ### Use on LiteLLM UI 
 
@@ -209,3 +232,15 @@ If tool calls are missing from the response or fail, see [Responses and Chat Com
 #### Auto-execution for require_approval: "never"
 
 Setting require_approval: "never" triggers automatic tool execution, returning the final response in a single API call without additional user interaction.
+
+On `/v1/messages`, LiteLLM runs only the calls to its own MCP tools <SinceVersion v="1.118.0" />. When the model also calls a tool that belongs to the client in the same turn, such as Claude Code's `Read` or `Bash`, LiteLLM returns the turn to the client with that `tool_use` block, and adds the MCP calls it already ran as `mcp_tool_use` and `mcp_tool_result` blocks with ids that start with `litellm_mcp_`:
+
+```json
+[
+  {"type": "mcp_tool_use", "id": "litellm_mcp_0_toolu_add", "name": "add", "server_name": "math", "input": {"a": 2, "b": 3}},
+  {"type": "mcp_tool_result", "tool_use_id": "litellm_mcp_0_toolu_add", "is_error": false, "content": [{"type": "text", "text": "5"}]}
+]
+```
+
+Send these blocks back unchanged in the conversation history. LiteLLM turns them back into ordinary tool calls and results before the model sees them, so the model knows what already ran. A LiteLLM version older than this one, or Anthropic called directly, rejects a history that holds these blocks, so start a new conversation after a rollback.
+
