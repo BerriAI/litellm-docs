@@ -686,5 +686,6 @@ The response follows OpenAI's video generation format with the following structu
 | Vertex AI   |   [Usage](providers/vertex_ai/videos) |
 | RunwayML    |   [Usage](providers/runwayml/videos) |
 | QwenCloud / Qianwen AI Platform / DashScope | [Usage](providers/qwencloud#video-generation) |
+| Kling       |   [Usage](providers/kling) |
 | MiniMax     |   [Usage](providers/minimax#minimax---video-generation) |
 | Volcengine  |   [Usage](providers/volcano#video-generation) |
