@@ -6,6 +6,8 @@ description: "Use Kling 4.5 Preview with your own API key in the LiteLLM SDK or 
 
 # Kling
 
+<SinceVersion v="1.118.0" />
+
 Use `kling/kling-4.5-preview` with a [Kling developer API key](https://kling.ai/document-api/api/get-started/authentication). Set `KLING_AI_API_KEY` in the environment of the process that calls Kling. The SDK also accepts `api_key` on each call. The default API base is `https://api-singapore.klingai.com`.
 
 This page covers the [direct Kling integration](https://github.com/BerriAI/litellm/pull/62744). Check that your LiteLLM version includes it. Models under `fal_ai/`, `replicate/` and `runwayml/` still use those providers' credentials.
