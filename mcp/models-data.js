@@ -112,7 +112,7 @@ const DISPLAY_NAMES = dict(Object.entries({
   'text-completion-openai': 'Text Completion OpenAI', tinyfish: 'TinyFish', together_ai: 'Together AI',
   topaz: 'Topaz', transcribe: 'Transcribe', triton: 'Triton', typesafe: 'TypeSafe', v0: 'V0', valkey: 'Valkey',
   venice: 'Venice.ai', vercel_ai_gateway: 'Vercel AI Gateway', vertex_ai: 'Google - Vertex AI', vllm: 'VLLM',
-  volcengine: 'Volcengine', voyage: 'VoyageAI by MongoDB', wally: 'Wally', wandb: 'WandB Inference',
+  volcengine: 'Volcengine', vora: 'Vora Compute', voyage: 'VoyageAI by MongoDB', wally: 'Wally', wandb: 'WandB Inference',
   watsonx: 'IBM - Watsonx.ai', watsonx_text: 'Watsonx Text', webiq: 'Microsoft Web IQ', xai: 'xAI',
   xiaomi_mimo: 'Xiaomi Mimo', xinference: 'Xinference', you_com: 'You.com', zai: 'Z.AI (Zhipu AI)',
   zerogpu: 'ZeroGPU',
