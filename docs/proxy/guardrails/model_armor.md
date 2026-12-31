@@ -124,7 +124,7 @@ curl -i http://localhost:4000/v1/chat/completions \
 
 ## Tool Outputs
 
-<SinceVersion v="1.116.0" />
+<SinceVersion v="1.118.0" />
 
 :::warning Existing guardrails start scanning tool outputs
 After the upgrade an existing Model Armor guardrail will also scan tool outputs (no config change required). A tool output can match your template (e.g. a file full of instructions which looks like a prompt injection). That request and all subsequent requests in the conversation will then get a 400. To keep the text of tool outputs from being scanned, simply set `skip_tool_message_in_guardrail: true` on the guardrail prior to the upgrade.

@@ -61,7 +61,7 @@ curl -i http://localhost:4000/v1/chat/completions \
 
 ## Tool Outputs
 
-<SinceVersion v="1.116.0" />
+<SinceVersion v="1.118.0" />
 
 :::warning Existing guardrails start validating tool outputs
 After the upgrade an existing Guardrails AI guardrail will also validate tool outputs (no config change required). A tool output can fail your guard (e.g. a file that contains a secret that your guard doesn't permit). That request and all subsequent requests in the conversation will then receive a 400. To keep tool outputs from being validated, set `skip_tool_message_in_guardrail: true` on the guardrail prior to the upgrade.

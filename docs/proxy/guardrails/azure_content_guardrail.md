@@ -150,7 +150,7 @@ curl -i http://localhost:4000/v1/chat/completions \
 
 ## Tool Outputs
 
-<SinceVersion v="1.116.0" />
+<SinceVersion v="1.118.0" />
 
 :::warning Existing guardrails start screening tool outputs
 After the upgrade an existing Prompt Shield or Text Moderation guardrail will also screen tool outputs with no config change required. A tool output full of instructions (e.g. a file containing a system prompt) can be flagged as an attack, and that request plus all subsequent requests in the conversation will then get a 400. To ensure tool outputs are not screened, set `skip_tool_message_in_guardrail: true` on the guardrail prior to the upgrade.
