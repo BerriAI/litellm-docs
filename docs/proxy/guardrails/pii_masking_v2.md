@@ -314,6 +314,7 @@ Each proxy worker sends a Presidio guardrail's analyzer and anonymizer calls at 
 
 - Calls wait at Presidio rather than in the proxy, and that wait counts toward the guardrail's `timeout`. Under a burst, a slow analyzer can time out calls, so raise `timeout` or add analyzer capacity if that happens.
 - A timed-out scan in `logging_only` mode logs the unmasked text, and a timed-out scan of a streamed response sends the unmasked chunks.
+- A `logging_only` scan must also finish within the 20 s logging limit (`LOGGING_WORKER_MAX_TIME_PER_COROUTINE`). If a burst queues at a slow analyzer past that limit, those requests' success logs and spend rows are dropped, so raise the limit or add analyzer capacity.
 - Each worker sends up to 100 calls at once for the guardrail's request scans and another 100 for its response scans. Calls past that wait in the proxy, and no setting changes the limit.
 - A call whose connection Presidio closes or resets before answering is sent once more on a new connection, so Presidio can receive the same scan twice and a failing call can take up to twice the `timeout`.
 
