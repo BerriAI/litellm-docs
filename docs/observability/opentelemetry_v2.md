@@ -648,7 +648,7 @@ Request-side keys:
 
 #### Report the provider model as the request model {#provider-model-as-request-model}
 
-<SinceVersion v="1.117.0" /> By default `gen_ai.request.model` on the LLM-call span is the model group name the caller asked for. Turn on `provider_model_as_request_model` to report the model LiteLLM sent to the provider instead, without the provider prefix, and to put the group name in `litellm.model_group`:
+<SinceVersion v="1.118.0" /> By default `gen_ai.request.model` on the LLM-call span is the model group name the caller asked for. Turn on `provider_model_as_request_model` to report the model LiteLLM sent to the provider instead, without the provider prefix, and to put the group name in `litellm.model_group`:
 
 ```yaml title="config.yaml"
 callback_settings:
