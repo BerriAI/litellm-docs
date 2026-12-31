@@ -10,6 +10,31 @@ The gateway and upstream MCP servers negotiate a protocol version during `initia
 
 There is no supported per-server `spec_version` configuration field. The legacy delegated-auth discovery probe sends `2025-06-18`; that probe is separate from client and upstream SDK negotiation
 
+### Choose the revisions the gateway offers
+
+<SinceVersion v="1.105.0" />
+
+`general_settings.mcp_advertised_versions` lists the MCP protocol revisions the gateway offers to clients. It accepts `2024-11-05`, `2025-03-26`, `2025-06-18`, `2025-11-25` and `2026-07-28`. The default is the first four. Your list replaces the default, so keep every revision your existing clients use. An empty list or any other value stops the proxy at startup
+
+```yaml title="config.yaml"
+general_settings:
+  mcp_advertised_versions: ["2025-11-25", "2026-07-28"]
+```
+
+Adding `2026-07-28` is not enough on its own. An `initialize` request that asks for it is still answered with `2025-11-25`. To use `2026-07-28`, a client skips `initialize`, starts with `server/discover`, and sends on every request an `MCP-Protocol-Version: 2026-07-28` header, an `Mcp-Method` header equal to the JSON-RPC method, and the protocol version and client capabilities in `params._meta`
+
+```bash
+curl -s -X POST http://localhost:4000/mcp \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "x-litellm-api-key: Bearer $LITELLM_API_KEY" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: server/discover" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}'
+```
+
+The `result.supportedVersions` field of the response holds your list. For `tools/list`, change `method` and the `Mcp-Method` header to `tools/list`. A `tools/call` request also needs an `Mcp-Name` header equal to the tool name in `params.name`
+
 ## Two layers of authentication
 
 Gateway and upstream authentication are configured separately. Keep their credentials separate
