@@ -2821,6 +2821,8 @@ When `aws_role_name` is the role LiteLLM already runs as, for example the pod's 
 
 Tags are set per deployment, so every request routed to that model entry carries the same tags. Tag order does not matter, and deployments with the same tags on the same role share one cached STS session. This applies to Bedrock chat and invoke, embeddings, batches and SageMaker deployments, anywhere LiteLLM performs the AssumeRole itself. The target role's trust policy must allow `sts:TagSession` next to `sts:AssumeRole`; see [Trust policy for session tags](#trust-policy-for-session-tags)
 
+Session tags need a deployment that sets `aws_role_name` and no `aws_web_identity_token`. STS AssumeRoleWithWebIdentity takes no `Tags` parameter, so on a web identity deployment the tags are not sent and the proxy logs a warning. The same warning is logged when `aws_session_tags` is set without `aws_role_name`, since no AssumeRole call is made.
+
 Like `aws_role_name`, `aws_session_name` and `aws_external_id`, this is an operator-side setting. The proxy rejects `aws_session_tags` in client request bodies with HTTP 401 unless the admin opts in with `general_settings.allow_client_side_credentials: true` or lists it under `configurable_clientside_auth_params` on the deployment. See [Clientside LLM Credentials](../proxy/clientside_auth.md). On the proxy's model management endpoints (`/model/new`, `/model/update` and `PATCH /model/{model_id}/update`), only a proxy admin can set or change `aws_session_tags`. A team admin editing a team model gets HTTP 403 unless the tags stay the same
 
 <Tabs>

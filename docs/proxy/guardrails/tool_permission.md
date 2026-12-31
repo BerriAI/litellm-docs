@@ -267,3 +267,5 @@ guardrails:
 ```
 
 In this example the LLM can still call `send_email`, but the guardrail blocks the invocation (or rewrites it, depending on `on_disallowed_action`) if it tries to email anyone outside `@berri.ai` or produce a subject that fails the regex. Use this pattern for any tool where argument values matter: mail senders, escalation workflows, ticket creation, etc.
+
+When an argument fails its pattern, the denial message says which argument path, rule and tool were involved, for example `Value for path 'to[]' does not match the allowed pattern of rule 'mail-domain' for tool 'send_email'`. It does not include the argument value or the regex.
