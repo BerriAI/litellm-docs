@@ -203,6 +203,7 @@ Web search integration works with **all providers** that use:
 |-----------|------|----------|-------------|---------|
 | `enabled_providers` | List[String] | No | Providers to intercept web search for. Omit to intercept Bedrock only. From v1.114.0 `[]` also means Bedrock only and `["*"]` intercepts all providers. Prior to v1.114.0 setting either one in `config.yaml` intercepted nothing. | `[openai, minimax, anthropic]` |
 | `search_tool_name` | String | No | Specific search tool from `search_tools` config. If not set then uses the first available. | `perplexity-search` |
+| `live_streaming` | Boolean | No | <SinceVersion v="1.118.0" /> Whether a streamed `/v1/messages` request streams live on providers that serve the Messages API natively. Defaults to `true`. Set `false` to have LiteLLM get the full answer before it sends anything, so a model failure at any point still reaches your router fallbacks. | `false` |
 
 ### Provider Values
 

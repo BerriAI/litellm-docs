@@ -9,6 +9,7 @@ Terminal success and failure callback events include `kwargs["standard_logging_o
 |-------|------|-------------|
 | `id` | `str` | Unique identifier |
 | `trace_id` | `str` | Trace multiple LLM calls belonging to same overall request |
+| `litellm_version` | `str` | <SinceVersion v="1.118.0" /> Version of LiteLLM that handled the request, e.g. `1.118.0` |
 | `session_id` | `str` | End-user/conversation session id, from `litellm_session_id`. Independent of `trace_id`; only populated when `litellm_settings.request_correlation_in_logs` is enabled. [Further docs](./debugging#request-correlation-ids) |
 | `call_type` | `str` | Type of call |
 | `response_cost` | `float` | Cost of the response in USD ($) |

@@ -149,6 +149,30 @@ curl --location 'http://0.0.0.0:4000/chat/completions' \
 '
 ```
 
+## Check your config before you deploy
+
+<SinceVersion v="1.118.0" />
+
+The config linter reads a `config.yaml` without starting the proxy and reports problems such as misspelled keys, unknown routing strategies, fallbacks that point to a model group not in `model_list`, and environment variables that are not set. It is included in the `litellm` pip package and the proxy Docker image.
+
+```shell
+python -m litellm.proxy.lint_config config.yaml
+```
+
+Each finding gives the line, the severity and the setting.
+
+```text
+config.yaml:7: warning: litellm_settings.drop_parms: unknown key, did you mean "drop_params"?
+0 error(s), 1 warning(s)
+```
+
+The command exits with code 1 when it finds an error and code 0 otherwise, so you can run it in CI.
+
+| Flag | Description |
+|------|-------------|
+| `--strict` | Exit with code 1 on warnings as well as errors. |
+| `--require-explicit-prices` | Report an error when a model leaves out a price that LiteLLM's model cost map has for it. |
+
 ## config.yaml vs database settings
 
 <SinceVersion v="1.103.0" />
