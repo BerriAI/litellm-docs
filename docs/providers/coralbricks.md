@@ -1,7 +1,7 @@
 ---
 title: "CoralBricks API with LiteLLM AI Gateway"
 sidebar_label: "CoralBricks"
-description: "Run DeepSeek V4.1 Flash, DeepSeek V4.1 Flash Abliterated and Amazon Ergo 1.0 on CoralBricks in Value, Standard and Fast tiers from the Python SDK or AI Gateway, on chat, Responses and Messages routes with cost tracking."
+description: "Run DeepSeek V4.1 Flash, Qwen4 35B A3B and GLM 5.4 on CoralBricks in Value, Standard and Fast tiers from the Python SDK or AI Gateway, on chat, Responses and Messages routes with cost tracking."
 ---
 
 import Tabs from '@theme/Tabs';
@@ -13,7 +13,7 @@ import TabItem from '@theme/TabItem';
 
 | Property | Details |
 |-------|-------|
-| Description | CoralBricks serves the open-weight [DeepSeek V4.1 Flash](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017) model, an abliterated variant of it, and Amazon Ergo 1.0, in price and speed tiers over an OpenAI-compatible API |
+| Description | CoralBricks serves open-weight models ([DeepSeek V4.1 Flash](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017), Qwen4 35B A3B and GLM 5.4) and abliterated variants of them, in price and speed tiers over an OpenAI-compatible API |
 | Provider Route on LiteLLM | `coralbricks/` |
 | Link to Provider Doc | [CoralBricks](https://www.coralbricks.ai) |
 | Default Base URL | `https://inference.coralbricks.ai/v1` |
@@ -34,19 +34,29 @@ os.environ["CORALBRICKS_API_BASE"] = "https://inference.coralbricks.ai/v1"  # op
 
 | Model | Tier | Input / 1M tokens | Cached input / 1M tokens | Output / 1M tokens |
 |-------|------|-------------------|--------------------------|--------------------|
-| `coralbricks/deepseek-v4.1-flash-value` | Value, the lowest-price tier | $0.005 | $0.003 | $0.57 |
+| `coralbricks/deepseek-v4.1-flash-value` | Value, the lowest-price tier | $0.005 | $0.00225 | $0.22 |
 | `coralbricks/deepseek-v4.1-flash` | Standard, the default tier | $0.19 | $0.008 | $0.60 |
-| `coralbricks/deepseek-v4.1-flash-fast` | Fast, the fastest tier | $0.45 | $0.009 | $1.80 |
-| `coralbricks/deepseek-v4.1-flash-abliterated-value` | Abliterated, Value tier | $0.10 | $0.013 | $0.40 |
+| `coralbricks/deepseek-v4.1-flash-fast` | Fast, the fastest tier | $0.325 | $0.0065 | $1.30 |
+| `coralbricks/deepseek-v4.1-flash-abliterated-value` | Abliterated, Value tier | $0.0938 | $0.003 | $0.375 |
 | `coralbricks/deepseek-v4.1-flash-abliterated` | Abliterated, Standard tier | $0.29 | $0.029 | $0.99 |
-| `coralbricks/amazon-ergo-1.0-value` | Amazon Ergo 1.0, Value tier | $0.30 | $0.009 | $0.90 |
-| `coralbricks/amazon-ergo-1.0` | Amazon Ergo 1.0, Standard tier | $0.80 | $0.024 | $2.40 |
+| `coralbricks/deepseek-v4.1-flash-abliterated-fast` | Abliterated, Fast tier | $0.60 | $0.06 | $1.99 |
+| `coralbricks/qwen4-35b-a3b-value` | Value tier | $0.03 | $0.0015 | $0.18 |
+| `coralbricks/qwen4-35b-a3b` | Standard tier | $0.054 | $0.0027 | $0.324 |
+| `coralbricks/qwen4-35b-a3b-fast` | Fast tier | $0.105 | $0.005 | $0.63 |
+| `coralbricks/qwen4-35b-a3b-abliterated-value` | Abliterated, Value tier | $0.03 | $0.00375 | $0.1125 |
+| `coralbricks/qwen4-35b-a3b-abliterated` | Abliterated, Standard tier | $0.04 | $0.005 | $0.15 |
+| `coralbricks/qwen4-35b-a3b-abliterated-fast` | Abliterated, Fast tier | $0.07 | $0.00875 | $0.2625 |
+| `coralbricks/glm-5.4-value` | Value tier | $0.28 | $0.052 | $0.88 |
+| `coralbricks/glm-5.4-abliterated-value` | Abliterated, Value tier | $0.40 | $0.074 | $1.26 |
 
-Every model has a 1,048,576-token context window and supports streaming, tool calling, reasoning, and prompt caching.
+Every model has a 1,048,576-token context window and supports streaming, tool calling, structured output, reasoning, and prompt caching. Abliterated models are variants with refusal behavior removed.
 
-- **DeepSeek V4.1 Flash** (Value, Standard, Fast): up to 393,216 output tokens, text and image input, structured output.
-- **DeepSeek V4.1 Flash Abliterated** (Value, Standard): DeepSeek V4.1 Flash 1017 with refusal behavior removed. Up to 131,072 output tokens, text and image input.
-- **Amazon Ergo 1.0** (Value, Standard): up to 131,072 output tokens, text input only. Pricing follows the [CoralBricks pricing page](https://www.coralbricks.ai/pricing). Cache writes carry no surcharge, so written tokens bill at the input rate, and cached reads bill at the cached input rate. If your contract prices differ, set `input_cost_per_token` / `output_cost_per_token` on the deployment and those override the cost map
+- **DeepSeek V4.1 Flash** (Value, Standard, Fast): up to 393,216 output tokens, text and image input.
+- **DeepSeek V4.1 Flash Abliterated** (Value, Standard, Fast): up to 131,072 output tokens, text and image input.
+- **Qwen4 35B A3B** and **Qwen4 35B A3B Abliterated** (Value, Standard, Fast): up to 131,072 output tokens, text, image and video input.
+- **GLM 5.4** and **GLM 5.4 Abliterated** (Value): up to 131,072 output tokens, text and image input.
+
+Pricing follows the [CoralBricks pricing page](https://www.coralbricks.ai/pricing). Cache writes carry no surcharge, so written tokens bill at the input rate, and cached reads bill at the cached input rate. If your contract prices differ, set `input_cost_per_token` / `output_cost_per_token` on the deployment and those override the cost map
 
 CoralBricks still accepts the older `deepseek-v4.1-flash-fast-fp4` name as a deprecated alias of `deepseek-v4.1-flash-fast`, and LiteLLM prices it the same as the Fast tier. Use the names in the table in new deployments
 
