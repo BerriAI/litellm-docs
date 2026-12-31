@@ -88,7 +88,7 @@ Set `itpm` and `otpm` instead of `tpm`/`rpm` when a provider publishes distinct 
 :::
 
 :::info
-By default, `rpm` and `tpm` values are only used for **routing decisions** (picking deployments with capacity). With `enforce_model_rate_limits`, they become **hard limits**.
+By default, `rpm` and `tpm` are used for **routing decisions** (picking deployments with capacity) and are not enforced per minute. They still cap concurrency. A deployment without its own `max_parallel_requests` gets one [derived from `rpm` or `tpm`](../routing.md#max-parallel-requests-async), and a request over that cap fails with a 429. With `enforce_model_rate_limits`, `rpm` and `tpm` also become **hard limits**.
 :::
 
 ### Quick Start
