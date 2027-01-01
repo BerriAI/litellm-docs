@@ -40,7 +40,6 @@ LiteLLM removes the `scrokroad/` prefix and sends the rest as the model ID, so `
 | `scrokroad/deepseek-v4.1-flash-uncensored` | 1M | uncensored, images in |
 | `scrokroad/deepseek-v4.1-flash-uncensored-turbo` | 1M | uncensored, images in |
 | `scrokroad/glm-5.3-flash-uncensored` | 1M | uncensored, images in |
-| `scrokroad/glm-5.3-uncensored` | 1M | uncensored |
 | `scrokroad/glm-5.4-uncensored` | 1M | uncensored, images in |
 | `scrokroad/kimi-k3.1-pro` | 1M | images in |
 | `scrokroad/kimi-k3.1-pro-turbo` | 1M | images in |
