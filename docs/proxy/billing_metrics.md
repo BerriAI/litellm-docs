@@ -110,6 +110,8 @@ A request counts when it returns a 2xx status on an LLM inference endpoint (chat
 
 The count lines up with the **successful requests** number on the Admin UI usage page.
 
+Batch, file, fine-tuning, and other management calls sent through a provider pass-through do not count, the same as on the native routes. Examples are `/azure/openai/batches`, `/openai_passthrough/v1/files`, `/anthropic/v1/messages/batches`, and `/vertex_ai/v1/projects/{project}/locations/{location}/batchPredictionJobs`. Inference through the same pass-through prefixes still counts.
+
 ## FAQ
 
 **Does this affect proxy performance?** No meaningful impact at the default settings. The per-request cost is about 1.6 microseconds.

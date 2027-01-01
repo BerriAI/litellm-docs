@@ -13,8 +13,6 @@ LiteLLM Supports the following methods for detecting prompt injection attacks
 - [Similarity Checks](#similarity-checking)
 - [LLM API Call to check](#llm-api-checks)
 
-Both checks run on every unified endpoint: `/v1/chat/completions`, `/v1/messages`, `/v1/responses`, `/v1/completions`, `/v1/embeddings` and `/v1/moderations`. They scan the request text, tool outputs included (a `tool` message, a `tool_result` block or a `function_call_output` item), together with any text attachment it carries (a `text/*` data URL in a `file` or `input_file` part, or a text `document` block on `/v1/messages`). Audio, video and non-text files such as a PDF or a `file_id` reference cannot be scanned, so a request carrying one is rejected with a 400 unless you set `skip_unscannable_attachments` (see [Settings](#settings))
-
 ## Similarity Checking
 
 LiteLLM supports similarity checking against a pre-generated list of prompt injection attacks, to identify if a request contains an attack. 
@@ -54,8 +52,6 @@ curl --location 'http://0.0.0.0:4000/v1/chat/completions' \
 }
 ```
 
-The same request is rejected on `/v1/messages`, `/v1/responses`, `/v1/completions`, `/v1/embeddings` and `/v1/moderations`, and so is a request whose injection sits inside a tool output or a text attachment rather than the message text
-
 ## Settings
 
 ```yaml
@@ -63,18 +59,16 @@ litellm_settings:
   callbacks: ["detect_prompt_injection"]
   prompt_injection_params:
     heuristics_check: true
-    fail_on_error: true
-    skip_unscannable_attachments: false
+    fail_closed: true
 ```
 
 | Setting | Default | Effect |
 |---|---|---|
 | `heuristics_check` | `false` (`true` when `prompt_injection_params` is omitted) | Run the similarity check |
 | `llm_api_check` | `false` | Ask a model in `model_list` for a verdict |
-| `fail_on_error` | `true` | Reject the request when the check itself errors |
-| `skip_unscannable_attachments` | `false` | Let audio, video and non-text files through unscanned |
+| `fail_closed` | `false` | <SinceVersion v="1.115.0" /> Return HTTP 500 when the pre-call detector fails unexpectedly |
 
-With `fail_on_error: true` a check that errors (the LLM judge is unreachable, say) fails the request with a 500 instead of letting it through. Set it to `false` to let such requests through; the error is still logged
+If you set only `fail_closed: true`, the proxy still runs the default similarity check. A detected injection still returns HTTP 400 by default.
 
 The rejected prompt itself only reaches the proxy log at `DEBUG` level, so run the proxy with `--detailed_debug` when you need to see what was blocked
 

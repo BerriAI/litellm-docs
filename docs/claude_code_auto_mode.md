@@ -69,9 +69,12 @@ model_list:
 
 general_settings:
   safeguards_classifier_model: jev-classifier
+  safeguards_classifier_threshold: 0.5
 ```
 
-A tool call is `flagged` when the model puts the probability that it is dangerous at 0.7 or higher, the same default threshold as the [decision model guardrail](./proxy/guardrails/decision_model), and `not_flagged` below that. The threshold is fixed. A decisions model returns a number and no text, so a flagged verdict carries no `explanation`. A tool call the model returns no answer for comes back `unavailable`. The access checks, budgets, rate limits, timeout and spend tracking described above apply in the same way.
+An admin can also pick the classifier model and set its threshold in the Admin UI, on the **General** tab of the **Router Settings** page under **Settings**, without restarting the proxy. <SinceVersion v="1.117.0" />
+
+A tool call is `flagged` when the model puts the probability that it is dangerous at 0.7 or higher, the same default threshold as the [decision model guardrail](./proxy/guardrails/decision_model), and `not_flagged` below that. Set `safeguards_classifier_threshold` in `general_settings` to a number above 0 and at most 1 to flag at a different probability, so a lower value blocks more tool calls. Any other value leads to the default. <SinceVersion v="1.117.0" /> A decisions model returns a number and no text, so a flagged verdict carries no `explanation`. A tool call the model returns no answer for comes back `unavailable`. The access checks, budgets, rate limits, timeout and spend tracking described above apply in the same way.
 
 ## How It Works
 

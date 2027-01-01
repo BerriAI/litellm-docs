@@ -5,8 +5,8 @@ description: Compare the spend LiteLLM tracked for OpenAI, Anthropic, Amazon Bed
 
 # Provider Cost Reconciliation
 
-:::info[Beta]
-Provider cost reconciliation is in beta, so its settings, endpoint and dashboard tab can change before general availability. It ships in an upcoming release, so it is not in the current stable version yet
+:::info[Experimental]
+<SinceVersion v="1.114.2" /> Provider cost reconciliation is experimental and disabled by default. Set `LITELLM_ENABLE_EXPERIMENTAL_SPEND_RECONCILIATION=true` on the proxy to turn it on. Without this flag, `GET /spend/capture_rate` returns `404`, the scheduled `spend_capture_rate_check` job skips its run and clears `litellm_spend_capture_rate` to `NaN`, and the Admin UI hides the Provider Cost Reconciliation tab. Saved config and stored bills are kept when the flag is off.
 :::
 
 Provider cost reconciliation compares the spend LiteLLM tracked for a provider against what that provider billed for
@@ -33,6 +33,14 @@ read access to that provider's bill through its environment or cloud identity, a
 LiteLLM never writes a billing credential to its database
 
 ## Setup
+
+<SinceVersion v="1.114.2" /> Turn on the experimental feature flag on the proxy:
+
+```bash
+export LITELLM_ENABLE_EXPERIMENTAL_SPEND_RECONCILIATION=true
+```
+
+This flag is read from the process environment or a configured hosted secret manager (polled at most once a minute) and cannot be toggled from the Admin UI, so most deployments need a proxy restart after changing it.
 
 Create an Admin API key at
 [platform.openai.com/settings/organization/admin-keys](https://platform.openai.com/settings/organization/admin-keys).
@@ -260,7 +268,7 @@ rule below stays quiet on it; the missing-key and unreadable-bill cases reach yo
 instead
 
 The gauge exists on every proxy that has a database and the Prometheus callback, even when `spend_capture_rate_check`
-is not configured: the job then sets it to `NaN` for every supported provider, so a dashboard or rule keyed on the
+is not configured or `LITELLM_ENABLE_EXPERIMENTAL_SPEND_RECONCILIATION` is not set to `true`: the job then sets it to `NaN` for every supported provider, so a dashboard or rule keyed on the
 metric name finds the series before the check is turned on. With `prometheus_metrics_config` set, list
 `litellm_spend_capture_rate` under a group or it is not emitted. Excluding `api_provider` through
 `prometheus_exclude_labels` leaves the gauge with no labels
@@ -330,6 +338,7 @@ case `below_threshold` is `false`. Values are returned as computed, without roun
 | --- | --- |
 | `400` | `end_date` is before `start_date`, or the range is over 180 days |
 | `401` | The key is not a proxy admin |
+| `404` | `LITELLM_ENABLE_EXPERIMENTAL_SPEND_RECONCILIATION` is not set to `true` <SinceVersion v="1.114.2" /> |
 | `422` | A query parameter fails validation, such as a malformed date or a `threshold` outside (0, 1] |
 | `500` | The proxy has no database |
 | `502` | The provider's bill could not be read. The detail carries the provider's status and message |
@@ -337,7 +346,7 @@ case `below_threshold` is `false`. Values are returned as computed, without roun
 
 ## Admin UI
 
-Proxy admins see the same comparison in the dashboard under Usage, in the Provider Cost Reconciliation tab next to Errors, which carries a Beta badge. It reads
+When `LITELLM_ENABLE_EXPERIMENTAL_SPEND_RECONCILIATION=true` is set on the proxy (<SinceVersion v="1.114.2" />; exposed read-only via `GET /get/ui_settings` as `enable_spend_reconciliation`), proxy admins see the same comparison in the dashboard under Usage, in the Provider Cost Reconciliation tab next to Errors, which carries a Beta badge. When the flag is off, the tab is hidden and `?tab=reconciliation` falls back to the default tab. It reads
 every provider at once and defaults to the 30 UTC days that end today. Days newer than the settle days field (3 by
 default) are shown faded and left out of the totals, since the bill for them is not final. Three cards give the billed
 dollars, the dollars LiteLLM tracked and the difference, each split per provider; a provider whose bill cannot be read

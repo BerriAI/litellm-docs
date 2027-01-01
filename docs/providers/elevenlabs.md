@@ -404,6 +404,122 @@ async def main():
 asyncio.run(main())
 ```
 
+## Realtime Speech (Eleven v4 Turbo)
+
+<SinceVersion v="1.117.0" />
+
+LiteLLM routes `eleven_v4_turbo` through the proxy's `/v1/realtime` WebSocket so that an app can send text as it's being generated and play the audio before it's finished sending. The client is speaking the OpenAI Realtime protocol, and LiteLLM opens up the [ElevenLabs Text to Dialogue WebSocket](https://elevenlabs.io/docs/api-reference/text-to-dialogue/ttd-websocket) and maps the audio back to OpenAI events. Scribe deployments on that same endpoint will still transcribe audio.
+
+### 1. Add the model to your config
+
+```yaml showLineNumbers title="config.yaml"
+model_list:
+  - model_name: narrator
+    litellm_params:
+      model: elevenlabs/eleven_v4_turbo
+      api_key: os.environ/ELEVENLABS_API_KEY
+      voice: os.environ/ELEVENLABS_VOICE_ID
+      output_format: pcm_24000
+    model_info:
+      mode: realtime
+```
+
+The ElevenLabs key requires Text to Speech permissions. `voice` is an ElevenLabs voice ID or a LiteLLM voice name (e.g. `alloy`) and defaults to the `alloy` mapping (the ElevenLabs voice Rachel). `session.created` reports which voice ID is in use. The deployment will also accept `language_code`, `seed`, `apply_text_normalization` and `enable_logging`, and `api_base` takes a regional HTTPS or WSS host. `drop_params: true` can be set to drop the settings that ElevenLabs can't apply with a warning rather than just reject them.
+
+### 2. Connect
+
+```
+ws://localhost:4000/v1/realtime?model=narrator
+```
+
+Send the LiteLLM key as `Authorization: Bearer $LITELLM_API_KEY`. The proxy will send back a `session.created` once the connection is established. A connection with `intent=transcription` will be refused with an `invalid_request_error`, as that model speaks text rather than transcribing audio.
+
+### 3. Pick a voice (optional)
+
+To select a voice from the client, send this prior to the first text.
+
+```json
+{"type": "session.update", "session": {"audio": {"output": {"voice": "<VOICE_ID>"}}}}
+```
+
+The proxy registers one voice per connection and responds to every `session.update` that keeps that voice with a `session.updated`. A voice change requires a new connection. ElevenLabs sends nothing back when it accepts a voice, so `session.updated` is the one that confirms LiteLLM's own config and an unknown voice ID comes back later as an `error` event with a `voice_not_found`. Any settings that ElevenLabs can't apply (e.g. `instructions` or a different output format) will get an `error` event unless `drop_params` is set, and the same applies to the options on `response.create`.
+
+### 4. Send text
+
+Send each fragment as a user message with `input_text` content, including the spaces between the words.
+
+```json
+{"type": "conversation.item.create", "item": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "Welcome to the show. "}]}}
+```
+
+ElevenLabs starts speaking once it has sufficient text buffered. Send `response.create` to speak the remainder of the turn immediately, and the next chunk of text will start a new turn. Send `session.close` to speak whatever is left and then end the connection, and keep reading until the socket closes to get the final audio. There's no way to stop a turn once `response.create` has been sent, as the ElevenLabs socket has no cancel message, so you just close the connection to stop the speech.
+
+LiteLLM keeps the ElevenLabs socket alive whilst the client is quiet, and after 5 minutes of no client messages it sends ElevenLabs the same close as `session.close`, which allows a turn that's still being generated to finish first. Send `{"keep_alive":true}` to keep the connection alive for longer when the client is quiet. Once ElevenLabs has started speaking a turn, it will drop any more text added to that turn that has been sitting around for about a minute without `response.create` or `flush`. So a close after that, either by the client or by the idle limit, will end the turn with a `something_went_wrong` error and that text will not be spoken and will not be billed.
+
+### 5. Read audio
+
+| Event | Contents |
+|-------|----------|
+| `response.output_audio.delta` | `delta` is base64 audio in the deployment's `output_format` |
+| `response.output_audio.done` | ElevenLabs finished the turn's audio |
+| `response.done` | `response.usage.input_characters` is the turn's character count |
+| `error` | `error.type` and `error.message`, for example `voice_not_found` or `rate_limit_exceeded` |
+
+### Guardrails
+
+If a guardrail is screening the session's typed input then LiteLLM will hold on to the turn's text until the client ends the turn with one of `response.create`, `session.close`, `{"flush":true}`, or `{"close_socket":true}`, and will screen it as a single message. A `{"keep_alive":true}` sent in between, or a `response.create` that is refused with an error, will leave the text held. A blocked phrase that is split across messages will be caught, and a masking guardrail will mask the entire turn, though audio for that turn will only start after that event. A blocked turn will get an `error` event with a `guardrail_violation`, and nothing from that will be spoken or billed. A held turn is capped at 10 MB, and any text item that exceeds that cap will get a `held_text_too_large` error and will not be added. Sessions without such a guardrail will still stream audio prior to the end of the turn. Eleven v4 will perform text in square brackets as an audio tag, so a masking guardrail's bracketed placeholder (e.g. `[EMAIL]`) will come out as a sound rather than be read aloud.
+
+### Health checks
+
+With `model_info.mode: realtime` the health checks open the ElevenLabs socket, register the voice and close it without saying a single piece of text, so they're free. Deployments without it will have the HTTP speech health check.
+
+### Pricing and usage
+
+Eleven v4 Turbo is priced on a per character basis (`input_cost_per_character` in the model cost map). LiteLLM counts the characters it forwards (including spaces), as it has no billing receipt from the socket to go on, so the spend is an estimate and may vary from ElevenLabs' own usage by a few characters. If a client disconnects mid-turn, the estimate will include the text that has already been sent with `response.create` or `session.close` and the unflushed text that ElevenLabs had started to speak or that had reached approximately 40 characters and 8 words (ElevenLabs starts to generate audio at this point). Shorter unflushed text which had not generated any audio is not included. Characters do not count against the key's tokens per minute limit, and the key budget is checked at the time of session open.
+
+### Example Python client
+
+Send two fragments, close the session, and write the audio to a mono 24 kHz WAV file.
+
+```python showLineNumbers title="Eleven v4 Turbo realtime client"
+import asyncio
+import base64
+import json
+import os
+import wave
+
+import websockets
+
+URL = "ws://localhost:4000/v1/realtime?model=narrator"
+HEADERS = {"Authorization": f'Bearer {os.environ["LITELLM_API_KEY"]}'}
+
+
+async def main():
+    async with websockets.connect(URL, additional_headers=HEADERS) as ws:
+        async def send_text():
+            for text in ("Welcome to the show. ", "Here is today's first story."):
+                item = {"type": "message", "role": "user", "content": [{"type": "input_text", "text": text}]}
+                await ws.send(json.dumps({"type": "conversation.item.create", "item": item}))
+            await ws.send(json.dumps({"type": "session.close"}))
+
+        with wave.open("speech.wav", "wb") as audio:
+            audio.setparams((1, 2, 24000, 0, "NONE", "NONE"))
+            async for raw in ws:
+                event = json.loads(raw)
+                if event["type"] == "session.created":
+                    await send_text()
+                elif event["type"] == "response.output_audio.delta":
+                    audio.writeframesraw(base64.b64decode(event["delta"]))
+                elif event["type"] == "response.done":
+                    print(event["response"]["usage"])
+                elif event["type"] == "error":
+                    print(event["error"])
+                    break
+
+
+asyncio.run(main())
+```
+
 ---
 
 ## Text-to-Speech (TTS)

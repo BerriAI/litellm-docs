@@ -24,9 +24,10 @@ export default function Command({code, note, id, small = false}) {
       <button
         type="button"
         className={clsx(styles.termCopy, copied && styles.termCopyDone)}
-        onClick={() => {
-          copy(code);
-          track('docs_install_copied', {command: id || code.slice(0, 40)});
+        onClick={async () => {
+          if (await copy(code)) {
+            track('docs_install_copied', {command: id || code.slice(0, 40)});
+          }
         }}
         aria-label={copied ? 'Command copied' : 'Copy command'}>
         {copied ? <IconCheck /> : <IconCopy />}

@@ -86,6 +86,8 @@ const config = {
           {from: '/docs/proxy/users', to: '/docs/proxy/budgets'},
           {from: '/docs/proxy/sync_models_github', to: '/docs/proxy/keep_prices_up_to_date'},
           {from: '/docs/proxy/custom_model_cost_map', to: '/docs/proxy/keep_prices_up_to_date'},
+          {from: '/release_notes/v1.116.0rc1/v1-116-0-rc-1', to: '/release_notes/v1.116.0/v1-116-0'},
+          {from: ['/release_notes/v1.115.0rc1/v1-115-0-rc-1', '/release_notes/v1.115.0rc2/v1-115-0-rc-2'], to: '/release_notes/v1.115.0/v1-115-0'},
           {from: ['/release_notes/v1.114.0rc1/v1-114-0-rc-1', '/release_notes/v1.114.0rc2/v1-114-0-rc-2', '/release_notes/v1.114.0rc3/v1-114-0-rc-3'], to: '/release_notes/v1.114.0/v1-114-0'},
           {from: '/docs/proxy/fips_mode', to: '/docs/proxy/fips_image'},
           {from: ['/docs/proxy/user_management_heirarchy', '/docs/proxy/access_management/overview', '/docs/proxy/identities_and_budgets'], to: '/docs/proxy/multi_tenant_architecture'},
@@ -403,13 +405,14 @@ const config = {
         gtag:
           process.env.NODE_ENV === 'production'
             ? {
-                // Two GA4 destinations. G-K7K215ZVNC is the docs property and
-                // stays first: plugin-google-gtag uses trackingID[0] for the
-                // gtag.js loader URL and emits one gtag('config', ...) per id.
-                // G-G3LG9H6J6B is the canonical litellm.ai property, also on the
-                // Webflow marketing site, so a visitor moving between
-                // www.litellm.ai and docs.litellm.ai stays in one session.
-                trackingID: ['G-K7K215ZVNC', 'G-G3LG9H6J6B'],
+                // Two GA4 destinations plus the Google Ads tag. G-K7K215ZVNC is
+                // the docs property and stays first: plugin-google-gtag uses
+                // trackingID[0] for the gtag.js loader URL and emits one
+                // gtag('config', ...) per id. G-G3LG9H6J6B is the canonical
+                // litellm.ai property, also on the marketing site, so a visitor
+                // moving between www.litellm.ai and docs.litellm.ai stays in
+                // one session. AW-18664912132 is the Google Ads conversion tag.
+                trackingID: ['G-K7K215ZVNC', 'G-G3LG9H6J6B', 'AW-18664912132'],
                 anonymizeIP: true,
               }
             : undefined,

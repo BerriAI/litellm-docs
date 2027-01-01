@@ -96,6 +96,8 @@ The **Successful Requests** and **Failed Requests** tiles on the Usage page, alo
 
 Counting at the edge changes what the number means. A request is recorded whether or not it ever reached LiteLLM's logging callbacks, so authentication rejections, rate limit responses and provider errors land in the failed column instead of going missing; every status is counted, not just 2xx. One inbound request also counts exactly once however many upstream calls LiteLLM made to serve it, so router retries, fallbacks and internal fan-out do not inflate the total
 
+Batch, file, fine-tuning, and other management calls under a provider pass-through, such as `/azure/openai/batches` or `/anthropic/v1/messages/batches`, are left out of these counts, the same as the native batch and file routes. Inference through the same pass-through prefixes is still counted
+
 Counts accumulate in memory and are committed on the same interval as the spend batch writer, `proxy_batch_write_at`, which defaults to 10 seconds, so a request can take a few seconds to appear. A commit that fails is merged back and retried on the next flush rather than dropped, and the accumulator is drained once more during shutdown. None of this is gated behind an enterprise license; any deployment with a database configured records these counts
 
 ### Why gateway counts do not match the per-key and per-model breakdowns

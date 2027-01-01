@@ -637,13 +637,38 @@ Request-side keys:
 |---|---|
 | `gen_ai.operation.name` | always (`chat`, `text_completion`, `embeddings`); a route under `pass_through_endpoints` reads `litellm.passthrough`, and any pass-through target can name its own with [`x-litellm-operation-name`](../proxy/pass_through_cost_tracking#naming-the-operation) |
 | `gen_ai.provider.name` | always |
-| `gen_ai.request.model` | always (the user-facing model group name) |
+| `gen_ai.request.model` | always (the user-facing model group name, or the provider model with [`provider_model_as_request_model`](#provider-model-as-request-model)) |
+| `litellm.model_group` | the user-facing model group name, only with [`provider_model_as_request_model`](#provider-model-as-request-model) |
 | `gen_ai.request.temperature`, `top_p`, `top_k`, `max_tokens` | when set on the request |
 | `gen_ai.request.frequency_penalty`, `presence_penalty`, `seed` | when set |
 | `gen_ai.request.stop_sequences` | when set (string array) |
 | `gen_ai.tool.{idx}.name`, `description`, `parameters` | one set per tool definition, for the leading tools only ([why](#tool-definitions-are-capped)) |
 | `litellm.request.tools.declared` | when the request declares tools; the full count, capped or not |
 | `server.address`, `server.port` | when the provider endpoint is known |
+
+#### Report the provider model as the request model {#provider-model-as-request-model}
+
+<SinceVersion v="1.118.0" /> By default `gen_ai.request.model` on the LLM-call span is the model group name the caller asked for. Turn on `provider_model_as_request_model` to report the model LiteLLM sent to the provider instead, without the provider prefix, and to put the group name in `litellm.model_group`:
+
+```yaml title="config.yaml"
+callback_settings:
+  otel:
+    provider_model_as_request_model: true
+```
+
+For a group `support-bot` that points at `openai/gpt-4o-mini`:
+
+| Attribute | Default | Setting on |
+|---|---|---|
+| `gen_ai.request.model` | `support-bot` | `gpt-4o-mini` |
+| `litellm.model_group` | not set | `support-bot` |
+| `litellm.provider.model` | `openai/gpt-4o-mini` | `openai/gpt-4o-mini` |
+
+This matches what [OpenTelemetry v1](./opentelemetry_integration) spans and the v2 metrics report. Dashboards that group LLM-call spans by `gen_ai.request.model` need to group by `litellm.model_group` once it is on. The span name, the attributes a vendor mapper adds, and the `gen_ai.request.model` that [other spans in the request](#request-identity-on-every-span) carry keep the group name.
+
+On a [pass-through](../pass_through/intro) call, the span reports the model named in the request. If the provider answers with a more specific name, such as `claude-haiku-4-5-20251001` for `claude-haiku-4-5`, v1 spans and the v2 metrics can report that name instead.
+
+You can also set it with `LITELLM_OTEL_PROVIDER_MODEL_AS_REQUEST_MODEL=true`, which applies to every destination. The YAML key applies to the `otel` callback and wins there if both are set, so use the environment variable when you list a preset such as `arize` or `langfuse_otel` in `callbacks`.
 
 #### Tool definitions are capped
 
@@ -665,6 +690,7 @@ Response, usage, cost, identity:
 |---|---|
 | `gen_ai.response.id`, `gen_ai.response.model` | on success |
 | `gen_ai.response.finish_reasons` | on success (string array) |
+| `gen_ai.response.cached` | `true` when the reply came from the LiteLLM response cache; not set on a cache miss |
 | `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens` | on success |
 | `gen_ai.input.messages`, `gen_ai.output.messages` | content capture on |
 | `gen_ai.system_instructions` | content capture on, when a system prompt is present |
@@ -672,7 +698,7 @@ Response, usage, cost, identity:
 | `litellm.provider.model` | always (the model string actually sent to the provider) |
 | `litellm.request.streaming` | when true |
 | `litellm.request.route` | on the proxy (the same route the root span reports as `http.route`: the FastAPI route template, e.g. `/v1/responses/{response_id}`, or the literal path on a passthrough prefix such as `/openai/...`; when no server span exists, for example the route is in `OTEL_PYTHON_FASTAPI_EXCLUDED_URLS` or the FastAPI instrumentation is not installed, it falls back to the route the proxy recorded at auth) |
-| `litellm.cost.total` | on success |
+| `litellm.cost.total` | on success, and as `0` on most failed calls |
 | `litellm.cost.input`, `output`, `cache_read`, `cache_creation`, `tool_usage` | when the source reported the breakdown |
 | `litellm.cost.original`, `discount_amount`, `discount_percent`, `margin_fixed_amount`, `margin_percent`, `margin_total_amount` | when reported |
 | `litellm.used_client_oauth_token` | on the proxy (`true` when the call went to Anthropic with the caller's own OAuth token, such as a Claude Code subscription, and `false` when it used the deployment's credentials) |
@@ -692,7 +718,29 @@ Status and errors:
 
 **MCP tool-call span**: `gen_ai.operation.name=execute_tool`, `mcp.method.name`, `mcp.session.id`, `gen_ai.tool.name`, `litellm.mcp.server.name`, `litellm.call_id`, `litellm.cost.total`. `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result` are gated by the same content-capture setting as prompt content.
 
-**Root HTTP server span**: the HTTP semconv keys `http.request.method`, `http.route`, `http.response.status_code`, `url.path`, stamped by the FastAPI instrumentation (not by any of LiteLLM's mappers).
+**Root HTTP server span**: the HTTP semconv keys `http.method`, `http.route`, `http.status_code`, `http.target`, stamped by the FastAPI instrumentation (not by any of LiteLLM's mappers). To get the current OpenTelemetry names instead, set [`OTEL_SEMCONV_STABILITY_OPT_IN=http`](#http-attribute-names). The span also carries the [request identity](#request-identity-on-every-span) attributes and any `spend_logs_metadata` keys you list in [`server_span_metadata_keys`](#spend-logs-metadata-on-the-server-span).
+
+#### HTTP attribute names on the server span {#http-attribute-names}
+
+The FastAPI instrumentation uses the older OpenTelemetry HTTP names by default. Set this variable on the proxy and restart it to switch the server span to the current names:
+
+```shell
+OTEL_SEMCONV_STABILITY_OPT_IN=http
+```
+
+| Default | With `OTEL_SEMCONV_STABILITY_OPT_IN=http` |
+|---|---|
+| `http.method` | `http.request.method` |
+| `http.status_code` | `http.response.status_code` |
+| `http.target` | `url.path` |
+| `http.scheme` | `url.scheme` |
+| `http.route` | `http.route` |
+
+The new names replace the old ones, so update any query that reads the old names when you set it. The variable takes a comma-separated list, so add `http` to any value you already set.
+
+#### Which guardrails ran {#which-guardrails-ran}
+
+v2 has no `metadata.applied_guardrails` attribute. Each guardrail run that LiteLLM records is an `execute_guardrail <name>` span under the server span, with `litellm.guardrail.name`, `litellm.guardrail.mode` and `litellm.guardrail.status`. Many built-in guardrails also list themselves in the `x-litellm-applied-guardrails` response header. A custom guardrail that records neither leaves no sign that it ran.
 
 Each vendor preset also composes one vendor-specific mapper on top of these canonical keys, so the destination reads the trace in its native schema. Those per-vendor tables live under the matching [Seeing your traces](#seeing-your-traces) tab.
 
@@ -873,6 +921,63 @@ setting `LITELLM_OTEL_BAGGAGE_TEAM_METADATA_KEYS=cost_center,region` puts `litel
 Identity is attached right after the key is authenticated, and the root HTTP server span, which started earlier, is stamped directly at that point. The proxy's pre-call hook then adds the request's `litellm.metadata.*` keys and stamps the server span again. Every span that starts afterwards in the same request inherits the attributes, including the router span, the LLM-call span, guardrail spans, datastore (Redis and Postgres) spans, and internal service spans. The `auth` span and the datastore lookups made while authenticating start before the key is known, so they carry none of these attributes, and neither do background database writes, such as spend log flushes, that run outside any request. When a request is rejected after its key was looked up, for example for an exceeded budget, the server span still carries the team and key attributes.
 
 Datastore spans also set `litellm.metadata.table_name` and `litellm.metadata.db_operation` themselves. Those two come from the span mapper, not from `baggage_metadata_keys`, so they appear whatever the allowlist holds.
+
+## Spend logs metadata on the server span {#spend-logs-metadata-on-the-server-span}
+
+<SinceVersion v="1.117.0" /> List `spend_logs_metadata` keys in `server_span_metadata_keys` to copy them onto the request's root HTTP server span. Nothing is copied by default.
+
+```yaml title="config.yaml"
+litellm_settings:
+  callbacks: ["otel"]
+
+callback_settings:
+  otel:
+    server_span_metadata_keys:
+      - spend_logs_metadata.cost_center
+      - spend_logs_metadata.guardrail_decision
+```
+
+Each listed key lands on the server span, and on no other span, as `litellm.spend_logs_metadata.<key>`. The value comes from the request's `spend_logs_metadata`, whoever set it: the caller (request body or `x-litellm-spend-logs-metadata` header), the key or team's stored metadata, or a guardrail.
+
+Unlike [`baggage_metadata_keys`](#request-metadata), which reads metadata once at auth, this setting reads it after the guardrails run:
+
+| Request | Values as of |
+|---|---|
+| Non-streaming | After the post-call guardrails, before the response is sent |
+| Streaming | When the stream starts, and again after the last chunk. A post-call guardrail that runs after the stream is sent is too late |
+| Blocked or failed | When it failed, so the blocking guardrail's decision is included |
+
+For example, with the config above and a pre-call guardrail that sets `guardrail_decision` to `allow`, this request:
+
+```bash
+curl http://localhost:4000/v1/chat/completions \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gpt-4o",
+    "messages": [{"role": "user", "content": "hi"}],
+    "metadata": {"spend_logs_metadata": {"cost_center": "cc-42", "note": "not listed"}}
+  }'
+```
+
+gives a server span with `litellm.spend_logs_metadata.cost_center = "cc-42"` and `litellm.spend_logs_metadata.guardrail_decision = "allow"`. `note` isn't listed, so it isn't sent.
+
+:::caution
+A caller can send a listed key too, and the span keeps the caller's value when no guardrail overwrites it, for example when the guardrail skipped the request. Treat a key as a guardrail's decision only when the trace has that guardrail's `execute_guardrail <name>` span ending before the server span, or set the key from a pre-call guardrail that runs before any guardrail that can block.
+:::
+
+Details:
+
+- A guardrail must write to the metadata field the route logs from: `litellm_metadata` when the request has one, for example on `/v1/messages`, and `metadata` otherwise.
+- `spend_logs_metadata.guardrail.rule` reads the nested value `{"guardrail": {"rule": "..."}}`. To read a key that contains a dot, escape it: `spend_logs_metadata.guardrail\.rule`. The attribute keeps the backslash.
+- Numbers and booleans are sent as text, such as `"3"` and `"True"`. Lists, objects and empty strings are skipped.
+- Values are sent whole. Set `OTEL_ATTRIBUTE_VALUE_LENGTH_LIMIT` if your collector refuses long values.
+- An entry not written as `spend_logs_metadata.<key>` is logged and ignored.
+- `LITELLM_OTEL_SERVER_SPAN_METADATA_KEYS` sets the same list, comma-separated. The YAML wins if both are set. Preset destinations such as `arize` and `langfuse_otel` read only the env var unless `otel` is in `callbacks` too.
+
+Routes that run the proxy's post-call step get the values: chat completions, `/v1/messages`, `/v1/responses`, embeddings, image generation, files, and batches. Pass-through routes get only what their post-call guardrails write, and MCP and realtime routes get the values only when a request fails. A request refused at auth, or sent with `no-log`, gets none.
+
+To see which guardrails ran, read the guardrail spans. See [Which guardrails ran](#which-guardrails-ran).
 
 ## Metrics
 
@@ -1209,6 +1314,18 @@ This routing applies to traces only. The GenAI client metrics (see [Metrics](#me
 
 If the incoming request has a W3C `traceparent` header, LiteLLM continues that trace instead of starting a new one. Your LiteLLM spans then appear inline inside whatever distributed trace your application already has, so you can follow a request from your app, through the proxy, to the LLM provider, in one view.
 
+### Start a new trace for every request
+
+Set `OTEL_IGNORE_CONTEXT_PROPAGATION=true` in the proxy environment when the proxy's own span has to be the root of every trace, for example when callers you do not control send a `traceparent`. A request that sends `traceparent` then gets a server span with no parent and a new trace ID, and all of the request's spans sit in that trace. The caller's sampling decision is ignored too, so the proxy's own sampler decides whether the request is recorded. By default that records every request, including ones a caller marked as not sampled (`-00`), so set `OTEL_TRACES_SAMPLER=parentbased_traceidratio` and `OTEL_TRACES_SAMPLER_ARG` if callers sample out part of their traffic. A `trace_id` in the request metadata still names the trace.
+
+Calls the proxy makes upstream, such as pass-through routes, MCP servers, and A2A `message/send` and `message/stream` calls, carry the proxy's trace, so the upstream's spans join it. That holds even when a route forwards the caller's `traceparent` or sets one in its headers. The only `tracestate` that goes with the proxy's trace is `litellm-caller=<trace id>`, the trace ID of the caller the request did not continue, and nothing when the caller sent no `traceparent`. One the route or MCP server sets or forwards is dropped. An agent or tool that calls the proxy back with both headers keeps that caller's LiteLLM trace ID and spend log session, so the whole flow stays one session. The `litellm-caller` entry and the callback's session are in place <SinceVersion v="1.118.0" />; earlier releases send no `tracestate` with the proxy's trace. Headers a call copies as sent still carry the caller's values: `forward_traceparent_to_llm_provider`, A2A agents served through a model provider (`custom_llm_provider`), A2A `tasks/get`, and A2A `tasks/resubscribe`. Set `preserve_trace_context: true` on a pass-through route to send the caller's trace context as is.
+
+Everything else reads the caller's `traceparent` and `baggage` as it does without the flag. LiteLLM's request trace ID, the spend log's session, and the `langfuse` callback's trace keep the caller's trace ID, and a `session.id` in `baggage` still sets the session. MCP `_meta` trace context is handled as it is without the flag.
+
+This is the same variable OpenTelemetry v1 reads, where it detaches only the `litellm_request` span. Only `true`, in any letter case, turns it on, so `1` or `yes` leave it off.
+
+If your proxy already runs OpenTelemetry v2 with `OTEL_IGNORE_CONTEXT_PROPAGATION=true` set, for example from the Langfuse setup above, upgrading turns this behavior on: earlier versions of v2 did not read the variable and continued the caller's trace. Unset it before you upgrade to keep your spans in the caller's trace.
+
 <span id="keep-redis-and-postgres-spans-out-of-tenant-traces"></span>
 <span id="override-exclusions-for-one-team-or-key"></span>
 
@@ -1219,7 +1336,7 @@ Filter LiteLLM's Redis and Postgres spans while keeping the rest of the OpenTele
 | Environment variable | YAML key under `callback_settings.otel` | What it controls |
 | --- | --- | --- |
 | `LITELLM_OTEL_EXCLUDED_SERVICES` | `excluded_services` | Datastores to exclude, including within requests. Use `redis,postgres` in env or a YAML list. Defaults to empty. |
-| `LITELLM_OTEL_EXCLUDED_SERVICES_SCOPE` | `excluded_services_scope` | `tenant` (default): key/team destinations only. `operator`: proxy-wide exporters only. `all`: both. |
+| `LITELLM_OTEL_EXCLUDED_SERVICES_SCOPE` | `excluded_services_scope` | <SinceVersion v="1.115.0" /> `tenant` (default): key/team destinations only. `operator`: proxy-wide exporters only. `all`: both. |
 | `LITELLM_OTEL_EMIT_BACKGROUND_SERVICE_SPANS` | `emit_background_service_spans` | Independently set to `false` to suppress standalone service and job spans, including post-response roots, for both operator and tenant. Defaults to `true`. |
 
 For example, exclude Redis and Postgres from both destinations:
@@ -1253,13 +1370,16 @@ All values are environment variables. Boolean flags accept `true`/`false`.
 | `OTEL_SERVICE_NAME` | `litellm` | `service.name` resource attribute shown in your backend. |
 | `OTEL_ENVIRONMENT_NAME` | none | `deployment.environment` resource attribute (e.g. `production`). |
 | `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` | `no_content` | Prompt/response capture: `no_content`, `span_only`, `event_only`, `span_and_event`. |
+| `OTEL_IGNORE_CONTEXT_PROPAGATION` | `false` | `true`, in any letter case, starts every request's server span as the root of a new trace. See [Start a new trace for every request](#start-a-new-trace-for-every-request). |
 | `OTEL_PYTHON_FASTAPI_EXCLUDED_URLS` | health/metrics/UI routes | Comma-separated paths to exclude from tracing (substring match). Set to `""` to trace everything. |
+| `OTEL_SEMCONV_STABILITY_OPT_IN` | none | Set to `http` to put the current HTTP names, such as `http.response.status_code`, on the server span. See [HTTP attribute names](#http-attribute-names). |
 | `LITELLM_OTEL_INTEGRATION_ENABLE_METRICS` | `false` | Also emit the GenAI client metrics (duration, token usage, cost, streaming timings). See [Metrics](#metrics). |
 | `OTEL_METRIC_EXPORT_INTERVAL` | `5000` | How often metrics are exported, in milliseconds. See [How often metrics are exported](#how-often-metrics-are-exported). |
 | `LITELLM_OTEL_LEGACY_COMPAT` | `true` | Also emit attributes under the older Traceloop key names. See [Attribute conventions](#attribute-conventions). |
 | `LITELLM_OTEL_BAGGAGE_PROMOTED_KEYS` | see [Settings](#settings) | Identity attributes stamped on every span, comma-separated. Also `callback_settings.otel.baggage_promoted_keys`. |
 | `LITELLM_OTEL_BAGGAGE_METADATA_KEYS` | see [Settings](#settings) | Request-metadata keys stamped as `litellm.metadata.<key>`, comma-separated. Also `callback_settings.otel.baggage_metadata_keys`. |
 | `LITELLM_OTEL_BAGGAGE_TEAM_METADATA_KEYS` | none | Team-metadata sub-keys stamped in `litellm.team.metadata`, comma-separated. Also `callback_settings.otel.baggage_team_metadata_keys`. |
+| `LITELLM_OTEL_SERVER_SPAN_METADATA_KEYS` | none | `spend_logs_metadata.<key>` entries stamped on the server span as `litellm.spend_logs_metadata.<key>`, comma-separated. Also `callback_settings.otel.server_span_metadata_keys`. See [Spend logs metadata on the server span](#spend-logs-metadata-on-the-server-span). |
 | `MAPPER_NAMES` | `genai` | Attribute vocabularies written on each span, comma-separated, for example `genai,openinference`. Also `callback_settings.otel.mapper_names` in config.yaml. See [Attribute conventions](#attribute-conventions) and [OpenInference tool calls and metadata](#openinference-tool-calls-and-metadata). |
 
 The full set of keys on each span kind is in [Span attributes](#span-attributes).

@@ -140,7 +140,7 @@ Both models have a 1M-token context window and 128K max output tokens.
 
 ### Why does my request to Claude Opus 5.6 return a 400?
 
-The common causes are a resent thinking block after the preceding messages, system prompt or tools changed, a nonstandard keyword such as `nullable` in a structured output or strict tool schema, and an MCP connector server name with a colon. On the Claude API, Opus 5.6 also requires 30-day data retention, except for organizations that are eligible to use it with zero data retention.
+The common causes are a resent thinking block after the preceding messages, system prompt or tools changed, a nonstandard keyword such as `nullable` in a structured output or strict tool schema, and an MCP connector server name with a colon. On the Claude API, Opus 5.6 also requires 30-day data retention, except for organizations that are eligible to use it with zero data retention. On Bedrock, Opus 5.6 returns `data retention mode 'default' is not available for this model` until you set your AWS account's data retention mode to `aws_review`; see [Data retention mode for newer Claude models](/docs/providers/bedrock#data-retention-mode-for-newer-claude-models).
 
 ### Does claude-opus-latest point at Claude Opus 5.6?
 

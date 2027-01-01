@@ -25,6 +25,8 @@ LiteLLM provides exact token counting by calling the provider specific token cou
 | Gemini | Google AI Studio countTokens API | Anthropic Messages |
 | Vertex AI (Gemini) | Vertex AI countTokens API | Anthropic Messages |
 | Azure AI (Claude) | Azure AI Anthropic Messages `/count_tokens` | Anthropic Messages |
+| Claude on Google Cloud | Claude on Google Cloud `count_tokens` for the workspace of the deployment | Anthropic Messages |
+| DeepSeek | DeepSeek Anthropic API `count_tokens` | Anthropic Messages |
 | xAI (grok), and Azure AI grok that opts in to | xAI `/v1/tokenize-text`, plus the framing from the cost map (see [xAI grok models](#xai-grok-models)) | Text in the grok chat template |
 | Providers with no count API (Groq, Together AI, Fireworks AI, OpenRouter, self-hosted vLLM and other providers) | Local tiktoken count, or the Hugging Face tokenizer of the model if you set one | N/A |
 
@@ -178,6 +180,19 @@ print(response.json())
 {"object": "response.input_tokens", "input_tokens": 13}
 ```
 
+OpenAI's `access_programs` field is forwarded with the count request <SinceVersion v="1.118.0" />, so a count for a model that needs an access program matches the request you send to `/v1/responses`. Earlier versions removed it.
+
+```bash
+curl -X POST "http://localhost:4000/v1/responses/input_tokens" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -d '{
+    "model": "{{openai_large}}",
+    "input": "Hello, how are you?",
+    "access_programs": {"cyber": "standard"}
+  }'
+```
+
 ### Anthropic Format: `/v1/messages/count_tokens`
 
 See [Anthropic Token Counting](./anthropic_count_tokens.md) for full documentation.
@@ -214,10 +229,31 @@ Each error will be in the error format of the API that you're using: Anthropic, 
 | A Vertex AI partner model (e.g. GLM) has no count API | A 400 that names the model |
 | A non-Claude Bedrock model (e.g. Amazon Nova) has no count API | The 400 or 404 from AWS |
 | `litellm.disable_token_counter` is set, and the provider has no count API | A 503 |
+| The count API of an Anthropic, OpenAI, Azure AI Claude, Mistral, or Claude on Google Cloud deployment will not return before the timeout. | A 408 <SinceVersion v="1.111.0" /> |
 
-If the deployment has `token_count_framing` or some other framing key then the proxy returns a local estimate in lieu of a 400 or 404 from the provider. See [Local estimates for models without a count API](#local-estimates-for-models-without-a-count-api). A Vertex AI partner model with `custom_tokenizer` in `model_info` will still use a local count and will not return the 400. An `xai/` deployment will return a local estimate in lieu of any error from xAI unless `litellm.disable_token_counter` is set. See [xAI grok models](#xai-grok-models).
+If the deployment has `token_count_framing` or some other framing key then the proxy returns a local estimate in lieu of a 400 or 404 from the provider. See [Local estimates for models without a count API](#local-estimates-for-models-without-a-count-api). A Vertex AI partner model with `custom_tokenizer` in `model_info` will still use a local count and will not return the 400. An `xai/` deployment will return a local estimate in lieu of any error from xAI unless `litellm.disable_token_counter` is set. See [xAI grok models](#xai-grok-models). A `deepseek/` deployment returns a local estimate in lieu of a 400, 404, 405, 408, 422, 429 or 5xx from DeepSeek, and a 503 when `litellm.disable_token_counter` is set. A `bedrock_mantle/` deployment returns a local estimate in lieu of any error from Mantle, and the error itself when `litellm.disable_token_counter` is set. <SinceVersion v="1.117.0" />
 
 This change doesn't apply to providers with no count API (e.g. Groq) who will continue to use a local count. The SDK function `litellm.acount_tokens()` will also continue to use a local count.
+
+A `/utils/token_counter?call_endpoint=true` request with just a `prompt` is sent to the provider's count API as a single user message (same as `messages` with that text). It will therefore return the same count or the same error. Prior to v1.111.0 only the Gemini and Vertex AI deployments would send the prompt to their count API. A deployment with a `mode` other than `chat` or `responses` (e.g. an OpenAI embedding model) counts the prompt as raw text. Gemini and Vertex AI are the exception in that they will send the prompt to their count API regardless of the `mode`. So a Vertex AI embedding model (e.g. `text-embedding-005`) will return the 404 from Vertex for a prompt with `call_endpoint=true`. To get the local count, leave out `call_endpoint=true`. A model with no deployment and a provider with no count API (e.g. a `groq/` deployment) will also count the prompt as raw text. The proxy reads `mode` from the `model_info` of the deployment or from its cost map entry. A deployment with no `mode` in either of those places is counted as `chat`, so you'll need to set `mode: embedding` in `model_info` for an embedding model which isn't listed in the cost map. <SinceVersion v="1.111.0" />
+
+The proxy selects the count API from the provider prefix of the model. So an `openai/` deployment whose `api_base` points to another OpenAI-compatible server (e.g. Groq) will send the prompt to the `/responses/input_tokens` route of that server and return its error if that server doesn't have that route. Set `token_count_framing` in the `model_info` of the deployment to get a local estimate in lieu of a 400 or 404 from that server. A server that returns a 405 (e.g. Fireworks AI) will still return the 405, so give the deployment the provider's own prefix (e.g. `fireworks_ai/`) which will count locally.
+
+For Anthropic, OpenAI, Azure AI Claude and Mistral deployments the proxy will wait for the count API for the `timeout` of the deployment, otherwise its `request_timeout`, otherwise the `request_timeout` in the `litellm_settings` or the `REQUEST_TIMEOUT` environment variable, otherwise the `timeout` in the `router_settings`, otherwise 6000 seconds. A `stream_timeout` does not apply to count calls. If the count API doesn't respond within that time then the proxy returns a 408. This applies to `/utils/token_counter?call_endpoint=true`, `/v1/messages/count_tokens`, `/v1/responses/input_tokens` and Google `:countTokens`. DeepSeek deployments use the same settings but will wait a maximum of 10 seconds and if a count times out it will return a local estimate in lieu of the 408. <SinceVersion v="1.111.0" /> A `timeout` in the `router_settings` of a key or team applies to chat calls but not to count calls.
+
+Claude on Google Cloud deployments are the same, first in `v1.116.0-rc.1`. <SinceVersion v="1.116.0" /> Bedrock Mantle (`bedrock_mantle/`) deployments use the same settings, just with a timeout of at most 30 seconds and a local estimate in place of the 408 if the timeout is exceeded. <SinceVersion v="1.117.0" /> Count calls to `bedrock/`, Vertex AI Claude, xAI and Azure AI grok deployments don't use any of the above settings and just wait a fixed 30 seconds. Gemini and Vertex AI Gemini count calls ignore all the settings above apart from `request_timeout` in `litellm_settings` and `REQUEST_TIMEOUT`. They wait 600 seconds if neither of those is set and return a 500 if the wait expires.
+
+```yaml
+model_list:
+  - model_name: claude-sonnet
+    litellm_params:
+      model: anthropic/{{anthropic}}
+      api_key: os.environ/ANTHROPIC_API_KEY
+      timeout: 10  # seconds for chat and count calls to this deployment
+
+router_settings:
+  timeout: 30  # for deployments with no timeout
+```
 
 ### Local estimates for models without a count API
 
@@ -263,7 +299,7 @@ Some hosts will add a different hidden prompt when a request has tools or is goi
 | `token_count_responses_framing` | A native Responses request |
 | `token_count_responses_tool_framing` | A native Responses request with a function tool |
 
-The proxy adds one frame to each local estimate. A count from the count API of the provider gets no framing at all and neither does a `/utils/token_counter` request which has only a `prompt`. The only exception to this is a count from xai. xAI gets the framing as it only counts the text and not the hidden prompt. See [xAI grok models](#xai-grok-models). A narrower key replaces `token_count_framing` and is not added to it. For instance, with `token_count_framing: 149` and `token_count_tool_framing: 302` a request with just one function tool will add 302 tokens rather than 451.
+The proxy adds one frame to each local estimate. A count from the count API of the provider gets no framing at all. The only exception to this is a count from xai. xAI gets the framing as it only counts the text and not the hidden prompt. See [xAI grok models](#xai-grok-models). A `/utils/token_counter` request which has only a `prompt` gets no framing at all unless it sets `call_endpoint=true` for a chat deployment whose provider has a count API. In that case the prompt counts as one user message and is framed the same as `messages`. A narrower key replaces `token_count_framing` and is not added to it. For instance, with `token_count_framing: 149` and `token_count_tool_framing: 302` a request with just one function tool will add 302 tokens rather than 451.
 
 A function tool is a tool which has a name (other than the Anthropic `web_search` tool). That would include OpenAI function tools, Anthropic custom tools and the Anthropic built-in tools such as `web_fetch` and `code_execution`. A request whose only tools are the Anthropic `web_search` tool or tools with no name at all (e.g. the Responses `web_search` and `file_search` tools) uses the keys for a request with no function tool.
 
@@ -326,6 +362,51 @@ The cost map has measured framing values for these entries and for others:
 | `fireworks_ai/accounts/fireworks/models/deepseek-v4p1-flash` | `token_count_framing` |
 
 The proxy loads the cost map from GitHub at startup and on `/reload/model_cost_map` so those values do propagate to the older proxies. The v1.107.0 to v1.109.x and the patch releases from v1.104.4, v1.105.2 and v1.106.1 all add the `token_count_framing` value of the entry to every local estimate (including tool requests) and don't read the three new keys. To use a different value on those releases you'd set `token_count_framing` in `model_info` which would then replace the built-in value. Older releases don't read any of the framing keys. [`LITELLM_LOCAL_MODEL_COST_MAP=True`](./proxy/config_settings.md) retains the cost map of the installed version but also retains the model prices of that version.
+
+### Tokenizer for a custom-named deployment
+
+A local count uses the tokenizer of the model that the deployment is serving. If the name in `litellm_params.model` doesn't map to a local tokenizer (e.g. an Azure AI Foundry deployment called `azure_ai/my-flash`), the proxy will read `base_model` from `model_info` and then from `litellm_params` and count using the tokenizer of that model. Prior to v1.112.0 only an OpenAI or Kimi K3 `base_model` would have changed the tokenizer so a deployment of that type would have counted with tiktoken. <SinceVersion v="1.112.0" /> This applies to every local count on `/utils/token_counter`, `/v1/messages/count_tokens`, `/v1/responses/input_tokens` and Google `:countTokens`.
+
+The proxy drops everything before the first `/` of `base_model` and matches the rest of the name:
+
+| Rest of the name | Example `base_model` | Tokenizer | Download |
+|------------------|----------------------|-----------|----------|
+| Contains `deepseek-v3` or `deepseek-v4` (in any letter case) (`.` or `_` will also work in place of the `-` and so will `deepseek-chat-v3`), or is `deepseek-chat`, `deepseek-reasoner` or `deepseek-flash` (with or without `:free`) | `azure_ai/deepseek-v4-flash` | DeepSeek | None, it ships with LiteLLM |
+| A Claude name the cost map lists as an `anthropic` model, other than Claude 3.x, behind one provider prefix | `anthropic/claude-sonnet-5-5`, `vertex_ai/claude-opus-5-5` | Anthropic | None, it ships with LiteLLM |
+| Contains `llama-2` or `llama-3` | `hosted_vllm/meta-llama/Llama-3.3-70B-Instruct` | Llama | From `huggingface.co` |
+| An OpenAI or Azure OpenAI model | `azure/gpt-4o` | The tiktoken encoding of that model | None |
+
+Any other name keeps the deployment on tiktoken. That covers all the Claude names which aren't listed in the cost map as `anthropic` models (e.g. `anthropic/claude-opus-4-1`, `bedrock/us.anthropic.claude-sonnet-5-5` or `vertex_ai/claude-opus-5-5@default`), names which have two prefixes in them (e.g. `openrouter/anthropic/claude-sonnet-5-5`), Claude 3.x, the Bedrock Llama ids (e.g. `bedrock/meta.llama3-3-70b-instruct-v1:0`), DeepSeek R1 and Cohere models. Write `base_model` with its provider prefix regardless as the built-in framing values come from the cost map entry for the full name. A Bedrock Kimi K3 `base_model` (e.g. `bedrock/us.moonshotai.kimi-k3`) also counts with the Kimi K3 tokenizer (as it did prior to v1.112.0) via its cost map entry and that tokenizer still downloads from `huggingface.co`.
+
+If the deployment's own model is one of the DeepSeek, Claude or Llama names from the table then the proxy will retain that tokenizer and will only go to `base_model` if `base_model` is one of the OpenAI models. A deployment named after an OpenAI model (e.g. `openai/gpt-4o`) will still take a DeepSeek, Claude or Llama `base_model`. If that tokenizer can't load or `disable_hf_tokenizer_download` is set then it will count with the tiktoken encoding for the `base_model` name rather than its own (which may be a few tokens different). A `custom_tokenizer` in `model_info` wins over both names.
+
+```yaml
+model_list:
+  - model_name: my-flash
+    litellm_params:
+      model: azure_ai/my-flash
+      api_base: os.environ/AZURE_AI_API_BASE
+      api_key: os.environ/AZURE_AI_API_KEY
+    model_info:
+      base_model: azure_ai/deepseek-v4-flash
+```
+
+```bash
+curl -X POST "http://localhost:4000/v1/messages/count_tokens" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -d '{
+    "model": "my-flash",
+    "messages": [{"role": "user", "content": "東京で一番おいしいラーメン屋はどこですか？"}]
+  }'
+# {"input_tokens": 22, "litellm_count_source": "local_estimate"}
+```
+
+A deployment called `azure_ai/deepseek-v4-flash` gives the same count. Without `base_model` the same request comes in at 29 tokens as the proxy counts it with tiktoken.
+
+A Llama `base_model` has the proxy go and download the tokenizer from `huggingface.co` into the Hugging Face cache on the first count that requires it. Each worker then loads it on its first count. That first count will wait at most 5 seconds. If the download hasn't finished in that time it just falls back to using tiktoken as it did prior to v1.112.0 and the download continues in the background for the subsequent counts. On each worker the deployments whose `base_model` maps to the same tokenizer will share one load. If the download fails then the counts will use tiktoken and the proxy will attempt the download again after 60 seconds (this can be changed via `HUGGINGFACE_TOKENIZER_LOAD_RETRY_SECONDS`).
+
+A Llama `base_model` therefore makes a request to `huggingface.co` that the proxy didn't make prior to v1.112.0, so you'll need to account for that on a locked-down network. Each of these settings will block that request. `HF_HUB_OFFLINE=1` in the proxy environment will only block the Hugging Face downloads and will leave the DeepSeek and Claude tokenizers intact. A Llama `base_model` will then only count with Llama if its tokenizer is already in the Hugging Face cache. Otherwise it will count with tiktoken. A deployment whose `custom_tokenizer` is not in the cache will then return a 500 on every count. `litellm_settings.disable_hf_tokenizer_download: true` will count a Llama `base_model` with tiktoken and will also move the DeepSeek and Claude tokenizers to tiktoken. `LITELLM_OFFLINE_MODE=true` will count a Llama `base_model` with tiktoken (even with a cached tokenizer) and will keep the DeepSeek and Claude tokenizers but will also freeze the cost map and will stop the other requests in [Outbound requests](./proxy/outbound_requests.md).
 
 ### xAI grok models
 

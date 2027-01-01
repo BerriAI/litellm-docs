@@ -172,6 +172,8 @@ Realtime audio input transcription counts as streaming, so a `streaming` scope a
 
 Bedrock pass-through requests report their streaming state from the invoked Bedrock action, so `stream_scope` gates them the same way as native routes.
 
+A2A `message/stream` requests count as streaming and `message/send` requests as non-streaming so `stream_scope` gates A2A agents in the same way as native routes.
+
 #### Validation
 
 A `stream_scope` value other than `streaming`, `non_streaming` or `both` (or a map whose keys are not mode names) is rejected with `422` on create and update. At startup, whether loaded from a config file or a stored database row, an invalid `stream_scope` is ignored with a warning log and the guardrail keeps running with the default `both` scope.
@@ -623,6 +625,8 @@ curl -i http://localhost:4000/v1/chat/completions \
 
 Use this to pass additional parameters to the guardrail API call. e.g. things like success threshold. **[See `guardrails` spec for more details](/docs/proxy/guardrails/quick_start#guardrails-request-parameter)**
 
+[Presidio](./pii_masking_v2#set-language-per-request) ignores a request's `extra_body` and scans only what its own guardrail config sets.
+
 
 
 
@@ -747,7 +751,7 @@ curl --location 'http://0.0.0.0:4000/key/update' \
 
 <SinceVersion v="1.111.0" />
 
-Guardrail names are checked when they are saved. `/key/generate`, `/key/service-account/generate`, `/key/update`, `/key/regenerate`, `/team/new`, `/team/update`, `/user/new`, `/project/new` and `/project/update` return a 400 for a name that is neither loaded from config.yaml nor an active guardrail in the database, whether it is sent as `guardrails` or as `metadata.guardrails`. `/v2/guardrails/list` shows the valid names. Only the names a request adds are checked, so an edit that resends a stored name whose guardrail has since been deleted still succeeds. A `metadata.guardrails` value that is not a list of names is also rejected with a 400. The team setting `{"modify_guardrails": false}`, described in [Disable team from turning on/off guardrails](#disable-team-from-turning-onoff-guardrails), is still accepted.
+Guardrail names are validated on save. `/key/generate`, `/key/service-account/generate`, `/key/update`, `/key/regenerate`, `/team/new`, `/team/update`, `/user/new`, `/project/new` and `/project/update` all return a 400 if the name is neither loaded from config.yaml nor an active guardrail in the database (whether it's sent as `guardrails` or `metadata.guardrails`). `/v2/guardrails/list` returns the valid names. `?usable_only=true` can be added to return only the guardrails that run for the caller (i.e. not just those they can read). <SinceVersion v="1.117.0" /> Only the names that are added by a request are checked so an edit which re-sends a stored name whose guardrail has since been deleted will still succeed. A `metadata.guardrails` value that is not a list of names will be rejected with a 400. The team setting `{"modify_guardrails": false}` (as described in [Disable team from turning on/off guardrails](#disable-team-from-turning-onoff-guardrails)) is still accepted.
 
 ```json
 {

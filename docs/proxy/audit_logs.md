@@ -13,6 +13,8 @@ import Image from '@theme/IdealImage';
 
 As a Proxy Admin, you can check if and when a entity (key, team, user, model, guardrail) was created, updated, deleted, or regenerated, along with who performed the action. This is useful for auditing and compliance.
 
+Reading audit logs through the `/audit` endpoints requires a `proxy_admin` or `proxy_admin_viewer` role; other callers receive `403` <SinceVersion v="1.114.0" /> (also backported to `v1.108.32`, `v1.112.8`, and `v1.113.6`). {/* keep-version-note */}
+
 LiteLLM tracks changes to the following entities and actions:
 
 - **Entities:** Keys, Teams, Users, Models, Guardrails

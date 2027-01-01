@@ -58,6 +58,31 @@ litellm_settings:
 
 On v1.103.0 to v1.108.x a bug makes these requests ignore `drop_params: false` in `litellm_settings`, and v1.109.0 fixes it.
 
+### Tool params on models missing from the cost map
+
+Providers that LiteLLM defines in JSON, such as [NanoGPT](../providers/nano-gpt.md), keep `tools`, `tool_choice` and the other tool params for a chat model that has no entry in the model cost map <SinceVersion v="1.118.0" />. Earlier versions dropped them under `drop_params`, so a new model answered in plain text. A model the cost map lists still follows its `supports_function_calling` value.
+
+If the provider rejects tools for an unlisted model, the request now gets the provider's error. To keep dropping tool params for that model, set `supports_function_calling: false` in its `model_info`. This applies to every deployment of the model.
+
+```yaml
+model_list:
+  - model_name: my-model
+    litellm_params:
+      model: nano-gpt/my-new-model
+      api_key: os.environ/NANOGPT_API_KEY
+    model_info:
+      supports_function_calling: false
+
+litellm_settings:
+    drop_params: true
+```
+
+To drop them on one deployment only, list them in `additional_drop_params` in its `litellm_params`: `["tools", "tool_choice", "parallel_tool_calls", "functions", "function_call"]`.
+
+### Claude params that conflict with extended thinking
+
+Anthropic returns a 400 when a request with `thinking` turned on also sets `temperature` to anything other than 1, `top_p` below 0.95, `top_k`, or a forced `tool_choice`. With `drop_params` on, a chat completion request to an `anthropic/` model removes those params before it is sent <SinceVersion v="1.118.0" />. A forced `tool_choice` (`any` or a named tool) is changed to `auto` so the tools stay available, and only when `thinking.type` is `enabled`; adaptive thinking keeps it. Values Anthropic accepts, such as `temperature: 1` or `top_p: 0.95`, are sent unchanged. LiteLLM logs a warning that lists what was removed. Without `drop_params` the request is sent as written and Anthropic's error is returned.
+
 ## Pass drop_params in `completion(..)`
 
 Just drop_params when calling specific models 
@@ -129,6 +154,19 @@ response = litellm.completion(
 </Tabs>
 
 **additional_drop_params**: List or null - Is a list of openai params you want to drop when making a call to the model.
+
+`additional_drop_params` takes a list of parameter names. A request that sends anything else, such as a single string, a number, or a list with a non-string entry, is answered with a `400` whose `param` is `additional_drop_params` <SinceVersion v="1.118.0" />:
+
+```json
+{
+  "error": {
+    "message": "litellm.BadRequestError: additional_drop_params must be a list of parameter names, such as [\"temperature\"].",
+    "type": "invalid_request_error",
+    "param": "additional_drop_params",
+    "code": "400"
+  }
+}
+```
 
 ### Nested Field Removal
 

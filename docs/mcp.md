@@ -393,6 +393,22 @@ curl -s http://localhost:4000/v1/mcp/server \
 
 If `LITELLM_USE_SHORT_MCP_TOOL_PREFIX` is enabled, changing the id also changes the server's tool prefix. Servers added through the UI or `/v1/mcp/server` already have stable ids.
 
+### Forwarding client `_meta`
+
+<SinceVersion v="1.114.0" />
+
+By default, LiteLLM does not forward client-supplied `params._meta` fields to upstream MCP servers. Set `forward_client_meta: true` on a server in `config.yaml` (or via `/v1/mcp/server`) to forward client `_meta` keys on `tools/call` requests:
+
+```yaml
+mcp_servers:
+  internal_docs:
+    url: "https://docs.internal.example/mcp"
+    transport: "http"
+    forward_client_meta: true
+```
+
+LiteLLM always strips `progressToken`, W3C tracing headers (`traceparent`, `tracestate`, `baggage`), and keys starting with `io.modelcontextprotocol/` so the proxy's own envelope is never overwritten. A `_meta` object that is not JSON-serializable or exceeds 16 KiB is dropped whole.
+
 ### Skipping Tool Output Validation
 
 <SinceVersion v="1.110.0" />

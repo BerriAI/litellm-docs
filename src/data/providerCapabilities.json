@@ -424,6 +424,12 @@
       "chat"
     ]
   },
+  "providers/coreweave": {
+    "prefix": "coreweave",
+    "capabilities": [
+      "chat"
+    ]
+  },
   "providers/crusoe": {
     "prefix": "crusoe",
     "capabilities": [
@@ -731,6 +737,12 @@
       "chat",
       "embeddings",
       "audio"
+    ]
+  },
+  "providers/pareto": {
+    "prefix": "pareto",
+    "capabilities": [
+      "chat"
     ]
   },
   "providers/perplexity": {

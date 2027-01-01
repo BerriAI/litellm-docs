@@ -565,6 +565,10 @@ Request body will be in the Anthropic messages API format. **litellm follows the
 #### Optional Fields
 - **metadata** (object):  
   Contains additional metadata about the request (e.g., `user_id` as an opaque identifier).
+- **resumption** (object):  
+  Asks Anthropic for a resumable response (e.g. `{"type": "enabled"}`). LiteLLM passes it on and adds the `resumption-2026-10-08` beta header on `anthropic/` deployments. Bedrock, Vertex AI and Azure AI deployments all drop the field so the request just runs as a normal one.
+- **server_timeout_minutes** (integer):  
+  How long Anthropic are going to keep working on the request (e.g. `30`). Forwarded and dropped on the same deployments as `resumption`, with the same beta header.
 - **stop_sequences** (array of strings):  
   Custom sequences that, when encountered in the generated text, cause the model to stop.
 - **stream** (boolean):  

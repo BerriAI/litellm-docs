@@ -427,6 +427,20 @@ The standard A2A header forwarding mechanisms apply; see [A2A Agent Authenticati
 
 Note that the SigV4 / Bearer auth handled by `litellm_params` is **separate** from the agent-level header forwarding above. Auth headers are computed per-request by the AWS signer; user passthrough headers are merged into the request after signing.
 
+### Verified caller token forwarding
+
+<SinceVersion v="1.114.0" />
+
+To forward a verified caller bearer token from a `custom_auth` hook to specific AgentCore runtimes, list the approved runtime ARNs under `general_settings.agentcore_caller_token_runtime_arns` in `config.yaml` and attach the token in `custom_auth` with `set_agentcore_caller_token(request, SecretStr(token))` from `litellm.a2a_protocol.providers.bedrock_agentcore.caller_token`:
+
+```yaml
+general_settings:
+  agentcore_caller_token_runtime_arns:
+    - "arn:aws:bedrock-agentcore:us-east-1:123456789012:runtime/my_agent_runtime"
+```
+
+Every entry must be a complete AgentCore runtime ARN, and the setting is YAML-only (updates through the settings API return `400`). When the target runtime ARN matches the allowlist, LiteLLM splits the token into 4,000-character chunks (up to 32,000 characters total) across `X-Amzn-Bedrock-AgentCore-Runtime-Custom-Gateway-Token-0`, `-1`, and so on, keeps the token out of A2A logging hooks, and discards it if custom authentication declines.
+
 ### RBAC and trace IDs
 
 All standard A2A controls apply:
