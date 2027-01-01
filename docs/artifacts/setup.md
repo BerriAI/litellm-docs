@@ -22,6 +22,8 @@ general_settings:
 
 An explicit `true` or `false` takes precedence over the dashboard. Disabling Artifacts stops publishing and access to stored pages. Re-enabling it restores access.
 
+When `config.yaml` turns Artifacts off, non-admin keys no longer see the built-in `artifacts` server in `GET /v1/mcp/server`, its detail and health routes, or their saved MCP credentials. `GET /mcp-rest/tools/list` and the public `GET /v1/mcp/registry.json` leave it out for every caller. Proxy admins still see the server in management listings so they can set permissions before enabling Artifacts. Turning Artifacts off only in the dashboard, or leaving the setting unset, does not hide the server.
+
 If your gateway sits behind a reverse proxy, set `PROXY_BASE_URL` to the external gateway URL readers use, including any path prefix. Otherwise LiteLLM builds links from the request URL.
 
 ## Which keys can use artifacts
