@@ -35,22 +35,29 @@ A successful request returns an assistant reply and token usage. You do not need
 
 ## Models and pricing
 
-Prices below are USD per million tokens, taken from the live model catalog at `GET https://api.sidehop.com/v1/models` on December 22, 2026, and match LiteLLM's model cost map. See [Sidehop pricing](https://sidehop.com/pricing/) for current prices. Context is the combined input and output budget. Prefix each model ID with `sidehop/` in LiteLLM.
+Prices below are USD per million tokens, taken from the live model catalog at `GET https://api.sidehop.com/v1/models` on January 1, 2027, and match LiteLLM's model cost map. See [Sidehop pricing](https://sidehop.com/pricing/) for current prices. Context is the combined input and output budget. Prefix each model ID with `sidehop/` in LiteLLM.
 
 | Model ID | Context | Input | Output | Tool calls |
 | --- | ---: | ---: | ---: | --- |
-| `deepseek-v4.1-flash-1214` | 1,048,576 | $0.15 | $0.6 | Yes |
+| `deepseek-v4.1-flash-1214` | 1,048,576 | $0.075 | $0.3 | Yes |
 | `kimi-k3.1-pro` | 1,048,576 | $0.81 | $4.01 | Yes |
-| `deepseek-v4.1-flash` | 1,048,576 | $0.12 | $0.51 | Yes |
+| `kimi-k3.2-flash` | 1,048,576 | $0.29 | $1.16 | Yes |
+| `deepseek-v4.1-flash` | 1,048,576 | $0.075 | $0.26 | Yes |
+| `deepseek-v4-pro-0813` | 1,048,576 | $0.75 | $2.27 | Yes |
 | `deepseek-v4-pro` | 1,000,000 | $1.07 | $2.14 | Yes |
 | `deepseek-v3.2` | 163,840 | $0.21 | $0.3 | Yes |
+| `deepseek-v4-flash-0731` | 1,048,576 | $0.1 | $0.19 | Yes |
+| `deepseek-v4-flash` | 1,048,576 | $0.08 | $0.17 | Yes |
 | `deepseek-v4.1-flash-1017` | 1,048,576 | $0.1 | $0.38 | Yes |
 | `kimi-k3` | 1,048,576 | $1.15 | $6.01 | Yes |
 | `glm-5.4` | 1,000,000 | $0.69 | $2.14 | Auto only |
 | `glm-5.3` | 1,048,576 | $0.47 | $1.57 | Yes |
 | `glm-5.3-flash` | 262,144 | $0.12 | $0.55 | Yes |
+| `glm-5.2` | 1,048,576 | $0.49 | $2.21 | Yes |
+| `minimax-m4` | 1,000,000 | $0.29 | $1.12 | Yes |
 | `minimax-m3.1-flash` | 1,000,000 | $0.15 | $0.59 | Yes |
 | `muse-ember-1.1` | 1,048,576 | $0.07 | $0.35 | Yes |
+| `ergo-1.0` | 1,048,576 | $0.6 | $1.8 | Yes |
 | `mistral-5-flash` | 1,048,576 | $0.07 | $0.19 | Yes |
 | `muse-glimmer-1.5` | 1,048,576 | $0.21 | $0.81 | Yes |
 | `gpt-oss-120b` | 131,072 | $0.1 | $0.4 | Yes |
@@ -58,26 +65,32 @@ Prices below are USD per million tokens, taken from the live model catalog at `G
 | `qwen3.5-9b` | 262,144 | $0.1 | $0.15 | Yes |
 | `qwen3-235b-a22b-2507` | 131,072 | $0.08 | $0.48 | Yes |
 | `qwen4-35b-a3b` | 1,048,576 | $0.04 | $0.3 | Yes |
-| `gemma-4-31b` | 262,144 | $0.07 | $0.21 | Yes |
+| `qwen3.8-27b` | 262,144 | $0.12 | $1.12 | Yes |
+| `qwen3.8-flash` | 1,000,000 | $0.1 | $0.34 | Auto only |
+| `gemma-4-31b` | 262,144 | $0.1 | $0.3 | Yes |
 | `gemma-4-26b-a4b` | 262,144 | $0.08 | $0.3 | Yes |
-| `deepseek-v4.1-flash-uncensored` | 1,048,576 | $0.12 | $0.51 | Yes |
+| `deepseek-v4.1-flash-1214-uncensored` | 1,000,000 | $0.12 | $0.51 | Yes |
 | `glm-5.3-flash-uncensored` | 262,144 | $0.12 | $0.4 | Yes |
+| `glm-5.3-uncensored` | 500,000 | $0.82 | $2.1 | Yes |
+| `glm-5.4-uncensored` | 1,000,000 | $1.08 | $3.58 | Yes |
 | `abliterated-large-flash-v2` | 1,000,000 | $0.75 | $1.5 | Yes |
 | `abliterated-large-v2` | 1,000,000 | $1.85 | $3.1 | Yes |
 | `abliterated-large-flash` | 1,000,000 | $0.75 | $1.5 | Yes |
 | `deepseek-v4.1-flash-1017-uncensored` | 1,000,000 | $0.2 | $0.82 | Yes |
 | `qwen3.6-plus-uncensored` | 1,000,000 | $0.39 | $2.3 | Auto only |
+| `qwen4-35b-a3b-uncensored` | 1,048,576 | $0.06 | $0.22 | Yes |
 | `gemma-4-26b-a4b-uncensored` | 262,144 | $0.12 | $0.55 | No |
 | `glm-4.7-flash-heretic` | 200,000 | $0.05 | $0.25 | Auto only |
 | `venice-uncensored-1.2` | 128,000 | $0.13 | $0.56 | No |
 | `venice-uncensored-role-play` | 128,000 | $0.31 | $1.24 | No |
 | `kimi-k3.1-pro-abliterated` | 1,048,576 | $1.49 | $7.44 | Yes |
+| `arlen-1` | 1,000,000 | $2.75 | $9.15 | Yes |
 
-The last 12 models in the table are uncensored variants (abliterated, heretic or uncensored fine-tunes). Every Sidehop account can call them with the same key and request format as the other models.
+The last 16 models in the table are uncensored variants (abliterated, heretic or uncensored fine-tunes). Every Sidehop account can call them with the same key and request format as the other models.
 
 "Auto only" means the model decides when to call a tool: pass `tools` and leave `tool_choice` unset or `"auto"`, because a forced `tool_choice` is not supported. Models marked "No" do not accept `tools`.
 
-The catalog also lists `jev-1.14`, which Sidehop serves on `/v1/decisions` rather than chat completions. It is not part of LiteLLM's Sidehop chat support.
+The catalog also lists `clef-2`, which Sidehop serves on `/v1/decisions` rather than chat completions. It is not part of LiteLLM's Sidehop chat support.
 
 ## Gateway setup
 
@@ -136,7 +149,7 @@ for chunk in stream:
 
 ## Tools, structured output, and reasoning
 
-Chat Completions supports `tools`, `tool_choice`, and `response_format` on the models marked in the table above; `qwen3.6-plus-uncensored` does not accept `response_format`. Use [LiteLLM function calling](../completion/function_call.md) for tool-result continuations and [structured outputs](../completion/json_mode.md) for JSON Schema examples. LiteLLM maps `max_completion_tokens` to `max_tokens` for Sidehop.
+Chat Completions supports `tools`, `tool_choice`, and `response_format` on the models marked in the table above; `qwen3.6-plus-uncensored` and `glm-5.3-uncensored` do not accept `response_format`. Use [LiteLLM function calling](../completion/function_call.md) for tool-result continuations and [structured outputs](../completion/json_mode.md) for JSON Schema examples. LiteLLM maps `max_completion_tokens` to `max_tokens` for Sidehop.
 
 Reasoning models such as `glm-5.3` and `deepseek-v4.1-flash` return their reasoning text in `message.reasoning_content`, and reasoning tokens count toward the output limit. Sidehop's catalog lists no reasoning request fields, so do not rely on `reasoning_effort` or a thinking budget to change how a Sidehop model reasons.
 
