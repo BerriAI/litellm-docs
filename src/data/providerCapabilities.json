@@ -373,6 +373,11 @@
       "chat"
     ]
   },
+  "providers/cherry_api": {
+    "capabilities": [
+      "chat"
+    ]
+  },
   "providers/chutes": {
     "prefix": "chutes",
     "capabilities": [

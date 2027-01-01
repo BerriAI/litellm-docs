@@ -70,6 +70,7 @@ const PAGE_CAPABILITIES = {
   'providers/aleph_alpha': ['chat'],
   'providers/anyscale': ['chat'],
   'providers/black_forest_labs_img_edit': ['images'],
+  'providers/cherry_api': ['chat'],
   'providers/clf_ai_gateway': ['chat'],
   'providers/custom_llm_server': ['chat', 'embeddings'],
   'providers/litellm_proxy': ['embeddings', 'audio', 'rerank'],

@@ -2285,6 +2285,7 @@ const providersSidebar = {
     "providers/bytez",
     "providers/cerebras",
     "providers/chatgpt",
+    "providers/cherry_api",
     "providers/chutes",
     "providers/clarifai",
     "providers/cloudflare_workers",
