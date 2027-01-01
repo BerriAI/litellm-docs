@@ -144,6 +144,34 @@ Here's how to call an OpenAI-Compatible Endpoint with the LiteLLM Proxy Server
   </Tabs>
 
 
+### Example: Wireseal
+
+[Wireseal](https://wireseal.dev/) is an open-source AI gateway that routes OpenAI-compatible (`/v1/chat/completions`, `/v1/responses`), Anthropic-compatible (`/v1/messages`), and `/v1/models` requests across zero-card free tiers and BYOK upstreams with optional Ed25519 receipts. Create a key at [wireseal.dev/keys](https://wireseal.dev/keys) or run the [self-hosted gateway](https://github.com/arshiaxbt/wireseal).
+
+```python
+import os
+import litellm
+
+response = litellm.completion(
+    model="openai/wireseal/auto",
+    api_base="https://api.wireseal.dev/v1",
+    api_key=os.environ["WIRESEAL_API_KEY"],
+    messages=[{"role": "user", "content": "Hello from LiteLLM"}],
+)
+print(response)
+```
+
+With LiteLLM Proxy Server (`config.yaml`):
+
+```yaml
+model_list:
+  - model_name: wireseal-never-stop
+    litellm_params:
+      model: openai/wireseal/never-stop
+      api_base: https://api.wireseal.dev/v1
+      api_key: os.environ/WIRESEAL_API_KEY
+```
+
 ### Calling `/v1/messages` (Anthropic format)
 
 LiteLLM routes `/v1/messages` requests for `openai/` models through the OpenAI Responses API, so the proxy calls `/responses` on your `api_base`. If your endpoint only serves `/chat/completions`, the request fails with the endpoint's error for that route, usually a 404 or a 400, while `/chat/completions` requests to the same model keep working.
