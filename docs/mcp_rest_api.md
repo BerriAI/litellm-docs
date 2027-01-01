@@ -115,16 +115,28 @@ curl -s -X POST http://localhost:4000/mcp-rest/tools/call \
 
 ### Works: unprefixed name + server name
 
+Use the exact name from the single-server tool list, even if it already contains an underscore. To try this with a read-only call, add [Bitpont](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/) to your proxy config and restart the proxy.
+
+```yaml
+mcp_servers:
+  markets:
+    url: https://www.bitpont.com/api/v1/mcp
+    transport: http
+    allowed_tools: ["bitpont_discoverTools"]
+```
+
 ```bash
 curl -s -X POST http://localhost:4000/mcp-rest/tools/call \
   -H "Authorization: Bearer $LITELLM_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "server_id": "places_api",
-    "name": "getPlaces",
-    "arguments": { "query": "coffee" }
+    "server_id": "markets",
+    "name": "bitpont_discoverTools",
+    "arguments": { "q": "GMX markets", "limit": 1 }
   }' | jq .
 ```
+
+With the default separator, `markets-bitpont_discoverTools` also works. Only `markets-` is the proxy prefix. The underscore belongs to the upstream tool name.
 
 ### Works: `x-litellm-api-key` header
 
