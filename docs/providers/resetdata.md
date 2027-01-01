@@ -158,10 +158,13 @@ These ResetData models are in the LiteLLM catalog with their context windows, ou
 | `resetdata/qwen/qwen3-coder-30b-a3b-instruct` | 262,144 | 65,536 | No | No |
 | `resetdata/google/gemma-4-26b-a4b-it` | 262,144 | 8,192 | No | Yes |
 | `resetdata/deepseek/deepseek-v4-flash` | 1,048,576 | 65,536 | Yes | No |
+| `resetdata/deepseek/deepseek-v4.1-flash` | 1,048,576 | 65,536 | Yes | Yes |
 
 `resetdata/openai/whisper-large-v3-turbo` is in the catalog too. ResetData prices audio per minute of input, and LiteLLM tracks it per second of audio at the same converted rate.
 
 `resetdata/qwen/qwen3.8-27b` takes images as base64 data URLs. ResetData answers an image URL on that model with a 500 error after about two minutes, while `resetdata/google/gemma-4-26b-a4b-it` takes both.
+
+`resetdata/deepseek/deepseek-v4.1-flash` takes images as base64 data URLs alongside text. It reasons by default at high effort and accepts `reasoning_effort` values `none`, `low`, `high` and `max`, so send `none` when you want a plain answer without reasoning tokens.
 
 To bill at your own ResetData rates instead, set per-token costs in USD on the deployment. On a model with prompt caching, like `resetdata/zai/glm-5.3` and `resetdata/deepseek/deepseek-v4-flash`, also set `cache_read_input_token_cost`, or LiteLLM bills cached tokens at the catalog rate. Give the deployment its own `model_name`, since LiteLLM load-balances deployments that share one. The values below are an example, not ResetData's prices:
 
