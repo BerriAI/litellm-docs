@@ -196,6 +196,8 @@ Azure Blob Storage supports all Gemini-compatible file types:
 
 > **Note:** Only small files can be sent as inline data because the total request size limit is 20 MB.
 
+A file uploaded with `target_storage` exists only in your storage account, so no model provider has a copy of it. On `/v1/chat/completions` and `/v1/responses`, LiteLLM downloads the file and sends its bytes inline as base64 for every model, not only Gemini.
+
 
 ### Step 3: Upload Files with Azure Blob Storage for Gemini
 
