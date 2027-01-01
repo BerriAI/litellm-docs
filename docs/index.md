@@ -17,12 +17,12 @@ import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 <QuickStartBox source="docs-index" />
 
-**LiteLLM** is an open-source library that gives you a single, unified interface to call 100+ LLMs (OpenAI, Anthropic, Vertex AI, Bedrock, and more) using the OpenAI format.
+**LiteLLM** is an open-source library for calling 100+ LLMs through one interface. You use the OpenAI format for every provider, including OpenAI, Anthropic, Vertex AI and Bedrock.
 
-- Call any provider using the same `completion()` interface, with no API to re-learn for each one
-- Consistent output format regardless of which provider or model you use
-- Built-in retry / fallback logic across multiple deployments via the [Router](./routing.md)
-- Self-hosted [LLM Gateway (Proxy)](/docs/simple_proxy) with virtual keys, cost tracking, and an admin UI
+- **One interface:** call any provider with the same `completion()` function.
+- **One output format:** every provider and model returns the same response shape.
+- **Retries and fallbacks:** the [Router](./routing.md) spreads calls across deployments and retries on failure.
+- **Self-hosted gateway:** the [LLM Gateway (Proxy)](/docs/simple_proxy) adds virtual keys, cost tracking and an admin UI.
 
 [![PyPI](https://img.shields.io/pypi/v/litellm.svg)](https://pypi.org/project/litellm/)
 [![GitHub Stars](https://img.shields.io/github/stars/BerriAI/litellm?style=social)](https://github.com/BerriAI/litellm)
@@ -52,29 +52,33 @@ import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 uv add litellm
 ```
 
-### A leaner SDK installation
+### Lighter SDK install: `litellm-core`
 
-For applications that use the Python SDK directly, `litellm-core` provides the shared SDK with fewer mandatory dependencies and without the bundled dashboard or gateway CLI entry points. Python imports remain unchanged: continue using `litellm`
+If you only use the Python SDK, you can install `litellm-core` instead. It has fewer required dependencies and leaves out the dashboard and the gateway CLI. Your imports stay the same: you still `import litellm`.
 
-Install `litellm-core` in a fresh environment instead of installing `litellm`. Add AWS and Python Hugging Face tokenizer packages when your application needs them. The two distributions cannot be installed together because they share the same Python files
+Install `litellm-core` in a fresh environment, in place of `litellm`. You can't install both, because they share the same Python files. Add the AWS and Hugging Face tokenizer packages only if your app needs them. Existing `litellm` installs keep their current dependencies.
 
-See [LiteLLM Core](https://docs.litellm.ai/docs/litellm_core) for installation, package selection, and optional dependencies. Existing `litellm` installations retain their current dependency defaults
+For package options and optional dependencies, see [LiteLLM Core](https://docs.litellm.ai/docs/litellm_core).
 
-To deploy the full AI Gateway (Proxy) with the Admin UI, follow the [Quickstart](./proxy/docker_quick_start.md); it runs as a container and needs no Python setup. To run it from the CLI instead, see the [CLI Quickstart](./proxy/quick_start.md).
+### Deploy the AI Gateway (Proxy)
 
-To have Claude Code set up the Gateway for you, install the LiteLLM setup skill and then type `/litellm-setup` in Claude Code:
+To run the full Gateway with the Admin UI, follow the [Quickstart](./proxy/docker_quick_start.md). It runs as a container, so you don't need to set up Python. To run it from the CLI, see the [CLI Quickstart](./proxy/quick_start.md).
+
+### Set up the Gateway with Claude Code
+
+Claude Code can set up the Gateway for you. Install the LiteLLM setup skill, then type `/litellm-setup` in Claude Code:
 
 ```shell
 npx skills add BerriAI/litellm -g
 ```
 
-The skill asks which providers and models you want, installs the Gateway with uv or Docker, writes the config and keys, starts it, and finishes with a test chat completion.
+The skill asks which providers and models you want. It then installs the Gateway with uv or Docker, writes the config and keys, starts the Gateway and sends a test chat completion.
 
 ---
 
 ## Quick Start
 
-Make your first LLM call using the provider of your choice:
+Pick a provider and make your first LLM call:
 
 <Tabs>
 <TabItem value="openai" label="OpenAI">
@@ -179,11 +183,11 @@ print(response.choices[0].message.content)
 </TabItem>
 </Tabs>
 
-Every response follows the OpenAI Chat Completions format, regardless of provider. ✅
+Every provider returns responses in the OpenAI Chat Completions format.
 
 ### Response Format
 
-Non-streaming responses return a `ModelResponse` object:
+A standard (non-streaming) call returns a `ModelResponse` object:
 
 ```json
 {
@@ -209,7 +213,7 @@ Non-streaming responses return a `ModelResponse` object:
 }
 ```
 
-Streaming responses (`stream=True`) yield `ModelResponseStream` chunks:
+A streaming call (`stream=True`) returns `ModelResponseStream` chunks:
 
 ```json
 {
@@ -242,9 +246,9 @@ Streaming responses (`stream=True`) yield `ModelResponseStream` chunks:
 
 ## New to LiteLLM?
 
-**Want to get started fast?** Head to [Tutorials](/docs/tutorials) for step-by-step walkthroughs of AI coding tools, agent SDKs, proxy setup, and more.
+**Want step-by-step help?** [Tutorials](/docs/tutorials) walk you through AI coding tools, agent SDKs, proxy setup and more.
 
-**Need to understand a specific feature?** Check [Guides](/docs/guides) for streaming, function calling, prompt caching, and other how-tos.
+**Looking for one feature?** [Guides](/docs/guides) cover streaming, function calling, prompt caching and other topics.
 
 ---
 
@@ -255,7 +259,7 @@ columns={2}
 items={[
 {
 title: "Python SDK",
-description: "Integrate LiteLLM directly into your Python application. Drop-in replacement for the OpenAI client.",
+description: "Call LiteLLM from your Python code. Use it in place of the OpenAI client.",
 listDescription: [
 "completion(), embedding(), image_generation() and more",
 "Router with retry, fallback, and load balancing",
@@ -266,7 +270,7 @@ to: "#litellm-python-sdk",
 },
 {
 title: "Proxy Server (LLM Gateway)",
-description: "Self-hosted gateway for platform teams managing LLM access across an organization.",
+description: "A self-hosted gateway for platform teams that manage LLM access for a whole organization.",
 listDescription: [
 "Virtual keys with per-key/team/user budgets",
 "Centralized logging, guardrails, and caching",
@@ -284,7 +288,7 @@ to: "#litellm-proxy-server-llm-gateway",
 
 ### Streaming
 
-Add `stream=True` to receive chunks as they are generated:
+Add `stream=True` to get the response in chunks as the model writes it:
 
 ```python
 from litellm import completion
@@ -302,7 +306,7 @@ for chunk in completion(
 
 ### Exception Handling
 
-LiteLLM maps every provider's errors to the OpenAI exception types, so your existing error handling keeps working:
+LiteLLM turns every provider's errors into OpenAI exception types. Your existing error handling keeps working:
 
 ```python
 import litellm
@@ -322,7 +326,7 @@ except litellm.APIError as e:
 
 ### Logging & Observability
 
-Send input/output to Langfuse, MLflow, Helicone, Lunary, and more with a single line:
+Send inputs and outputs to Langfuse, MLflow, Helicone, Lunary and more with one line:
 
 ```python
 import litellm
@@ -339,7 +343,7 @@ response = litellm.completion(
 
 ### Track Costs & Usage
 
-Use a callback to capture cost per response:
+Use a callback to get the cost of each response:
 
 ```python
 import litellm
@@ -362,7 +366,7 @@ litellm.completion(
 
 ## LiteLLM Proxy Server (LLM Gateway)
 
-The proxy is a self-hosted OpenAI-compatible gateway. Any client that works with OpenAI works with the proxy, with no code changes.
+The proxy is a self-hosted gateway that speaks the OpenAI API. Any client that works with OpenAI also works with the proxy, with no code changes.
 
 <ThemedVideo
   src={require('../img/gateway_dashboard_loop.mp4')}
@@ -425,7 +429,7 @@ print(response.choices[0].message.content)
 [Full proxy quickstart →](/docs/proxy/docker_quick_start)
 
 :::tip[Debugging tool]
-Use **`/utils/transform_request`** to inspect exactly what LiteLLM sends to any provider. It helps when debugging prompt formatting, header issues, and provider-specific parameters.
+Call **`/utils/transform_request`** to see exactly what LiteLLM sends to a provider. Use it to debug prompt formatting, headers and provider-specific parameters.
 :::
 
 [API reference →](https://docs.litellm.ai/api-reference/)
@@ -434,24 +438,24 @@ Use **`/utils/transform_request`** to inspect exactly what LiteLLM sends to any 
 
 ## Agent & MCP Gateway
 
-LiteLLM is a unified gateway for **LLMs, agents, and MCP**, so you don't need a separate agent or MCP gateway. One endpoint for 100+ models, A2A agents, and MCP tools.
+LiteLLM is one gateway for **LLMs, agents and MCP**, so you don't need a separate agent or MCP gateway. A single endpoint serves 100+ models, A2A agents and MCP tools.
 
 <NavigationCards
 columns={3}
 items={[
 {
 title: "A2A Agents",
-description: "Add and invoke A2A agents via the LiteLLM gateway.",
+description: "Add A2A agents and call them through the LiteLLM gateway.",
 to: "/docs/a2a",
 },
 {
 title: "MCP Gateway",
-description: "Central MCP endpoint with per-key access control.",
+description: "One MCP endpoint, with access control for each key.",
 to: "/docs/mcp",
 },
 {
 title: "Enterprise Quickstart",
-      description: "Quickstart guide for trial customers: LLM, MCP, and Agent gateway.",
+description: "Set up the LLM, MCP and agent gateway as a trial customer.",
 to: "/docs/learn/enterprise_quickstart",
 },
 ]}
