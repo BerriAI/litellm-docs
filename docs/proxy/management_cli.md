@@ -262,7 +262,7 @@ lite logout             # clear the keychain entry and the token file, and revok
   ```
 
 - `lite models add` requires `-p model=<provider>/<model>`, the upstream model the name routes to, and exits with an error without it <SinceVersion v="1.118.0" />.
-- On `add` and `update`, a `-p` value that reads as a number, as `true` or `false`, or as a JSON list or object is stored as that type, so `-p max_tokens=2048` stores a number and `-p tags='["prod"]'` stores a list. A parameter that takes text, such as `user`, keeps what you typed as text. To send text that looks like a number for any other parameter, wrap the value in double quotes, like `-p guardrailVersion='"1"'`. A chat parameter that takes only `true` or `false`, like `store`, also takes an environment reference, so `-p store=os.environ/MY_STORE` stores that text and the proxy reads the variable when it loads the model. A bare `null` is refused.
+- On `add` and `update`, a `-p` value that reads as a number, as `true` or `false`, or as a JSON list or object is stored as that type, so `-p max_tokens=2048` stores a number and `-p tags='["prod"]'` stores a list. A parameter that takes text, such as `user`, keeps what you typed as text. To send text that looks like a number for any other parameter, wrap the value in double quotes, like `-p guardrailVersion='"1"'`. A chat parameter that takes only `true` or `false`, like `store`, also takes an environment reference, so `-p store=os.environ/MY_STORE` stores that text and the proxy reads the variable when it loads the model <SinceVersion v="1.118.0" />. A bare `null` is refused.
 
   [API used (OpenAPI)](https://docs.litellm.ai/api-reference/#tag/model~20management)
 
