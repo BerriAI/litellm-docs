@@ -81,7 +81,7 @@ When streaming, the cut-off text still arrives as ordinary content, and the resu
 
 Send the assistant message back as LiteLLM returned it. A non-streamed answer cut off in its first text block has `content: null`, and sending `content: ""` instead makes LiteLLM add a placeholder text block, so the resume no longer matches the paused answer. Chat Completions also returns several finished text blocks, such as an answer with citations, as one string, which goes back as a single block without its citations, so resume those answers through `/v1/messages`, which keeps each block.
 
-On the proxy, a post-call hook that rewrites a non-streamed paused answer gets it as an ordinary cut-off answer, with the cut-off blocks in `content`, `reasoning_content`, and `tool_calls`, or in `output` on `/v1/responses`. The client then gets that rewritten answer with `stop_details.resumption` set to `unavailable`, so it cannot be resumed. A paused answer no hook rewrites keeps its token.
+On the proxy, a post-call hook that rewrites a non-streamed paused answer gets it as an ordinary cut-off answer, with the cut-off blocks in `content`, `reasoning_content`, and `tool_calls`, or in `output` on `/v1/responses`. The client then gets that rewritten answer with `stop_details.resumption` set to `unavailable`, so it cannot be resumed. A paused answer no hook rewrites keeps its token, and so does one whose hooks only add headers or change other response fields.
 
 With `modify_params` on, LiteLLM normally adds a placeholder result for a tool call that has none. It leaves a resuming request's trailing tool call alone, because Anthropic requires the paused messages unchanged.
 
