@@ -85,7 +85,7 @@ A proxy administrator can set `anthropic_user_profile_id` in a key's or team's `
 
 The pin applies to Claude requests on `/v1/messages`, `/v1/chat/completions`, and `/v1/responses`, to the token count routes (`/v1/messages/count_tokens`, `/utils/token_counter` with `call_endpoint=true`, `/v1/responses/input_tokens`, and Google `countTokens`), and to the `/anthropic`, `/vertex_ai`, and `/bedrock` pass-through routes. Routes you configure under `pass_through_endpoints` send the pin when the request body's `model` names a Claude model, unless the route forwards the caller's own credential. Model-group relays on `/azure_ai` and `/vllm` send the pin to Claude deployments. Pass-through routes to other vendors, such as `/openrouter`, never add it. Bedrock InvokeModel and Converse token counts carry no ID, and a Mantle token count returns Mantle's `400` when Mantle rejects the ID.
 
-Without a pin, an ID the client puts in the request body or its `extra_headers`, and the header on the `/anthropic`, `/azure_ai`, `/vllm`, and configured pass-through routes, still reach the provider as sent, as they did before this setting existed. Pin every key to control the ID fully.
+Without a pin, an ID the client puts in the request body, its `extra_headers`, or an `x-pass-anthropic-user-profile-id` header, and the header on the `/anthropic`, `/azure_ai`, `/vllm`, and configured pass-through routes, still reach the provider as sent, as they did before this setting existed. Pin every key to control the ID fully.
 
 Only a proxy administrator can create, change, or remove a pin. Anyone else gets `403`. A pin must be a string of printable ASCII characters without whitespace, or the request returns `400`. An empty string means no pin, so the team's pin still applies.
 
