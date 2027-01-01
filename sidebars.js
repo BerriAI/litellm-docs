@@ -2374,6 +2374,7 @@ const providersSidebar = {
     "providers/scaleway",
     "providers/scx_ai",
     "providers/snowflake",
+    "providers/sparrowcodes",
     "providers/soniox",
     "providers/stability",
     "providers/streamlake",
