@@ -296,6 +296,12 @@ Service tokens are LiteLLM virtual API keys sent as bearer credentials. They nee
 
 Audit events cover password login attempts, authentication and scope failures, management proxy calls, and authenticated runtime configuration write attempts. Runtime writes record events under `control-plane`, including allowed, denied, and failed attempts. Enable [tracing](#tracing) for successful fleet and usage queries.
 
+### Record format
+
+Exported records follow [OCSF 1.5](https://schema.ocsf.io/1.5.0/classes/api_activity). Management calls are `API Activity` records (class `6003`) and logins are `Authentication` records (class `3002`). A record holds the actor, the actor's email when the identity provider sends one, the data plane, method, path, decision, response status, and credential method. It never holds headers, bodies, query strings, or tokens. A virtual key in a path is written as `sk-[redacted]`.
+
+Each record carries a per-process `sequence`, a `sha256` `hash` of its body, and the `prev_hash` of the record before it under `unmapped.litellm`. An edited record fails its hash, and a dropped record leaves a gap in the sequence. [`GET /api/v1/audit/ocsf`](./api_reference.md#audit-events) reports these as `chain_valid` and `sequence_gaps`.
+
 ### Delivery
 
 | Environment variable | Default | Purpose |
@@ -328,7 +334,7 @@ Grant the control plane's IAM role `s3:PutObject` on the audit prefix. Object re
 | `CONTROL_PLANE_AUDIT_S3_TIMEOUT_SECONDS` | `30` | Object upload timeout in seconds. |
 | `CONTROL_PLANE_AUDIT_S3_ALLOW_INSECURE_HTTP` | `false` | Allow HTTP for an in-cluster destination. |
 
-S3 uploads use SigV4 and conditional writes. An existing object response (`412`) is treated as delivered. Redirects and most client errors are permanent rejections. `408`, `429`, server errors, and transport failures remain retryable. Retryable S3 error codes also include `RequestTimeout`, `RequestTimeoutException`, `SlowDown`, `ConditionalRequestConflict`, `OperationAborted`, `ExpiredToken`, `ExpiredTokenException`, `RequestExpired`, and `TokenRefreshRequired`. Retried uploads are signed again so refreshed credentials can deliver pending records.
+S3 uploads use SigV4 and conditional writes. An existing object response (`412`) is treated as delivered. Redirects and most client errors are permanent rejections. `408`, `429`, server errors, and transport failures remain retryable. Retryable S3 error codes also include `RequestTimeout`, `RequestTimeoutException`, `SlowDown`, `ConditionalRequestConflict`, `OperationAborted`, `ExpiredToken`, `ExpiredTokenException`, `RequestExpired`, and `TokenRefreshRequired`. Retried uploads are signed again so refreshed credentials can deliver pending records. Each batch is one newline-delimited JSON object, and the `If-None-Match: *` condition keeps a retry from overwriting it.
 
 ### Splunk HEC
 
@@ -341,6 +347,8 @@ Use the base HEC URL. LiteLLM appends `/services/collector/event`. The [HEC toke
 | `CONTROL_PLANE_AUDIT_SPLUNK_SOURCE` | `litellm-control-plane` | HEC source. |
 | `CONTROL_PLANE_AUDIT_SPLUNK_TIMEOUT_SECONDS` | `30` | HEC request timeout in seconds. |
 | `CONTROL_PLANE_AUDIT_SPLUNK_ALLOW_INSECURE_HTTP` | `false` | Allow HTTP for an in-cluster destination. |
+
+Events use the `sourcetype` `ocsf:api_activity` or `ocsf:authentication`, so a Splunk add-on can select the OCSF class without parsing the body.
 
 ### Microsoft Sentinel
 
@@ -383,3 +391,7 @@ The OTLP settings below configure audit-log and trace exporters.
 | `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` | Unset | Complete log endpoint, such as `https://otel.internal.example.com/v1/logs`. Requires the `otlp` audit sink. |
 | `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | Unset | Complete trace endpoint, such as `https://otel.internal.example.com/v1/traces`. |
 | `OTEL_EXPORTER_OTLP_HEADERS` | Unset | Comma-separated `key=value` headers for collector authentication. |
+
+Each traced request gets a server span. Each data plane call gets a client span named `<METHOD> <path>` with `server.address`, `url.path`, `http.response.status_code`, and `http.request.resend_count` on a retry. With identity attributes enabled, the server span also carries `enduser.id` and `enduser.role`.
+
+The control plane injects the W3C `traceparent` header into every data plane call. A data plane that also exports OpenTelemetry then shows the control plane request and its own handling as one trace. Audit records carry the same trace ID in `metadata.correlation_uid`, and in the `TraceId` column for Sentinel, so a SIEM row joins its trace.
