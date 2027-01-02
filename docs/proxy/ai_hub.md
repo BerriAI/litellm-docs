@@ -66,10 +66,54 @@ Go to the public url (`PROXY_BASE_URL/ui/model_hub_table`) and see available mod
   alt="Public AI Hub listing the models an admin has made public"
 />
 
+### Publish models from config.yaml
+
+`litellm_settings.public_model_groups` is the list behind the Admin UI flow above. Each entry is a `model_name` from your `model_list`, and only the listed model groups appear on the public AI Hub, so a new model stays off the hub until you add it.
+
+```yaml
+model_list:
+  - model_name: gpt-6.3-astra
+    litellm_params:
+      model: openai/gpt-6.3-astra
+      api_key: os.environ/OPENAI_API_KEY
+  - model_name: claude-sonnet
+    litellm_params:
+      model: anthropic/claude-sonnet-5-6
+      api_key: os.environ/ANTHROPIC_API_KEY
+
+litellm_settings:
+  public_model_groups: ["gpt-6.3-astra"]
+```
+
+The Admin UI flow and `POST /model_group/make_public` (body `{"model_groups": [...]}`) replace the whole list and store it in the database, which needs `STORE_MODEL_IN_DB=True`. When `config.yaml` sets `public_model_groups`, the file owns the key and those writes are refused, as described in [config.yaml vs database settings](./configs.md#configyaml-vs-database-settings).
+
+### Publish every model
+
+<SinceVersion v="1.118.0" />
+
+Set the list to `["*"]` to publish every model group the proxy serves, so new models show up on the hub without anyone adding them.
+
+```yaml
+litellm_settings:
+  public_model_groups: ["*"]
+```
+
+A wildcard route such as `openai/*` is listed as the concrete model names it serves, never as the pattern. Three kinds of model stay off the hub under `*`: a model with `model_info.discoverable: false` ([Hide a model from `/v1/models`](./model_discovery.md#hide-a-model-from-v1models)), a model that belongs to a team (`model_info.team_id`), and a model group whose deployments are all paused. A name listed next to `*`, as in `["*", "internal-model"]`, is published even when `*` alone would leave it out.
+
+`*` is the only wildcard. A pattern such as `gpt-*` is treated as a literal model name. While `*` is set, the Admin UI shows that every model group is public and disables `Select Models to Make Public`, so edit the config to go back to a fixed list.
+
+:::warning
+
+The endpoints behind the public AI Hub need no API key, including when the hub page itself is set to require a login. With `["*"]`, anyone who can reach the proxy can read the name, provider, pricing, token limits, and latest health status of every published model group. Use an explicit list if any model must stay private.
+
+:::
+
 ### API Endpoints
 
-- `GET /public/model_hub` – returns the list of public model groups. Requires a valid user API key.
-- `GET /public/model_hub/info` – returns metadata (docs title, version, useful links) for the public model hub.
+Neither endpoint requires an API key.
+
+- `GET /public/model_hub` – returns the list of public model groups.
+- `GET /public/model_hub/info` – returns metadata (docs title, version, useful links) for the public model hub. `publishes_every_model_group` is `true` when `public_model_groups` contains `*`.
 
 ## Agents
 
