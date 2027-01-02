@@ -8,10 +8,12 @@ import ThemedVideo from '@site/src/components/ThemedVideo';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import QuickStartBox from '@site/src/components/QuickStartBox';
-import {OneClickDeploy} from '@site/src/components/Conversion';
+import {OneClickBadges} from '@site/src/components/Conversion/OneClickDeploy';
 import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # Quickstart
+
+<OneClickBadges source="docker-quickstart" />
 
 Run LiteLLM and PostgreSQL locally, then use the Admin UI to add models, create keys, and send your first request.
 
@@ -32,6 +34,8 @@ docker compose -f docker-compose.quickstart.yml up -d
 The [compose file](https://github.com/BerriAI/litellm/blob/main/litellm/deploy/docker/docker-compose.quickstart.yml) starts the full LiteLLM proxy on port 4000 and PostgreSQL. Pin a tested release tag or digest before production.
 
 For Kubernetes, see the [Helm guide](./deploy/helm.md).
+
+On Render, set **Blueprint Path** to `litellm/deploy/render/render.yaml` before you deploy.
 
 <GitHubSourceCard
   items={[
@@ -57,8 +61,6 @@ For Kubernetes, see the [Helm guide](./deploy/helm.md).
 **v1.111.0 and later:** Use the standard image, `ghcr.io/berriai/litellm:<tag>` or `docker.litellm.ai/berriai/litellm:<tag>`. It runs as `nonroot` (UID/GID `65532:65532`) by default. LiteLLM [stopped publishing separate `litellm-non_root` tags](/release_notes/v1.111.0/v1-111-0) starting with this release.
 
 **Upgrading from `litellm-non_root`:** The default UID/GID changes from `65534:65534` to `65532:65532`. Check access if mounted files or volumes grant permissions to `65534`, or if your Kubernetes security context pins `runAsUser` or `fsGroup` to `65534`. Make sure the deployed user can still read its config and write to any mounts it needs to update.
-
-<OneClickDeploy source="docker-quickstart" />
 
 :::warning[What the two keys do]
 The local setup generates both keys in `.env`. The compose file requires both keys. On a 1-click deploy, set them in the provider's environment.
