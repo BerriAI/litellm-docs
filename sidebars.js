@@ -231,6 +231,7 @@ const sidebars = {
             "observability/opentelemetry_integration",
             "observability/signoz",
             "observability/mixpanel",
+            "observability/viewchat",
           ],
         },
         {

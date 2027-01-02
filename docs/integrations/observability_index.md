@@ -51,6 +51,7 @@ items={[
   { icon: <Logo src="/img/integrations/splunk.png" />, title: "Splunk Observability Cloud", description: "OTLP traces to Splunk.", to: "/docs/observability/splunk_observability_cloud" },
   { icon: <Logo src="/img/integrations/signoz.png" />, title: "SigNoz", description: "OTLP traces with per-team ingestion keys.", to: "/docs/observability/signoz" },
   { icon: <Logo src="/img/integrations/mixpanel.svg" />, title: "Mixpanel", description: "OTLP traces with user attribution.", to: "/docs/observability/mixpanel" },
+  { icon: <Logo src="/img/integrations/viewchat.svg" />, title: "ViewChat", description: "OTLP conversation viewer for AI chats and tool calls.", to: "/docs/observability/viewchat" },
 ]}
 />
 
