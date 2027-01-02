@@ -129,6 +129,11 @@ Use these endpoints to manage skills. Replace `{name}` with the skill name, such
 | `POST /skill-hub/skills/{name}/publish` | Proxy admin | Make the registry entry public |
 | `POST /skill-hub/skills/{name}/unpublish` | Proxy admin | Hide it from public discovery while retaining grants |
 | `DELETE /skill-hub/skills/{name}` | Proxy admin | Delete the skill and managed archive |
+| `GET /skill-hub/refresh-schedule` | Proxy admin | <SinceVersion v="1.116.0" /> Read the cached-skills scheduled refresh interval, timestamps, and last run result |
+| `POST /skill-hub/refresh-schedule` | Proxy admin | <SinceVersion v="1.116.0" /> Enable or update scheduled refresh of cached Git-imported skills (`{"interval_hours": 1..168}`) |
+| `DELETE /skill-hub/refresh-schedule` | Proxy admin | <SinceVersion v="1.116.0" /> Cancel the scheduled refresh |
+
+<SinceVersion v="1.116.0" /> Scheduled refresh updates cached public and private skills imported from remote Git sources every `interval_hours` (1 to 168) and records which skills were refreshed or skipped in the last run. Skills approved from a member submission, restored to an earlier version, or replaced by an admin upload are skipped so their source does not bypass review or undo a rollback. To refresh token-protected repositories on the schedule, configure `general_settings.skill_hub_refresh_tokens` in `config.yaml` with one read-only token per Git host (such as `{"gitlab.example.com": "os.environ/GITLAB_SKILLS_TOKEN"}`, using `host:port` for non-443 ports); each token is sent only to its own host and is redacted from config reads and audit logs.
 
 Metadata `PUT` accepts `description`, `version`, `domain`, `namespace`, `keywords`, and `expected_updated_at`. Include the descriptive fields you want to keep for compatibility with older gateways. An omitted or null `version` requests a patch bump.
 

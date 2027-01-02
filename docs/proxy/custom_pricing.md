@@ -50,7 +50,7 @@ A cost the provider returns also beats `base_model` and `pricing_provider`. The 
 
 ### Making a deployment price beat the provider's cost
 
-Set `custom_pricing_overrides_provider_returned_cost` to make a price on the deployment win over a cost the provider returns. It is off by default.
+Set `custom_pricing_overrides_provider_returned_cost` <SinceVersion v="1.116.0" /> to make a price on the deployment win over a cost the provider returns. It is off by default.
 
 ```yaml
 litellm_settings:
@@ -106,7 +106,7 @@ A deployment price can be set in `litellm_params` or in `model_info`. The two ar
 | `PATCH` with a `model_info` price on a row that has a `litellm_params` price | The new price, for the fields sent; other fields unchanged | The stored prices |
 | `PATCH` with a `litellm_params` price set to `null` | Price removed | Cost map |
 
-`POST /model/update` requires `litellm_params` in the body and returns a 400 without it.
+<SinceVersion v="1.116.0" /> `POST /model/update` runs `PATCH /model/{id}/update` on the model named by `model_info.id` with the same body, so `litellm_params` is optional when updating `model_info` fields alone. Earlier releases required `litellm_params` in the body and returned 400 without it.
 
 Rows already in the database keep what they hold, so a row written by an older version can bill differently from a new one.
 

@@ -676,6 +676,8 @@ curl http://0.0.0.0:4000/v1/audio/transcriptions \
 
 `gemini-3.5-transcribe-live` runs over the Realtime websocket. Stream `pcm16` audio with `input_audio_buffer.append` and read transcripts from `conversation.item.input_audio_transcription.completed` events. The Gemini Live API reports no token usage for transcription sessions, so LiteLLM estimates usage (and spend) from the streamed audio duration using Google's published estimator rates.
 
+<SinceVersion v="1.116.0" /> For Gemini Live translation sessions over `/v1/realtime`, pass `translation_config` (snake_case or camelCase) inside `session.update`; LiteLLM forwards it as `generationConfig.translationConfig` in the Live setup. A `translation_config` without a target language is dropped with a warning.
+
 ```python
 import asyncio
 import json

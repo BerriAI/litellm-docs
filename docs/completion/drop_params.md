@@ -13,6 +13,8 @@ For example, if you send `temperature=0.2` to a model that doesn't support the `
 
 **When `drop_params=True` is set**, LiteLLM will drop the unsupported parameter instead of raising an exception. This lets your code work across different providers without having to customize parameters for each one.
 
+<SinceVersion v="1.116.0" /> `best_effort` is accepted as an alias for `drop_params` in both the Python SDK (`litellm.best_effort = True` or `best_effort=True` per call) and the proxy (`litellm_settings.best_effort: true`, `litellm_params.best_effort: true`, or `"best_effort": true` in a request body).
+
 On the proxy, requests from Claude Code and Codex drop unsupported params by default. See [Claude Code and Codex on the proxy](#claude-code-and-codex-on-the-proxy).
 
 ## Quick Start 

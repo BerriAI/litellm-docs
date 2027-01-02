@@ -178,8 +178,10 @@ Check the dedicated process before changing the Prometheus target:
 curl -fsS http://litellm:4001/health
 # {"status":"healthy","multiproc_dir":"..."}
 
-curl -fsS http://litellm:4001/metrics/ | head
+curl -fsS http://litellm:4001/metrics | head
 ```
+
+<SinceVersion v="1.116.0" /> `/metrics` is served directly without a trailing-slash `307` redirect on both the proxy and the standalone metrics server, so Prometheus scrapers can scrape `/metrics` directly.
 
 The dedicated endpoint supports the same metrics, label configuration, filtering, and compression as the proxy-port endpoint. Proxy readiness remains available at `/health/readiness` on port `4000`.
 

@@ -69,7 +69,7 @@ LiteLLM bundles the `cl100k_base`, `o200k_base` and `p50k_base` tiktoken files. 
 
 ### Callback packages
 
-The `supabase`, `sentry` and `slack` callbacks will all run `pip install` if their package is missing. Install the package into the image instead.
+The `sentry` and `slack` callbacks will run `pip install` if their package is missing. Install the package into the image instead.
 
 ### Browser requests
 

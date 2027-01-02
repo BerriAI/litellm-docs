@@ -113,7 +113,7 @@ $ litellm
 
 The proxy now writes all logs in JSON format.
 
-Each line has a top-level `severity` field with the same value as `level`. Google Cloud Logging, which Cloud Run uses, reads `severity` as the entry's severity, so severity filters and log-based alerts match the log level.
+<SinceVersion v="1.116.0" /> Each line has a top-level `severity` field with the same value as `level`. Google Cloud Logging, which Cloud Run uses, reads `severity` as the entry's severity, so severity filters and log-based alerts match the log level.
 
 ```json showLineNumbers
 {"message": "...", "level": "ERROR", "severity": "ERROR", "timestamp": "...", "component": "LiteLLM Proxy", "logger": "..."}
