@@ -339,6 +339,7 @@ const sidebars = {
           "proxy/guardrails/qualifire",
           { type: "doc", id: "proxy/guardrails/aim_security", customProps: { icon: "/img/integrations/aim-security.png" } },
           "proxy/guardrails/airia",
+          { type: "doc", id: "proxy/guardrails/onshore", customProps: { icon: "/img/integrations/onshore.png" } },
           "proxy/guardrails/onyx_security",
           "proxy/guardrails/ovalix",
           { type: "doc", id: "proxy/guardrails/aporia_api", customProps: { icon: "/img/integrations/aporia.png" } },
