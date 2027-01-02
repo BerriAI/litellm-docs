@@ -2372,6 +2372,7 @@ const providersSidebar = {
     "providers/sarvam",
     "providers/scaledown",
     "providers/scaleway",
+    "providers/scrokroad",
     "providers/scx_ai",
     "providers/snowflake",
     "providers/soniox",
