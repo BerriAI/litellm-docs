@@ -31,6 +31,16 @@ To call models hosted behind an openai proxy, make 2 changes:
 1. **Do NOT** add anything additional to the base url e.g. `/v1/embedding`. LiteLLM uses the openai-client to make these calls, and that automatically adds the relevant endpoints. 
 
 
+### Model IDs that contain a slash
+
+If the endpoint uses a namespaced model ID, put `openai/` before the entire ID. For example, GetAPI accepts `deepseek/deepseek-v4.1-flash-1214` at its Chat Completions endpoint. Pass these arguments to `litellm.completion`:
+
+- `model="openai/deepseek/deepseek-v4.1-flash-1214"`
+- `api_base="https://api.getapi.pro/v1"`
+- `api_key=os.environ["GETAPI_API_KEY"]`
+
+LiteLLM uses the first segment to select the OpenAI client. The request body still needs `deepseek/deepseek-v4.1-flash-1214` as the model ID. If the endpoint reports an unknown model, compare the ID after the first slash with the server's model list.
+
 ## Usage - completion
 ```python
 import litellm
