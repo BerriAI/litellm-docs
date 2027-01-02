@@ -44,11 +44,13 @@ Work through these baseline controls before sending production traffic. For the 
 
 ### Set a master key
 
-The master key is the proxy admin credential: it authenticates admin API calls and is the Admin UI login password. Set it as an env var (it must start with `sk-`), keep it in your secret manager, and rotate it with the [master key rotation flow](./master_key_rotations.md).
+The master key authenticates admin API calls and serves as the Admin UI password. Use `sk-` followed by 64 random hex characters (67 characters total). The standard proxy sets no maximum character count for the master key. Your HTTP server or ingress can limit the size of the authorization header. Generate the key once, save it in your secret manager, and use the same value on every instance.
 
 ```bash
-export LITELLM_MASTER_KEY="sk-<long-random-value>"
+export LITELLM_MASTER_KEY="sk-$(openssl rand -hex 32)"
 ```
+
+To replace an existing key, follow [Rotating the master key](./master_key_rotations.md).
 
 ### Turn on alerting
 
@@ -140,13 +142,13 @@ Set `export LITELLM_MODE="PRODUCTION"`. This disables `load_dotenv()`, which wou
 
 ### Set the salt key
 
-If you use the database, set a salt key for encrypting and decrypting stored variables. Do not change it after adding a model; it encrypts your LLM API key credentials, and changing it makes them unreadable. Use a [password generator](https://1password.com/password-generator/) to get a random hash.
+For a new database deployment, generate a separate salt key to encrypt stored credentials. The command below generates 32 random bytes as 64 hex characters. The standard proxy also accepts this salt key with an optional `sk-` prefix (67 characters total) and has no fixed maximum length for this setting.
 
 ```bash
-export LITELLM_SALT_KEY="sk-<paste-a-long-random-key>"
+export LITELLM_SALT_KEY="$(openssl rand -hex 32)"
 ```
 
-[**See Code**](https://github.com/BerriAI/litellm/blob/036a6821d588bd36d170713dcf5a72791a694178/litellm/proxy/common_utils/encrypt_decrypt_utils.py#L15)
+Save the value in your secret manager and reuse it on every restart. If the database already holds encrypted credentials, follow the [salt-key migration procedure](./master_key_rotations.md#rotating-the-salt-key) before changing the key. For FIPS deployments, check your version’s [FIPS image requirements](./fips_image.md).
 
 ## Sizing and workers
 
