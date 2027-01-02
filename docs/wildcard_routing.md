@@ -163,7 +163,7 @@ model_list:
 ```bash
 # Team-scoped: serves keys that belong to this team, with the team's own credentials
 curl -X POST 'http://0.0.0.0:4000/model/new' \
-  -H 'Authorization: Bearer $LITELLM_MASTER_KEY' \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
   -H 'Content-Type: application/json' \
   -d '{
     "model_name": "openrouter/*",

@@ -110,7 +110,7 @@ Key Changes:
 ```bash
 curl -L -X GET 'http://0.0.0.0:4000/vllm/metrics' \
 -H 'Content-Type: application/json' \
--H 'Authorization: Bearer $LITELLM_VIRTUAL_KEY' \
+-H "Authorization: Bearer $LITELLM_VIRTUAL_KEY" \
 ```
 
 
@@ -128,7 +128,7 @@ curl -L -X GET 'https://my-vllm-server.com/metrics' \
 ```bash
 curl -L -X POST 'http://0.0.0.0:4000/vllm/chat/completions' \
 -H 'Content-Type: application/json' \
--H 'Authorization: Bearer $LITELLM_VIRTUAL_KEY' \
+-H "Authorization: Bearer $LITELLM_VIRTUAL_KEY" \
 -d '{
     "messages": [
         {
