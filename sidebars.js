@@ -43,6 +43,7 @@ const sidebars = {
           items: [
             { type: "ref", id: "proxy/client_setup/claude_code", label: "Through the LiteLLM Gateway", className: "sidebar-xlink" },
             { type: "doc", id: "tutorials/claude_code_max_subscription", label: "Use your subscription" },
+            { type: "ref", id: "mcp_artifacts", label: "Publish artifacts", className: "sidebar-xlink" },
             "claude_code_compatibility",
             "tutorials/claude_code_cut_costs",
             "tutorials/claude_code_autorouter",
