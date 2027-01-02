@@ -1,0 +1,113 @@
+{
+  "categories": [
+    {
+      "name": "250 tools in one request",
+      "models": [
+        "litellm_tool_search",
+        "All 250 tools"
+      ],
+      "rows": [
+        {
+          "benchmark": "Right tool called",
+          "cells": [
+            {
+              "v": "49 of 50",
+              "fn": 1
+            },
+            {
+              "v": "49 of 50",
+              "fn": 1
+            }
+          ]
+        },
+        {
+          "benchmark": "Input tokens per task",
+          "cells": [
+            {
+              "v": "2,754",
+              "fn": 1
+            },
+            {
+              "v": "50,765",
+              "fn": 1
+            }
+          ]
+        },
+        {
+          "benchmark": "Cost per task",
+          "cells": [
+            {
+              "v": "$0.0122",
+              "fn": 1
+            },
+            {
+              "v": "$0.1694",
+              "fn": 1
+            }
+          ]
+        },
+        {
+          "benchmark": "Time to tool call (p50)",
+          "cells": [
+            {
+              "v": "4.31 s",
+              "fn": 1
+            },
+            {
+              "v": "3.79 s",
+              "fn": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MCP agents on /mcp/proxy",
+      "models": [
+        "/mcp/proxy with schemas",
+        "/mcp/proxy before"
+      ],
+      "rows": [
+        {
+          "benchmark": "Right tool called",
+          "cells": [
+            {
+              "v": "48 of 50",
+              "fn": 3
+            },
+            {
+              "v": "48 of 50",
+              "fn": 3
+            }
+          ]
+        },
+        {
+          "benchmark": "Model calls per task",
+          "cells": [
+            {
+              "v": "2.0",
+              "fn": 3
+            },
+            {
+              "v": "2.7",
+              "fn": 3
+            }
+          ]
+        },
+        {
+          "benchmark": "Search to finished call (p50)",
+          "cells": [
+            {
+              "v": "3.13 s",
+              "fn": 3
+            },
+            {
+              "v": "4.06 s",
+              "fn": 3
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

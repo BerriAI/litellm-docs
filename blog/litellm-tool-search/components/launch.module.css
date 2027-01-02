@@ -1,0 +1,403 @@
+/*
+ * Launch post styles. Proportions follow the GPT-6 Astra launch post
+ * (openai.com/index/gpt-6-astra, measured October 2026): a dark full-bleed
+ * page, a reading column near 580px, 42px section headings, pill tabs, chart
+ * cards on a faint surface, and per-category tables. Color, type and the
+ * blueprint grid are LiteLLM's: a blue-black ground instead of black, Geist
+ * instead of the lab's own face, LiteLLM blue for the featured series, and
+ * the 64px grid from handoff.litellm.ai.
+ */
+
+.hero,
+.body {
+  --lp-ground: #060a1f;
+  --lp-ink: #f1f5ff;
+  --lp-text: rgba(232, 238, 255, 0.86);
+  --lp-muted: rgba(200, 212, 245, 0.6);
+  --lp-line: rgba(200, 212, 245, 0.14);
+  --lp-surface: rgba(255, 255, 255, 0.04);
+  --lp-pill: rgba(255, 255, 255, 0.1);
+  --lp-pill-on: rgba(143, 163, 255, 0.24);
+  --lp-blue: #1b3ee9;
+  --lp-blue-light: #8fa3ff;
+  --lp-column: 580px;
+  --lp-wide: 1000px;
+  --lp-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --lp-mono: 'Geist Mono', ui-monospace, monospace;
+  color-scheme: dark;
+  position: relative;
+  background: var(--lp-ground);
+  color: var(--lp-text);
+  font-family: var(--lp-sans);
+}
+
+/* ---------------------------------------------------------------- hero */
+
+.hero {
+  min-height: min(92vh, 860px);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 55%, rgba(27, 62, 233, 0.32), transparent 62%),
+    linear-gradient(rgba(165, 200, 255, 0.05) 1px, transparent 1px) 0 0 / 64px 64px,
+    linear-gradient(90deg, rgba(165, 200, 255, 0.05) 1px, transparent 1px) 0 0 / 64px 64px,
+    var(--lp-ground);
+}
+.field {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.heroTop {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 32px 0;
+  font-family: var(--lp-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lp-muted);
+}
+.heroTop img { height: 22px; width: auto; display: block; border-radius: 0 !important; }
+/* The two words sit on the screen edges with open space between them,
+   the way the Astra hero frames its title. */
+.split {
+  position: relative;
+  align-self: center;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0 32px;
+  color: var(--lp-ink);
+  font-size: clamp(44px, 6.4vw, 96px);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.heroFoot {
+  position: relative;
+  text-align: center;
+  padding: 0 24px 40px;
+}
+.heroFoot h1 {
+  margin: 0;
+  color: var(--lp-ink);
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.heroFoot p { margin: 6px 0 0; font-size: 15px; color: var(--lp-muted); }
+.heroFoot time {
+  display: block;
+  margin-top: 14px;
+  font-family: var(--lp-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lp-muted);
+}
+
+/* ---------------------------------------------------------------- body */
+
+.body {
+  padding: 72px 0 120px;
+  /* The immersive article pads 96px below its last child, and Infima zeroes
+     a last child's margin, so paint that strip instead of pulling into it. */
+  box-shadow: 0 96px 0 var(--lp-ground);
+  font-size: 17px;
+  line-height: 1.65;
+  letter-spacing: -0.01em;
+  /* faint stars across the whole page, drawn in CSS so long posts stay cheap */
+  background:
+    radial-gradient(1px 1px at 20px 30px, rgba(206, 220, 255, 0.55), transparent 60%) 0 0 / 240px 240px,
+    radial-gradient(1px 1px at 140px 170px, rgba(206, 220, 255, 0.35), transparent 60%) 0 0 / 240px 240px,
+    radial-gradient(1.2px 1.2px at 90px 310px, rgba(206, 220, 255, 0.4), transparent 60%) 0 0 / 370px 370px,
+    var(--lp-ground);
+}
+.body > * {
+  max-width: min(var(--lp-column), calc(100% - 48px));
+  margin-inline: auto;
+}
+.body > p,
+.body > ul,
+.body > ol { margin-block: 0 24px; color: var(--lp-text); }
+/* !important because the site's immersive layout sets h2 at higher specificity */
+.body > h2 {
+  margin-top: 112px !important;
+  margin-bottom: 24px !important;
+  color: var(--lp-ink);
+  font-size: clamp(30px, 3.4vw, 42px) !important;
+  font-weight: 500 !important;
+  line-height: 1.15;
+  letter-spacing: -0.027em;
+}
+.body > h3 { color: var(--lp-ink); font-size: 20px; font-weight: 500; margin: 48px auto 14px; }
+.body a { color: var(--lp-blue-light); text-underline-offset: 3px; }
+.body strong { color: var(--lp-ink); font-weight: 600; }
+.body code {
+  background: rgba(143, 163, 255, 0.12);
+  border: 0;
+  color: var(--lp-ink);
+  font-family: var(--lp-mono);
+  font-size: 0.86em;
+}
+.body pre {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid var(--lp-line);
+  border-radius: 12px;
+}
+.body > [data-full-width] { max-width: none; }
+
+/* wide blocks: charts, demos, tables */
+.wide {
+  width: min(var(--lp-wide), calc(100% - 32px));
+  margin: 48px auto 64px !important;
+}
+
+/* ---------------------------------------------------------------- tabs */
+
+.tabs {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 2px 18px;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  flex: none;
+  min-height: 40px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--lp-muted);
+  font: 500 14px/1 var(--lp-sans);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.tab:hover { color: var(--lp-ink); background: var(--lp-pill); }
+.tab[aria-selected='true'] { color: var(--lp-ink); background: var(--lp-pill-on); }
+.tab:focus-visible, .iconButton:focus-visible { outline: 2px solid var(--lp-blue-light); outline-offset: 2px; }
+
+/* ---------------------------------------------------------------- cards */
+
+.card {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 20px 20px 24px;
+  border: 1px solid var(--lp-line);
+  border-radius: 16px;
+  background: var(--lp-surface);
+}
+.cardHead { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.cardHead h3 { margin: 0; color: var(--lp-ink); font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.iconButton {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--lp-muted);
+  cursor: pointer;
+}
+.iconButton:hover { background: var(--lp-pill); color: var(--lp-ink); }
+.select { display: inline-block; margin-top: 10px; }
+.select select {
+  appearance: none;
+  padding: 7px 30px 7px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--lp-pill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='m1 1 4 4 4-4' fill='none' stroke='%23c8d4f5' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 12px center;
+  color: var(--lp-ink);
+  font: 500 13px var(--lp-sans);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  list-style: none;
+  margin: 14px 0 6px !important;
+  padding: 0;
+  font-size: 13px;
+  color: var(--lp-text);
+}
+.legend li { display: flex; align-items: center; gap: 6px; margin: 0; }
+.chart { display: block; width: 100%; height: auto; margin-top: 4px; }
+.card figcaption,
+.media figcaption {
+  max-width: 520px;
+  margin: 18px auto 0;
+  text-align: center;
+  font-size: 14px;
+  font-style: italic;
+  line-height: 1.64;
+  color: var(--lp-text);
+}
+.missing { color: #ffb4a8; font-family: var(--lp-mono); font-size: 13px; }
+
+.media { margin: 0; }
+.media video,
+.media img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 14px !important;
+  background: #000;
+}
+
+/* ---------------------------------------------------------------- quote */
+
+.quote {
+  max-width: min(640px, calc(100% - 32px)) !important;
+  margin: 56px auto !important;
+  padding: 28px 28px 24px;
+  border: 1px solid var(--lp-line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.quote img { height: 22px; width: auto; display: block; border-radius: 0 !important; }
+.quoteCompany { color: var(--lp-ink); font-weight: 600; }
+.quote blockquote {
+  margin: 20px 0 16px;
+  padding: 0;
+  border: 0;
+  color: var(--lp-ink);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+}
+.quote figcaption { font-size: 13px; color: var(--lp-muted); }
+
+/* ---------------------------------------------------------------- tables */
+
+.evalGroup h3 { margin: 56px 0 16px; color: var(--lp-ink); font-size: 20px; font-weight: 500; }
+.tableScroll { overflow-x: auto; }
+/* The docs theme frames markdown tables (rounded border, filled header,
+   uppercase mono th). Astra's tables are bare hairlines, so undo all of it. */
+.table {
+  display: table;
+  width: 100%;
+  border-collapse: collapse;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  font-size: 14px;
+  line-height: 1.64;
+}
+.table thead { background: transparent !important; }
+.table thead th {
+  text-transform: none !important;
+  font-family: var(--lp-sans) !important;
+  font-size: 14px !important;
+  letter-spacing: normal !important;
+}
+.table th,
+.table td {
+  padding: 12px;
+  border: 0 !important;
+  border-bottom: 1px solid var(--lp-line) !important;
+  background: transparent !important;
+  text-align: left;
+  vertical-align: top;
+  color: var(--lp-text);
+}
+.table thead th { color: var(--lp-ink); font-weight: 600; }
+.table tbody th { font-weight: 400; color: var(--lp-text); min-width: 150px; }
+.table tr { background: transparent !important; border: 0; }
+.featuredCol { color: var(--lp-ink) !important; font-weight: 600; }
+.fn { font-size: 0.7em; margin-left: 2px; }
+.fn a { color: var(--lp-muted); text-decoration: none; }
+
+/* ---------------------------------------------------------------- notes */
+
+.footnotes {
+  max-width: min(var(--lp-column), calc(100% - 48px)) !important;
+  margin: 112px auto 0 !important;
+  padding-top: 24px;
+  border-top: 1px solid var(--lp-line);
+  font-size: 13px;
+  color: var(--lp-muted);
+}
+.footnotes h2 {
+  margin: 0 0 16px;
+  font-family: var(--lp-mono);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lp-muted);
+}
+.footnotes ol { padding-left: 18px; }
+.footnotes li { margin-bottom: 10px; line-height: 1.6; }
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* The post always sits on the dark ground, but the docs site colors headings,
+   links, inline code, table headers and highlighted code per site theme, at
+   higher specificity than a module class. Pin them so light mode reads the
+   same as dark mode. */
+.hero h1,
+.body h2,
+.body h3,
+.body h4 { color: var(--lp-ink) !important; }
+.body a { color: var(--lp-blue-light) !important; }
+/* the quiet appendix keeps its muted label and markers */
+.body .footnotes h2,
+.body .fn a { color: var(--lp-muted) !important; }
+.body :not(pre) > code {
+  color: var(--lp-ink) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: var(--lp-line) !important;
+}
+.body .table thead th,
+.body .table .featuredCol { color: var(--lp-ink) !important; }
+.body .table tbody th { color: var(--lp-text) !important; }
+.body [class*='codeBlockTitle'] {
+  color: var(--lp-muted) !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: var(--lp-line) !important;
+}
+.body pre,
+.body pre code,
+.body pre :global(.token) { color: #e3e9ff !important; }
+.body pre :global(.token.key),
+.body pre :global(.token.atrule),
+.body pre :global(.token.property),
+.body pre :global(.token.keyword) { color: var(--lp-blue-light) !important; }
+.body pre :global(.token.string) { color: #ceffff !important; }
+.body pre :global(.token.number),
+.body pre :global(.token.boolean) { color: #ffd59a !important; }
+.body pre :global(.token.comment),
+.body pre :global(.token.punctuation),
+.body pre :global(.token.operator) { color: var(--lp-muted) !important; }
+
+@media (max-width: 680px) {
+  .heroTop, .split { padding-inline: 16px; }
+  .split { font-size: clamp(36px, 12vw, 56px); }
+  .body { font-size: 16px; }
+  .tabs { justify-content: flex-start; }
+  .card { padding: 16px 12px 20px; }
+  .quote { padding: 22px 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab, .iconButton { transition: none; }
+}

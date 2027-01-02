@@ -1,0 +1,13 @@
+chart,series,group,label,y,source
+tokens,Tool search,featured,LiteLLM run,2754,"LiteLLM run 2026-12-23 (Claude Sonnet 4.6 on Bedrock; 250 tools; 50 tasks; github.com/BerriAI/litellm/pull/60829)"
+tokens,All tools,ours,LiteLLM run,50765,"LiteLLM run 2026-12-23 (Claude Sonnet 4.6 on Bedrock; 250 tools; 50 tasks; github.com/BerriAI/litellm/pull/60829)"
+cost,Tool search,featured,LiteLLM run,12.21,"LiteLLM run 2026-12-23 (Claude Sonnet 4.6 on Bedrock; 250 tools; 50 tasks; github.com/BerriAI/litellm/pull/60829)"
+cost,All tools,ours,LiteLLM run,169.44,"LiteLLM run 2026-12-23 (Claude Sonnet 4.6 on Bedrock; 250 tools; 50 tasks; github.com/BerriAI/litellm/pull/60829)"
+accuracy,Tool search,featured,LiteLLM run,98,"LiteLLM run 2026-12-23 (Claude Sonnet 4.6 on Bedrock; 250 tools; 50 tasks; github.com/BerriAI/litellm/pull/60829)"
+accuracy,All tools,ours,LiteLLM run,98,"LiteLLM run 2026-12-23 (Claude Sonnet 4.6 on Bedrock; 250 tools; 50 tasks; github.com/BerriAI/litellm/pull/60829)"
+latency,Tool search,featured,LiteLLM run,4310,"LiteLLM run 2026-12-23 (Claude Sonnet 4.6 on Bedrock; 250 tools; 50 tasks; github.com/BerriAI/litellm/pull/60829)"
+latency,All tools,ours,LiteLLM run,3790,"LiteLLM run 2026-12-23 (Claude Sonnet 4.6 on Bedrock; 250 tools; 50 tasks; github.com/BerriAI/litellm/pull/60829)"
+proxy-calls,With schemas,featured,LiteLLM run,2.0,"LiteLLM run 2026-12-23 (Claude Sonnet 4.6 on Bedrock; 250 tools; 50 tasks; github.com/BerriAI/litellm/pull/60830)"
+proxy-calls,Before,ours,LiteLLM run,2.7,"LiteLLM run 2026-12-23 (Claude Sonnet 4.6 on Bedrock; 250 tools; 50 tasks; github.com/BerriAI/litellm/pull/60830)"
+proxy-latency,With schemas,featured,LiteLLM run,3130,"LiteLLM run 2026-12-23 (Claude Sonnet 4.6 on Bedrock; 250 tools; 50 tasks; github.com/BerriAI/litellm/pull/60830)"
+proxy-latency,Before,ours,LiteLLM run,4060,"LiteLLM run 2026-12-23 (Claude Sonnet 4.6 on Bedrock; 250 tools; 50 tasks; github.com/BerriAI/litellm/pull/60830)"
