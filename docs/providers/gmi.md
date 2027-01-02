@@ -1,7 +1,7 @@
 ---
 title: "GMI Cloud API with LiteLLM: Python SDK and Gateway"
 sidebar_label: "GMI Cloud"
-description: "Use Claude, GPT-5 and DeepSeek-V3.2 models on GMI Cloud from the LiteLLM Python SDK or AI Gateway, with streaming and the standard OpenAI chat parameters."
+description: "Use DeepSeek, GLM, Kimi, Claude and GPT models on GMI Cloud from the LiteLLM Python SDK or AI Gateway, with streaming and tool calling."
 ---
 
 # GMI Cloud
@@ -49,7 +49,7 @@ messages = [{"content": "What is the capital of France?", "role": "user"}]
 
 # GMI Cloud call
 response = completion(
-    model="gmi/deepseek-ai/DeepSeek-V3.2",
+    model="gmi/deepseek-ai/DeepSeek-V4.1-Flash",
     messages=messages
 )
 
@@ -69,7 +69,7 @@ messages = [{"content": "Write a short poem about AI", "role": "user"}]
 
 # GMI Cloud call with streaming
 response = completion(
-    model="gmi/anthropic/claude-sonnet-4.5",
+    model="gmi/zai-org/GLM-5.3",
     messages=messages,
     stream=True
 )
@@ -78,49 +78,94 @@ for chunk in response:
     print(chunk)
 ```
 
+### Tool calling
+
+```python showLineNumbers title="GMI Cloud Tool Calling"
+import os
+from litellm import completion
+
+os.environ["GMI_API_KEY"] = ""  # your GMI Cloud API key
+
+tools = [
+    {
+        "type": "function",
+        "function": {
+            "name": "get_weather",
+            "description": "Get the weather for a city",
+            "parameters": {
+                "type": "object",
+                "properties": {"city": {"type": "string"}},
+                "required": ["city"],
+            },
+        },
+    }
+]
+
+response = completion(
+    model="gmi/deepseek-ai/DeepSeek-V4.1-Flash",
+    messages=[{"role": "user", "content": "What is the weather in Paris?"}],
+    tools=tools,
+)
+
+print(response.choices[0].message.tool_calls)
+```
+
 ## Usage - LiteLLM Proxy Server
 
-### 1. Save key in your environment
+### 1. Save keys in your environment
+
+The proxy also needs a master key, which clients send with each request.
 
 ```bash
 export GMI_API_KEY=""
+export LITELLM_MASTER_KEY="sk-$(openssl rand -hex 32)"
 ```
 
-### 2. Start the proxy
+### 2. Add the models to `config.yaml`
 
 ```yaml
 model_list:
-  - model_name: deepseek-v3
+  - model_name: deepseek-flash
     litellm_params:
-      model: gmi/deepseek-ai/DeepSeek-V3.2
+      model: gmi/deepseek-ai/DeepSeek-V4.1-Flash
       api_key: os.environ/GMI_API_KEY
-  - model_name: claude-sonnet
+  - model_name: glm
     litellm_params:
-      model: gmi/anthropic/claude-sonnet-4.5
+      model: gmi/zai-org/GLM-5.3
       api_key: os.environ/GMI_API_KEY
+```
+
+### 3. Start the proxy
+
+```bash
+litellm --config config.yaml
+```
+
+### 4. Send a request
+
+Run this in a shell where `LITELLM_MASTER_KEY` is set to the same value.
+
+```bash
+curl http://localhost:4000/v1/chat/completions \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "deepseek-flash", "messages": [{"role": "user", "content": "Hello"}]}'
 ```
 
 ## Supported Models
 
-| Model | Model ID | Context Length |
-|-------|----------|----------------|
-| Claude Opus 4.5 | `gmi/anthropic/claude-opus-4.5` | 409K |
-| Claude Sonnet 4.5 | `gmi/anthropic/claude-sonnet-4.5` | 409K |
-| Claude Sonnet 4 | `gmi/anthropic/claude-sonnet-4` | 409K |
-| Claude Opus 4 | `gmi/anthropic/claude-opus-4` | 409K |
-| GPT-5.2 | `gmi/openai/gpt-5.2` | 409K |
-| GPT-5.1 | `gmi/openai/gpt-5.1` | 409K |
-| GPT-5 | `gmi/openai/gpt-5` | 409K |
-| GPT-4o | `gmi/openai/gpt-4o` | 131K |
-| GPT-4o-mini | `gmi/openai/gpt-4o-mini` | 131K |
-| DeepSeek V3.2 | `gmi/deepseek-ai/DeepSeek-V3.2` | 163K |
-| DeepSeek V3 0324 | `gmi/deepseek-ai/DeepSeek-V3-0324` | 163K |
-| Gemini 3 Pro | `gmi/google/gemini-3-pro-preview` | 1M |
-| Gemini 3 Flash | `gmi/google/gemini-3-flash-preview` | 1M |
-| Kimi K2 Thinking | `gmi/moonshotai/Kimi-K2-Thinking` | 262K |
-| MiniMax M2.1 | `gmi/MiniMaxAI/MiniMax-M2.1` | 196K |
-| Qwen3-VL 235B | `gmi/Qwen/Qwen3-VL-235B-A22B-Instruct-FP8` | 262K |
-| GLM-4.7 | `gmi/zai-org/GLM-4.7-FP8` | 202K |
+A selection of GMI Cloud models. Context lengths are the ones stated on each model's GMI Cloud page; see the [full model list](https://docs.gmicloud.ai/model-quickstarts/text/overview) for the rest.
+
+| Model | Model ID | Context Length (tokens) |
+|-------|----------|-------------------------|
+| [DeepSeek V4.1 Flash](https://docs.gmicloud.ai/model-quickstarts/text/deepseek-ai-deepseek-v4-1-flash) | `gmi/deepseek-ai/DeepSeek-V4.1-Flash` | 1,048,575 |
+| [GLM 5.3](https://docs.gmicloud.ai/model-quickstarts/text/zai-org-glm-5-3) | `gmi/zai-org/GLM-5.3` | 1,048,576 |
+| [Kimi K3.1 Pro](https://docs.gmicloud.ai/model-quickstarts/text/moonshotai-kimi-k3-1-pro) | `gmi/moonshotai/kimi-k3.1-pro` | 1,048,576 |
+| [GPT-6.1 Sol](https://docs.gmicloud.ai/model-quickstarts/text/openai-gpt-6-1-sol) | `gmi/openai/gpt-6.1-sol` | 1,050,000 |
+| [Gemini 3.8 Flash](https://docs.gmicloud.ai/model-quickstarts/text/google-gemini-3-8-flash) | `gmi/google/gemini-3.8-flash` | 1,048,576 |
+| [Claude Sonnet 4.6](https://docs.gmicloud.ai/model-quickstarts/text/anthropic-claude-sonnet-4-6) | `gmi/anthropic/claude-sonnet-4.6` | Not stated |
+
+GMI's [model list](https://docs.gmicloud.ai/model-quickstarts/text/overview) doesn't include these IDs that this page named before: `anthropic/claude-opus-4`, `openai/gpt-5.2`, `openai/gpt-5.1`, `openai/gpt-5`, `openai/gpt-4o`, `openai/gpt-4o-mini`, `google/gemini-3-pro-preview`, `moonshotai/Kimi-K2-Thinking`, `MiniMaxAI/MiniMax-M2.1` and `Qwen/Qwen3-VL-235B-A22B-Instruct-FP8`. If your config uses one of them, check that it still responds.
 
 ## Supported OpenAI Parameters
 
@@ -131,6 +176,7 @@ GMI Cloud supports all standard OpenAI-compatible parameters:
 | `messages` | array | **Required**. Array of message objects with 'role' and 'content' |
 | `model` | string | **Required**. Model ID from available models |
 | `stream` | boolean | Optional. Enable streaming responses |
+| `tools` | array | Optional. Function definitions the model can call |
 | `temperature` | float | Optional. Sampling temperature |
 | `top_p` | float | Optional. Nucleus sampling parameter |
 | `max_tokens` | integer | Optional. Maximum tokens to generate |
