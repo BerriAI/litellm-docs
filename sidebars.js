@@ -349,6 +349,7 @@ const sidebars = {
           "proxy/guardrails/trendai",
           "proxy/guardrails/typesafe",
           { type: "doc", id: "proxy/guardrails/crowdstrike_aidr", customProps: { icon: "/img/integrations/crowdstrike.png" } },
+          "proxy/guardrails/dash_security",
           { type: "doc", id: "proxy/guardrails/enkryptai", customProps: { icon: "/img/integrations/enkrypt.png" } },
           { type: "doc", id: "proxy/guardrails/ibm_guardrails", customProps: { icon: "/img/integrations/ibm.png" } },
           { type: "doc", id: "proxy/guardrails/grayswan", customProps: { icon: "/img/integrations/grayswan.png" } },
