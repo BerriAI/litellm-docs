@@ -119,6 +119,75 @@ transcript = client.audio.transcriptions.create(
 </TabItem>
 </Tabs>
 
+## Self-hosted OpenAI-compatible ASR
+
+Route `/v1/audio/transcriptions` to a local SenseVoice model with the `openai`
+provider. This example runs FunASR and LiteLLM Proxy on the same host.
+
+### Start FunASR
+
+In a separate Python environment, install matching PyTorch and torchaudio
+builds for your platform using the
+[FunASR installation guide](https://github.com/modelscope/FunASR/blob/main/docs/installation/installation.md).
+Then start a CPU server.
+
+```bash showLineNumbers title="Run SenseVoice locally"
+python -m pip install -U funasr fastapi uvicorn python-multipart
+funasr-server --host 127.0.0.1 --port 8000 --model sensevoice --device cpu
+```
+
+The first start can download model weights. Wait until the server is ready.
+For GPU inference, use `--device cuda` with a compatible PyTorch build.
+
+### Configure LiteLLM Proxy
+
+Save this as `config.yaml` in the Proxy environment. End `api_base` at
+`/v1`. LiteLLM adds `/audio/transcriptions` and sends `sensevoice` as the
+upstream model. Use a model ID offered by the server's `GET /v1/models`.
+For a server started with `--model-path`, use `openai/custom`.
+
+```yaml showLineNumbers title="config.yaml"
+model_list:
+  - model_name: funasr-sensevoice
+    litellm_params:
+      model: openai/sensevoice
+      api_base: http://127.0.0.1:8000/v1
+      api_key: dummy-key
+    model_info:
+      mode: audio_transcription
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+```
+
+FunASR ignores the placeholder API key. Keep the backend private. The Proxy
+master key only protects requests through LiteLLM. In a container, loopback
+points to the container itself. Use a private address reachable from the
+Proxy and follow the [FunASR deployment guidance](https://github.com/modelscope/FunASR/blob/main/examples/openai_api/SECURITY.md).
+
+For a new local Proxy, generate a master key and start the service. For an
+existing Proxy, keep its [configured master key](./proxy/master_key_rotations.md).
+
+```bash showLineNumbers title="Start a new Proxy"
+export LITELLM_MASTER_KEY="sk-$(openssl rand -hex 32)"
+litellm --config config.yaml --host 127.0.0.1 --port 4000
+```
+
+### Transcribe a recording
+
+In a client terminal, set `LITELLM_MASTER_KEY` to the same value used by the
+Proxy. Save a [short Mandarin recording](https://www.funasr.com/assets/audio/speech-sample.a1bd32dc7849.wav)
+as `sample.wav` or use your own audio. Send the Proxy's model alias.
+
+```bash showLineNumbers title="Transcribe through LiteLLM"
+curl --fail-with-body http://127.0.0.1:4000/v1/audio/transcriptions \
+  --header "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  --form 'file=@sample.wav' \
+  --form 'model=funasr-sensevoice'
+```
+
+The JSON response includes the transcript in `text`.
+
 ## Supported Providers
 
 - OpenAI
