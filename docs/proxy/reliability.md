@@ -225,6 +225,12 @@ litellm --config /path/to/config.yaml
 </TabItem>
 </Tabs>
 
+### Streamed responses blocked by the provider
+
+A provider can also block a chat completion without generating an error (the response simply ends with `finish_reason: "content_filter"`). On a streamed `/chat/completions` request, if that finish comes in prior to any output from the model then LiteLLM will run the fallback and the client will receive the stream from the fallback model rather than an empty response (same as for a request without `stream`). This requires either a `content_policy_fallbacks` entry for the requested model group or `default_fallbacks` if no `content_policy_fallbacks` are present. A general `fallbacks` entry by itself won't trigger it and neither will a request sent with `disable_fallbacks`.
+
+A stream blocked after some text has been sent retains that text and still terminates in `content_filter` as the client has already consumed the partial output. If the fallback is itself blocked or fails prior to opening a stream then the client will get the `content_filter` ending from the blocked stream. Streams on `/v1/responses` and `/v1/messages` are not covered. Added in [PR #63004](https://github.com/BerriAI/litellm/pull/63004), coming in the next release candidate.
+
 ## Context Window Exceeded Fallback
 
 Key change: 
