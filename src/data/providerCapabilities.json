@@ -908,6 +908,13 @@
       "chat"
     ]
   },
+  "providers/textmine": {
+    "prefix": "textmine",
+    "capabilities": [
+      "embeddings",
+      "rerank"
+    ]
+  },
   "providers/togetherai": {
     "prefix": "together_ai",
     "capabilities": [

@@ -67,6 +67,7 @@ export default {
   'providers/sap': 'sap.png',
   'providers/scx_ai': 'scx_ai.svg',
   'providers/snowflake': 'snowflake.svg',
+  'providers/textmine': 'textmine.png',
   'providers/togetherai': 'togetherai.svg',
   'providers/topaz': 'topaz.svg',
   'providers/v0': 'v0.svg',
