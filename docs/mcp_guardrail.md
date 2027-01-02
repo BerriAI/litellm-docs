@@ -180,4 +180,5 @@ MCP guardrails work with all LiteLLM-supported guardrail providers:
 - **Aporia**: Custom guardrails
 - **Noma**: Noma Security
 - **PANW Prisma AIRS**: Prisma AIRS guardrails
+- **[Zscaler AI Guard](./proxy/guardrails/zscaler_ai_guard.md)**: Scans MCP input text in `pre_mcp_call` and `during_mcp_call`, and result text in `post_mcp_call`
 - **Custom**: Your own guardrail implementations
