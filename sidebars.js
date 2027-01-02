@@ -2335,6 +2335,7 @@ const providersSidebar = {
     "providers/minimax",
     "providers/moonshot",
     "providers/morph",
+    "providers/mrya",
     "providers/nace",
     "providers/nace_ocr",
     "providers/nadir",
