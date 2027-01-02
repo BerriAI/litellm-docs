@@ -124,6 +124,23 @@ If you need more fine-grained control, you can implement individual event hooks 
 
 :::
 
+### Progress notes on bridged replies
+
+<SinceVersion v="1.118.0" />
+
+When LiteLLM serves a chat completion through the OpenAI Responses API and the model writes a short progress note before its answer, `content` holds only the answer. The note is in `provider_specific_fields.commentary`, on the message for a normal reply and on the delta for a streamed one. Before this version the note was glued onto the front of `content`.
+
+`apply_guardrail` already gets the note in `inputs["texts"]`, ahead of the answer, so a guardrail that only implements `apply_guardrail` needs no change. A guardrail or callback that implements the individual event hooks and reads `content` itself should read the note too:
+
+```python
+async def async_post_call_success_hook(self, data, user_api_key_dict, response):
+    for choice in response.choices:
+        fields = choice.message.provider_specific_fields or {}
+        texts = (fields.get("commentary"), choice.message.content)
+        if any(text and "litellm" in text.lower() for text in texts):
+            raise ValueError("Guardrail failed: the reply mentions litellm")
+```
+
 ### 2. Pass your custom guardrail class in LiteLLM `config.yaml`
 
 In the config below, we point the guardrail to our custom guardrail by setting `guardrail: custom_guardrail.myCustomGuardrail`
