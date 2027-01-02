@@ -303,6 +303,7 @@ const sidebars = {
             "observability/greenscale_integration",
             "observability/lago",
             "observability/mavvrik",
+            "observability/meteroid",
             "observability/openmeter",
             "observability/pointfive",
             "observability/ramp_integration",
