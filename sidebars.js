@@ -2373,6 +2373,7 @@ const providersSidebar = {
     "providers/scaledown",
     "providers/scaleway",
     "providers/scx_ai",
+    "providers/sidehop",
     "providers/snowflake",
     "providers/soniox",
     "providers/stability",
