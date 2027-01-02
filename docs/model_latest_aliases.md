@@ -54,6 +54,54 @@ curl "$LITELLM_PROXY_API_BASE/chat/completions" \
 
 A successful response contains a greeting in `choices[0].message.content`. The gateway's response `model` field can show the alias. LiteLLM calculates cost using the model that served the request.
 
+## Map a latest name to your own model
+
+<SinceVersion v="1.117.0" />
+
+When your gateway maps a `-latest` name to another model, your mapping serves the request instead of the alias's target. This config sends `gpt-mini-latest` to `{{openai_small}}` rather than to the model the alias points to.
+
+```yaml
+model_list:
+  - model_name: {{openai_small}}
+    litellm_params:
+      model: openai/{{openai_small}}
+      api_key: os.environ/OPENAI_API_KEY
+
+litellm_settings:
+  model_alias_map:
+    gpt-mini-latest: {{openai_small}}
+    openai/gpt-mini-latest: {{openai_small}}
+```
+
+```bash
+curl -i "$LITELLM_PROXY_API_BASE/chat/completions" \
+  -H "Authorization: Bearer $LITELLM_PROXY_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"gpt-mini-latest","messages":[{"role":"user","content":"Say hello."}]}'
+```
+
+The response comes from `{{openai_small}}`. Its `x-litellm-model-group` header reads `{{openai_small}}`, and LiteLLM prices the request as that model.
+
+Each of these mappings keeps a `-latest` name on the model you chose, on `/chat/completions`, `/v1/messages`, and `/v1/responses`. A mapping only matches the exact name a client sends, so if your clients send `openai/gpt-mini-latest`, map that name too.
+
+| Mapping | Where you set it |
+| --- | --- |
+| Global alias | `litellm_settings.model_alias_map` |
+| Router alias | `router_settings.model_group_alias` |
+| Routing group | `router_settings.routing_groups` |
+| Key alias | The key's `aliases` |
+| Team alias | The team's `model_aliases` |
+| Team model | A [team model](./proxy/team_model_add.md) whose public name is the `-latest` name |
+| Config model | A `model_list` entry named after the `-latest` name whose `model` is a different model |
+
+A global, key, or team alias whose target is another `-latest` name, such as a key alias from `gpt-mini-latest` to `gpt-terra-latest`, is served by the model that the target name points to. When a global alias, key alias, config model, router alias, routing group, or a team model of the caller's own team answers to the target name, the alias is served by that mapping instead. Another team's team model never changes what the alias serves, and a global alias is applied only once, so another global alias on the target name doesn't change what a global alias serves. A router alias's target has to be a model group, so a router alias that points at another `-latest` name gets a `400` unless a deployment or model group is named after that name. A key can call a name that a global or router alias maps when it is allowed either that name or the model the alias sends it to. A name that a key alias maps needs access to the model that serves it. When the key alias points at another `-latest` name that nothing above maps, that is the model the `-latest` name points to, so a key allowed only `gpt-terra-latest` gets a `403` on a name it aliases to `gpt-terra-latest`. Here a `model_list` entry named after the target name counts as a mapping even when it points at that same name, as in the AI Gateway setup above, so that entry serves the alias and a key allowed that entry's name can call it.
+
+Per-model rate limits (`model_rpm_limit`, `model_tpm_limit`), per-model budgets (`model_max_budget`), and batch token limits set on the alias's target no longer count a request that your mapping sends only to other models. A global, key, or team alias counts the request against the rate limits and budgets of the model it sends the request to, and rate limits and budgets set on the `-latest` name itself don't apply to it. A router alias, routing group, config model, or team model counts it against the limits set on the `-latest` name itself. A router alias also counts it against the limits of the model group it maps to, since the alias and its model group share one counter, so a `429` for a limit on the `-latest` name can name that model group. LiteLLM checks these limits before it picks a deployment, so a mapping with any deployment that serves the alias's own target counts every request against the target's limits, including the ones other models serve. That holds whichever provider hosts the target, such as a routing group for `gpt-mini-latest` that includes that model on Azure, for a deployment that runs a dated snapshot of the target, and for a deployment whose model LiteLLM can't identify. Model access follows your mapping too, so a key that may only call the alias's target gets a `403` on a `-latest` name you map to another model.
+
+A batch file reaches a router alias or routing group name only through `target_model_names`, and a global, key, or team alias can't route a batch. A file uploaded with `target_model_names` has every record rewritten to the mapped deployment's model on upload, and the batch counts against the batch token limits set on the name it targets, plus the model group a router alias maps that name to, never against limits on the model a routing group or config model sends it to. In a file uploaded with `model`, a record that names the `-latest` name the file was uploaded for is rewritten to the deployment's model and charged as that model, while a record that names any other `-latest` name is sent under that name and charged against the batch token limits of the model that name points to, and against the model group a router alias maps that name to.
+
+With [JWT auth](./proxy/token_auth.md), LiteLLM resolves the `-latest` name before it reads the caller's team. A JWT team's own model named after a `-latest` name, or a team alias from a `-latest` name, is still served by the alias's target. The global alias, router alias, routing group, and config model mappings work with JWT auth.
+
 ## Supported aliases
 
 These aliases call each provider's own API.
