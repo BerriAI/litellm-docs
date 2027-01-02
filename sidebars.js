@@ -1935,6 +1935,7 @@ const sidebars = {
         { type: "doc", id: "projects/Docq.AI", label: "Docq.AI", customProps: { icon: "/img/projects/docq.png" } },
         { type: "doc", id: "projects/Elroy", label: "Elroy", customProps: { icon: "/img/projects/elroy.png" } },
         { type: "doc", id: "projects/FastREPL", label: "FastREPL", customProps: { icon: "/img/projects/fastrepl.png" } },
+        { type: "doc", id: "projects/andromity", label: "Andromity", customProps: { icon: "/img/projects/andromity.png" } },
         { type: "doc", id: "projects/SAEF", label: "SAEF", customProps: { icon: "/img/projects/saef.png" } },
         { type: "doc", id: "projects/CompatCanary", label: "CompatCanary", customProps: { icon: "/img/projects/compatcanary.png" } },
         "projects/PROMPTMETHEUS",
