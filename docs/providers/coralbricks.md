@@ -1,7 +1,7 @@
 ---
 title: "CoralBricks API with LiteLLM AI Gateway"
 sidebar_label: "CoralBricks"
-description: "Run GLM-5.3 Fast and DeepSeek V4.1 Flash Fast on CoralBricks from the Python SDK or AI Gateway, on chat, Responses and Messages routes with cost tracking."
+description: "Run DeepSeek V4.1 Flash, Qwen4 35B A3B and GLM 5.4 on CoralBricks in Value, Standard and Fast tiers from the Python SDK or AI Gateway, on chat, Responses and Messages routes with cost tracking."
 ---
 
 import Tabs from '@theme/Tabs';
@@ -13,7 +13,7 @@ import TabItem from '@theme/TabItem';
 
 | Property | Details |
 |-------|-------|
-| Description | CoralBricks serves open-weight GLM and DeepSeek models in FP4 over an OpenAI-compatible API |
+| Description | CoralBricks serves open-weight models ([DeepSeek V4.1 Flash](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017), Qwen4 35B A3B and GLM 5.4) and abliterated variants of them, in price and speed tiers over an OpenAI-compatible API |
 | Provider Route on LiteLLM | `coralbricks/` |
 | Link to Provider Doc | [CoralBricks](https://www.coralbricks.ai) |
 | Default Base URL | `https://inference.coralbricks.ai/v1` |
@@ -32,14 +32,33 @@ os.environ["CORALBRICKS_API_BASE"] = "https://inference.coralbricks.ai/v1"  # op
 
 ## Models
 
-| Model | Input / 1M tokens | Output / 1M tokens | Cache write / 1M tokens | Cache read / 1M tokens |
-|-------|-------------------|--------------------|-------------------------|------------------------|
-| `coralbricks/glm-5.3-fast` | $1.12 | $4.40 | $1.68 | $0 |
-| `coralbricks/deepseek-v4.1-flash-fast` | $0.01 | $1.20 | $0.09 | $0 |
+| Model | Tier | Input / 1M tokens | Cached input / 1M tokens | Output / 1M tokens |
+|-------|------|-------------------|--------------------------|--------------------|
+| `coralbricks/deepseek-v4.1-flash-value` | Value, the lowest-price tier | $0.005 | $0.00225 | $0.22 |
+| `coralbricks/deepseek-v4.1-flash` | Standard, the default tier | $0.19 | $0.008 | $0.60 |
+| `coralbricks/deepseek-v4.1-flash-fast` | Fast, the fastest tier | $0.325 | $0.0065 | $1.30 |
+| `coralbricks/deepseek-v4.1-flash-abliterated-value` | Abliterated, Value tier | $0.0938 | $0.003 | $0.375 |
+| `coralbricks/deepseek-v4.1-flash-abliterated` | Abliterated, Standard tier | $0.29 | $0.029 | $0.99 |
+| `coralbricks/deepseek-v4.1-flash-abliterated-fast` | Abliterated, Fast tier | $0.60 | $0.06 | $1.99 |
+| `coralbricks/qwen4-35b-a3b-value` | Value tier | $0.03 | $0.0015 | $0.18 |
+| `coralbricks/qwen4-35b-a3b` | Standard tier | $0.054 | $0.0027 | $0.324 |
+| `coralbricks/qwen4-35b-a3b-fast` | Fast tier | $0.105 | $0.005 | $0.63 |
+| `coralbricks/qwen4-35b-a3b-abliterated-value` | Abliterated, Value tier | $0.03 | $0.00375 | $0.1125 |
+| `coralbricks/qwen4-35b-a3b-abliterated` | Abliterated, Standard tier | $0.04 | $0.005 | $0.15 |
+| `coralbricks/qwen4-35b-a3b-abliterated-fast` | Abliterated, Fast tier | $0.07 | $0.00875 | $0.2625 |
+| `coralbricks/glm-5.4-value` | Value tier | $0.28 | $0.052 | $0.88 |
+| `coralbricks/glm-5.4-abliterated-value` | Abliterated, Value tier | $0.40 | $0.074 | $1.26 |
 
-Every model takes up to 1,048,576 input tokens and supports tool calling, reasoning, and prompt caching. Pricing follows the [CoralBricks pricing page](https://www.coralbricks.ai/pricing): cache writes are billed at the cache write rate and cached reads are free. If your contract prices differ, set `input_cost_per_token` / `output_cost_per_token` on the deployment and those override the cost map
+Every model has a 1,048,576-token context window and supports streaming, tool calling, structured output, reasoning, and prompt caching. Abliterated models are variants with refusal behavior removed.
 
-CoralBricks still accepts the older `glm-5.3-fp4` and `deepseek-v4.1-flash-fast-fp4` names as deprecated aliases, but LiteLLM prices only the current names above, so use those in new deployments
+- **DeepSeek V4.1 Flash** (Value, Standard, Fast): up to 393,216 output tokens, text and image input.
+- **DeepSeek V4.1 Flash Abliterated** (Value, Standard, Fast): up to 131,072 output tokens, text and image input.
+- **Qwen4 35B A3B** and **Qwen4 35B A3B Abliterated** (Value, Standard, Fast): up to 131,072 output tokens, text, image and video input.
+- **GLM 5.4** and **GLM 5.4 Abliterated** (Value): up to 131,072 output tokens, text and image input.
+
+Pricing follows the [CoralBricks pricing page](https://www.coralbricks.ai/pricing). Cache writes carry no surcharge, so written tokens bill at the input rate, and cached reads bill at the cached input rate. If your contract prices differ, set `input_cost_per_token` / `output_cost_per_token` on the deployment and those override the cost map
+
+CoralBricks still accepts the older `deepseek-v4.1-flash-fast-fp4` name as a deprecated alias of `deepseek-v4.1-flash-fast`, and LiteLLM prices it the same as the Fast tier. Use the names in the table in new deployments
 
 ## Usage - LiteLLM Python SDK
 
@@ -102,7 +121,7 @@ Add CoralBricks to your LiteLLM Proxy configuration:
 model_list:
   - model_name: deepseek-v4.1-flash
     litellm_params:
-      model: coralbricks/deepseek-v4.1-flash-fast
+      model: coralbricks/deepseek-v4.1-flash
       api_key: os.environ/CORALBRICKS_API_KEY
 
 general_settings:
@@ -190,7 +209,7 @@ curl http://localhost:4000/v1/messages \
 
 ## Cost Tracking
 
-The `coralbricks/` models are registered in LiteLLM's model cost map, so per-request spend is computed automatically on all three endpoints, returned in the `x-litellm-response-cost` response header, and recorded in spend logs under provider `coralbricks`. Cache writes and cached reads are tracked from the usage CoralBricks returns, so a repeated prompt is billed at the free cached read rate for its cached prefix
+The `coralbricks/` models are registered in LiteLLM's model cost map, so per-request spend is computed automatically on all three routes, returned in the `x-litellm-response-cost` response header, and recorded in spend logs under provider `coralbricks`. Cache writes and cached reads are tracked from the usage CoralBricks returns, so a repeated prompt is billed at the cached input rate for its cached prefix
 
 ## Custom Endpoints
 
@@ -200,7 +219,7 @@ Set `CORALBRICKS_API_BASE` or pass `api_base` explicitly to route through a diff
 model_list:
   - model_name: deepseek-v4.1-flash
     litellm_params:
-      model: coralbricks/deepseek-v4.1-flash-fast
+      model: coralbricks/deepseek-v4.1-flash
       api_base: https://your-coralbricks-endpoint/v1
       api_key: os.environ/CORALBRICKS_API_KEY
 ```
