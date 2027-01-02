@@ -1,19 +1,19 @@
 ---
-title: "Keiyu API with LiteLLM: Python SDK and Gateway"
-sidebar_label: "Keiyu"
-description: "Call open-weight models on Keiyu, including gpt-oss, GLM 5.3, DeepSeek V4.1 Flash and Qwen, from the LiteLLM Python SDK or AI Gateway, with streaming and tools."
+title: "Mrya API with LiteLLM: Python SDK and Gateway"
+sidebar_label: "Mrya"
+description: "Call open-weight models on Mrya, including gpt-oss, GLM 5.3, DeepSeek V4.1 Flash and Qwen, from the LiteLLM Python SDK or AI Gateway, with streaming and tools."
 ---
 
-# Keiyu
+# Mrya
 
-Use [Keiyu](https://keiyu.ai) through LiteLLM with the `keiyu/` model prefix. LiteLLM reads `KEIYU_API_KEY` and sends Chat Completions requests to `https://app.keiyu.ai/v1`.
+Use [Mrya](https://mrya.ai) through LiteLLM with the `mrya/` model prefix. LiteLLM reads `MRYA_API_KEY` and sends Chat Completions requests to `https://app.mrya.ai/v1`.
 
 ## Get started
 
-Create an account at [app.keiyu.ai](https://app.keiyu.ai), open **API** and create a key. Set it as `KEIYU_API_KEY` in your environment or secret manager. Install `litellm` for the Python SDK, or `litellm[proxy]` for the gateway.
+Create an account at [app.mrya.ai](https://app.mrya.ai), open **API** and create a key. Set it as `MRYA_API_KEY` in your environment or secret manager. Install `litellm` for the Python SDK, or `litellm[proxy]` for the gateway.
 
 ```bash
-export KEIYU_API_KEY="YOUR_KEIYU_API_KEY"
+export MRYA_API_KEY="YOUR_MRYA_API_KEY"
 pip install litellm
 ```
 
@@ -21,7 +21,7 @@ pip install litellm
 from litellm import completion
 
 response = completion(
-    model="keiyu/gpt-oss-120b",
+    model="mrya/gpt-oss-120b",
     messages=[{"role": "user", "content": "Reply with hello."}],
 )
 print(response.choices[0].message.content)
@@ -31,7 +31,7 @@ A successful request returns an assistant reply and token usage. You do not need
 
 ## Models and pricing
 
-Keiyu charges in euros. The prices below are USD per million tokens, converted from the euro prices in the live model catalog at the European Central Bank rate of December 31, 2026 (1 EUR = 1.0585 USD). LiteLLM uses the same figures for cost tracking, so small differences appear when the exchange rate moves. `GET https://app.keiyu.ai/v1/models` returns the current models and euro prices, and needs no key.
+Mrya charges in euros. The prices below are USD per million tokens, converted from the euro prices in the live model catalog at the European Central Bank rate of December 31, 2026 (1 EUR = 1.0585 USD). LiteLLM uses the same figures for cost tracking, so small differences appear when the exchange rate moves. `GET https://app.mrya.ai/v1/models` returns the current models and euro prices, and needs no key.
 
 | Model ID | Context | Input | Output |
 | --- | ---: | ---: | ---: |
@@ -48,18 +48,18 @@ Keiyu charges in euros. The prices below are USD per million tokens, converted f
 | `gpt-oss-20b` | 128,000 | $0.04 | $0.187 |
 | `qwen3-vl-30b-a3b` | 32,000 | $0.237 | $0.854 |
 
-Every model takes text input and returns up to 16,384 tokens. Keiyu uses 8,192 when you do not set `max_tokens`. Reasoning tokens count toward this limit.
+Every model takes text input and returns up to 16,384 tokens. Mrya uses 8,192 when you do not set `max_tokens`. Reasoning tokens count toward this limit.
 
 ## Gateway setup
 
-Set `KEIYU_API_KEY` on the gateway process, and set `LITELLM_MASTER_KEY` to a strong key for gateway clients. Add this deployment to your existing configuration, or save it as `config.yaml` for a new gateway.
+Set `MRYA_API_KEY` on the gateway process, and set `LITELLM_MASTER_KEY` to a strong key for gateway clients. Add this deployment to your existing configuration, or save it as `config.yaml` for a new gateway.
 
 ```yaml
 model_list:
-  - model_name: keiyu-chat
+  - model_name: mrya-chat
     litellm_params:
-      model: keiyu/gpt-oss-120b
-      api_key: os.environ/KEIYU_API_KEY
+      model: mrya/gpt-oss-120b
+      api_key: os.environ/MRYA_API_KEY
 
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
@@ -76,7 +76,7 @@ curl http://localhost:4000/v1/chat/completions \
   -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "keiyu-chat",
+    "model": "mrya-chat",
     "messages": [{"role": "user", "content": "Reply with hello."}]
   }'
 ```
@@ -91,7 +91,7 @@ Set `stream=True` and request usage in the final chunk.
 from litellm import completion
 
 stream = completion(
-    model="keiyu/mistral-small-3.2",
+    model="mrya/mistral-small-3.2",
     messages=[{"role": "user", "content": "Reply with hello."}],
     stream=True,
     stream_options={"include_usage": True},
@@ -107,8 +107,8 @@ for chunk in stream:
 
 Every listed model supports `tools`, `tool_choice` and `response_format`. Use [LiteLLM function calling](../completion/function_call.md) for tool-result continuations and [structured outputs](../completion/json_mode.md) for JSON Schema examples. When a model reasons, the reasoning text is available as `message.reasoning_content`.
 
-Keiyu has no setting for reasoning effort, so `reasoning_effort` has no effect. It also does not use `n`, penalties, log probabilities or `parallel_tool_calls`. LiteLLM raises `UnsupportedParamsError` for these parameters. Set `drop_params=True` to send the request without them.
+Mrya has no setting for reasoning effort, so `reasoning_effort` has no effect. It also does not use `n`, penalties, log probabilities or `parallel_tool_calls`. LiteLLM raises `UnsupportedParamsError` for these parameters. Set `drop_params=True` to send the request without them.
 
 ## Troubleshooting
 
-For `401`, check the key in the gateway process environment. For `402`, check the credits in your Keiyu account. For `404`, compare the model ID without the prefix with `GET https://app.keiyu.ai/v1/models`. For `429`, lower the number of requests that run at the same time. See the [Keiyu API reference](https://keiyu.ai/developers/) for all settings and errors.
+For `401`, check the key in the gateway process environment. For `402`, check the credits in your Mrya account. For `404`, compare the model ID without the prefix with `GET https://app.mrya.ai/v1/models`. For `429`, lower the number of requests that run at the same time. See the [Mrya API reference](https://mrya.ai/developers/) for all settings and errors.
