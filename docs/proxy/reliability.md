@@ -33,6 +33,8 @@ Fallbacks are typically done from one `model_name` to another `model_name`.
 
 ## Quick Start 
 
+[Try it in the router playground](/router-playground#case=fallbacks): fallbacks save a dead model group, before and after.
+
 ### 1. Setup fallbacks
 
 Key change: 
@@ -163,6 +165,8 @@ To set fallbacks per request from the client or the Python SDK, see [Client-Side
 
 ## Content Policy Violation Fallback
 
+[Try it in the router playground](/router-playground#case=content-policy-fallbacks): blocked prompts move to another provider, before and after.
+
 Key change: 
 
 ```python
@@ -232,6 +236,8 @@ A provider can also block a chat completion without generating an error (the res
 A stream blocked after some text has been sent retains that text and still terminates in `content_filter` as the client has already consumed the partial output. If the fallback is itself blocked or fails prior to opening a stream then the client will get the `content_filter` ending from the blocked stream. Streams on `/v1/responses` and `/v1/messages` are not covered. Added in [PR #63004](https://github.com/BerriAI/litellm/pull/63004), coming in the next release candidate.
 
 ## Context Window Exceeded Fallback
+
+[Try it in the router playground](/router-playground#case=context-window-fallbacks): long prompts move to a bigger model, before and after.
 
 Key change: 
 
@@ -355,6 +361,8 @@ Test a successful Flex request, a Flex capacity failure, and a Flex timeout. Che
 Repeat with streaming and measure time to first content as well as total duration. Do not assume a fallback can transparently restart a response after the client has consumed partial output. If standard-tier cost is prohibited, omit this fallback and let the application queue or retry the Flex work within its own deadline. Coordinate [alert routing](./alerting.md#route-actionable-alerts) so expected Flex latency does not drown out gateway failures.
 
 ### Fallbacks + Retries + Timeouts + Cooldowns
+
+[Try it in the router playground](/router-playground#case=timeout-fallback): timeouts, retries and fallbacks together, before and after.
 
 To set fallbacks, just do: 
 
@@ -804,6 +812,8 @@ litellm_settings:
 
 
 ### Default Fallbacks 
+
+[Try it in the router playground](/router-playground#case=default-fallbacks): a catch-all fallback, before and after.
 
 You can also set default_fallbacks, in case a specific model group is misconfigured / bad.
 
