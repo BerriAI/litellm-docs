@@ -17,6 +17,8 @@ function readConfig(env, defaults = {}) {
     apiKey: proxyConfigured ? env.LITELLM_PROXY_API_KEY : env.DOCS_AI_API_KEY,
     cfAccessClientId: env.CF_ACCESS_CLIENT_ID,
     cfAccessClientSecret: env.CF_ACCESS_CLIENT_SECRET,
+    githubToken: env.DOCS_UPGRADE_GITHUB_TOKEN,
+    upgradeFeedback: {url: env.DOCS_UPGRADE_REDIS_URL, token: env.DOCS_UPGRADE_REDIS_TOKEN},
     botApiKey: env.DOCS_BOT_AI_API_KEY,
     // Moving website inference must not redirect the bot's existing key.
     botGateway: {
