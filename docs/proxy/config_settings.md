@@ -514,6 +514,7 @@ The **Default** column is the value LiteLLM uses when the setting is omitted fro
 | background_health_check_model_groups | Optional[List[str]] | `null` (all groups) | Opt-in allowlist of model group names for background health checks. When set, only listed groups are probed and health-check routing applies only to them; unlisted groups keep their configured routing behavior. Defaults to None (all groups) |
 | health_check_ignore_transient_errors | boolean | `false` | If true, 429 (rate limit) and 408 (timeout) health check failures are ignored and do not affect routing or cooldown |
 | enable_mcp_registry | boolean | `false` | If true, enables access to the centralized MCP server registry |
+| enable_custom_roles | boolean | `false` | <SinceVersion v="1.118.0" /> (Beta, Enterprise Feature) If true, proxy admins can give people roles for MCP servers and guardrails. Upgrade every proxy that shares the database first. [Further docs](./access_management/roles.md) |
 | enforce_rbac | boolean | `false` | If true, enables role-based access control (RBAC) for all proxy operations |
 | forward_llm_provider_auth_headers | boolean | `false` | If true, forwards provider-specific auth headers to LLM API calls |
 | health_check_concurrency | integer | `null` (unbounded) | Maximum number of concurrent health check operations |
