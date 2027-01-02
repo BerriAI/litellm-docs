@@ -284,6 +284,10 @@ curl --fail-with-body -X POST "$PROXY_BASE_URL/config/field/update" \
 
 Read `GET /claude_code_gateway/managed/settings` with a gateway session token to confirm that `settings.permissions.defaultMode` is `plan`. All teams get this document. Other workers and pods will load it on their next config reload (which by default is every 30 seconds, `general_settings.proxy_config_reload_interval_seconds`).
 
+### Per-team overrides and locked parent settings
+
+If different teams need different Claude Code settings while keeping organization-wide safety locks intact, use [Layered Coding-Agent Policies](../proxy/agent_policies.md) (`PUT /agent_policies`, `GET /agent_policies/effective`). Policies merge `legacy_global < global < org < team < user` automatically on `GET /claude_code_gateway/managed/settings`, support dot-path `locked_keys`, write redacted mutation records to `LiteLLM_AuditLogs`, and emit structured fetch-hash logs (`claude_code_gateway.managed_settings.fetch`).
+
 ### Set the default model
 
 On gateway sessions Claude Code will pick the model behind **Default** and `opus` (the alias) on its own and that can be an older Opus than the one that Claude Code is using via the Anthropic API. For instance Claude Code 2.1.341 will send `claude-opus-4-7` on gateway sessions. If you want to pick the model yourself then you set `ANTHROPIC_DEFAULT_OPUS_MODEL` in the managed `env` block to a model name that the proxy will resolve.
