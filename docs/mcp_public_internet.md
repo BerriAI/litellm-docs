@@ -24,7 +24,7 @@ If an MCP server is **`available_on_public_internet: false`** (internal for IP-b
 
 When a request arrives at LiteLLM's MCP endpoints, LiteLLM checks the caller's IP address to determine whether they are an **internal** or **external** caller:
 
-1. **Extract the client IP** from the incoming request (supports `X-Forwarded-For` when configured behind a reverse proxy).
+1. **Extract the client IP** from the incoming request (supports `X-Forwarded-For` when [configured behind a reverse proxy](#behind-a-reverse-proxy)).
 2. **Classify the IP** as internal or external by checking it against the configured private IP ranges (defaults to RFC 1918: `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `127.0.0.0/8`).
 3. **Filter the server list**:
    - **Internal callers** see all MCP servers (public and private).
@@ -255,6 +255,33 @@ general_settings:
 ```
 
 When empty, the standard private ranges are used (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `127.0.0.0/8`).
+
+### Behind a Reverse Proxy
+
+If LiteLLM runs behind a load balancer or another proxy, tell it how to find the real caller in `X-Forwarded-For`:
+
+```yaml title="config.yaml" showLineNumbers
+general_settings:
+  use_x_forwarded_for: true
+  mcp_trusted_proxy_ranges:       # addresses that connect directly to LiteLLM
+    - "10.0.1.0/24"
+  mcp_xff_num_trusted_hops: 1     # proxies in front of LiteLLM that add to X-Forwarded-For
+```
+
+Each proxy adds the address it received the request from to the end of the header, so LiteLLM counts `mcp_xff_num_trusted_hops` addresses from the right:
+
+| Your setup | Header LiteLLM receives | Set it to |
+|---|---|---|
+| Caller → load balancer → LiteLLM | `<caller>` | `1` |
+| Caller → CDN → load balancer → LiteLLM | `<caller>, <CDN>` | `2` |
+
+:::warning[Set `mcp_xff_num_trusted_hops`]
+
+When it isn't set, LiteLLM uses the **first** address in the header. If your proxy adds to the header a caller sent instead of replacing it, a caller can put an internal address first and reach servers with `available_on_public_internet: false`.
+
+Count only the proxies that add an address to the header, and use the exact number. If it's too high, LiteLLM can read an address the caller sent. If it's too low, LiteLLM reads one of your proxies' addresses instead of the caller's. If the header has fewer addresses than this number, the caller is treated as external.
+
+:::
 
 ---
 
