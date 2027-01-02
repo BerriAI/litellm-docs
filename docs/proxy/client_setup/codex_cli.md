@@ -111,7 +111,15 @@ On startup Codex calls `GET /v1/models?client_version=<its version>` with your v
 
 Codex caches the catalog for 5 minutes in `models_cache.json` under its home directory. Gateway model, service tier and context window changes will be reflected on a launch once that cache has expired.
 
-Requests to `/v1/models` or `/models` without the Codex `client_version` query parameter in place maintain the OpenAI response shape so other clients see no difference. Codex 0.165 and earlier will accept a catalog of at most 1 MiB and silently retain their own built-in list if the body is larger. For those earlier releases the gateway will only keep the entries that fit: it will keep the models that have a service tier first, then the remainder in `model_list` order. An entry that is too large for the bytes remaining is simply skipped over, the smaller entries that follow it are still retained and the ones that are skipped are logged. Each entry is 20- 75 KB so roughly 14- 50 models will fit. A model without a tier that was left out will still work by name via Codex's fallback metadata. <SinceVersion v="1.111.0" /> Codex 0.166.0 and later will accept a catalog of any size and will get all the entries.
+Requests to `/v1/models` or `/models` without the Codex `client_version` query parameter in place maintain the OpenAI response shape so other clients see no difference. Codex 0.165 and earlier will accept a catalog of at most 1 MiB and silently retain their own built-in list if the body is larger. For those earlier releases the gateway will only keep the entries that fit: it will keep the models that have a service tier first, then the remainder in `model_list` order. An entry that is too large for the bytes remaining is simply skipped over, the smaller entries that follow it are still retained and the ones that are skipped are logged. Each entry is 20- 75 KB so roughly 14- 50 models will fit. A model without a tier that was left out will still work by name via Codex's fallback metadata. <SinceVersion v="1.111.0" /> Codex 0.166.0 through 0.173 will accept a catalog of any size and will get all the entries.
+
+Codex 0.174.0 and later will also read the catalog from the provider's `base_url` when no `model_catalog_url` is set, and they'll drop a body larger than 1 MiB that they read that way and retain only their built-in list. The gateway sees the same request for that read and for a `model_catalog_url` read so it can't tell them apart. <SinceVersion v="1.118.0" /> It will therefore cut the catalog to 1 MiB for every Codex from 0.174.0 onwards, keeping entries in the same order as it does for 0.165 and earlier. If your catalog is larger than that and your Codex clients set `model_catalog_url` then add `?codex_catalog_limit=none` to that URL and they'll get all the entries:
+
+```toml
+model_catalog_url = "http://localhost:4000/v1/models?codex_catalog_limit=none"
+```
+
+Only put it on `model_catalog_url`. Codex sends the provider's `query_params` on the `base_url` read as well, so setting it there would hand that read a body it drops. [`lite codex`](../management_cli.md#run-coding-agents-through-the-proxy) is not affected as it writes the catalog to a file which Codex will read at any size.
 
 #### Context window of a model Codex knows {#context-window}
 
