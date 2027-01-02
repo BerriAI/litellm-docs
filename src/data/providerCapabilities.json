@@ -620,6 +620,12 @@
       "embeddings"
     ]
   },
+  "providers/neurorouters": {
+    "prefix": "neurorouters",
+    "capabilities": [
+      "chat"
+    ]
+  },
   "providers/manus": {
     "prefix": "manus",
     "capabilities": [
