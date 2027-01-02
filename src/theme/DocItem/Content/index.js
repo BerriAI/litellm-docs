@@ -6,6 +6,7 @@ import {useActivePlugin, useDoc} from '@docusaurus/plugin-content-docs/client';
 import Heading from '@theme/Heading';
 import MDXContent from '@theme/MDXContent';
 import Head from '@docusaurus/Head';
+import {getLanguagePair} from '@site/src/data/zhDocs';
 import styles from './styles.module.css';
 import actionStyles from './pageActions.module.css';
 
@@ -149,6 +150,27 @@ function useSyntheticTitle() {
   return shouldRender ? metadata.title : null;
 }
 
+function LanguageSwitch({pair}) {
+  if (!pair) return null;
+  return (
+    <nav className={styles.langSwitchBar} aria-label="Language">
+      <div className={styles.langSwitch}>
+        {pair.isZh ? (
+          <>
+            <Link className={styles.langSwitchItem} to={pair.enPath}>English</Link>
+            <span className={clsx(styles.langSwitchItem, styles.langSwitchActive)} aria-current="page">简体中文</span>
+          </>
+        ) : (
+          <>
+            <span className={clsx(styles.langSwitchItem, styles.langSwitchActive)} aria-current="page">English</span>
+            <Link className={styles.langSwitchItem} to={pair.zhPath}>简体中文</Link>
+          </>
+        )}
+      </div>
+    </nav>
+  );
+}
+
 export default function DocItemContent({children}) {
   const syntheticTitle = useSyntheticTitle();
   const {frontMatter, metadata} = useDoc();
@@ -161,18 +183,29 @@ export default function DocItemContent({children}) {
   const rawMarkdownB64 = frontMatter.rawMarkdownB64;
   const isReleaseNote = activePlugin?.pluginId === 'release-notes';
   const releaseDate = isReleaseNote && frontMatter.date ? <ReleaseDate date={frontMatter.date} /> : null;
+  const langPair = getLanguagePair(metadata.permalink);
 
   return (
     <div className={clsx(ThemeClassNames.docs.docMarkdown, 'markdown')}>
-      {isMainDocs && (
+      {(isMainDocs || langPair) && (
         <Head>
-          <link
-            rel="alternate"
-            type="text/markdown"
-            href={`${metadata.permalink.endsWith('/') ? `${metadata.permalink}index` : metadata.permalink}.md`}
-          />
+          {langPair?.isZh && <html lang="zh-Hans" />}
+          {isMainDocs && (
+            <link
+              rel="alternate"
+              type="text/markdown"
+              href={`${metadata.permalink.endsWith('/') ? `${metadata.permalink}index` : metadata.permalink}.md`}
+            />
+          )}
+          {langPair && (
+            <link rel="alternate" hrefLang="en" href={`${SITE_URL}${langPair.enPath}`} />
+          )}
+          {langPair && (
+            <link rel="alternate" hrefLang="zh-Hans" href={`${SITE_URL}${langPair.zhPath}`} />
+          )}
         </Head>
       )}
+      {langPair && <LanguageSwitch pair={langPair} />}
       {isReleaseNote && (
         <Link className={styles.rustMigrationBanner} to="/rust-migration">
           <span className={styles.rustMigrationContent}>

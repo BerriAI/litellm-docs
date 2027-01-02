@@ -70,8 +70,49 @@
 .copyBtnRow {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
   margin-top: 12px;
   margin-bottom: 16px;
+}
+
+.langSwitch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--aurora-line-strong);
+  background: var(--aurora-code-bg);
+  font-size: 0.76rem;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.langSwitchItem {
+  padding: 3px 9px;
+  border-radius: 999px;
+  color: var(--ifm-color-emphasis-700);
+  text-decoration: none;
+  font-weight: 500;
+  transition: background 0.15s, color 0.15s;
+}
+
+.langSwitchItem:hover {
+  color: var(--ifm-font-color-base);
+  text-decoration: none;
+}
+
+.langSwitchActive {
+  background: var(--ifm-background-surface-color);
+  color: var(--ifm-font-color-base);
+  font-weight: 600;
+}
+
+.langSwitchBar {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: 12px;
 }
 
 /* ── Button ── */
