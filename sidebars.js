@@ -1028,6 +1028,7 @@ const sidebars = {
                 "proxy/ui_search_tools",
                 "proxy/ui/bulk_edit_users",
                 "proxy/ui/page_visibility",
+                "proxy/ui/regional_gateway_urls",
               ]
             },
             {
